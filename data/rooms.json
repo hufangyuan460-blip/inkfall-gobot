@@ -2,48 +2,142 @@
   "version": 4,
   "default_hub_id": "camp_temple",
   "prologue_start_id": "prologue_act1",
-  "large_map_schema_notes": "含序章「破雾·执灯」5幕（prologue_act1~5）与第一章「外山·禁渡」4图（camp_temple/mountain_steps/bamboo_mist/stone_bridge），全 4 层视差（0.15/0.45/1.0/1.25），所有平台严格满足单跳<=46px、二段跳<=85px。",
+  "large_map_schema_notes": "含序章「破雾·执灯」5幕（prologue_act1~5，3~4屏宽/2~3层高程/裂墙暗室/跨崖远程，全部新中式栖云观夜雨）与第一章「外山·禁渡」4图（camp_temple/mountain_steps/bamboo_mist/stone_bridge）。",
   "rooms": [
     {
       "id": "prologue_act1",
       "chapter_id": "ch0_prologue",
       "name": "序章一 · 提灯拔剑",
-      "subtitle": "黑雾孤灯 · 拔剑破瘴 · 劈木碎陶",
+      "subtitle": "黑雾孤灯 · 石中拔剑 · 劈木碎陶",
       "is_hub": false,
       "bg_path": "res://assets/bg/broken-archway-bg.jpg",
       "bgm": "camp",
       "ground_y": 230,
-      "width": 960,
-      "camera_top": -28,
+      "width": 1440,
+      "camera_top": -64,
       "darkness_fog": true,
       "has_shrine_lamp": false,
       "has_bamboo_fg": true,
-      "parallax": { "far_scale": 0.15, "mid_scale": 0.45, "fg_scale": 1.25 },
+      "parallax": {
+        "far_scale": 0.28,
+        "mid_scale": 0.42,
+        "fg_scale": 1.25
+      },
       "left_room": "",
       "right_room": "prologue_act2",
-      "spawns": { "default": 68, "from_left": 68, "from_right": 892 },
+      "spawns": {
+        "default": 68,
+        "from_left": 68,
+        "from_right": 1372
+      },
       "sword_in_stone": {
-        "x": 220,
+        "x": 250,
         "y": 230,
         "item_id": "wpn_ch1_nameless_sword",
         "trigger": "prologue_draw_sword"
       },
       "destructibles": [
-        { "kind": "clay_jar", "x": 385, "y": 230 },
-        { "kind": "clay_jar", "x": 412, "y": 230 },
-        { "kind": "wood_fence", "x": 510, "y": 230 },
-        { "kind": "clay_jar", "x": 640, "y": 230 },
-        { "kind": "wood_fence", "x": 740, "y": 230 }
+        {
+          "kind": "clay_jar",
+          "x": 430,
+          "y": 230
+        },
+        {
+          "kind": "clay_jar",
+          "x": 466,
+          "y": 230
+        },
+        {
+          "kind": "wood_fence",
+          "x": 540,
+          "y": 230
+        },
+        {
+          "kind": "clay_jar",
+          "x": 790,
+          "y": 230
+        },
+        {
+          "kind": "wood_fence",
+          "x": 990,
+          "y": 230
+        }
       ],
       "lanterns": [
-        { "x": 220, "y": 230 },
-        { "x": 850, "y": 230 }
+        {
+          "x": 250,
+          "y": 230
+        },
+        {
+          "x": 604,
+          "y": 230
+        },
+        {
+          "x": 1110,
+          "y": 230
+        },
+        {
+          "x": 1370,
+          "y": 230
+        }
       ],
       "props": [
-        { "kind": "stele", "x": 140, "y": 230 },
-        { "kind": "bamboo", "x": 820, "y": 230 }
+        {
+          "kind": "stele",
+          "x": 140,
+          "y": 230
+        },
+        {
+          "kind": "brazier",
+          "x": 372,
+          "y": 230
+        },
+        {
+          "kind": "bamboo",
+          "x": 1326,
+          "y": 230
+        },
+        {
+          "kind": "bamboo",
+          "x": 1402,
+          "y": 230
+        },
+        {
+          "kind": "brazier",
+          "x": 1090,
+          "y": 230
+        }
       ],
-      "enemies": []
+      "enemies": [],
+      "platforms": [
+        {
+          "x": 760,
+          "y": 194,
+          "w": 140,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 960,
+          "y": 158,
+          "w": 150,
+          "h": 12,
+          "style": "bamboo",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 1160,
+          "y": 194,
+          "w": 140,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        }
+      ]
     },
     {
       "id": "prologue_act2",
@@ -51,24 +145,89 @@
       "name": "序章二 · 首杀升级与红光弹反",
       "subtitle": "斩墨升级 · 红光博弈 · 慢动作反斩",
       "is_hub": false,
-      "bg_path": "res://assets/bg/tomb-corridor-bg.jpg",
+      "bg_path": "res://assets/bg/prologue-02-steps-bg.jpg",
       "bgm": "battle",
       "ground_y": 230,
-      "width": 1120,
-      "camera_top": -36,
+      "width": 1440,
+      "camera_top": -64,
       "has_shrine_lamp": false,
       "has_bamboo_fg": true,
-      "parallax": { "far_scale": 0.15, "mid_scale": 0.45, "fg_scale": 1.25 },
+      "parallax": {
+        "far_scale": 0.28,
+        "mid_scale": 0.42,
+        "fg_scale": 1.25
+      },
       "left_room": "prologue_act1",
       "right_room": "prologue_act3",
-      "spawns": { "default": 68, "from_left": 68, "from_right": 1052 },
+      "spawns": {
+        "default": 68,
+        "from_left": 68,
+        "from_right": 1372
+      },
       "platforms": [
-        { "x": 420, "y": 194, "w": 112, "h": 14, "style": "stone", "one_way": true, "moss": true }
+        {
+          "x": 420,
+          "y": 194,
+          "w": 124,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 620,
+          "y": 158,
+          "w": 144,
+          "h": 12,
+          "style": "bamboo",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 860,
+          "y": 194,
+          "w": 132,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 1080,
+          "y": 158,
+          "w": 150,
+          "h": 12,
+          "style": "bamboo",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 1260,
+          "y": 194,
+          "w": 120,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        }
       ],
       "lanterns": [
-        { "x": 156, "y": 230 },
-        { "x": 610, "y": 230 },
-        { "x": 1010, "y": 230 }
+        {
+          "x": 156,
+          "y": 230
+        },
+        {
+          "x": 600,
+          "y": 230
+        },
+        {
+          "x": 1040,
+          "y": 230
+        },
+        {
+          "x": 1364,
+          "y": 230
+        }
       ],
       "enemies": [
         {
@@ -77,7 +236,7 @@
           "tier": "common",
           "archetype": "melee",
           "skin_id": "enemy_ink_demon",
-          "x": 286,
+          "x": 330,
           "y": 230,
           "patrol_range": 48,
           "max_hp": 72,
@@ -92,7 +251,7 @@
           "tier": "common",
           "archetype": "melee",
           "skin_id": "enemy_ink_demon",
-          "x": 470,
+          "x": 540,
           "y": 230,
           "patrol_range": 52,
           "max_hp": 78,
@@ -108,7 +267,7 @@
           "archetype": "red_glint_blade",
           "skin_id": "enemy_ink_demon",
           "scale": 1.14,
-          "x": 810,
+          "x": 1080,
           "y": 230,
           "patrol_range": 68,
           "max_hp": 145,
@@ -117,25 +276,60 @@
           "xp_reward": 75,
           "drop_item_id": "crimson_ink_seal"
         }
+      ],
+      "props": [
+        {
+          "kind": "bamboo",
+          "x": 70,
+          "y": 230
+        },
+        {
+          "kind": "brazier",
+          "x": 540,
+          "y": 230
+        },
+        {
+          "kind": "stele",
+          "x": 900,
+          "y": 230
+        },
+        {
+          "kind": "brazier",
+          "x": 1180,
+          "y": 230
+        },
+        {
+          "kind": "bamboo",
+          "x": 1380,
+          "y": 230
+        }
       ]
     },
     {
       "id": "prologue_act3",
       "chapter_id": "ch0_prologue",
       "name": "序章三 · 裂墙暗室与墨波",
-      "subtitle": "破墙入室 · 首匣开装 · 隔崖墨波秒杀",
+      "subtitle": "破墙入室 · 素木匣换装 · 跨崖墨波",
       "is_hub": false,
-      "bg_path": "res://assets/bg/lonely-pavilion-bg.jpg",
+      "bg_path": "res://assets/bg/prologue-03-corridor-bg.jpg",
       "bgm": "battle",
       "ground_y": 230,
-      "width": 1280,
-      "camera_top": -44,
+      "width": 1600,
+      "camera_top": -64,
       "has_shrine_lamp": false,
       "has_bamboo_fg": true,
-      "parallax": { "far_scale": 0.15, "mid_scale": 0.45, "fg_scale": 1.25 },
+      "parallax": {
+        "far_scale": 0.28,
+        "mid_scale": 0.42,
+        "fg_scale": 1.25
+      },
       "left_room": "prologue_act2",
       "right_room": "prologue_act4",
-      "spawns": { "default": 68, "from_left": 68, "from_right": 1212 },
+      "spawns": {
+        "default": 68,
+        "from_left": 68,
+        "from_right": 1532
+      },
       "breakable_walls": [
         {
           "id": "pro_act3_cracked_wall",
@@ -161,20 +355,74 @@
           "x": 438,
           "y": 230,
           "item_id": "chest_wood",
-          "bonus_items": ["key_iron"]
+          "bonus_items": [
+            "key_iron"
+          ]
         }
       ],
       "platforms": [
-        { "x": 680, "y": 194, "w": 128, "h": 14, "style": "stone", "one_way": true, "moss": true },
-        { "x": 968, "y": 194, "w": 138, "h": 14, "style": "stone", "one_way": true, "moss": true }
+        {
+          "x": 700,
+          "y": 194,
+          "w": 120,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 900,
+          "y": 158,
+          "w": 140,
+          "h": 12,
+          "style": "bamboo",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 1320,
+          "y": 194,
+          "w": 190,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        }
       ],
       "lanterns": [
-        { "x": 478, "y": 230 },
-        { "x": 740, "y": 194 },
-        { "x": 1030, "y": 194 }
+        {
+          "x": 478,
+          "y": 230
+        },
+        {
+          "x": 840,
+          "y": 158
+        },
+        {
+          "x": 1010,
+          "y": 230
+        },
+        {
+          "x": 1400,
+          "y": 194
+        }
       ],
       "destructibles": [
-        { "kind": "clay_jar", "x": 240, "y": 230 }
+        {
+          "kind": "clay_jar",
+          "x": 244,
+          "y": 230
+        },
+        {
+          "kind": "wood_fence",
+          "x": 760,
+          "y": 230
+        },
+        {
+          "kind": "clay_jar",
+          "x": 1046,
+          "y": 230
+        }
       ],
       "enemies": [
         {
@@ -183,14 +431,47 @@
           "tier": "common",
           "archetype": "ranged",
           "skin_id": "enemy_ink_demon",
-          "x": 1032,
+          "x": 1398,
           "y": 194,
           "patrol_range": 24,
-          "max_hp": 68,
+          "max_hp": 56,
           "max_poise": 45,
           "attack_damage": 14,
           "xp_reward": 60,
           "drop_item_id": "ink_jade_shard"
+        }
+      ],
+      "floor_gaps": [
+        [
+          1120,
+          1184
+        ]
+      ],
+      "props": [
+        {
+          "kind": "brazier",
+          "x": 574,
+          "y": 230
+        },
+        {
+          "kind": "stele",
+          "x": 182,
+          "y": 230
+        },
+        {
+          "kind": "bamboo",
+          "x": 1262,
+          "y": 230
+        },
+        {
+          "kind": "brazier",
+          "x": 1236,
+          "y": 230
+        },
+        {
+          "kind": "bamboo",
+          "x": 1568,
+          "y": 230
         }
       ]
     },
@@ -198,30 +479,109 @@
       "id": "prologue_act4",
       "chapter_id": "ch0_prologue",
       "name": "序章四 · 立体混战与精通遗言",
-      "subtitle": "近战·盾兵·远程混编 · 无名铁剑圆满精通",
+      "subtitle": "多层廊道混战 · 盾弓围杀 · 无名铁剑圆满遗言",
       "is_hub": false,
-      "bg_path": "res://assets/bg/misty-ferry-bg.jpg",
+      "bg_path": "res://assets/bg/prologue-03-corridor-bg.jpg",
       "bgm": "battle",
       "ground_y": 230,
-      "width": 1440,
-      "camera_top": -64,
+      "width": 1680,
+      "camera_top": -80,
       "has_shrine_lamp": false,
       "has_bamboo_fg": true,
-      "parallax": { "far_scale": 0.15, "mid_scale": 0.45, "fg_scale": 1.25 },
+      "parallax": {
+        "far_scale": 0.28,
+        "mid_scale": 0.42,
+        "fg_scale": 1.25
+      },
       "left_room": "prologue_act3",
       "right_room": "prologue_act5",
-      "spawns": { "default": 68, "from_left": 68, "from_right": 1372 },
+      "spawns": {
+        "default": 68,
+        "from_left": 68,
+        "from_right": 1612
+      },
       "platforms": [
-        { "x": 224, "y": 194, "w": 124, "h": 12, "style": "bamboo", "one_way": true, "moss": true },
-        { "x": 388, "y": 158, "w": 156, "h": 12, "style": "bamboo", "one_way": true, "moss": true },
-        { "x": 620, "y": 192, "w": 148, "h": 14, "style": "stone", "one_way": true, "moss": true },
-        { "x": 820, "y": 156, "w": 156, "h": 12, "style": "bamboo", "one_way": true, "moss": false },
-        { "x": 1044, "y": 194, "w": 132, "h": 14, "style": "stone", "one_way": true, "moss": true }
+        {
+          "x": 224,
+          "y": 194,
+          "w": 124,
+          "h": 12,
+          "style": "bamboo",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 388,
+          "y": 158,
+          "w": 156,
+          "h": 12,
+          "style": "bamboo",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 620,
+          "y": 192,
+          "w": 148,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 820,
+          "y": 156,
+          "w": 156,
+          "h": 12,
+          "style": "bamboo",
+          "one_way": true,
+          "moss": false
+        },
+        {
+          "x": 1044,
+          "y": 194,
+          "w": 132,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 1220,
+          "y": 158,
+          "w": 150,
+          "h": 12,
+          "style": "bamboo",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 1430,
+          "y": 194,
+          "w": 140,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        }
       ],
       "lanterns": [
-        { "x": 180, "y": 230 },
-        { "x": 692, "y": 192 },
-        { "x": 1110, "y": 194 }
+        {
+          "x": 180,
+          "y": 230
+        },
+        {
+          "x": 692,
+          "y": 192
+        },
+        {
+          "x": 1110,
+          "y": 194
+        },
+        {
+          "x": 1560,
+          "y": 230
+        }
       ],
       "enemies": [
         {
@@ -230,7 +590,7 @@
           "tier": "common",
           "archetype": "melee",
           "skin_id": "enemy_ink_demon",
-          "x": 340,
+          "x": 360,
           "y": 230,
           "patrol_range": 62,
           "max_hp": 96,
@@ -277,7 +637,7 @@
           "archetype": "red_glint_blade",
           "skin_id": "enemy_ink_demon",
           "scale": 1.12,
-          "x": 1140,
+          "x": 1300,
           "y": 230,
           "patrol_range": 68,
           "max_hp": 140,
@@ -285,6 +645,33 @@
           "attack_damage": 19,
           "xp_reward": 80,
           "drop_item_id": "crimson_ink_seal"
+        }
+      ],
+      "props": [
+        {
+          "kind": "bamboo",
+          "x": 78,
+          "y": 230
+        },
+        {
+          "kind": "brazier",
+          "x": 430,
+          "y": 158
+        },
+        {
+          "kind": "brazier",
+          "x": 560,
+          "y": 230
+        },
+        {
+          "kind": "stele",
+          "x": 1150,
+          "y": 230
+        },
+        {
+          "kind": "bamboo",
+          "x": 1648,
+          "y": 230
         }
       ]
     },
@@ -294,45 +681,105 @@
       "name": "序章五 · 焚门守卫",
       "subtitle": "残破山门 · 红光弹反 · 一笔绝墨启卷",
       "is_hub": false,
-      "bg_path": "res://assets/bg/grand-terrace-bg.jpg",
+      "bg_path": "res://assets/bg/prologue-04-gate-boss-bg.jpg",
       "bgm": "battle",
       "ground_y": 230,
-      "width": 760,
-      "camera_top": -32,
+      "width": 960,
+      "camera_top": -64,
       "has_shrine_lamp": false,
       "has_bamboo_fg": true,
-      "parallax": { "far_scale": 0.15, "mid_scale": 0.45, "fg_scale": 1.25 },
+      "parallax": {
+        "far_scale": 0.28,
+        "mid_scale": 0.42,
+        "fg_scale": 1.25
+      },
       "left_room": "prologue_act4",
       "right_room": "",
-      "spawns": { "default": 106, "from_left": 106, "from_right": 620 },
+      "spawns": {
+        "default": 110,
+        "from_left": 110,
+        "from_right": 850
+      },
       "lanterns": [
-        { "x": 160, "y": 230 },
-        { "x": 580, "y": 230 }
+        {
+          "x": 150,
+          "y": 230
+        },
+        {
+          "x": 810,
+          "y": 230
+        }
       ],
       "props": [
-        { "kind": "ruined_grand_gate", "x": 380, "y": 230 }
+        {
+          "kind": "ruined_grand_gate",
+          "x": 480,
+          "y": 230
+        },
+        {
+          "kind": "brazier",
+          "x": 262,
+          "y": 230
+        },
+        {
+          "kind": "brazier",
+          "x": 698,
+          "y": 230
+        },
+        {
+          "kind": "bamboo",
+          "x": 46,
+          "y": 230
+        },
+        {
+          "kind": "bamboo",
+          "x": 916,
+          "y": 230
+        }
       ],
       "boss": {
         "boss_kind": "gatekeeper",
         "id": "pro_boss_gatekeeper",
         "name": "焚门守卫",
-        "x": 470,
+        "x": 580,
         "y": 230,
         "max_hp": 360,
         "max_poise": 110,
         "attack_damage": 20,
-        "arena_left": 30,
-        "arena_right": 716,
-        "phase2_left": 68,
-        "phase2_right": 678,
+        "arena_left": 36,
+        "arena_right": 924,
+        "phase2_left": 96,
+        "phase2_right": 864,
         "pre_trigger": "prologue_gatekeeper_pre",
         "post_trigger": "prologue_gatekeeper_post",
         "cinematic_title_into": "camp_temple",
-        "guaranteed_drops": ["chest_cyan", "key_bronze"]
+        "guaranteed_drops": [
+          "chest_cyan",
+          "key_bronze"
+        ]
       },
-      "enemies": []
+      "enemies": [],
+      "platforms": [
+        {
+          "x": 132,
+          "y": 194,
+          "w": 116,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 712,
+          "y": 194,
+          "w": 116,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        }
+      ]
     },
-
     {
       "id": "camp_temple",
       "chapter_id": "ch1",
@@ -355,7 +802,13 @@
         "from_right": 418
       },
       "notice_boards": [
-        { "id": "ch1_gate_notice", "x": 112, "y": 230, "trigger": "ch1_gate_notice", "label": "残破告示" }
+        {
+          "id": "ch1_gate_notice",
+          "x": 112,
+          "y": 230,
+          "trigger": "ch1_gate_notice",
+          "label": "残破告示"
+        }
       ],
       "enemies": []
     },
@@ -390,28 +843,117 @@
         "from_right": 230
       },
       "platforms": [
-        { "x": 0, "y": 174, "w": 182, "h": 14, "style": "stone", "one_way": true, "moss": true },
-        { "x": 176, "y": 198, "w": 164, "h": 14, "style": "stone", "one_way": true, "moss": true },
-        { "x": 334, "y": 216, "w": 142, "h": 14, "style": "stone", "one_way": true, "moss": false },
-        { "x": 506, "y": 194, "w": 102, "h": 14, "style": "stone", "one_way": true, "moss": true },
-        { "x": 636, "y": 158, "w": 164, "h": 14, "style": "stone", "one_way": true, "moss": true },
-        { "x": 830, "y": 194, "w": 104, "h": 12, "style": "bamboo", "one_way": true, "moss": false },
-        { "x": 1054, "y": 196, "w": 124, "h": 14, "style": "stone", "one_way": true, "moss": true }
+        {
+          "x": 0,
+          "y": 174,
+          "w": 182,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 176,
+          "y": 198,
+          "w": 164,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 334,
+          "y": 216,
+          "w": 142,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": false
+        },
+        {
+          "x": 506,
+          "y": 194,
+          "w": 102,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 636,
+          "y": 158,
+          "w": 164,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 830,
+          "y": 194,
+          "w": 104,
+          "h": 12,
+          "style": "bamboo",
+          "one_way": true,
+          "moss": false
+        },
+        {
+          "x": 1054,
+          "y": 196,
+          "w": 124,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        }
       ],
       "lanterns": [
-        { "x": 134, "y": 174 },
-        { "x": 718, "y": 158 },
-        { "x": 1116, "y": 196 },
-        { "x": 1340, "y": 230 }
+        {
+          "x": 134,
+          "y": 174
+        },
+        {
+          "x": 718,
+          "y": 158
+        },
+        {
+          "x": 1116,
+          "y": 196
+        },
+        {
+          "x": 1340,
+          "y": 230
+        }
       ],
       "props": [
-        { "kind": "stele", "x": 270, "y": 198 },
-        { "kind": "stele", "x": 584, "y": 230 },
-        { "kind": "bamboo", "x": 1246, "y": 230 },
-        { "kind": "bamboo", "x": 1362, "y": 230 }
+        {
+          "kind": "stele",
+          "x": 270,
+          "y": 198
+        },
+        {
+          "kind": "stele",
+          "x": 584,
+          "y": 230
+        },
+        {
+          "kind": "bamboo",
+          "x": 1246,
+          "y": 230
+        },
+        {
+          "kind": "bamboo",
+          "x": 1362,
+          "y": 230
+        }
       ],
       "chests": [
-        { "id": "ch1_tutorial_wood_chest", "x": 718, "y": 158, "item_id": "chest_wood" }
+        {
+          "id": "ch1_tutorial_wood_chest",
+          "x": 718,
+          "y": 158,
+          "item_id": "chest_wood"
+        }
       ],
       "enemies": [
         {
@@ -437,7 +979,9 @@
           "max_hp": 110,
           "attack_damage": 16,
           "drop_item_id": "key_iron",
-          "guaranteed_drops": ["key_iron"]
+          "guaranteed_drops": [
+            "key_iron"
+          ]
         },
         {
           "id": "ch1_mountain_patrol_1",
@@ -492,28 +1036,115 @@
         "from_right": 1598
       },
       "platforms": [
-        { "x": 524, "y": 194, "w": 124, "h": 12, "style": "bamboo", "one_way": true, "moss": true },
-        { "x": 684, "y": 156, "w": 168, "h": 12, "style": "bamboo", "one_way": true, "moss": true },
-        { "x": 886, "y": 156, "w": 138, "h": 12, "style": "bamboo", "one_way": true, "moss": false },
-        { "x": 1044, "y": 194, "w": 106, "h": 12, "style": "bamboo", "one_way": true, "moss": false },
-        { "x": 710, "y": 90, "w": 124, "h": 14, "style": "stone", "one_way": true, "moss": true, "double_jump_secret": true }
+        {
+          "x": 524,
+          "y": 194,
+          "w": 124,
+          "h": 12,
+          "style": "bamboo",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 684,
+          "y": 156,
+          "w": 168,
+          "h": 12,
+          "style": "bamboo",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 886,
+          "y": 156,
+          "w": 138,
+          "h": 12,
+          "style": "bamboo",
+          "one_way": true,
+          "moss": false
+        },
+        {
+          "x": 1044,
+          "y": 194,
+          "w": 106,
+          "h": 12,
+          "style": "bamboo",
+          "one_way": true,
+          "moss": false
+        },
+        {
+          "x": 710,
+          "y": 90,
+          "w": 124,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true,
+          "double_jump_secret": true
+        }
       ],
       "lanterns": [
-        { "x": 176, "y": 230 },
-        { "x": 770, "y": 90 },
-        { "x": 1220, "y": 230 },
-        { "x": 1560, "y": 230 }
+        {
+          "x": 176,
+          "y": 230
+        },
+        {
+          "x": 770,
+          "y": 90
+        },
+        {
+          "x": 1220,
+          "y": 230
+        },
+        {
+          "x": 1560,
+          "y": 230
+        }
       ],
       "props": [
-        { "kind": "stop_sign", "x": 138, "y": 230 },
-        { "kind": "stop_sign", "x": 348, "y": 230 },
-        { "kind": "abandoned_sword", "x": 632, "y": 230 },
-        { "kind": "abandoned_sword", "x": 872, "y": 230 },
-        { "kind": "stele", "x": 1296, "y": 230 },
-        { "kind": "bamboo", "x": 1154, "y": 230 }
+        {
+          "kind": "stop_sign",
+          "x": 138,
+          "y": 230
+        },
+        {
+          "kind": "stop_sign",
+          "x": 348,
+          "y": 230
+        },
+        {
+          "kind": "abandoned_sword",
+          "x": 632,
+          "y": 230
+        },
+        {
+          "kind": "abandoned_sword",
+          "x": 872,
+          "y": 230
+        },
+        {
+          "kind": "stele",
+          "x": 1296,
+          "y": 230
+        },
+        {
+          "kind": "bamboo",
+          "x": 1154,
+          "y": 230
+        }
       ],
       "chests": [
-        { "id": "ch1_bamboo_secret_cyan_chest", "x": 756, "y": 90, "item_id": "chest_cyan", "bonus_items": ["ink_crystal", "ink_crystal", "ink_crystal"] }
+        {
+          "id": "ch1_bamboo_secret_cyan_chest",
+          "x": 756,
+          "y": 90,
+          "item_id": "chest_cyan",
+          "bonus_items": [
+            "ink_crystal",
+            "ink_crystal",
+            "ink_crystal"
+          ]
+        }
       ],
       "enemies": [
         {
@@ -556,7 +1187,9 @@
           "attack_damage": 23,
           "xp_reward": 140,
           "drop_item_id": "crimson_ink_seal",
-          "first_clear_drops": ["trk_ch1_lone_lamp_shard"]
+          "first_clear_drops": [
+            "trk_ch1_lone_lamp_shard"
+          ]
         }
       ]
     },
@@ -587,11 +1220,21 @@
         "from_right": 480
       },
       "lanterns": [
-        { "x": 138, "y": 230 },
-        { "x": 494, "y": 230 }
+        {
+          "x": 138,
+          "y": 230
+        },
+        {
+          "x": 494,
+          "y": 230
+        }
       ],
       "props": [
-        { "kind": "broken_bridge_void", "x": 560, "y": 230 }
+        {
+          "kind": "broken_bridge_void",
+          "x": 560,
+          "y": 230
+        }
       ],
       "boss": {
         "boss_kind": "mojia",
@@ -609,7 +1252,11 @@
         "pre_trigger": "ch1_boss_pre",
         "post_trigger": "ch1_boss_post",
         "drop_trigger": "ch1_boss_drop",
-        "guaranteed_drops": ["chest_vermilion", "key_seal", "ch1_torn_seal_strip"]
+        "guaranteed_drops": [
+          "chest_vermilion",
+          "key_seal",
+          "ch1_torn_seal_strip"
+        ]
       },
       "enemies": []
     }

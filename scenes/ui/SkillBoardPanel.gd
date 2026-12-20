@@ -133,6 +133,14 @@ class StarBoardCanvas extends Control:
 			if is_focus:
 				draw_arc(pos, r + 4.0, 0.0, TAU, 24, Color(0.95, 0.84, 0.52, 0.95), 1.2)
 
+			# 主动墨技大节点：直接绘制新切图图标（墨波/飞白掠/镇岳印/引魂障）
+			var node_icon: Texture2D = IconLibrary.get_skill_icon_for_node(nd)
+			if node_icon != null:
+				var icon_half: float = 11.0 if is_focus else 9.5
+				draw_rect(Rect2(pos - Vector2(icon_half, icon_half), Vector2(icon_half * 2.0, icon_half * 2.0)), Color(0.035, 0.045, 0.058, 0.96), true)
+				draw_texture_rect(node_icon, Rect2(pos - Vector2(icon_half - 1.0, icon_half - 1.0), Vector2(icon_half * 2.0 - 2.0, icon_half * 2.0 - 2.0)), false, Color(1.0, 1.0, 1.0, 1.0 if (unlocked or is_focus) else 0.62))
+				draw_rect(Rect2(pos - Vector2(icon_half, icon_half), Vector2(icon_half * 2.0, icon_half * 2.0)), acol if (unlocked or is_focus) else Color(bcol.r, bcol.g, bcol.b, 0.62), false, 1.1)
+
 	func _find_node_at(local_pos: Vector2) -> String:
 		var best_id: String = ""
 		var best_dist: float = 13.0
@@ -166,6 +174,7 @@ var _backdrop: ColorRect
 var _canvas: StarBoardCanvas
 var _energy_labels: Dictionary = {}
 var _detail_rtl: RichTextLabel
+var _skill_icon_rect: TextureRect
 var _btn_unlock: Button
 var _skill_slot_row: HBoxContainer
 var _btn_bind_q: Button
@@ -327,6 +336,28 @@ func _build_ui() -> void:
 	legend.add_theme_color_override("font_color", Color(0.68, 0.76, 0.78, 0.90))
 	rvbox.add_child(legend)
 
+	# 四大武器无关主动墨技图标总览（墨波 / 飞白掠 / 镇岳印 / 引魂障）
+	var core_icon_row: HBoxContainer = HBoxContainer.new()
+	core_icon_row.add_theme_constant_override("separation", 4)
+	core_icon_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	rvbox.add_child(core_icon_row)
+	for core_sid in ActiveSkillSystem.CORE_INK_ARTS:
+		var core_icon: TextureRect = TextureRect.new()
+		core_icon.custom_minimum_size = Vector2(24.0, 24.0)
+		core_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		core_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		core_icon.texture = IconLibrary.get_skill_icon(core_sid)
+		core_icon.tooltip_text = str((DataLoader.get_active_skill(core_sid) as Dictionary).get("name", core_sid))
+		core_icon_row.add_child(core_icon)
+
+	_skill_icon_rect = TextureRect.new()
+	_skill_icon_rect.custom_minimum_size = Vector2(46.0, 46.0)
+	_skill_icon_rect.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_skill_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_skill_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_skill_icon_rect.visible = false
+	rvbox.add_child(_skill_icon_rect)
+
 	_detail_rtl = RichTextLabel.new()
 	_detail_rtl.bbcode_enabled = true
 	_detail_rtl.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -475,7 +506,17 @@ func _render_node_detail(node_id: String) -> void:
 	if nd.is_empty():
 		_detail_rtl.text = "[color=#9ab0b6]将鼠标移至灵盘节点查看详情。[/color]"
 		_btn_unlock.disabled = true
+		if _skill_icon_rect != null:
+			_skill_icon_rect.visible = false
 		return
+
+	var node_icon: Texture2D = IconLibrary.get_skill_icon_for_node(nd)
+	if _skill_icon_rect != null:
+		if node_icon != null:
+			_skill_icon_rect.texture = node_icon
+			_skill_icon_rect.visible = true
+		else:
+			_skill_icon_rect.visible = false
 
 	var br_id: String = str(nd.get("branch", ""))
 	var br_def: Dictionary = DataLoader.get_skill_branch(br_id)

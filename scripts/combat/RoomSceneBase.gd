@@ -165,12 +165,41 @@ func _build_collision_bounds() -> void:
 	var floor_w: float = (cliff_x + 40.0) if cliff_x > 0.0 else (room_width + 120.0)
 	var floor_cx: float = (cliff_x * 0.5) if cliff_x > 0.0 else (room_width * 0.5)
 
-	var floor_col: CollisionShape2D = CollisionShape2D.new()
-	var floor_shape: RectangleShape2D = RectangleShape2D.new()
-	floor_shape.size = Vector2(floor_w, 40.0)
-	floor_col.shape = floor_shape
-	floor_col.position = Vector2(floor_cx, ground_y + 20.0)
-	world.add_child(floor_col)
+	# 地面裂隙（如序章第 3 幕断崖）：分段生成碰撞，玩家可跳过裂隙、以墨波跨崖射杀对岸远程怪
+	var gaps: Array = room_data.get("floor_gaps", []) as Array
+	if not gaps.is_empty() and cliff_x <= 0.0:
+		var sorted_gaps: Array = gaps.duplicate()
+		sorted_gaps.sort_custom(func(a: Variant, b: Variant) -> bool:
+			return float((a as Array)[0]) < float((b as Array)[0])
+		)
+		var cursor: float = -40.0
+		for g in sorted_gaps:
+			var gx0: float = float((g as Array)[0])
+			var gx1: float = float((g as Array)[1])
+			if gx0 > cursor + 8.0:
+				_add_floor_segment(world, cursor, gx0, ground_y)
+			cursor = maxf(cursor, gx1)
+		if room_width + 40.0 > cursor + 8.0:
+			_add_floor_segment(world, cursor, room_width + 40.0, ground_y)
+		# 裂隙底部致命墨渊薄层（坠落即归返引魂灯）
+		var abyss_area: Area2D = Area2D.new()
+		abyss_area.name = "AbyssFallZone"
+		abyss_area.collision_layer = 0
+		abyss_area.collision_mask = 2
+		abyss_area.monitoring = true
+		var abyss_col: CollisionShape2D = CollisionShape2D.new()
+		var abyss_rect: RectangleShape2D = RectangleShape2D.new()
+		abyss_rect.size = Vector2(room_width + 80.0, 24.0)
+		abyss_col.shape = abyss_rect
+		abyss_col.position = Vector2(room_width * 0.5, 286.0)
+		abyss_area.add_child(abyss_col)
+		abyss_area.body_entered.connect(func(body: Node) -> void:
+			if body.is_in_group("player") and body.has_method("take_hit"):
+				body.call("take_hit", 999, body.global_position.x, null, false)
+		)
+		add_child(abyss_area)
+	else:
+		_add_floor_segment(world, floor_cx - floor_w * 0.5, floor_cx + floor_w * 0.5, ground_y)
 
 	if str(room_data.get("left_room", "")).is_empty():
 		var left_wall: CollisionShape2D = CollisionShape2D.new()
@@ -195,6 +224,17 @@ func _build_collision_bounds() -> void:
 		right_wall.shape = rw_shape
 		right_wall.position = Vector2(room_width - 8.0, 100.0)
 		world.add_child(right_wall)
+
+
+func _add_floor_segment(world: StaticBody2D, x0: float, x1: float, p_ground_y: float) -> void:
+	if x1 <= x0:
+		return
+	var floor_col: CollisionShape2D = CollisionShape2D.new()
+	var floor_shape: RectangleShape2D = RectangleShape2D.new()
+	floor_shape.size = Vector2(x1 - x0, 40.0)
+	floor_col.shape = floor_shape
+	floor_col.position = Vector2((x0 + x1) * 0.5, p_ground_y + 20.0)
+	world.add_child(floor_col)
 
 
 func _build_shrine_lamp_if_needed() -> void:
@@ -489,7 +529,7 @@ func _on_boss_defeated(_boss_id: String, drop_pos: Vector2) -> void:
 		_boss_hud_layer.queue_free()
 		_boss_hud_layer = null
 
-	MasterySystem.add_mastery_to_equipped(35)
+	MasterySystem.add_mastery_to_equipped(12)
 	var was_exec: bool = active_boss != null and bool(active_boss.get("was_executed"))
 	var roll_times: int = 2 if was_exec else 1
 	for _r in range(roll_times):
@@ -534,7 +574,7 @@ func _on_boss_defeated(_boss_id: String, drop_pos: Vector2) -> void:
 func _on_enemy_defeated(enemy_id: String, drop_item_id: String, drop_pos: Vector2) -> void:
 	var mob_ref: Variant = _enemy_nodes_by_id.get(enemy_id, null)
 	var was_exec: bool = (mob_ref != null and is_instance_valid(mob_ref) and bool(mob_ref.get("was_executed")))
-	MasterySystem.add_mastery_to_equipped(26 if was_exec else 18)
+	MasterySystem.add_mastery_to_equipped(4 if was_exec else 3)
 
 	var cfg: Dictionary = _enemy_cfg_by_id.get(enemy_id, {}) as Dictionary
 	var tier: String = str(cfg.get("tier", "common"))

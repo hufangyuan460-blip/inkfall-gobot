@@ -103,6 +103,19 @@ func get_last_shown_text() -> String:
 	return _last_shown_text
 
 
+func dismiss_all() -> void:
+	if _poem_tween != null and _poem_tween.is_valid():
+		_poem_tween.kill()
+	if _epitaph_tween != null and _epitaph_tween.is_valid():
+		_epitaph_tween.kill()
+	if _poem_panel != null:
+		_poem_panel.visible = false
+		_poem_panel.modulate.a = 0.0
+	if _epitaph_panel != null:
+		_epitaph_panel.visible = false
+		_epitaph_panel.modulate.a = 0.0
+
+
 func show_room_poem(room_id: String, trigger: String = "on_enter") -> void:
 	var entry: Dictionary = DataLoader.get_story_text(room_id, trigger)
 	if entry.is_empty():
@@ -111,7 +124,7 @@ func show_room_poem(room_id: String, trigger: String = "on_enter") -> void:
 	if lines.is_empty():
 		return
 	var joined: String = "\n".join(PackedStringArray(lines.map(func(v: Variant) -> String: return str(v))))
-	_show_top_banner(joined, Color(0.88, 0.86, 0.80, 1.0), 3.0, "poem")
+	_show_top_banner(joined, Color(0.88, 0.86, 0.80, 1.0), 2.2, "poem")
 
 
 func show_lamp_tip(text: String) -> void:

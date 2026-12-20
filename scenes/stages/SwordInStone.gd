@@ -1,11 +1,13 @@
 extends Node2D
 class_name SwordInStone
 ## 序章第 1 幕「石中无名铁剑」：
-## 靠近浮现 2 秒极简 [E] 拔剑 提示；拔剑瞬间掀起墨风劈开前景黑雾，正式赋予并装备「无名铁剑」。
+## - 使用 prologue-props-sheet.png 切出的真实透明「石中残剑」独立贴图（彻底移除几何占位）；
+## - 靠近浮现 2 秒极简 [E] 拔剑 提示；拔剑瞬间掀起墨风劈开前景黑雾，正式赋予并装备「无名铁剑」。
 
 signal sword_drawn(item_id: String)
 
 const INTERACT_RADIUS: float = 40.0
+const TARGET_HEIGHT: float = 58.0
 
 var item_id: String = "wpn_ch1_nameless_sword"
 var trigger_key: String = "prologue_draw_sword"
@@ -13,6 +15,8 @@ var is_drawn: bool = false
 var _hint: PanelContainer
 var _player_near: bool = false
 var _time: float = 0.0
+var _sprite: Sprite2D = null
+var _glow: SoftGlowFlicker = null
 
 
 func configure(cfg: Dictionary) -> void:
@@ -23,11 +27,12 @@ func configure(cfg: Dictionary) -> void:
 
 
 func _ready() -> void:
+	_build_visuals()
 	_hint = PanelContainer.new()
 	_hint.visible = false
 	_hint.z_index = 22
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint.position = Vector2(-28.0, -58.0)
+	_hint.position = Vector2(-28.0, -70.0)
 	var lbl: Label = Label.new()
 	lbl.text = "[E] 拔剑"
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -36,7 +41,33 @@ func _ready() -> void:
 	lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.76, 1.0))
 	_hint.add_child(lbl)
 	add_child(_hint)
-	queue_redraw()
+	if is_drawn and _sprite != null:
+		_sprite.visible = false
+		if _glow != null:
+			_glow.visible = false
+
+
+func _build_visuals() -> void:
+	var tex: Texture2D = IconLibrary.get_prop_texture("stone_sword")
+	_glow = SoftGlowFlicker.new()
+	_glow.position = Vector2(0.0, -30.0)
+	_glow.configure_glow(0.30, VfxTextures.get_radial_glow(), Vector2(0.72, 0.82), Color(1.0, 0.80, 0.46, 1.0), 3.4, 0.20)
+	add_child(_glow)
+
+	_sprite = Sprite2D.new()
+	_sprite.name = "StoneSwordSprite"
+	_sprite.texture = tex
+	_sprite.centered = false
+	if tex != null and tex.get_height() > 0:
+		var sc: float = TARGET_HEIGHT / float(tex.get_height())
+		_sprite.scale = Vector2(sc, sc)
+		_sprite.position = Vector2(-float(tex.get_width()) * sc * 0.5, -TARGET_HEIGHT)
+	_sprite.modulate = Color(0.96, 0.96, 0.94, 1.0)
+	add_child(_sprite)
+
+
+func get_visual_sprite() -> Sprite2D:
+	return _sprite
 
 
 func set_player_near(near: bool) -> void:
@@ -71,6 +102,22 @@ func try_draw() -> bool:
 		vfx.global_position = global_position
 		vfx.setup("shockwave_slam", 1, "#5ba8a0", "#eae4d6")
 		parent_node.add_child(vfx)
+		# 一道墨风向前劈开浓雾
+		var slash: InkSlashArc = InkSlashArc.new()
+		slash.global_position = global_position + Vector2(18.0, -26.0)
+		slash.setup(1, "slash_heavy", true, false)
+		parent_node.add_child(slash)
+
+	if _sprite != null:
+		var tw: Tween = create_tween()
+		tw.tween_property(_sprite, "modulate:a", 0.0, 0.32)
+		tw.tween_callback(func() -> void:
+			if _sprite != null and is_instance_valid(_sprite):
+				_sprite.visible = false
+		)
+	if _glow != null:
+		var gw: Tween = create_tween()
+		gw.tween_property(_glow, "visible", false, 0.0).set_delay(0.25)
 
 	sword_drawn.emit(item_id)
 	queue_redraw()
@@ -79,25 +126,5 @@ func try_draw() -> bool:
 
 func _process(delta: float) -> void:
 	_time += delta
-	queue_redraw()
 	if _hint != null and _hint.visible:
-		_hint.position.y = -58.0 + sin(_time * 3.4) * 1.4
-
-
-func _draw() -> void:
-	# 苔藓残石底座
-	var rock: PackedVector2Array = PackedVector2Array([
-		Vector2(-18, 0), Vector2(18, 0), Vector2(14, -13), Vector2(0, -18), Vector2(-14, -12),
-	])
-	draw_colored_polygon(rock, Color(0.18, 0.22, 0.24, 1.0))
-	draw_polyline(rock, Color(0.45, 0.54, 0.56, 0.80), 1.0)
-	if is_drawn:
-		return
-
-	# 斜插石中的无名铁剑 + 呼吸暖金微光
-	var pulse: float = 0.6 + 0.4 * sin(_time * 4.2)
-	draw_circle(Vector2(2, -26), 16.0 * pulse, Color(0.92, 0.78, 0.46, 0.22))
-	draw_line(Vector2(-2, -12), Vector2(10, -40), Color(0.76, 0.82, 0.84, 1.0), 3.0)
-	draw_line(Vector2(3, -34), Vector2(15, -28), Color(0.84, 0.65, 0.34, 1.0), 2.4)
-	draw_line(Vector2(9, -36), Vector2(14, -46), Color(0.28, 0.22, 0.18, 1.0), 2.5)
-	draw_circle(Vector2(14, -46), 2.0, Color(0.86, 0.28, 0.22, 0.95))
+		_hint.position.y = -70.0 + sin(_time * 3.4) * 1.4

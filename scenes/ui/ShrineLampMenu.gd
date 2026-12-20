@@ -468,7 +468,27 @@ func _refresh_keys_tab() -> void:
 		var owned_to: int = InventorySystem.get_stack_count(to_k)
 
 		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
+		row.add_theme_constant_override("separation", 5)
+
+		var from_icon: TextureRect = TextureRect.new()
+		from_icon.custom_minimum_size = Vector2(20.0, 20.0)
+		from_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		from_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		from_icon.texture = IconLibrary.get_key_icon(from_k)
+		row.add_child(from_icon)
+
+		var arrow_lbl: Label = Label.new()
+		arrow_lbl.text = "→"
+		arrow_lbl.add_theme_font_size_override("font_size", 9)
+		arrow_lbl.add_theme_color_override("font_color", COLOR_AMBER)
+		row.add_child(arrow_lbl)
+
+		var to_icon: TextureRect = TextureRect.new()
+		to_icon.custom_minimum_size = Vector2(20.0, 20.0)
+		to_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		to_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		to_icon.texture = IconLibrary.get_key_icon(to_k)
+		row.add_child(to_icon)
 
 		var lbl: Label = Label.new()
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -56,19 +56,33 @@ class ExecutionCanvas extends Control:
 		draw_rect(Rect2(0, 0, size.x, 34), Color(0.04, 0.05, 0.06, ink_edge_alpha))
 		draw_rect(Rect2(0, size.y - 34, size.x, 34), Color(0.04, 0.05, 0.06, ink_edge_alpha))
 
-		# 2. 巨型书法飞白横斩（斜贯全屏）
-		var slash_p: float = clampf(p / 0.22, 0.0, 1.0)
-		var start_pt: Vector2 = Vector2(-10.0, 178.0)
-		var end_pt: Vector2 = start_pt.lerp(Vector2(500.0, 92.0), slash_p)
+		# 2. 巨型书法飞白横斩（起笔厚重、出锋收尖，斜贯全屏）
+		var slash_p: float = maxf(0.03, clampf(p / 0.22, 0.0, 1.0))
+		var start_pt: Vector2 = Vector2(-14.0, 186.0)
+		var end_pt: Vector2 = start_pt.lerp(Vector2(506.0, 88.0), slash_p)
+		var slash_dir: Vector2 = (Vector2(506.0, 88.0) - start_pt).normalized()
+		var slash_nrm: Vector2 = Vector2(-slash_dir.y, slash_dir.x)
+		var tail_scale: float = clampf(slash_p / 0.25, 0.35, 1.0)
+		var head_half: float = 22.0
+		var tail_half: float = 3.0 * tail_scale
 		var slash_poly: PackedVector2Array = PackedVector2Array([
-			start_pt + Vector2(0, -14),
-			end_pt + Vector2(0, -4),
-			end_pt + Vector2(0, 12),
-			start_pt + Vector2(0, 18),
+			start_pt + slash_nrm * head_half,
+			start_pt - slash_nrm * head_half,
+			end_pt - slash_nrm * tail_half,
+			end_pt + slash_nrm * tail_half,
 		])
 		draw_colored_polygon(slash_poly, Color(0.04, 0.05, 0.06, 0.96 * fade_out))
-		draw_line(start_pt + Vector2(0, -2), end_pt + Vector2(0, 2), Color(0.88, 0.26, 0.20, 0.95 * fade_out), 4.5)
-		draw_line(start_pt + Vector2(0, -1), end_pt + Vector2(0, 1), Color(0.98, 0.94, 0.86, 0.95 * fade_out), 1.6)
+		# 枯笔飞白条纹
+		for bi in range(5):
+			var off: float = (float(bi) - 2.0) / 2.0 * head_half * 0.76
+			var a_pt: Vector2 = start_pt + slash_dir * (14.0 + float(bi) * 4.0) + slash_nrm * off * 0.72
+			var b_pt: Vector2 = end_pt - slash_dir * (16.0 + float(bi) * 6.0) + slash_nrm * off * 0.12
+			var line_col: Color = Color(0.92, 0.89, 0.82, 0.55 * fade_out) if bi % 2 == 0 else Color(0.10, 0.12, 0.14, 0.78 * fade_out)
+			draw_line(a_pt, b_pt, line_col, 1.2 if bi % 2 == 0 else 2.4)
+		# 朱砂锋线与墨痕甩笔
+		draw_line(start_pt + slash_nrm * 3.0 + slash_dir * 12.0, end_pt + slash_nrm * 1.0, Color(0.86, 0.25, 0.19, 0.92 * fade_out), 3.6)
+		draw_line(start_pt - slash_nrm * 4.0 + slash_dir * 8.0, end_pt + slash_dir * 12.0 + slash_nrm * 8.0, Color(0.04, 0.05, 0.06, 0.72 * fade_out), 2.2)
+		draw_line(start_pt - slash_nrm * 10.0 + slash_dir * 18.0, end_pt + slash_dir * 26.0 - slash_nrm * 6.0, Color(0.05, 0.06, 0.08, 0.58 * fade_out), 1.6)
 
 		# 3. 满屏飞溅黑墨与朱砂墨点
 		for d in droplets:

@@ -14,10 +14,14 @@
       "lunge_speed": 72.0,
       "hitbox_offset_x": 24.0,
       "hitbox_offset_y": -16.0,
-      "hitbox_size": [44.0, 44.0],
+      "hitbox_size": [
+        44.0,
+        44.0
+      ],
       "animation": "attack1",
       "sfx_pool": "swing_light",
-      "arc_style": "slash_down"
+      "arc_style": "slash_down",
+      "chapter_id": "shared"
     },
     "light_2": {
       "name": "轻斩 · 挑锋",
@@ -32,10 +36,14 @@
       "lunge_speed": 88.0,
       "hitbox_offset_x": 26.0,
       "hitbox_offset_y": -18.0,
-      "hitbox_size": [46.0, 46.0],
+      "hitbox_size": [
+        46.0,
+        46.0
+      ],
       "animation": "attack2",
       "sfx_pool": "swing_light",
-      "arc_style": "slash_up"
+      "arc_style": "slash_up",
+      "chapter_id": "shared"
     },
     "light_3": {
       "name": "轻斩 · 断影",
@@ -50,10 +58,14 @@
       "lunge_speed": 112.0,
       "hitbox_offset_x": 29.0,
       "hitbox_offset_y": -14.0,
-      "hitbox_size": [52.0, 52.0],
+      "hitbox_size": [
+        52.0,
+        52.0
+      ],
       "animation": "attack1",
       "sfx_pool": "swing_heavy",
-      "arc_style": "slash_cleave"
+      "arc_style": "slash_cleave",
+      "chapter_id": "shared"
     },
     "light_4": {
       "name": "终斩 · 墨裂",
@@ -68,10 +80,14 @@
       "lunge_speed": 135.0,
       "hitbox_offset_x": 32.0,
       "hitbox_offset_y": -16.0,
-      "hitbox_size": [58.0, 54.0],
+      "hitbox_size": [
+        58.0,
+        54.0
+      ],
       "animation": "attack2",
       "sfx_pool": "swing_heavy",
-      "arc_style": "slash_heavy"
+      "arc_style": "slash_heavy",
+      "chapter_id": "shared"
     },
     "air_1": {
       "name": "空斩 · 飞羽",
@@ -86,10 +102,14 @@
       "lunge_speed": 55.0,
       "hitbox_offset_x": 24.0,
       "hitbox_offset_y": -20.0,
-      "hitbox_size": [46.0, 48.0],
+      "hitbox_size": [
+        46.0,
+        48.0
+      ],
       "animation": "attack1",
       "sfx_pool": "swing_light",
-      "arc_style": "slash_up"
+      "arc_style": "slash_up",
+      "chapter_id": "shared"
     },
     "air_2": {
       "name": "空斩 · 燕返",
@@ -104,10 +124,14 @@
       "lunge_speed": 70.0,
       "hitbox_offset_x": 26.0,
       "hitbox_offset_y": -18.0,
-      "hitbox_size": [50.0, 50.0],
+      "hitbox_size": [
+        50.0,
+        50.0
+      ],
       "animation": "attack2",
       "sfx_pool": "swing_light",
-      "arc_style": "slash_cleave"
+      "arc_style": "slash_cleave",
+      "chapter_id": "shared"
     },
     "plunge": {
       "name": "下劈 · 坠墨",
@@ -122,10 +146,14 @@
       "lunge_speed": 0.0,
       "hitbox_offset_x": 12.0,
       "hitbox_offset_y": -6.0,
-      "hitbox_size": [64.0, 54.0],
+      "hitbox_size": [
+        64.0,
+        54.0
+      ],
       "animation": "attack2",
       "sfx_pool": "swing_heavy",
-      "arc_style": "slash_heavy"
+      "arc_style": "slash_heavy",
+      "chapter_id": "shared"
     },
     "heavy": {
       "name": "重斩 · 破墨",
@@ -141,10 +169,14 @@
       "lunge_speed": 130.0,
       "hitbox_offset_x": 32.0,
       "hitbox_offset_y": -12.0,
-      "hitbox_size": [58.0, 56.0],
+      "hitbox_size": [
+        58.0,
+        56.0
+      ],
       "animation": "attack2",
       "sfx_pool": "swing_heavy",
-      "arc_style": "slash_heavy"
+      "arc_style": "slash_heavy",
+      "chapter_id": "shared"
     },
     "heavy_charged": {
       "name": "蓄力重斩 · 裂岳",
@@ -160,10 +192,14 @@
       "lunge_speed": 165.0,
       "hitbox_offset_x": 36.0,
       "hitbox_offset_y": -14.0,
-      "hitbox_size": [68.0, 60.0],
+      "hitbox_size": [
+        68.0,
+        60.0
+      ],
       "animation": "attack2",
       "sfx_pool": "swing_charge",
-      "arc_style": "slash_heavy"
+      "arc_style": "slash_heavy",
+      "chapter_id": "shared"
     }
   },
   "active_skills": {
@@ -181,7 +217,7 @@
       "cooldown": 1.6,
       "flat_damage": 52,
       "poise_damage": 30,
-      "attack_scaling": 1.20,
+      "attack_scaling": 1.2,
       "crit_bonus": 0.25,
       "projectile_speed": 310.0,
       "projectile_lifetime": 1.05,
@@ -238,7 +274,7 @@
       "cooldown": 3.2,
       "flat_damage": 66,
       "poise_damage": 80,
-      "attack_scaling": 1.50,
+      "attack_scaling": 1.5,
       "crit_bonus": 0.15,
       "bypass_shield": true,
       "knockback_x": 250.0,
@@ -276,7 +312,6 @@
       "color_hex": "#d49b4b",
       "accent_hex": "#ffdf99"
     },
-
     "skill_xuanmo_shatter": {
       "id": "skill_xuanmo_shatter",
       "chapter_id": "ch1",
@@ -368,7 +403,7 @@
       "ink_cost": 0,
       "cooldown": 8.0,
       "shield_flat": 35,
-      "shield_hp_ratio": 0.20,
+      "shield_hp_ratio": 0.2,
       "heal_flat": 18,
       "counter_poise": 55,
       "shield_duration": 10.0,

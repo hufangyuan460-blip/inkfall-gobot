@@ -7,6 +7,7 @@ var _hp_fill: ColorRect
 var _shield_fill: ColorRect
 var _stamina_fill: ColorRect
 var _ink_fill: ColorRect
+var _xp_fill: ColorRect
 var _hp_label: Label
 var _level_label: Label
 var _room_label: Label
@@ -14,6 +15,7 @@ var _loot_label: Label
 var _mute_label: Label
 var _skill_badges: Array[PanelContainer] = []
 var _skill_labels: Array[Label] = []
+var _skill_icons: Array[TextureRect] = []
 var _toast_panel: PanelContainer
 var _toast_label: Label
 var _toast_tween: Tween = null
@@ -155,6 +157,21 @@ func _build_hud() -> void:
 	_ink_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_ink_fill)
 
+	# 独立等级经验细条（琥珀金）
+	var xp_bg: ColorRect = ColorRect.new()
+	xp_bg.position = Vector2(10, 26)
+	xp_bg.size = Vector2(82, 2)
+	xp_bg.color = Color(0.055, 0.067, 0.082, 0.85)
+	xp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(xp_bg)
+
+	_xp_fill = ColorRect.new()
+	_xp_fill.position = Vector2(11, 26.5)
+	_xp_fill.size = Vector2(0, 1.2)
+	_xp_fill.color = Color(0.88, 0.68, 0.34, 0.96)
+	_xp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_xp_fill)
+
 	_hp_label = Label.new()
 	_hp_label.position = Vector2(120, 6)
 	_hp_label.add_theme_font_size_override("font_size", 8)
@@ -168,7 +185,7 @@ func _build_hud() -> void:
 	root.add_child(_level_label)
 
 	_room_label = Label.new()
-	_room_label.position = Vector2(10, 27)
+	_room_label.position = Vector2(10, 30)
 	_room_label.add_theme_font_size_override("font_size", 8)
 	_room_label.add_theme_color_override("font_color", Color(0.76, 0.82, 0.84, 0.90))
 	root.add_child(_room_label)
@@ -198,40 +215,53 @@ func _build_hud() -> void:
 	keys_hint.add_theme_color_override("font_color", Color(0.76, 0.80, 0.82, 0.68))
 	root.add_child(keys_hint)
 
-	# 右下极简四槽主动墨技徽章（仅在装配招式后显现，遵循 70/20/10 克制美学）
+	# 右下极简四槽主动墨技徽章（新切图图标 + 冷却/墨意态，遵循 70/20/10 克制美学）
 	var skill_row: HBoxContainer = HBoxContainer.new()
-	skill_row.position = Vector2(248, 236)
-	skill_row.size = Vector2(224, 18)
+	skill_row.position = Vector2(230, 232)
+	skill_row.size = Vector2(242, 20)
 	skill_row.alignment = BoxContainer.ALIGNMENT_END
-	skill_row.add_theme_constant_override("separation", 3)
+	skill_row.add_theme_constant_override("separation", 2)
 	skill_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(skill_row)
 
 	_skill_badges.clear()
 	_skill_labels.clear()
+	_skill_icons.clear()
 	for i in range(4):
 		var badge: PanelContainer = PanelContainer.new()
 		badge.visible = false
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		badge.custom_minimum_size = Vector2(52, 16)
+		badge.custom_minimum_size = Vector2(59, 19)
 		var bsb: StyleBoxFlat = StyleBoxFlat.new()
-		bsb.bg_color = Color(0.058, 0.074, 0.092, 0.88)
+		bsb.bg_color = Color(0.058, 0.074, 0.092, 0.90)
 		bsb.border_color = Color(0.45, 0.56, 0.60, 0.82)
 		bsb.set_border_width_all(1)
 		bsb.set_corner_radius_all(2)
-		bsb.content_margin_left = 3.0
+		bsb.content_margin_left = 2.0
 		bsb.content_margin_right = 3.0
 		bsb.content_margin_top = 1.0
 		bsb.content_margin_bottom = 1.0
 		badge.add_theme_stylebox_override("panel", bsb)
+		var hrow: HBoxContainer = HBoxContainer.new()
+		hrow.add_theme_constant_override("separation", 2)
+		hrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.add_child(hrow)
+		var icon: TextureRect = TextureRect.new()
+		icon.custom_minimum_size = Vector2(16, 16)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hrow.add_child(icon)
 		var slbl: Label = Label.new()
 		slbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		slbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		slbl.add_theme_font_size_override("font_size", 7)
-		badge.add_child(slbl)
+		hrow.add_child(slbl)
 		skill_row.add_child(badge)
 		_skill_badges.append(badge)
 		_skill_labels.append(slbl)
+		_skill_icons.append(icon)
 
 	# 底部居中淡入淡出提示条
 	_toast_panel = PanelContainer.new()
@@ -360,10 +390,13 @@ func _on_ink_intent_changed(cur: float, mx: float) -> void:
 	_ink_fill.size.x = round(80.0 * ratio)
 
 
-func _on_xp_changed(lv: int, _cur_xp: int, _next_xp: int, pts: int) -> void:
+func _on_xp_changed(lv: int, cur_xp: int, next_xp: int, pts: int) -> void:
 	if _level_label == null:
 		return
-	_level_label.text = ("Lv.%d (+%d点)" % [lv, pts]) if pts > 0 else ("Lv.%d" % lv)
+	_level_label.text = ("Lv.%d (+%d点)  %d/%d" % [lv, pts, cur_xp, next_xp]) if pts > 0 else ("Lv.%d  %d/%d" % [lv, cur_xp, next_xp])
+	if _xp_fill != null:
+		var ratio: float = clampf(float(cur_xp) / float(maxi(1, next_xp)), 0.0, 1.0)
+		_xp_fill.size.x = round(80.0 * ratio)
 
 
 func _on_skill_slots_changed(_slots: Array) -> void:
@@ -384,16 +417,26 @@ func _refresh_skill_badges() -> void:
 		var short_name: String = str(sk.get("short_name", sid))
 		var rem: float = ActiveSkillSystem.get_remaining_cooldown(sid)
 		var ink_cost: float = float(sk.get("ink_cost", 0.0))
+		var icon_tex: Texture2D = IconLibrary.get_skill_icon(sid)
+		if icon_tex != null:
+			_skill_icons[i].texture = icon_tex
+			_skill_icons[i].visible = true
+		else:
+			_skill_icons[i].visible = false
+		var no_ink: bool = ink_cost > 0.0 and GameState.ink_intent < ink_cost
 		if rem > 0.0:
 			_skill_labels[i].text = "[%s] %.1fs" % [keys[i], rem]
 			_skill_labels[i].add_theme_color_override("font_color", Color(0.55, 0.62, 0.66, 0.85))
-		elif ink_cost > 0.0 and GameState.ink_intent < ink_cost:
+			_skill_icons[i].modulate = Color(0.34, 0.38, 0.42, 0.80)
+		elif no_ink:
 			_skill_labels[i].text = "[%s] %s" % [keys[i], short_name]
 			_skill_labels[i].add_theme_color_override("font_color", Color(0.46, 0.54, 0.58, 0.72))
+			_skill_icons[i].modulate = Color(0.42, 0.46, 0.50, 0.78)
 		else:
 			_skill_labels[i].text = "[%s] %s" % [keys[i], short_name]
 			var col: Color = Color.from_string(str(sk.get("accent_hex", "#eae4d6")), Color(0.92, 0.89, 0.83))
 			_skill_labels[i].add_theme_color_override("font_color", col)
+			_skill_icons[i].modulate = Color(1.0, 1.0, 1.0, 1.0)
 
 
 func _on_inventory_changed(_items: Dictionary) -> void:

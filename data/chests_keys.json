@@ -13,7 +13,8 @@
         "spirit": 25
       },
       "bonus_energy_min": 1,
-      "bonus_energy_max": 2
+      "bonus_energy_max": 2,
+      "chapter_id": "shared"
     },
     {
       "id": "chest_cyan",
@@ -28,7 +29,8 @@
         "mystic": 15
       },
       "bonus_energy_min": 2,
-      "bonus_energy_max": 4
+      "bonus_energy_max": 4,
+      "chapter_id": "shared"
     },
     {
       "id": "chest_amber",
@@ -43,7 +45,8 @@
         "unique": 10
       },
       "bonus_energy_min": 4,
-      "bonus_energy_max": 6
+      "bonus_energy_max": 6,
+      "chapter_id": "shared"
     },
     {
       "id": "chest_vermilion",
@@ -56,7 +59,8 @@
         "unique": 100
       },
       "bonus_energy_min": 6,
-      "bonus_energy_max": 10
+      "bonus_energy_max": 10,
+      "chapter_id": "shared"
     }
   ],
   "keys": [
@@ -66,7 +70,8 @@
       "tier": 1,
       "rarity": "common",
       "opens_chest": "chest_wood",
-      "description": "寻常锻铁钥匙，可开启素木匣。"
+      "description": "寻常锻铁钥匙，可开启素木匣。",
+      "chapter_id": "shared"
     },
     {
       "id": "key_bronze",
@@ -74,7 +79,8 @@
       "tier": 2,
       "rarity": "spirit",
       "opens_chest": "chest_cyan",
-      "description": "刻有苍青铭文的铜钥，可开启苍青匣。"
+      "description": "刻有苍青铭文的铜钥，可开启苍青匣。",
+      "chapter_id": "shared"
     },
     {
       "id": "key_gold",
@@ -82,7 +88,8 @@
       "tier": 3,
       "rarity": "mystic",
       "opens_chest": "chest_amber",
-      "description": "琥珀流光的玄金古钥，可开启琥珀匣。"
+      "description": "琥珀流光的玄金古钥，可开启琥珀匣。",
+      "chapter_id": "shared"
     },
     {
       "id": "key_seal",
@@ -90,7 +97,8 @@
       "tier": 4,
       "rarity": "unique",
       "opens_chest": "chest_vermilion",
-      "description": "封缄朱砂古印的绝品钥匙，开启朱砂匣必出本卷独一传说装备。"
+      "description": "封缄朱砂古印的绝品钥匙，开启朱砂匣必出本卷独一传说装备。",
+      "chapter_id": "shared"
     }
   ],
   "key_recipes": [
@@ -100,7 +108,8 @@
       "from_count": 3,
       "to_key": "key_bronze",
       "to_count": 1,
-      "label": "3 铁钥 → 1 青铜钥"
+      "label": "3 铁钥 → 1 青铜钥",
+      "chapter_id": "shared"
     },
     {
       "id": "craft_gold_key",
@@ -108,7 +117,8 @@
       "from_count": 3,
       "to_key": "key_gold",
       "to_count": 1,
-      "label": "3 青铜钥 → 1 玄金钥"
+      "label": "3 青铜钥 → 1 玄金钥",
+      "chapter_id": "shared"
     },
     {
       "id": "craft_seal_key",
@@ -116,7 +126,8 @@
       "from_count": 3,
       "to_key": "key_seal",
       "to_count": 1,
-      "label": "3 玄金钥 → 1 赤印钥"
+      "label": "3 玄金钥 → 1 赤印钥",
+      "chapter_id": "shared"
     }
   ]
 }

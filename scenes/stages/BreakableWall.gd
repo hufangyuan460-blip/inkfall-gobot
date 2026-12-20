@@ -1,11 +1,13 @@
 extends StaticBody2D
 class_name BreakableWall
 ## 序章第 3 幕显眼裂纹石墙：
-## 靠近自动浮现「[左键/J] 劈碎裂墙」微提示，1 剑劈碎后打开隐藏暗室（暖光石龛与秘匣残简显露）。
+## - 使用真实青石砖贴图砌筑 + 暖琥珀裂纹呼吸高光（无硬边几何遮罩）；
+## - 靠近自动浮现「[左键/J] 劈碎裂墙」微提示，一剑劈碎后打开隐藏暗室（暖光石龛与秘匣残简显露）。
 
 signal wall_broken(wall_id: String)
 
 const HINT_RADIUS: float = 72.0
+const TEX_BRICK: String = "res://assets/sprites/tiles/stone_brick.png"
 
 var wall_id: String = "pro_act3_cracked_wall"
 var trigger_key: String = "prologue_secret_room"
@@ -19,6 +21,8 @@ var _secret_veil: Node2D
 var _hint: PanelContainer
 var _player_near: bool = false
 var _time: float = 0.0
+var _wall_visual: Node2D = null
+var _debris: Node2D = null
 
 
 func configure(cfg: Dictionary) -> void:
@@ -41,48 +45,58 @@ func _ready() -> void:
 	_col.position = Vector2(0.0, -48.0)
 	add_child(_col)
 
-	# 暗室未破开前的石龛暗雾遮罩（顶部石檐 + 柔和暗墨渐隐，避免突兀纯黑方块）
+	_build_wall_visual()
+	_build_secret_veil()
+	_build_hint()
+	queue_redraw()
+
+
+func _build_wall_visual() -> void:
+	_wall_visual = Node2D.new()
+	_wall_visual.name = "WallBricks"
+	add_child(_wall_visual)
+	var brick: Texture2D = null
+	if ResourceLoader.exists(TEX_BRICK):
+		brick = load(TEX_BRICK) as Texture2D
+	if brick == null:
+		return
+	for row in range(3):
+		for col in range(1):
+			var sp: Sprite2D = Sprite2D.new()
+			sp.texture = brick
+			sp.centered = false
+			sp.position = Vector2(-16.0 - float(row % 2) * 3.0, -96.0 + float(row) * 32.0)
+			sp.modulate = Color(0.56, 0.62, 0.64, 1.0) if row % 2 == 0 else Color(0.48, 0.54, 0.57, 1.0)
+			_wall_visual.add_child(sp)
+
+
+func _build_secret_veil() -> void:
 	_secret_veil = Node2D.new()
+	_secret_veil.name = "SecretVeil"
 	_secret_veil.z_index = 14
 	var rel_x: float = chamber_x - global_position.x
-	var mist_outer: Polygon2D = Polygon2D.new()
-	mist_outer.polygon = PackedVector2Array([
-		Vector2(rel_x, -92.0),
-		Vector2(rel_x + chamber_w, -92.0),
-		Vector2(rel_x + chamber_w, 4.0),
-		Vector2(rel_x, 4.0),
-	])
-	mist_outer.color = Color(0.04, 0.055, 0.068, 0.62)
-	_secret_veil.add_child(mist_outer)
+	var veil: Sprite2D = Sprite2D.new()
+	veil.texture = VfxTextures.get_soft_ink_veil()
+	veil.centered = false
+	veil.position = Vector2(rel_x - 10.0, -104.0)
+	veil.scale = Vector2((chamber_w + 26.0) / 96.0, 112.0 / 96.0)
+	veil.modulate = Color(0.82, 0.88, 0.92, 0.86)
+	_secret_veil.add_child(veil)
 
-	var lintel: Polygon2D = Polygon2D.new()
-	lintel.polygon = PackedVector2Array([
-		Vector2(rel_x - 10.0, -98.0),
-		Vector2(rel_x + chamber_w + 8.0, -98.0),
-		Vector2(rel_x + chamber_w + 4.0, -88.0),
-		Vector2(rel_x - 8.0, -88.0),
-	])
-	lintel.color = Color(0.13, 0.16, 0.18, 0.92)
-	_secret_veil.add_child(lintel)
-
-	# 隐约透出暗室内的暖灯微光，吸引玩家一剑劈开
-	var warm_hint: Polygon2D = Polygon2D.new()
-	warm_hint.polygon = PackedVector2Array([
-		Vector2(rel_x + 48.0, -44.0),
-		Vector2(rel_x + 172.0, -44.0),
-		Vector2(rel_x + 186.0, 0.0),
-		Vector2(rel_x + 34.0, 0.0),
-	])
-	warm_hint.color = Color(0.88, 0.68, 0.36, 0.14)
-	_secret_veil.add_child(warm_hint)
+	# 暗室深处隐约暖灯微光（柔和径向渐变，吸引玩家一剑劈开）
+	var glow: SoftGlowFlicker = SoftGlowFlicker.new()
+	glow.position = Vector2(rel_x + chamber_w * 0.55, -34.0)
+	glow.configure_glow(0.36, VfxTextures.get_radial_glow(), Vector2(1.45, 0.95), Color(0.92, 0.70, 0.38, 1.0), 2.4, 0.18)
+	_secret_veil.add_child(glow)
 	add_child(_secret_veil)
 
-	# 靠近浮现清晰交互提示
+
+func _build_hint() -> void:
 	_hint = PanelContainer.new()
 	_hint.visible = false
 	_hint.z_index = 24
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint.position = Vector2(-46.0, -116.0)
+	_hint.position = Vector2(-46.0, -118.0)
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = Color(0.055, 0.072, 0.088, 0.92)
 	sb.border_color = Color(0.92, 0.72, 0.38, 0.95)
@@ -101,7 +115,6 @@ func _ready() -> void:
 	lbl.add_theme_color_override("font_color", Color(0.97, 0.90, 0.72, 1.0))
 	_hint.add_child(lbl)
 	add_child(_hint)
-	queue_redraw()
 
 
 func set_player_near(near: bool) -> void:
@@ -115,7 +128,7 @@ func _process(delta: float) -> void:
 	if not is_broken:
 		queue_redraw()
 		if _hint != null and _hint.visible:
-			_hint.position.y = -116.0 + sin(_time * 3.6) * 1.5
+			_hint.position.y = -118.0 + sin(_time * 3.6) * 1.5
 
 
 func hit_by_player(hit_dir: int = 1, _is_heavy: bool = false) -> bool:
@@ -137,6 +150,10 @@ func hit_by_player(hit_dir: int = 1, _is_heavy: bool = false) -> bool:
 	GameState.trigger_hitstop(55)
 	GameState.trigger_screen_shake(6.2, Vector2(hit_dir, -0.2))
 	StoryToast.show_room_poem(GameState.current_room_id, trigger_key)
+
+	if _wall_visual != null:
+		_wall_visual.visible = false
+	_build_debris(hit_dir)
 
 	# 碎石飞溅粒子
 	var parent_node: Node = get_parent()
@@ -170,40 +187,44 @@ func hit_by_player(hit_dir: int = 1, _is_heavy: bool = false) -> bool:
 	return true
 
 
+func _build_debris(hit_dir: int) -> void:
+	_debris = Node2D.new()
+	_debris.name = "WallDebris"
+	add_child(_debris)
+	var brick: Texture2D = null
+	if ResourceLoader.exists(TEX_BRICK):
+		brick = load(TEX_BRICK) as Texture2D
+	if brick == null:
+		return
+	var specs: Array = [
+		[Vector2(-14.0, -7.0), Vector2(0.85, 0.42), -0.15],
+		[Vector2(2.0, -10.0), Vector2(0.95, 0.55), 0.22],
+		[Vector2(16.0, -5.0), Vector2(0.62, 0.35), -0.32],
+	]
+	for spc in specs:
+		var sp: Sprite2D = Sprite2D.new()
+		sp.texture = brick
+		sp.centered = false
+		sp.position = spc[0]
+		sp.scale = Vector2(float((spc[1] as Vector2).x) * float(hit_dir), float((spc[1] as Vector2).y))
+		sp.rotation = float(spc[2]) * float(hit_dir)
+		sp.modulate = Color(0.42, 0.47, 0.50, 0.96)
+		_debris.add_child(sp)
+
+
 func _draw() -> void:
 	if is_broken:
-		# 破墙残垣碎石堆
-		draw_rect(Rect2(-12, -7, 10, 7), Color(0.20, 0.24, 0.26, 0.92))
-		draw_rect(Rect2(-1, -10, 11, 10), Color(0.16, 0.20, 0.22, 0.92))
-		draw_rect(Rect2(8, -5, 7, 5), Color(0.24, 0.28, 0.30, 0.88))
 		return
-
-	# 砌筑青灰残石砖墙（错缝石块 + 青苔边缘，融入水墨画风）
-	var pulse: float = 0.65 + 0.35 * sin(_time * 4.2)
-	var rows: int = 6
-	var row_h: float = 15.0
-	for r in range(rows):
-		var ry: float = -float(r + 1) * row_h
-		var jitter_l: float = -11.0 + (2.0 if r % 2 == 0 else 0.0)
-		var w: float = 22.0 - (2.0 if r % 2 == 1 else 0.0)
-		var shade: float = 0.16 + float(r % 2) * 0.03
-		draw_rect(Rect2(jitter_l, ry, w, row_h - 1.0), Color(shade, shade + 0.03, shade + 0.05, 0.98))
-		draw_rect(Rect2(jitter_l, ry, w, row_h - 1.0), Color(0.08, 0.10, 0.12, 0.95), false, 1.0)
-		# 石砖青苔高光
-		if r == 0 or r == 3 or r == 5:
-			draw_line(Vector2(jitter_l + 2.0, ry + 1.0), Vector2(jitter_l + w - 4.0, ry + 1.0), Color(0.32, 0.44, 0.38, 0.65), 1.5)
-
+	var pulse: float = 0.68 + 0.32 * sin(_time * 4.2)
 	# 顶部残缺石檐
-	draw_rect(Rect2(-13, -96, 26, 6), Color(0.13, 0.16, 0.18, 0.98))
-
+	draw_rect(Rect2(-14, -99, 28, 5), Color(0.13, 0.16, 0.18, 0.96))
 	# 醒目暖琥珀透光裂缝（随呼吸明暗闪烁，一眼看出可劈碎）
 	var crack: PackedVector2Array = PackedVector2Array([
-		Vector2(-2, -88), Vector2(4, -68), Vector2(-5, -50),
-		Vector2(5, -32), Vector2(-3, -12),
+		Vector2(-2, -90), Vector2(4, -70), Vector2(-5, -52),
+		Vector2(5, -34), Vector2(-3, -14),
 	])
-	draw_polyline(crack, Color(0.98, 0.78, 0.38, 0.32 * pulse), 5.0)
+	draw_polyline(crack, Color(0.98, 0.78, 0.38, 0.30 * pulse), 5.0)
 	draw_polyline(crack, Color(0.98, 0.84, 0.48, 0.92 * pulse), 2.0)
 	draw_polyline(crack, Color(0.06, 0.07, 0.08, 0.90), 0.9)
-	# 支裂纹
-	draw_line(Vector2(4, -68), Vector2(10, -60), Color(0.96, 0.80, 0.44, 0.75 * pulse), 1.3)
-	draw_line(Vector2(-5, -50), Vector2(-10, -42), Color(0.96, 0.80, 0.44, 0.75 * pulse), 1.3)
+	draw_line(Vector2(4, -70), Vector2(10, -62), Color(0.96, 0.80, 0.44, 0.75 * pulse), 1.3)
+	draw_line(Vector2(-5, -52), Vector2(-10, -44), Color(0.96, 0.80, 0.44, 0.75 * pulse), 1.3)

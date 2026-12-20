@@ -116,13 +116,13 @@ func _build_ui() -> void:
 
 	var frame: PanelContainer = PanelContainer.new()
 	frame.name = "DebugFrame"
-	frame.position = Vector2(14.0, 10.0)
-	frame.size = Vector2(452.0, 250.0)
-	frame.add_theme_stylebox_override("panel", _make_box_style(COLOR_INK_BASE, COLOR_VERMILION, 6.0))
+	frame.position = Vector2(14.0, 6.0)
+	frame.size = Vector2(452.0, 258.0)
+	frame.add_theme_stylebox_override("panel", _make_box_style(COLOR_INK_BASE, COLOR_VERMILION, 5.0))
 	_backdrop.add_child(frame)
 
 	var root_v: VBoxContainer = VBoxContainer.new()
-	root_v.add_theme_constant_override("separation", 4)
+	root_v.add_theme_constant_override("separation", 3)
 	frame.add_child(root_v)
 
 	# 顶部标题栏
@@ -170,6 +170,8 @@ func _build_ui() -> void:
 	prog_row1.add_child(_make_btn("刷满穿戴熟练度", func() -> void: max_equipped_mastery()))
 	prog_row1.add_child(_make_btn("一键升级 +1", func() -> void: debug_level_up()))
 
+	lv.add_child(_make_btn("一键满级 Lv.20（刷满升级）", func() -> void: debug_max_level(20)))
+
 	var prog_row2: HBoxContainer = HBoxContainer.new()
 	prog_row2.add_theme_constant_override("separation", 4)
 	lv.add_child(prog_row2)
@@ -213,6 +215,15 @@ func _build_ui() -> void:
 	rv.add_child(tp_row)
 	tp_row.add_child(_make_btn("直跳选中房间", _on_teleport_selected_pressed))
 	tp_row.add_child(_make_btn("直达 Boss 房", _on_teleport_boss_pressed))
+
+	# 序章 5 幕一键直达（走正式 SceneRouter 接口）
+	var pro_row: HBoxContainer = HBoxContainer.new()
+	pro_row.add_theme_constant_override("separation", 2)
+	rv.add_child(pro_row)
+	for act_i in range(1, 6):
+		var rid: String = "prologue_act%d" % act_i
+		var act_btn: Button = _make_btn("序%d" % act_i, func() -> void: teleport_to_room(rid), 15.0)
+		pro_row.add_child(act_btn)
 
 	rv.add_child(_make_section_label("五、战斗开关"))
 
@@ -381,6 +392,21 @@ func debug_level_up() -> void:
 	var need: int = maxi(1, GameState.xp_to_next - GameState.xp)
 	GameState.add_xp(need)
 	_log_action("已升级至 Lv.%d（剩余潜能点 %d）" % [GameState.level, GameState.potential_points])
+
+
+func debug_max_level(target_level: int = 20) -> void:
+	if not OS.is_debug_build():
+		return
+	var target: int = clampi(target_level, 1, 60)
+	var guard: int = 0
+	while GameState.level < target and guard < 200:
+		var need: int = maxi(1, GameState.xp_to_next - GameState.xp)
+		GameState.add_xp(need)
+		guard += 1
+	GameState.recalculate_player_stats()
+	GameState.set_player_hp(GameState.max_hp)
+	GameState.save_game()
+	_log_action("已刷满升级至 Lv.%d（累计潜能点 %d）" % [GameState.level, GameState.potential_points])
 
 
 # ==============================================================================

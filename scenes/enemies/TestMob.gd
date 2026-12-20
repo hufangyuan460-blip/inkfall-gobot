@@ -407,15 +407,18 @@ func _draw() -> void:
 		draw_rect(Rect2(sx - 3.0, -34.0, 6.0, 24.0), Color(0.14, 0.19, 0.22, 0.92))
 		draw_rect(Rect2(sx - 3.0, -34.0, 6.0, 24.0), Color(0.62, 0.74, 0.78, 0.88), false, 1.2)
 
-	# 极其清晰的红光博弈前摇（朱砂十字星芒，引导玩家踩出完美弹反/闪避）
+	# 极其清晰的红光博弈前摇（朱砂十字星芒 + 暗红蓄力气场，引导玩家踩出完美弹反/闪避）
 	if _state == AiState.WINDUP:
 		var gp: Vector2 = Vector2(_facing * 8.0, -40.0)
 		if _is_red_glint_windup:
-			var sp: float = 11.0 + 4.0 * sin(_anim_clock * 22.0)
-			draw_circle(gp, sp * 0.65, Color(0.92, 0.18, 0.14, 0.38))
-			draw_line(gp + Vector2(-sp, 0), gp + Vector2(sp, 0), Color(0.98, 0.24, 0.18, 0.98), 2.4)
-			draw_line(gp + Vector2(0, -sp), gp + Vector2(0, sp), Color(0.98, 0.24, 0.18, 0.98), 2.4)
-			draw_circle(gp, 2.8, Color(1.0, 0.96, 0.88, 1.0))
+			var sp: float = 12.0 + 4.5 * sin(_anim_clock * 22.0)
+			draw_circle(gp, sp * 1.35, Color(0.92, 0.16, 0.12, 0.13))
+			draw_arc(gp, sp * 1.18, 0.0, TAU, 20, Color(0.98, 0.26, 0.18, 0.58), 1.4)
+			draw_circle(gp, sp * 0.72, Color(0.92, 0.18, 0.14, 0.42))
+			draw_line(gp + Vector2(-sp * 1.35, 0), gp + Vector2(sp * 1.35, 0), Color(0.98, 0.24, 0.18, 0.98), 2.6)
+			draw_line(gp + Vector2(0, -sp * 1.35), gp + Vector2(0, sp * 1.35), Color(0.98, 0.24, 0.18, 0.98), 2.6)
+			draw_line(gp + Vector2(-sp * 0.62, -sp * 0.62), gp + Vector2(sp * 0.62, sp * 0.62), Color(0.98, 0.34, 0.24, 0.72), 1.2)
+			draw_circle(gp, 3.2, Color(1.0, 0.96, 0.88, 1.0))
 		else:
 			draw_circle(gp, 4.2, Color(0.88, 0.24, 0.20, 0.92))
 			draw_circle(gp, 1.8, Color(0.98, 0.93, 0.85, 0.96))

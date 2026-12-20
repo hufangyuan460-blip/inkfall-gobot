@@ -20,6 +20,8 @@ const DASH_COOLDOWN: float = 0.36
 const DASH_STAMINA_COST: float = 20.0
 const PARRY_STAMINA_COST: float = 12.0
 const PARRY_WINDOW: float = 0.22
+const PARRY_STANCE_TIME: float = 0.34
+const PARRY_RECOVER_TIME: float = 0.20
 const COYOTE_TIME: float = 0.11
 const JUMP_BUFFER_TIME: float = 0.12
 const ATTACK_BUFFER_TIME: float = 0.16
@@ -35,7 +37,10 @@ const EXECUTE_RANGE: float = 68.0
 var facing: int = 1
 var controls_enabled: bool = true
 var combat_enabled: bool = true
-var lantern_aura_enabled: bool = false
+var lantern_aura_enabled: bool = false:
+	set(v):
+		lantern_aura_enabled = v
+		_sync_lantern_light()
 
 var _move_stack: Array[int] = []
 var _coyote_timer: float = 0.0
@@ -57,7 +62,12 @@ var _perfect_dodge_used_this_dash: bool = false
 var _parry_window_timer: float = 0.0
 var _is_blocking: bool = false
 var _parry_flash_timer: float = 0.0
+var _parry_stance_timer: float = 0.0
+var _parry_recover_timer: float = 0.0
 var _levelup_burst_timer: float = 0.0
+var _sprite_base_pos: Vector2 = Vector2.ZERO
+var _lantern_light: WarmPointLight = null
+var _lantern_halo: SoftGlowFlicker = null
 
 var _is_attacking: bool = false
 var _attack_id: String = ""
@@ -89,6 +99,8 @@ func _ready() -> void:
 	add_to_group("player")
 	_rng.randomize()
 	_flash_mat = CharacterSkinLoader.apply_skin(sprite, DataLoader.get_active_hero_skin_id())
+	_sprite_base_pos = sprite.position
+	_build_lantern_light()
 	attack_hitbox.monitoring = false
 	attack_hitbox.monitorable = false
 	GameState.input_reset_requested.connect(_on_input_reset_requested)
@@ -129,6 +141,30 @@ func _build_micro_hint() -> void:
 	_micro_hint_label.add_theme_color_override("font_color", Color(0.96, 0.91, 0.80, 1.0))
 	_micro_hint_panel.add_child(_micro_hint_label)
 	add_child(_micro_hint_panel)
+
+
+func _build_lantern_light() -> void:
+	# 腰间引魂灯：柔和径向暖琥珀 PointLight2D（带呼吸闪烁）+ 径向软辉光，替代旧版硬边光圈
+	_lantern_light = WarmPointLight.new()
+	_lantern_light.name = "WaistLanternLight"
+	_lantern_light.position = Vector2(6.0, -22.0)
+	_lantern_light.configure_light(0.86, VfxTextures.get_radial_glow(), 1.02, Color(1.0, 0.76, 0.42, 1.0), 2.6, 0.15)
+	_lantern_light.visible = false
+	add_child(_lantern_light)
+
+	_lantern_halo = SoftGlowFlicker.new()
+	_lantern_halo.name = "WaistLanternHalo"
+	_lantern_halo.position = Vector2(6.0, -22.0)
+	_lantern_halo.configure_glow(0.46, VfxTextures.get_radial_glow(), Vector2(0.82, 0.82), Color(1.0, 0.80, 0.46, 1.0), 2.6, 0.15)
+	_lantern_halo.visible = false
+	add_child(_lantern_halo)
+
+
+func _sync_lantern_light() -> void:
+	if _lantern_light != null and is_instance_valid(_lantern_light):
+		_lantern_light.visible = lantern_aura_enabled
+	if _lantern_halo != null and is_instance_valid(_lantern_halo):
+		_lantern_halo.visible = lantern_aura_enabled
 
 
 func show_micro_hint(text: String, hold_sec: float = 2.0) -> void:
@@ -172,7 +208,12 @@ func clear_all_inputs() -> void:
 	_buffered_mouse_facing = 0
 	_is_blocking = false
 	_parry_window_timer = 0.0
+	_parry_stance_timer = 0.0
+	_parry_recover_timer = 0.0
 	_is_plunging = false
+	if sprite != null:
+		sprite.position = _sprite_base_pos
+		sprite.rotation = 0.0
 	if _is_attacking:
 		_finish_attack()
 	if _is_dashing:
@@ -264,15 +305,44 @@ func start_parry() -> bool:
 	if _is_dead or not combat_enabled or _hurt_timer > 0.0:
 		return false
 	if not GameState.consume_stamina(PARRY_STAMINA_COST):
+		show_micro_hint("体力不足 · 无法架刀", 1.0)
 		return false
 	if _is_attacking:
 		_finish_attack()
 	_parry_window_timer = PARRY_WINDOW
 	_is_blocking = true
 	_parry_flash_timer = 0.20
+	_parry_stance_timer = PARRY_STANCE_TIME
+	_parry_recover_timer = 0.0
+	# 架刀残影：身体微沉后倾 + 刀身横架张力（不是原地站桩）
+	_spawn_parry_ghost(Vector2(-facing * 5.0, 1.0), 0.32)
+	_spawn_parry_ghost(Vector2(-facing * 10.0, 2.2), 0.20)
 	AudioManager.play_sfx("swing_light", 0.05, -3.0)
 	queue_redraw()
 	return true
+
+
+func _spawn_parry_ghost(offset: Vector2, alpha: float) -> void:
+	var parent_node: Node = get_parent()
+	if parent_node == null or sprite.sprite_frames == null:
+		return
+	var tex: Texture2D = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
+	if tex == null:
+		return
+	var ghost: Sprite2D = Sprite2D.new()
+	ghost.texture = tex
+	ghost.global_position = sprite.global_position + offset
+	ghost.offset = sprite.offset
+	ghost.flip_h = sprite.flip_h
+	ghost.rotation = sprite.rotation + deg_to_rad(6.0 * float(facing) * (alpha / 0.32))
+	ghost.modulate = Color(0.92, 0.80, 0.52, alpha)
+	var mat: CanvasItemMaterial = CanvasItemMaterial.new()
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	ghost.material = mat
+	parent_node.add_child(ghost)
+	var tw: Tween = ghost.create_tween()
+	tw.tween_property(ghost, "modulate:a", 0.0, 0.22)
+	tw.tween_callback(ghost.queue_free)
 
 
 func find_executable_enemy() -> Node2D:
@@ -311,7 +381,7 @@ func try_execute_nearby() -> bool:
 		target.call("receive_execution", facing)
 	elif target.has_method("take_hit"):
 		target.call("take_hit", 99999, Vector2(facing * 260.0, -80.0), true, facing)
-	MasterySystem.add_mastery_to_equipped(12)
+	MasterySystem.add_mastery_to_equipped(4)
 	executed_target.emit(target)
 	return true
 
@@ -478,6 +548,11 @@ func _physics_process(delta: float) -> void:
 		_parry_window_timer = maxf(0.0, _parry_window_timer - delta)
 	if _parry_flash_timer > 0.0:
 		_parry_flash_timer = maxf(0.0, _parry_flash_timer - delta)
+	if _parry_stance_timer > 0.0:
+		_parry_stance_timer = maxf(0.0, _parry_stance_timer - delta)
+	if _parry_recover_timer > 0.0:
+		_parry_recover_timer = maxf(0.0, _parry_recover_timer - delta)
+	_update_parry_pose()
 	if _levelup_burst_timer > 0.0:
 		_levelup_burst_timer = maxf(0.0, _levelup_burst_timer - delta)
 	if _jump_buffer_timer > 0.0:
@@ -551,6 +626,10 @@ func _physics_process(delta: float) -> void:
 	var effective_move_speed: float = MOVE_SPEED * clampf(float(GameState.computed_stats.get("move_speed", 1.0)), 0.75, 1.55)
 	if _is_blocking:
 		effective_move_speed *= 0.42
+	elif _parry_stance_timer > 0.0:
+		effective_move_speed *= 0.50
+	elif _parry_recover_timer > 0.0:
+		effective_move_speed *= 0.55
 	if axis != 0:
 		set_facing(axis)
 		velocity.x = move_toward(velocity.x, float(axis) * effective_move_speed, 1100.0 * delta)
@@ -589,22 +668,53 @@ func _physics_process(delta: float) -> void:
 		_consume_buffered_attack()
 
 
-func _draw() -> void:
-	# 序章第一幕腰间引魂灯暖光圈
-	if lantern_aura_enabled:
-		var lpulse: float = 0.75 + 0.25 * sin(float(Time.get_ticks_msec()) * 0.005)
-		draw_circle(Vector2(float(facing) * 6.0, -22.0), 42.0 * lpulse, Color(0.98, 0.78, 0.44, 0.14))
-		draw_circle(Vector2(float(facing) * 6.0, -22.0), 18.0 * lpulse, Color(1.0, 0.84, 0.50, 0.24))
+func _update_parry_pose() -> void:
+	if sprite == null:
+		return
+	if _parry_stance_timer > 0.0:
+		var k: float = sin(clampf(_parry_stance_timer / PARRY_STANCE_TIME, 0.0, 1.0) * PI)
+		# 身体微沉 + 后倾蓄张力 + 刀身横架反光
+		sprite.position = _sprite_base_pos + Vector2(-float(facing) * 2.0 * k, 2.4 * k)
+		sprite.rotation = deg_to_rad(-8.0 * k * float(facing))
+	elif _parry_recover_timer > 0.0:
+		var r: float = clampf(_parry_recover_timer / PARRY_RECOVER_TIME, 0.0, 1.0)
+		sprite.position = _sprite_base_pos + Vector2(float(facing) * 1.5 * r, 1.2 * r)
+		sprite.rotation = deg_to_rad(4.0 * r * float(facing))
+	else:
+		sprite.position = _sprite_base_pos
+		sprite.rotation = 0.0
 
+
+func _draw() -> void:
 	# 琥珀·引魂障魂盾激活护环
 	if GameState.shield_hp > 0:
 		var pulse: float = 0.65 + 0.35 * sin(float(Time.get_ticks_msec()) * 0.006)
 		draw_arc(Vector2(0.0, -24.0), 19.0, 0.0, TAU, 28, Color(0.94, 0.74, 0.38, 0.65 * pulse), 1.6)
 		draw_circle(Vector2(0.0, -24.0), 18.0, Color(0.84, 0.63, 0.30, 0.11 * pulse))
 
-	# 格挡 / 弹反弧盾光效
-	if _parry_window_timer > 0.0 or _is_blocking or _parry_flash_timer > 0.0:
-		var pcol: Color = Color(0.98, 0.86, 0.52, 0.88) if _parry_window_timer > 0.0 else Color(0.60, 0.76, 0.80, 0.62)
+	# 格挡 / 弹反：横向架刀刀身反光 + 张力弧盾 + 残影闪光
+	if _parry_window_timer > 0.0 or _is_blocking or _parry_flash_timer > 0.0 or _parry_stance_timer > 0.0:
+		var stance_k: float = clampf(_parry_stance_timer / PARRY_STANCE_TIME, 0.0, 1.0)
+		if _parry_stance_timer > 0.0:
+			stance_k = sin(stance_k * PI)
+		var pcol: Color = Color(0.98, 0.86, 0.52, 0.90) if _parry_window_timer > 0.0 else Color(0.70, 0.82, 0.86, 0.78)
+		var f: float = float(facing)
+		var lift: float = 4.0 * stance_k
+		var hilt: Vector2 = Vector2(f * 6.0, -20.0 - lift + 2.0 * stance_k)
+		var tip: Vector2 = Vector2(f * 34.0, -30.0 - lift)
+		# 横架刀身（冷钢亮面 + 宣纸高光刃线）
+		draw_line(hilt, tip, Color(0.14, 0.17, 0.20, 0.96), 4.2)
+		draw_line(hilt + Vector2(0.0, -1.0), tip + Vector2(0.0, -1.0), Color(0.90, 0.94, 0.95, 0.96), 1.8)
+		draw_line(hilt.lerp(tip, 0.28), tip, Color(pcol.r, pcol.g, pcol.b, 0.95), 1.2)
+		# 护手
+		draw_line(Vector2(f * 7.0, -26.0 - lift), Vector2(f * 7.0, -15.0 - lift), Color(0.88, 0.68, 0.34, 0.96), 2.0)
+		# 刀尖星芒反光
+		if _parry_stance_timer > 0.0 or _parry_flash_timer > 0.0:
+			var gs: float = 7.0 * (0.65 + 0.35 * sin(float(Time.get_ticks_msec()) * 0.03))
+			draw_line(tip + Vector2(-gs, 0.0), tip + Vector2(gs, 0.0), Color(1.0, 0.95, 0.78, 0.96), 1.6)
+			draw_line(tip + Vector2(0.0, -gs), tip + Vector2(0.0, gs), Color(1.0, 0.95, 0.78, 0.96), 1.6)
+		draw_circle(tip, 3.4, Color(1.0, 0.92, 0.72, 0.55 * maxf(0.4, stance_k + _parry_flash_timer * 4.0)))
+
 		var arc_center: Vector2 = Vector2(float(facing) * 14.0, -24.0)
 		var start_a: float = -PI * 0.42 if facing > 0 else PI * 0.58
 		var end_a: float = PI * 0.42 if facing > 0 else PI * 1.42
@@ -617,6 +727,7 @@ func _draw() -> void:
 		var fade: float = 1.0 - p
 		draw_arc(Vector2(0.0, -24.0), r, 0.0, TAU, 36, Color(0.96, 0.82, 0.48, 0.92 * fade), 2.8)
 		draw_arc(Vector2(0.0, -24.0), r * 0.72, 0.0, TAU, 28, Color(0.08, 0.10, 0.12, 0.75 * fade), 4.0)
+		draw_arc(Vector2(0.0, -24.0), r * 0.46, 0.0, TAU, 24, Color(0.86, 0.28, 0.22, 0.70 * fade), 2.2)
 
 
 func try_cast_active_skill(slot_index: int) -> bool:
@@ -747,7 +858,7 @@ func _apply_skill_aoe_damage(origin: Vector2, range_x: float, range_y: float, ba
 			enemy.call("take_poise_damage", poise_dmg)
 		if stagger_sec > 0.0 and enemy.has_method("apply_poise_stagger"):
 			enemy.call("apply_poise_stagger", stagger_sec)
-		MasterySystem.add_mastery_to_equipped(5)
+		MasterySystem.add_mastery_to_equipped(1)
 		var parent_node: Node = get_parent()
 		if parent_node != null:
 			var burst: InkSplatterBurst = InkSplatterBurst.new()
@@ -898,7 +1009,7 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 	if enemy.has_method("take_poise_damage"):
 		enemy.call("take_poise_damage", poise_dmg)
 	GameState.add_ink_intent(10.0 if is_heavy_atk else 7.0)
-	MasterySystem.add_mastery_to_equipped(4)
+	MasterySystem.add_mastery_to_equipped(1)
 
 	var is_heavy_hit: bool = (is_heavy_atk or _attack_id == "light_4" or _attack_id == "light_3" or is_crit or triggered_execute)
 	if triggered_execute:
@@ -945,6 +1056,8 @@ func take_hit(damage: int, from_x: float, attacker: Node = null, is_red_glint: b
 	if _is_blocking and not is_red_glint and GameState.consume_stamina(16.0):
 		var chip: int = maxi(1, int(round(float(damage) * 0.25)))
 		GameState.damage_player(chip)
+		_is_blocking = false
+		_parry_recover_timer = PARRY_RECOVER_TIME
 		AudioManager.play_sfx("hit_crit_metal", 0.08, -2.5)
 		GameState.trigger_screen_shake(2.6, Vector2(1 if global_position.x >= from_x else -1, 0.0))
 		return true
@@ -982,12 +1095,25 @@ func _trigger_perfect_deflect(kind: String, attacker: Node, poise_damage: float)
 	AudioManager.play_sfx("hit_crit_metal", 0.03, 2.0)
 	GameState.trigger_screen_shake(4.8, Vector2(facing, -0.2))
 	_parry_flash_timer = 0.24
+	_parry_stance_timer = maxf(_parry_stance_timer, 0.22)
+	_parry_recover_timer = 0.0
+	_spawn_parry_deflect_vfx(kind)
 	if attacker != null and attacker.has_method("take_poise_damage"):
 		attacker.call("take_poise_damage", poise_damage)
 	if attacker != null and attacker.has_method("apply_poise_stagger"):
 		attacker.call("apply_poise_stagger", 0.45)
 	show_micro_hint("完美弹反！+35墨意" if kind == "parry" else "完美闪避！+35墨意", 1.3)
 	perfect_deflect_triggered.emit(kind, attacker)
+
+
+func _spawn_parry_deflect_vfx(kind: String) -> void:
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return
+	var vfx: ParryDeflectVfx = ParryDeflectVfx.new()
+	vfx.global_position = global_position + Vector2(float(facing) * 14.0, -24.0)
+	vfx.setup(kind, facing)
+	parent_node.add_child(vfx)
 
 
 func _trigger_white_flash(duration: float) -> void:

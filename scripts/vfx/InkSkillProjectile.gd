@@ -86,7 +86,7 @@ func _check_hits() -> void:
 		if body.has_method("take_poise_damage"):
 			body.call("take_poise_damage", _poise_damage)
 		GameState.add_ink_intent(5.0)
-		MasterySystem.add_mastery_to_equipped(5)
+		MasterySystem.add_mastery_to_equipped(1)
 		AudioManager.play_sfx("execute_ink" if triggered_exec else ("hit_crit_metal" if is_crit else "hit_flesh"), 0.06)
 		GameState.trigger_hitstop(_hitstop_ms)
 		GameState.trigger_screen_shake(_shake_px, Vector2(_dir, -0.15))

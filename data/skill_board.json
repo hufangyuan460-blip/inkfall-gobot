@@ -12,7 +12,8 @@
       "focus": "重击 / 破韧 / 护甲",
       "color_hex": "#7f8f96",
       "accent_hex": "#b7c6cc",
-      "angle_deg": -90
+      "angle_deg": -90,
+      "chapter_id": "shared"
     },
     {
       "id": "feibai",
@@ -21,7 +22,8 @@
       "focus": "攻速 / 闪避 / 连击",
       "color_hex": "#d7d2c5",
       "accent_hex": "#f2ede2",
-      "angle_deg": -18
+      "angle_deg": -18,
+      "chapter_id": "shared"
     },
     {
       "id": "cangqing",
@@ -30,7 +32,8 @@
       "focus": "远程剑气 / 暴击距离 / 灵力",
       "color_hex": "#5ba8a0",
       "accent_hex": "#8bd4cb",
-      "angle_deg": 54
+      "angle_deg": 54,
+      "chapter_id": "shared"
     },
     {
       "id": "hupo",
@@ -39,7 +42,8 @@
       "focus": "血量 / 回复 / 灯火 / 护盾",
       "color_hex": "#d49b4b",
       "accent_hex": "#f0c27b",
-      "angle_deg": 126
+      "angle_deg": 126,
+      "chapter_id": "shared"
     },
     {
       "id": "zhusha",
@@ -48,7 +52,8 @@
       "focus": "暴伤 / 处决 / 掉率",
       "color_hex": "#d84e3c",
       "accent_hex": "#f57c68",
-      "angle_deg": 198
+      "angle_deg": 198,
+      "chapter_id": "shared"
     }
   ],
   "nodes": [
@@ -62,8 +67,14 @@
       "description": "攻击 +5，防御 +3",
       "cost_energy": 2,
       "requires": [],
-      "pos": [0.0, -0.34],
-      "effects": { "attack": 5, "defense": 3 }
+      "pos": [
+        0.0,
+        -0.34
+      ],
+      "effects": {
+        "attack": 5,
+        "defense": 3
+      }
     },
     {
       "id": "xm_t2_heavy_break",
@@ -74,9 +85,17 @@
       "name": "断岳破韧势",
       "description": "解锁重斩破韧强化，攻击 +8",
       "cost_energy": 4,
-      "requires": ["xm_t1_iron_body"],
-      "pos": [-0.14, -0.62],
-      "effects": { "attack": 8, "unlock_skill": "skill_xuanmo_shatter" }
+      "requires": [
+        "xm_t1_iron_body"
+      ],
+      "pos": [
+        -0.14,
+        -0.62
+      ],
+      "effects": {
+        "attack": 8,
+        "unlock_skill": "skill_xuanmo_shatter"
+      }
     },
     {
       "id": "xm_t2_trinket_slot",
@@ -87,9 +106,18 @@
       "name": "玄囊拓位",
       "description": "饰品槽位 +1，防御 +4",
       "cost_energy": 4,
-      "requires": ["xm_t1_iron_body"],
-      "pos": [0.14, -0.62],
-      "effects": { "trinket_slots": 1, "defense": 4, "unlock_mechanic": "trinket_slot_xm" }
+      "requires": [
+        "xm_t1_iron_body"
+      ],
+      "pos": [
+        0.14,
+        -0.62
+      ],
+      "effects": {
+        "trinket_slots": 1,
+        "defense": 4,
+        "unlock_mechanic": "trinket_slot_xm"
+      }
     },
     {
       "id": "xm_t3_heavy_blueprint",
@@ -100,11 +128,19 @@
       "name": "图谱 · 断岳重剑",
       "description": "解锁断岳重剑图谱，攻击 +10，防御 +5",
       "cost_energy": 6,
-      "requires": ["xm_t2_heavy_break"],
-      "pos": [0.0, -0.90],
-      "effects": { "attack": 10, "defense": 5, "unlock_blueprint": "bp_ch1_xuanmo_heavy_sword" }
+      "requires": [
+        "xm_t2_heavy_break"
+      ],
+      "pos": [
+        0.0,
+        -0.9
+      ],
+      "effects": {
+        "attack": 10,
+        "defense": 5,
+        "unlock_blueprint": "bp_ch1_xuanmo_heavy_sword"
+      }
     },
-
     {
       "id": "fb_t1_swift_step",
       "chapter_id": "ch1",
@@ -115,8 +151,14 @@
       "description": "移速 +8%，攻速 +8%",
       "cost_energy": 2,
       "requires": [],
-      "pos": [0.32, -0.10],
-      "effects": { "move_speed": 0.08, "attack_speed": 0.08 }
+      "pos": [
+        0.32,
+        -0.1
+      ],
+      "effects": {
+        "move_speed": 0.08,
+        "attack_speed": 0.08
+      }
     },
     {
       "id": "fb_t2_double_jump",
@@ -127,9 +169,17 @@
       "name": "踏墨二段跳",
       "description": "解锁空中二段跳，移速 +4%",
       "cost_energy": 4,
-      "requires": ["fb_t1_swift_step"],
-      "pos": [0.58, -0.26],
-      "effects": { "move_speed": 0.04, "unlock_mechanic": "double_jump" }
+      "requires": [
+        "fb_t1_swift_step"
+      ],
+      "pos": [
+        0.58,
+        -0.26
+      ],
+      "effects": {
+        "move_speed": 0.04,
+        "unlock_mechanic": "double_jump"
+      }
     },
     {
       "id": "fb_t2_air_dash",
@@ -140,9 +190,17 @@
       "name": "逐影空闪",
       "description": "解锁空中额外冲刺，攻速 +6%",
       "cost_energy": 4,
-      "requires": ["fb_t1_swift_step"],
-      "pos": [0.60, 0.02],
-      "effects": { "attack_speed": 0.06, "unlock_mechanic": "air_dash" }
+      "requires": [
+        "fb_t1_swift_step"
+      ],
+      "pos": [
+        0.6,
+        0.02
+      ],
+      "effects": {
+        "attack_speed": 0.06,
+        "unlock_mechanic": "air_dash"
+      }
     },
     {
       "id": "fb_t3_shadow_flurry",
@@ -153,11 +211,19 @@
       "name": "逐影连斩势",
       "description": "解锁极速连击强化，饰品槽位 +1，攻速 +10%",
       "cost_energy": 6,
-      "requires": ["fb_t2_double_jump"],
-      "pos": [0.88, -0.16],
-      "effects": { "attack_speed": 0.10, "trinket_slots": 1, "unlock_skill": "skill_feibai_flurry" }
+      "requires": [
+        "fb_t2_double_jump"
+      ],
+      "pos": [
+        0.88,
+        -0.16
+      ],
+      "effects": {
+        "attack_speed": 0.1,
+        "trinket_slots": 1,
+        "unlock_skill": "skill_feibai_flurry"
+      }
     },
-
     {
       "id": "cq_t1_qi_edge",
       "chapter_id": "ch1",
@@ -168,8 +234,14 @@
       "description": "暴击率 +6%，攻击 +4",
       "cost_energy": 2,
       "requires": [],
-      "pos": [0.22, 0.28],
-      "effects": { "crit_chance": 0.06, "attack": 4 }
+      "pos": [
+        0.22,
+        0.28
+      ],
+      "effects": {
+        "crit_chance": 0.06,
+        "attack": 4
+      }
     },
     {
       "id": "cq_t2_pickup_magnet",
@@ -180,9 +252,17 @@
       "name": "驭气纳物",
       "description": "解锁战利品磁吸拾取，神识上限 +2",
       "cost_energy": 4,
-      "requires": ["cq_t1_qi_edge"],
-      "pos": [0.46, 0.44],
-      "effects": { "mind_capacity": 2, "unlock_mechanic": "pickup_magnet" }
+      "requires": [
+        "cq_t1_qi_edge"
+      ],
+      "pos": [
+        0.46,
+        0.44
+      ],
+      "effects": {
+        "mind_capacity": 2,
+        "unlock_mechanic": "pickup_magnet"
+      }
     },
     {
       "id": "cq_t2_sword_wave",
@@ -193,9 +273,17 @@
       "name": "青岚剑气",
       "description": "解锁远程剑气强化，暴击率 +8%",
       "cost_energy": 4,
-      "requires": ["cq_t1_qi_edge"],
-      "pos": [0.24, 0.58],
-      "effects": { "crit_chance": 0.08, "unlock_skill": "skill_cangqing_wave" }
+      "requires": [
+        "cq_t1_qi_edge"
+      ],
+      "pos": [
+        0.24,
+        0.58
+      ],
+      "effects": {
+        "crit_chance": 0.08,
+        "unlock_skill": "skill_cangqing_wave"
+      }
     },
     {
       "id": "cq_t3_qi_blueprint",
@@ -206,11 +294,19 @@
       "name": "图谱 · 驭气青玉佩",
       "description": "解锁青玉佩图谱，饰品槽位 +1，暴击率 +6%",
       "cost_energy": 6,
-      "requires": ["cq_t2_pickup_magnet"],
-      "pos": [0.54, 0.78],
-      "effects": { "trinket_slots": 1, "crit_chance": 0.06, "unlock_blueprint": "bp_ch1_cangqing_qi_ring" }
+      "requires": [
+        "cq_t2_pickup_magnet"
+      ],
+      "pos": [
+        0.54,
+        0.78
+      ],
+      "effects": {
+        "trinket_slots": 1,
+        "crit_chance": 0.06,
+        "unlock_blueprint": "bp_ch1_cangqing_qi_ring"
+      }
     },
-
     {
       "id": "hp_t1_soul_vitality",
       "chapter_id": "ch1",
@@ -221,8 +317,14 @@
       "description": "气血上限 +25，防御 +2",
       "cost_energy": 2,
       "requires": [],
-      "pos": [-0.22, 0.28],
-      "effects": { "max_hp": 25, "defense": 2 }
+      "pos": [
+        -0.22,
+        0.28
+      ],
+      "effects": {
+        "max_hp": 25,
+        "defense": 2
+      }
     },
     {
       "id": "hp_t2_lamp_ward",
@@ -233,9 +335,17 @@
       "name": "引魂护心灯",
       "description": "解锁灯火护盾强化，气血上限 +35",
       "cost_energy": 4,
-      "requires": ["hp_t1_soul_vitality"],
-      "pos": [-0.24, 0.58],
-      "effects": { "max_hp": 35, "unlock_skill": "skill_hupo_ward" }
+      "requires": [
+        "hp_t1_soul_vitality"
+      ],
+      "pos": [
+        -0.24,
+        0.58
+      ],
+      "effects": {
+        "max_hp": 35,
+        "unlock_skill": "skill_hupo_ward"
+      }
     },
     {
       "id": "hp_t2_mind_vessel",
@@ -246,9 +356,18 @@
       "name": "魂匣扩识",
       "description": "饰品槽位 +1，神识上限 +2",
       "cost_energy": 4,
-      "requires": ["hp_t1_soul_vitality"],
-      "pos": [-0.46, 0.44],
-      "effects": { "trinket_slots": 1, "mind_capacity": 2, "unlock_mechanic": "trinket_slot_hp" }
+      "requires": [
+        "hp_t1_soul_vitality"
+      ],
+      "pos": [
+        -0.46,
+        0.44
+      ],
+      "effects": {
+        "trinket_slots": 1,
+        "mind_capacity": 2,
+        "unlock_mechanic": "trinket_slot_hp"
+      }
     },
     {
       "id": "hp_t3_eternal_ember",
@@ -259,11 +378,19 @@
       "name": "长明不息",
       "description": "气血上限 +50，防御 +6，神识上限 +2",
       "cost_energy": 6,
-      "requires": ["hp_t2_lamp_ward"],
-      "pos": [-0.54, 0.78],
-      "effects": { "max_hp": 50, "defense": 6, "mind_capacity": 2 }
+      "requires": [
+        "hp_t2_lamp_ward"
+      ],
+      "pos": [
+        -0.54,
+        0.78
+      ],
+      "effects": {
+        "max_hp": 50,
+        "defense": 6,
+        "mind_capacity": 2
+      }
     },
-
     {
       "id": "zs_t1_crimson_edge",
       "chapter_id": "ch1",
@@ -274,8 +401,14 @@
       "description": "暴击伤害 +20%，掉率 +10%",
       "cost_energy": 2,
       "requires": [],
-      "pos": [-0.32, -0.10],
-      "effects": { "crit_damage": 0.20, "drop_rate": 0.10 }
+      "pos": [
+        -0.32,
+        -0.1
+      ],
+      "effects": {
+        "crit_damage": 0.2,
+        "drop_rate": 0.1
+      }
     },
     {
       "id": "zs_t2_execute_mark",
@@ -286,9 +419,18 @@
       "name": "绝墨处决印",
       "description": "解锁处决阈值（敌人气血≤20%重击/暴击即斩），暴伤 +15%",
       "cost_energy": 4,
-      "requires": ["zs_t1_crimson_edge"],
-      "pos": [-0.58, -0.26],
-      "effects": { "crit_damage": 0.15, "execute_threshold": 0.20, "unlock_mechanic": "execute_threshold" }
+      "requires": [
+        "zs_t1_crimson_edge"
+      ],
+      "pos": [
+        -0.58,
+        -0.26
+      ],
+      "effects": {
+        "crit_damage": 0.15,
+        "execute_threshold": 0.2,
+        "unlock_mechanic": "execute_threshold"
+      }
     },
     {
       "id": "zs_t2_fortune_ink",
@@ -299,9 +441,17 @@
       "name": "赤印寻宝",
       "description": "掉率 +20%，暴击率 +5%",
       "cost_energy": 4,
-      "requires": ["zs_t1_crimson_edge"],
-      "pos": [-0.60, 0.02],
-      "effects": { "drop_rate": 0.20, "crit_chance": 0.05 }
+      "requires": [
+        "zs_t1_crimson_edge"
+      ],
+      "pos": [
+        -0.6,
+        0.02
+      ],
+      "effects": {
+        "drop_rate": 0.2,
+        "crit_chance": 0.05
+      }
     },
     {
       "id": "zs_t3_crimson_verdict",
@@ -312,9 +462,18 @@
       "name": "绝墨终裁",
       "description": "解锁绝墨处决爆发，处决阈值 +10%，暴伤 +30%",
       "cost_energy": 6,
-      "requires": ["zs_t2_execute_mark"],
-      "pos": [-0.88, -0.16],
-      "effects": { "execute_threshold": 0.10, "crit_damage": 0.30, "unlock_skill": "skill_zhusha_verdict" }
+      "requires": [
+        "zs_t2_execute_mark"
+      ],
+      "pos": [
+        -0.88,
+        -0.16
+      ],
+      "effects": {
+        "execute_threshold": 0.1,
+        "crit_damage": 0.3,
+        "unlock_skill": "skill_zhusha_verdict"
+      }
     }
   ]
 }

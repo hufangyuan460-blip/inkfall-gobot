@@ -156,6 +156,7 @@ class BagGridCell extends PanelContainer:
 	var _main_label: Label
 	var _corner_label: Label
 	var _mastery_bar: ColorRect
+	var _icon: TextureRect
 
 	func setup(p_left: Callable, p_right: Callable, p_hover: Callable) -> void:
 		on_left_click = p_left
@@ -168,6 +169,15 @@ class BagGridCell extends PanelContainer:
 		overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 		add_child(overlay)
+
+		_icon = TextureRect.new()
+		_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_icon.position = Vector2(10.0, 1.0)
+		_icon.size = Vector2(20.0, 19.0)
+		_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_icon.visible = false
+		overlay.add_child(_icon)
 
 		_main_label = Label.new()
 		_main_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -215,6 +225,7 @@ class BagGridCell extends PanelContainer:
 			_main_label.text = ""
 			_corner_label.text = ""
 			_mastery_bar.visible = false
+			_icon.visible = false
 			add_theme_stylebox_override("panel", sb)
 			return
 
@@ -227,7 +238,15 @@ class BagGridCell extends PanelContainer:
 		add_theme_stylebox_override("panel", sb)
 
 		var glyph: String = str(def.get("icon_glyph", str(def.get("name", iid)).left(2)))
-		_main_label.text = glyph
+		var item_icon: Texture2D = IconLibrary.get_item_icon(iid)
+		if item_icon != null:
+			_icon.texture = item_icon
+			_icon.visible = true
+			_icon.modulate = Color(1.0, 1.0, 1.0, 1.0)
+			_main_label.text = ""
+		else:
+			_icon.visible = false
+			_main_label.text = glyph
 		_main_label.add_theme_color_override("font_color", rcol)
 
 		var kind: String = str(entry.get("kind", "stack"))

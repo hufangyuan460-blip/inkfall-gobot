@@ -285,14 +285,18 @@ func _die() -> void:
 func _draw() -> void:
 	if _state == State.DEAD:
 		return
-	# 巨大焚门红光十字预警
+	# 巨大焚门红光十字预警（暗红蓄力气场 + 十字星芒 + 长刀危险锋线）
 	if _state == State.RED_WINDUP:
 		var gp: Vector2 = Vector2(float(_facing) * 14.0, -56.0)
-		var sp: float = 16.0 + 5.0 * sin(_anim_clock * 22.0)
-		draw_circle(gp, sp * 0.72, Color(0.92, 0.18, 0.14, 0.42))
-		draw_line(gp + Vector2(-sp, 0), gp + Vector2(sp, 0), Color(0.98, 0.24, 0.18, 0.98), 3.0)
-		draw_line(gp + Vector2(0, -sp), gp + Vector2(0, sp), Color(0.98, 0.24, 0.18, 0.98), 3.0)
-		draw_circle(gp, 3.4, Color(1.0, 0.96, 0.88, 1.0))
+		var sp: float = 17.0 + 5.5 * sin(_anim_clock * 22.0)
+		draw_circle(gp, sp * 1.25, Color(0.92, 0.16, 0.12, 0.14))
+		draw_arc(gp, sp * 1.08, 0.0, TAU, 24, Color(0.98, 0.26, 0.18, 0.58), 1.6)
+		draw_circle(gp, sp * 0.74, Color(0.92, 0.18, 0.14, 0.44))
+		draw_line(gp + Vector2(-sp * 1.35, 0), gp + Vector2(sp * 1.35, 0), Color(0.98, 0.24, 0.18, 0.98), 3.2)
+		draw_line(gp + Vector2(0, -sp * 1.35), gp + Vector2(0, sp * 1.35), Color(0.98, 0.24, 0.18, 0.98), 3.2)
+		draw_line(gp + Vector2(-sp * 0.66, -sp * 0.66), gp + Vector2(sp * 0.66, sp * 0.66), Color(0.98, 0.34, 0.24, 0.72), 1.5)
+		draw_line(gp + Vector2(-sp * 0.56, sp * 0.56), gp + Vector2(sp * 0.56, -sp * 0.56), Color(0.98, 0.34, 0.24, 0.72), 1.5)
+		draw_circle(gp, 3.6, Color(1.0, 0.96, 0.88, 1.0))
 
 	# 跪地可处决朱砂巨印
 	if is_executable():

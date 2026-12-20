@@ -16,15 +16,15 @@ func setup(damage: int, is_crit: bool, hit_dir: int) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.randomize()
 	var dir_sign: float = 1.0 if hit_dir >= 0 else -1.0
-	var count: int = 16 if is_crit else 10
+	var count: int = 20 if is_crit else 12
 	for i in range(count):
 		var spread: float = rng.randf_range(-0.95, 0.85)
-		var spd: float = rng.randf_range(40.0, 130.0 if is_crit else 96.0)
+		var spd: float = rng.randf_range(42.0, 145.0 if is_crit else 104.0)
 		_drops.append({
 			"pos": Vector2(rng.randf_range(-3.0, 3.0), rng.randf_range(-4.0, 4.0)),
-			"vel": Vector2(cos(spread) * spd * dir_sign, sin(spread) * spd - rng.randf_range(12.0, 40.0)),
-			"size": rng.randf_range(1.2, 3.0 if is_crit else 2.2),
-			"kind": "red" if (is_crit and i < 2) else ("white" if i % 4 == 0 else "ink"),
+			"vel": Vector2(cos(spread) * spd * dir_sign, sin(spread) * spd - rng.randf_range(12.0, 44.0)),
+			"size": rng.randf_range(1.3, 3.6 if is_crit else 2.5),
+			"kind": "red" if (is_crit and i < 4) else ("white" if i % 4 == 0 else "ink"),
 		})
 
 	_label = Label.new()
@@ -74,6 +74,15 @@ func _draw() -> void:
 			1.2,
 		)
 	var drop_alpha: float = 1.0 - t * 0.85
+	if _is_crit and t < 0.7:
+		var seal_a: float = clampf(1.0 - t / 0.7, 0.0, 1.0)
+		var sc: float = lerpf(1.35, 1.0, clampf(t / 0.22, 0.0, 1.0))
+		var c: Vector2 = Vector2(13.0, -20.0)
+		var h: float = 6.5 * sc
+		draw_rect(Rect2(c - Vector2(h, h), Vector2(h * 2.0, h * 2.0)), Color(0.82, 0.21, 0.17, 0.88 * seal_a), false, 1.4)
+		draw_line(c + Vector2(-h * 0.45, 0.0), c + Vector2(h * 0.45, 0.0), Color(0.96, 0.88, 0.78, 0.92 * seal_a), 1.2)
+		draw_line(c + Vector2(0.0, -h * 0.5), c + Vector2(0.0, h * 0.5), Color(0.96, 0.88, 0.78, 0.92 * seal_a), 1.2)
+		draw_line(c + Vector2(-h * 0.3, h * 0.32), c + Vector2(h * 0.3, h * 0.32), Color(0.96, 0.88, 0.78, 0.86 * seal_a), 1.0)
 	for d in _drops:
 		var pos: Vector2 = d["pos"] as Vector2
 		var sz: float = float(d["size"]) * (1.0 - t * 0.5)

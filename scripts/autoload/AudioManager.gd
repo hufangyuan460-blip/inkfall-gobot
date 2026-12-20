@@ -181,6 +181,10 @@ func _get_cached_stream(res_path: String) -> AudioStream:
 
 
 func play_bgm(bgm_key: String) -> void:
+	# Headless 无音频输出环境直接跳过播放，避免退出时残留音频流播放实例
+	if DisplayServer.get_name() == "headless":
+		_current_bgm_key = bgm_key
+		return
 	if bgm_key == _current_bgm_key and _bgm_player.playing:
 		return
 	var path: String = str(BGM_PATHS.get(bgm_key, ""))
@@ -200,7 +204,7 @@ func play_bgm(bgm_key: String) -> void:
 
 
 func play_sfx(pool: String, pitch_jitter: float = 0.06, volume_db: float = 0.0) -> void:
-	if muted:
+	if muted or DisplayServer.get_name() == "headless":
 		return
 	if not SFX_POOLS.has(pool):
 		return

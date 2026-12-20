@@ -1,6 +1,6 @@
 extends Area2D
 class_name LootPickup
-## 敌人死亡掉落的可拾取测试物品（微光墨玉浮悬 + 靠近自动拾取进入 GameState.inventory）。
+## 敌人死亡掉落的可拾取战利品（墨玉浮悬 + 光柱 + 宝箱/钥匙真实图标）。
 
 var item_id: String = "ink_jade_shard"
 var _time: float = 0.0
@@ -8,10 +8,12 @@ var _collected: bool = false
 var _vel_y: float = -90.0
 var _base_y: float = 230.0
 var _landed: bool = false
+var _icon_tex: Texture2D = null
 
 
 func setup(p_item_id: String, spawn_pos: Vector2, ground_y: float) -> void:
 	item_id = p_item_id
+	_icon_tex = IconLibrary.get_item_icon(item_id)
 	global_position = spawn_pos
 	_base_y = ground_y - 7.0
 	collision_layer = 16
@@ -63,9 +65,18 @@ func _draw() -> void:
 		core_col = Color(0.89, 0.31, 0.23, 1.0)
 
 	var pulse: float = 0.7 + 0.3 * sin(_time * 5.0)
-	# 细光柱 + 墨玉菱晶
-	draw_line(Vector2(0, -18), Vector2(0, 4), Color(core_col.r, core_col.g, core_col.b, 0.32 * pulse), 2.0)
-	draw_circle(Vector2.ZERO, 6.0 * pulse, Color(core_col.r, core_col.g, core_col.b, 0.25))
+	# 掉落光柱（柔和渐隐）
+	draw_line(Vector2(0, -24), Vector2(0, 4), Color(core_col.r, core_col.g, core_col.b, 0.28 * pulse), 7.0)
+	draw_line(Vector2(0, -22), Vector2(0, 4), Color(core_col.r, core_col.g, core_col.b, 0.42 * pulse), 2.4)
+	draw_circle(Vector2.ZERO, 10.0 * pulse, Color(core_col.r, core_col.g, core_col.b, 0.22))
+
+	if _icon_tex != null:
+		# 真实宝箱/钥匙图标
+		var bob: float = sin(_time * 3.6) * 1.6
+		var icon_size: float = 21.0
+		draw_texture_rect(_icon_tex, Rect2(Vector2(-icon_size * 0.5, -icon_size * 0.5 - 5.0 + bob), Vector2(icon_size, icon_size)), false, Color(1.0, 1.0, 1.0, 1.0))
+		return
+
 	var diamond: PackedVector2Array = PackedVector2Array([
 		Vector2(0, -5),
 		Vector2(4, 0),
