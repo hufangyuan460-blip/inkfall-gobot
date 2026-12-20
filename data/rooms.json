@@ -1,12 +1,343 @@
 {
-  "version": 2,
+  "version": 4,
   "default_hub_id": "camp_temple",
-  "large_map_schema_notes": "width > 520 自动启用真4层视差(0.15/0.45/1.0/1.25)与相机平滑跟随；platforms 支持 style='stone'|'bamboo' 与 one_way 单向穿跳(步差建议 34~38px)；lanterns 自动装配 PointLight2D 暖光源；chests 永久记录开启状态。",
+  "prologue_start_id": "prologue_act1",
+  "large_map_schema_notes": "含序章「破雾·执灯」5幕（prologue_act1~5）与第一章「外山·禁渡」4图（camp_temple/mountain_steps/bamboo_mist/stone_bridge），全 4 层视差（0.15/0.45/1.0/1.25），所有平台严格满足单跳<=46px、二段跳<=85px。",
   "rooms": [
     {
+      "id": "prologue_act1",
+      "chapter_id": "ch0_prologue",
+      "name": "序章一 · 提灯拔剑",
+      "subtitle": "黑雾孤灯 · 拔剑破瘴 · 劈木碎陶",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/broken-archway-bg.jpg",
+      "bgm": "camp",
+      "ground_y": 230,
+      "width": 960,
+      "camera_top": -28,
+      "darkness_fog": true,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": true,
+      "parallax": { "far_scale": 0.15, "mid_scale": 0.45, "fg_scale": 1.25 },
+      "left_room": "",
+      "right_room": "prologue_act2",
+      "spawns": { "default": 68, "from_left": 68, "from_right": 892 },
+      "sword_in_stone": {
+        "x": 220,
+        "y": 230,
+        "item_id": "wpn_ch1_nameless_sword",
+        "trigger": "prologue_draw_sword"
+      },
+      "destructibles": [
+        { "kind": "clay_jar", "x": 385, "y": 230 },
+        { "kind": "clay_jar", "x": 412, "y": 230 },
+        { "kind": "wood_fence", "x": 510, "y": 230 },
+        { "kind": "clay_jar", "x": 640, "y": 230 },
+        { "kind": "wood_fence", "x": 740, "y": 230 }
+      ],
+      "lanterns": [
+        { "x": 220, "y": 230 },
+        { "x": 850, "y": 230 }
+      ],
+      "props": [
+        { "kind": "stele", "x": 140, "y": 230 },
+        { "kind": "bamboo", "x": 820, "y": 230 }
+      ],
+      "enemies": []
+    },
+    {
+      "id": "prologue_act2",
+      "chapter_id": "ch0_prologue",
+      "name": "序章二 · 首杀升级与红光弹反",
+      "subtitle": "斩墨升级 · 红光博弈 · 慢动作反斩",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/tomb-corridor-bg.jpg",
+      "bgm": "battle",
+      "ground_y": 230,
+      "width": 1120,
+      "camera_top": -36,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": true,
+      "parallax": { "far_scale": 0.15, "mid_scale": 0.45, "fg_scale": 1.25 },
+      "left_room": "prologue_act1",
+      "right_room": "prologue_act3",
+      "spawns": { "default": 68, "from_left": 68, "from_right": 1052 },
+      "platforms": [
+        { "x": 420, "y": 194, "w": 112, "h": 14, "style": "stone", "one_way": true, "moss": true }
+      ],
+      "lanterns": [
+        { "x": 156, "y": 230 },
+        { "x": 610, "y": 230 },
+        { "x": 1010, "y": 230 }
+      ],
+      "enemies": [
+        {
+          "id": "pro_act2_laborer_1",
+          "name": "墨化杂役·甲",
+          "tier": "common",
+          "archetype": "melee",
+          "skin_id": "enemy_ink_demon",
+          "x": 286,
+          "y": 230,
+          "patrol_range": 48,
+          "max_hp": 72,
+          "max_poise": 50,
+          "attack_damage": 12,
+          "xp_reward": 52,
+          "drop_item_id": "ink_jade_shard"
+        },
+        {
+          "id": "pro_act2_laborer_2",
+          "name": "墨化杂役·乙",
+          "tier": "common",
+          "archetype": "melee",
+          "skin_id": "enemy_ink_demon",
+          "x": 470,
+          "y": 230,
+          "patrol_range": 52,
+          "max_hp": 78,
+          "max_poise": 50,
+          "attack_damage": 12,
+          "xp_reward": 52,
+          "drop_item_id": "ink_jade_shard"
+        },
+        {
+          "id": "pro_act2_red_blade",
+          "name": "红光蓄力刀兵",
+          "tier": "common",
+          "archetype": "red_glint_blade",
+          "skin_id": "enemy_ink_demon",
+          "scale": 1.14,
+          "x": 810,
+          "y": 230,
+          "patrol_range": 68,
+          "max_hp": 145,
+          "max_poise": 80,
+          "attack_damage": 20,
+          "xp_reward": 75,
+          "drop_item_id": "crimson_ink_seal"
+        }
+      ]
+    },
+    {
+      "id": "prologue_act3",
+      "chapter_id": "ch0_prologue",
+      "name": "序章三 · 裂墙暗室与墨波",
+      "subtitle": "破墙入室 · 首匣开装 · 隔崖墨波秒杀",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/lonely-pavilion-bg.jpg",
+      "bgm": "battle",
+      "ground_y": 230,
+      "width": 1280,
+      "camera_top": -44,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": true,
+      "parallax": { "far_scale": 0.15, "mid_scale": 0.45, "fg_scale": 1.25 },
+      "left_room": "prologue_act2",
+      "right_room": "prologue_act4",
+      "spawns": { "default": 68, "from_left": 68, "from_right": 1212 },
+      "breakable_walls": [
+        {
+          "id": "pro_act3_cracked_wall",
+          "x": 348,
+          "y": 230,
+          "chamber_x": 356,
+          "chamber_w": 248,
+          "trigger": "prologue_secret_room"
+        }
+      ],
+      "skill_scrolls": [
+        {
+          "id": "pro_act3_ink_wave_scroll",
+          "x": 518,
+          "y": 230,
+          "skill_id": "skill_ink_wave",
+          "label": "残简 · 墨波"
+        }
+      ],
+      "chests": [
+        {
+          "id": "pro_act3_secret_chest",
+          "x": 438,
+          "y": 230,
+          "item_id": "chest_wood",
+          "bonus_items": ["key_iron"]
+        }
+      ],
+      "platforms": [
+        { "x": 680, "y": 194, "w": 128, "h": 14, "style": "stone", "one_way": true, "moss": true },
+        { "x": 968, "y": 194, "w": 138, "h": 14, "style": "stone", "one_way": true, "moss": true }
+      ],
+      "lanterns": [
+        { "x": 478, "y": 230 },
+        { "x": 740, "y": 194 },
+        { "x": 1030, "y": 194 }
+      ],
+      "destructibles": [
+        { "kind": "clay_jar", "x": 240, "y": 230 }
+      ],
+      "enemies": [
+        {
+          "id": "pro_act3_cliff_sniper",
+          "name": "断崖墨弓手",
+          "tier": "common",
+          "archetype": "ranged",
+          "skin_id": "enemy_ink_demon",
+          "x": 1032,
+          "y": 194,
+          "patrol_range": 24,
+          "max_hp": 68,
+          "max_poise": 45,
+          "attack_damage": 14,
+          "xp_reward": 60,
+          "drop_item_id": "ink_jade_shard"
+        }
+      ]
+    },
+    {
+      "id": "prologue_act4",
+      "chapter_id": "ch0_prologue",
+      "name": "序章四 · 立体混战与精通遗言",
+      "subtitle": "近战·盾兵·远程混编 · 无名铁剑圆满精通",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/misty-ferry-bg.jpg",
+      "bgm": "battle",
+      "ground_y": 230,
+      "width": 1440,
+      "camera_top": -64,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": true,
+      "parallax": { "far_scale": 0.15, "mid_scale": 0.45, "fg_scale": 1.25 },
+      "left_room": "prologue_act3",
+      "right_room": "prologue_act5",
+      "spawns": { "default": 68, "from_left": 68, "from_right": 1372 },
+      "platforms": [
+        { "x": 224, "y": 194, "w": 124, "h": 12, "style": "bamboo", "one_way": true, "moss": true },
+        { "x": 388, "y": 158, "w": 156, "h": 12, "style": "bamboo", "one_way": true, "moss": true },
+        { "x": 620, "y": 192, "w": 148, "h": 14, "style": "stone", "one_way": true, "moss": true },
+        { "x": 820, "y": 156, "w": 156, "h": 12, "style": "bamboo", "one_way": true, "moss": false },
+        { "x": 1044, "y": 194, "w": 132, "h": 14, "style": "stone", "one_way": true, "moss": true }
+      ],
+      "lanterns": [
+        { "x": 180, "y": 230 },
+        { "x": 692, "y": 192 },
+        { "x": 1110, "y": 194 }
+      ],
+      "enemies": [
+        {
+          "id": "pro_act4_melee_1",
+          "name": "廊道墨卒",
+          "tier": "common",
+          "archetype": "melee",
+          "skin_id": "enemy_ink_demon",
+          "x": 340,
+          "y": 230,
+          "patrol_range": 62,
+          "max_hp": 96,
+          "max_poise": 55,
+          "attack_damage": 15,
+          "xp_reward": 55,
+          "drop_item_id": "ink_jade_shard"
+        },
+        {
+          "id": "pro_act4_shield_1",
+          "name": "持盾墨卫",
+          "tier": "common",
+          "archetype": "shield_guard",
+          "skin_id": "enemy_ink_demon",
+          "scale": 1.12,
+          "x": 692,
+          "y": 192,
+          "patrol_range": 44,
+          "max_hp": 135,
+          "max_poise": 75,
+          "attack_damage": 18,
+          "xp_reward": 70,
+          "drop_item_id": "key_iron"
+        },
+        {
+          "id": "pro_act4_ranged_1",
+          "name": "高台墨弓手",
+          "tier": "common",
+          "archetype": "ranged",
+          "skin_id": "enemy_ink_demon",
+          "x": 896,
+          "y": 156,
+          "patrol_range": 32,
+          "max_hp": 82,
+          "max_poise": 45,
+          "attack_damage": 15,
+          "xp_reward": 65,
+          "drop_item_id": "ink_jade_shard"
+        },
+        {
+          "id": "pro_act4_red_blade_2",
+          "name": "斩廊红刃",
+          "tier": "common",
+          "archetype": "red_glint_blade",
+          "skin_id": "enemy_ink_demon",
+          "scale": 1.12,
+          "x": 1140,
+          "y": 230,
+          "patrol_range": 68,
+          "max_hp": 140,
+          "max_poise": 80,
+          "attack_damage": 19,
+          "xp_reward": 80,
+          "drop_item_id": "crimson_ink_seal"
+        }
+      ]
+    },
+    {
+      "id": "prologue_act5",
+      "chapter_id": "ch0_prologue",
+      "name": "序章五 · 焚门守卫",
+      "subtitle": "残破山门 · 红光弹反 · 一笔绝墨启卷",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/grand-terrace-bg.jpg",
+      "bgm": "battle",
+      "ground_y": 230,
+      "width": 760,
+      "camera_top": -32,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": true,
+      "parallax": { "far_scale": 0.15, "mid_scale": 0.45, "fg_scale": 1.25 },
+      "left_room": "prologue_act4",
+      "right_room": "",
+      "spawns": { "default": 106, "from_left": 106, "from_right": 620 },
+      "lanterns": [
+        { "x": 160, "y": 230 },
+        { "x": 580, "y": 230 }
+      ],
+      "props": [
+        { "kind": "ruined_grand_gate", "x": 380, "y": 230 }
+      ],
+      "boss": {
+        "boss_kind": "gatekeeper",
+        "id": "pro_boss_gatekeeper",
+        "name": "焚门守卫",
+        "x": 470,
+        "y": 230,
+        "max_hp": 360,
+        "max_poise": 110,
+        "attack_damage": 20,
+        "arena_left": 30,
+        "arena_right": 716,
+        "phase2_left": 68,
+        "phase2_right": 678,
+        "pre_trigger": "prologue_gatekeeper_pre",
+        "post_trigger": "prologue_gatekeeper_post",
+        "cinematic_title_into": "camp_temple",
+        "guaranteed_drops": ["chest_cyan", "key_bronze"]
+      },
+      "enemies": []
+    },
+
+    {
       "id": "camp_temple",
-      "name": "栖云观 · 破庙主城",
-      "subtitle": "引魂长明 · 归尘休整",
+      "chapter_id": "ch1",
+      "name": "荒灯亭 · 外山安全区",
+      "subtitle": "残灯尚温 · 告示缺半",
       "is_hub": true,
       "bg_path": "res://assets/bg/camp-temple-bg.jpg",
       "bgm": "camp",
@@ -20,21 +351,25 @@
       "right_room": "mountain_steps",
       "spawns": {
         "default": 188,
-        "from_left": 56,
+        "from_left": 116,
         "from_right": 418
       },
+      "notice_boards": [
+        { "id": "ch1_gate_notice", "x": 112, "y": 230, "trigger": "ch1_gate_notice", "label": "残破告示" }
+      ],
       "enemies": []
     },
     {
       "id": "mountain_steps",
-      "name": "幽冥山阶 · 青竹高台",
-      "subtitle": "四层暮雾 · 岔路栈道 · 隐藏高台宝箱",
+      "chapter_id": "ch1",
+      "name": "绝迹石阶 · 外山斜阶",
+      "subtitle": "三段斜阶 · 上匣下钥 · 雾扫残踪",
       "is_hub": false,
       "bg_path": "res://assets/bg/mountain-steps-bg.jpg",
       "bgm": "battle",
       "ground_y": 230,
-      "width": 1840,
-      "camera_top": -64,
+      "width": 1440,
+      "camera_top": -56,
       "has_shrine_lamp": false,
       "has_bamboo_fg": true,
       "parallax": {
@@ -45,89 +380,105 @@
       "left_room": "camp_temple",
       "right_room": "bamboo_mist",
       "spawns": {
-        "default": 84,
-        "from_left": 74,
-        "from_right": 1756
+        "default": 72,
+        "from_left": 72,
+        "from_right": 1368
+      },
+      "spawn_y": {
+        "default": 174,
+        "from_left": 174,
+        "from_right": 230
       },
       "platforms": [
-        { "x": 196, "y": 194, "w": 96, "h": 14, "style": "stone", "one_way": true, "moss": true },
-        { "x": 328, "y": 158, "w": 128, "h": 12, "style": "bamboo", "one_way": true, "moss": true },
-        { "x": 494, "y": 192, "w": 112, "h": 14, "style": "stone", "one_way": false, "moss": true },
-        { "x": 656, "y": 156, "w": 148, "h": 12, "style": "bamboo", "one_way": true, "moss": false },
-        { "x": 836, "y": 120, "w": 128, "h": 14, "style": "stone", "one_way": true, "moss": true },
-        { "x": 790, "y": 194, "w": 120, "h": 12, "style": "bamboo", "one_way": true, "moss": false },
-        { "x": 1002, "y": 156, "w": 156, "h": 12, "style": "bamboo", "one_way": true, "moss": true },
-        { "x": 1196, "y": 192, "w": 128, "h": 14, "style": "stone", "one_way": false, "moss": true },
-        { "x": 1358, "y": 156, "w": 136, "h": 12, "style": "bamboo", "one_way": true, "moss": false },
-        { "x": 1528, "y": 120, "w": 116, "h": 14, "style": "stone", "one_way": true, "moss": true },
-        { "x": 1510, "y": 194, "w": 124, "h": 12, "style": "bamboo", "one_way": true, "moss": true }
+        { "x": 0, "y": 174, "w": 182, "h": 14, "style": "stone", "one_way": true, "moss": true },
+        { "x": 176, "y": 198, "w": 164, "h": 14, "style": "stone", "one_way": true, "moss": true },
+        { "x": 334, "y": 216, "w": 142, "h": 14, "style": "stone", "one_way": true, "moss": false },
+        { "x": 506, "y": 194, "w": 102, "h": 14, "style": "stone", "one_way": true, "moss": true },
+        { "x": 636, "y": 158, "w": 164, "h": 14, "style": "stone", "one_way": true, "moss": true },
+        { "x": 830, "y": 194, "w": 104, "h": 12, "style": "bamboo", "one_way": true, "moss": false },
+        { "x": 1054, "y": 196, "w": 124, "h": 14, "style": "stone", "one_way": true, "moss": true }
       ],
       "lanterns": [
-        { "x": 142, "y": 230 },
-        { "x": 548, "y": 192 },
-        { "x": 900, "y": 120 },
-        { "x": 1258, "y": 192 },
-        { "x": 1684, "y": 230 }
+        { "x": 134, "y": 174 },
+        { "x": 718, "y": 158 },
+        { "x": 1116, "y": 196 },
+        { "x": 1340, "y": 230 }
       ],
       "props": [
-        { "kind": "bamboo", "x": 268, "y": 230 },
-        { "kind": "stele", "x": 456, "y": 230 },
-        { "kind": "bamboo", "x": 738, "y": 230 },
-        { "kind": "stele", "x": 1118, "y": 230 },
-        { "kind": "bamboo", "x": 1446, "y": 230 }
+        { "kind": "stele", "x": 270, "y": 198 },
+        { "kind": "stele", "x": 584, "y": 230 },
+        { "kind": "bamboo", "x": 1246, "y": 230 },
+        { "kind": "bamboo", "x": 1362, "y": 230 }
       ],
       "chests": [
-        { "id": "mountain_hidden_sanctuary_chest", "x": 926, "y": 120, "item_id": "crimson_ink_seal" },
-        { "id": "mountain_cliff_overlook_chest", "x": 1588, "y": 120, "item_id": "abyss_ink_core" }
+        { "id": "ch1_tutorial_wood_chest", "x": 718, "y": 158, "item_id": "chest_wood" }
       ],
       "enemies": [
         {
-          "id": "mountain_ink_wraith_1",
-          "name": "墨瘴游魂",
+          "id": "ch1_step_sweeper",
+          "name": "扫阶杂役",
+          "tier": "common",
           "skin_id": "enemy_ink_demon",
-          "x": 388,
+          "x": 258,
+          "y": 198,
+          "patrol_range": 56,
+          "max_hp": 95,
+          "attack_damage": 14,
+          "drop_item_id": "ink_jade_shard"
+        },
+        {
+          "id": "ch1_step_key_holder",
+          "name": "执钥杂役",
+          "tier": "common",
+          "skin_id": "enemy_ink_demon",
+          "x": 706,
           "y": 230,
           "patrol_range": 74,
           "max_hp": 110,
           "attack_damage": 16,
+          "drop_item_id": "key_iron",
+          "guaranteed_drops": ["key_iron"]
+        },
+        {
+          "id": "ch1_mountain_patrol_1",
+          "name": "巡山墨役·甲",
+          "tier": "common",
+          "skin_id": "enemy_ink_demon",
+          "x": 1030,
+          "y": 230,
+          "patrol_range": 66,
+          "max_hp": 115,
+          "attack_damage": 16,
           "drop_item_id": "ink_jade_shard"
         },
         {
-          "id": "mountain_ink_puppet_2",
-          "name": "栈道墨傀",
+          "id": "ch1_mountain_patrol_2",
+          "name": "巡山墨役·乙",
+          "tier": "common",
           "skin_id": "enemy_ink_demon",
-          "x": 1076,
-          "y": 156,
-          "patrol_range": 52,
-          "max_hp": 125,
-          "attack_damage": 18,
-          "drop_item_id": "crimson_ink_seal"
-        },
-        {
-          "id": "mountain_ink_warden_3",
-          "name": "断阶煞影",
-          "skin_id": "enemy_ink_demon",
-          "x": 1418,
+          "x": 1240,
           "y": 230,
-          "patrol_range": 84,
-          "max_hp": 140,
-          "attack_damage": 20,
+          "patrol_range": 68,
+          "max_hp": 120,
+          "attack_damage": 17,
           "drop_item_id": "ink_jade_shard"
         }
       ]
     },
     {
       "id": "bamboo_mist",
-      "name": "青竹雾林",
-      "subtitle": "竹影重重 · 剑风破寂",
+      "chapter_id": "ch1",
+      "name": "禁渡竹林 · 断碑擂台",
+      "subtitle": "斩断止步牌 · 二段跳秘台 · 断碑执事守关",
       "is_hub": false,
       "bg_path": "res://assets/bg/bamboo-mist-bg.jpg",
       "bgm": "battle",
       "ground_y": 230,
       "width": 1680,
-      "camera_top": -56,
+      "camera_top": -88,
       "has_shrine_lamp": false,
       "has_bamboo_fg": true,
+      "lock_right_until_defeated": "ch1_elite_stele_warden",
       "parallax": {
         "far_scale": 0.15,
         "mid_scale": 0.45,
@@ -141,277 +492,126 @@
         "from_right": 1598
       },
       "platforms": [
-        { "x": 220, "y": 194, "w": 116, "h": 12, "style": "bamboo", "one_way": true, "moss": true },
-        { "x": 374, "y": 158, "w": 144, "h": 12, "style": "bamboo", "one_way": true, "moss": false },
-        { "x": 566, "y": 122, "w": 112, "h": 14, "style": "stone", "one_way": true, "moss": true },
-        { "x": 748, "y": 192, "w": 132, "h": 14, "style": "stone", "one_way": false, "moss": true },
-        { "x": 930, "y": 156, "w": 152, "h": 12, "style": "bamboo", "one_way": true, "moss": true },
-        { "x": 1140, "y": 192, "w": 136, "h": 12, "style": "bamboo", "one_way": true, "moss": false },
-        { "x": 1320, "y": 158, "w": 124, "h": 14, "style": "stone", "one_way": true, "moss": true }
+        { "x": 524, "y": 194, "w": 124, "h": 12, "style": "bamboo", "one_way": true, "moss": true },
+        { "x": 684, "y": 156, "w": 168, "h": 12, "style": "bamboo", "one_way": true, "moss": true },
+        { "x": 886, "y": 156, "w": 138, "h": 12, "style": "bamboo", "one_way": true, "moss": false },
+        { "x": 1044, "y": 194, "w": 106, "h": 12, "style": "bamboo", "one_way": true, "moss": false },
+        { "x": 710, "y": 90, "w": 124, "h": 14, "style": "stone", "one_way": true, "moss": true, "double_jump_secret": true }
       ],
       "lanterns": [
-        { "x": 164, "y": 230 },
-        { "x": 814, "y": 192 },
-        { "x": 1510, "y": 230 }
+        { "x": 176, "y": 230 },
+        { "x": 770, "y": 90 },
+        { "x": 1220, "y": 230 },
+        { "x": 1560, "y": 230 }
       ],
       "props": [
-        { "kind": "bamboo", "x": 310, "y": 230 },
-        { "kind": "bamboo", "x": 680, "y": 230 },
-        { "kind": "stele", "x": 1068, "y": 230 },
-        { "kind": "bamboo", "x": 1408, "y": 230 }
+        { "kind": "stop_sign", "x": 138, "y": 230 },
+        { "kind": "stop_sign", "x": 348, "y": 230 },
+        { "kind": "abandoned_sword", "x": 632, "y": 230 },
+        { "kind": "abandoned_sword", "x": 872, "y": 230 },
+        { "kind": "stele", "x": 1296, "y": 230 },
+        { "kind": "bamboo", "x": 1154, "y": 230 }
       ],
       "chests": [
-        { "id": "bamboo_mist_high_chest", "x": 620, "y": 122, "item_id": "crimson_ink_seal" }
+        { "id": "ch1_bamboo_secret_cyan_chest", "x": 756, "y": 90, "item_id": "chest_cyan", "bonus_items": ["ink_crystal", "ink_crystal", "ink_crystal"] }
       ],
       "enemies": [
         {
-          "id": "bamboo_ink_demon_1",
-          "name": "竹影墨傀",
+          "id": "ch1_bamboo_ambush_1",
+          "name": "竹影伏兵",
+          "tier": "common",
           "skin_id": "enemy_ink_demon",
-          "x": 456,
+          "x": 318,
           "y": 230,
           "patrol_range": 74,
-          "max_hp": 125,
-          "attack_damage": 18,
+          "max_hp": 120,
+          "attack_damage": 17,
           "drop_item_id": "ink_jade_shard"
         },
         {
-          "id": "bamboo_ink_demon_2",
-          "name": "雾林游魂",
+          "id": "ch1_bamboo_trail_2",
+          "name": "泥径墨卒",
+          "tier": "common",
           "skin_id": "enemy_ink_demon",
-          "x": 1006,
-          "y": 156,
-          "patrol_range": 54,
-          "max_hp": 135,
-          "attack_damage": 19,
-          "drop_item_id": "crimson_ink_seal"
+          "x": 782,
+          "y": 230,
+          "patrol_range": 86,
+          "max_hp": 130,
+          "attack_damage": 18,
+          "drop_item_id": "key_bronze"
+        },
+        {
+          "id": "ch1_elite_stele_warden",
+          "name": "断碑执事（精英）",
+          "tier": "elite",
+          "archetype": "red_glint_blade",
+          "permanent": true,
+          "scale": 1.24,
+          "skin_id": "enemy_ink_demon",
+          "x": 1412,
+          "y": 230,
+          "patrol_range": 88,
+          "max_hp": 260,
+          "max_poise": 110,
+          "attack_damage": 23,
+          "xp_reward": 140,
+          "drop_item_id": "crimson_ink_seal",
+          "first_clear_drops": ["trk_ch1_lone_lamp_shard"]
         }
       ]
     },
     {
       "id": "stone_bridge",
-      "name": "青石断桥",
-      "subtitle": "孤桥寒水 · 残灯照劫",
+      "chapter_id": "ch1",
+      "name": "断桥 · 墨蛟对峙",
+      "subtitle": "桥头无山 · 白雾尽头 · 守桥人墨蛟",
       "is_hub": false,
       "bg_path": "res://assets/bg/stone-bridge-bg.jpg",
       "bgm": "battle",
       "ground_y": 230,
-      "width": 480,
-      "camera_top": 0,
+      "width": 720,
+      "camera_top": -28,
+      "bridge_cliff_x": 560,
       "has_shrine_lamp": false,
       "has_bamboo_fg": true,
+      "parallax": {
+        "far_scale": 0.15,
+        "mid_scale": 0.45,
+        "fg_scale": 1.25
+      },
       "left_room": "bamboo_mist",
-      "right_room": "lonely_pavilion",
-      "spawns": {
-        "default": 72,
-        "from_left": 54,
-        "from_right": 426
-      },
-      "enemies": [
-        {
-          "id": "bridge_ronin_1",
-          "name": "断桥墨傀",
-          "skin_id": "enemy_ink_demon",
-          "x": 320,
-          "patrol_range": 80,
-          "max_hp": 135,
-          "attack_damage": 18,
-          "drop_item_id": "crimson_ink_seal"
-        }
-      ]
-    },
-    {
-      "id": "lonely_pavilion",
-      "name": "孤亭夜雨",
-      "subtitle": "残檐听风 · 墨雾渐浓",
-      "is_hub": false,
-      "bg_path": "res://assets/bg/lonely-pavilion-bg.jpg",
-      "bgm": "battle",
-      "ground_y": 230,
-      "width": 480,
-      "camera_top": 0,
-      "has_shrine_lamp": false,
-      "has_bamboo_fg": false,
-      "left_room": "stone_bridge",
-      "right_room": "tomb_corridor",
-      "spawns": {
-        "default": 72,
-        "from_left": 54,
-        "from_right": 426
-      },
-      "enemies": [
-        {
-          "id": "pavilion_ronin_1",
-          "name": "孤亭墨傀",
-          "skin_id": "enemy_ink_demon",
-          "x": 315,
-          "patrol_range": 70,
-          "max_hp": 140,
-          "attack_damage": 20,
-          "drop_item_id": "ink_jade_shard"
-        }
-      ]
-    },
-    {
-      "id": "tomb_corridor",
-      "name": "古墓长廊",
-      "subtitle": "青砖幽烛 · 碑铭尘封",
-      "is_hub": false,
-      "bg_path": "res://assets/bg/tomb-corridor-bg.jpg",
-      "bgm": "battle",
-      "ground_y": 230,
-      "width": 480,
-      "camera_top": 0,
-      "has_shrine_lamp": false,
-      "has_bamboo_fg": false,
-      "left_room": "lonely_pavilion",
-      "right_room": "broken_archway",
-      "spawns": {
-        "default": 72,
-        "from_left": 54,
-        "from_right": 426
-      },
-      "enemies": [
-        {
-          "id": "tomb_ronin_1",
-          "name": "守墓墨卫",
-          "skin_id": "enemy_ink_demon",
-          "x": 325,
-          "patrol_range": 76,
-          "max_hp": 150,
-          "attack_damage": 20,
-          "drop_item_id": "crimson_ink_seal"
-        }
-      ]
-    },
-    {
-      "id": "broken_archway",
-      "name": "断坊荒道",
-      "subtitle": "石坊半倾 · 枯鸦泣暮",
-      "is_hub": false,
-      "bg_path": "res://assets/bg/broken-archway-bg.jpg",
-      "bgm": "battle",
-      "ground_y": 230,
-      "width": 480,
-      "camera_top": 0,
-      "has_shrine_lamp": false,
-      "has_bamboo_fg": false,
-      "left_room": "tomb_corridor",
-      "right_room": "misty_ferry",
-      "spawns": {
-        "default": 72,
-        "from_left": 54,
-        "from_right": 426
-      },
-      "enemies": [
-        {
-          "id": "archway_ronin_1",
-          "name": "荒道游魂",
-          "skin_id": "enemy_ink_demon",
-          "x": 318,
-          "patrol_range": 72,
-          "max_hp": 155,
-          "attack_damage": 22,
-          "drop_item_id": "ink_jade_shard"
-        }
-      ]
-    },
-    {
-      "id": "misty_ferry",
-      "name": "烟雨寒渡",
-      "subtitle": "孤舟横野 · 墨浪拍岸",
-      "is_hub": false,
-      "bg_path": "res://assets/bg/misty-ferry-bg.jpg",
-      "bgm": "battle",
-      "ground_y": 230,
-      "width": 480,
-      "camera_top": 0,
-      "has_shrine_lamp": false,
-      "has_bamboo_fg": false,
-      "left_room": "broken_archway",
-      "right_room": "grand_terrace",
-      "spawns": {
-        "default": 72,
-        "from_left": 54,
-        "from_right": 426
-      },
-      "enemies": [
-        {
-          "id": "ferry_ronin_1",
-          "name": "渡口幽傀",
-          "skin_id": "enemy_ink_demon",
-          "x": 312,
-          "patrol_range": 74,
-          "max_hp": 160,
-          "attack_damage": 22,
-          "drop_item_id": "crimson_ink_seal"
-        }
-      ]
-    },
-    {
-      "id": "grand_terrace",
-      "name": "九重荒台",
-      "subtitle": "残阶云涌 · 劫风凛冽",
-      "is_hub": false,
-      "bg_path": "res://assets/bg/grand-terrace-bg.jpg",
-      "bgm": "battle",
-      "ground_y": 230,
-      "width": 480,
-      "camera_top": 0,
-      "has_shrine_lamp": false,
-      "has_bamboo_fg": false,
-      "left_room": "misty_ferry",
-      "right_room": "abyss_sanctuary",
-      "spawns": {
-        "default": 72,
-        "from_left": 54,
-        "from_right": 426
-      },
-      "enemies": [
-        {
-          "id": "terrace_ronin_1",
-          "name": "荒台执墨者",
-          "skin_id": "enemy_ink_demon",
-          "x": 324,
-          "patrol_range": 76,
-          "max_hp": 170,
-          "attack_damage": 24,
-          "drop_item_id": "crimson_ink_seal"
-        }
-      ]
-    },
-    {
-      "id": "abyss_sanctuary",
-      "name": "渊墟古殿",
-      "subtitle": "墨渊尽头 · 问剑归真",
-      "is_hub": false,
-      "bg_path": "res://assets/bg/abyss-sanctuary-bg.jpg",
-      "bgm": "battle",
-      "ground_y": 230,
-      "width": 480,
-      "camera_top": 0,
-      "has_shrine_lamp": true,
-      "shrine_lamp_x": 392,
-      "has_bamboo_fg": false,
-      "left_room": "grand_terrace",
       "right_room": "",
       "spawns": {
-        "default": 72,
-        "from_left": 54,
-        "from_right": 426
+        "default": 92,
+        "from_left": 92,
+        "from_right": 480
       },
-      "enemies": [
-        {
-          "id": "abyss_ronin_1",
-          "name": "渊殿煞傀",
-          "skin_id": "enemy_ink_demon",
-          "x": 270,
-          "patrol_range": 66,
-          "max_hp": 210,
-          "attack_damage": 26,
-          "drop_item_id": "abyss_ink_core"
-        }
-      ]
+      "lanterns": [
+        { "x": 138, "y": 230 },
+        { "x": 494, "y": 230 }
+      ],
+      "props": [
+        { "kind": "broken_bridge_void", "x": 560, "y": 230 }
+      ],
+      "boss": {
+        "boss_kind": "mojia",
+        "id": "ch1_boss_mojia",
+        "name": "守桥人 · 墨蛟",
+        "x": 430,
+        "y": 230,
+        "max_hp": 520,
+        "max_poise": 140,
+        "attack_damage": 22,
+        "arena_left": 24,
+        "arena_right": 546,
+        "phase2_left": 92,
+        "phase2_right": 488,
+        "pre_trigger": "ch1_boss_pre",
+        "post_trigger": "ch1_boss_post",
+        "drop_trigger": "ch1_boss_drop",
+        "guaranteed_drops": ["chest_vermilion", "key_seal", "ch1_torn_seal_strip"]
+      },
+      "enemies": []
     }
   ]
 }

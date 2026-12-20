@@ -39,17 +39,28 @@ func _process(delta: float) -> void:
 			_landed = true
 	else:
 		global_position.y = _base_y + sin(_time * 4.2) * 2.2
+	# 五墨灵盘解锁「驭气纳物」拾取磁吸机制
+	if not _collected and GameState.has_mechanic("pickup_magnet"):
+		var players: Array[Node] = get_tree().get_nodes_in_group("player")
+		if not players.is_empty():
+			var p: Node2D = players[0] as Node2D
+			var target_pos: Vector2 = p.global_position + Vector2(0.0, -18.0)
+			var dist: float = global_position.distance_to(target_pos)
+			if dist <= 96.0 and dist > 2.0:
+				global_position = global_position.move_toward(target_pos, 180.0 * delta)
 	queue_redraw()
 
 
 func _draw() -> void:
 	var item_def: Dictionary = DataLoader.get_item(item_id)
 	var rarity: String = str(item_def.get("rarity", "common"))
-	var core_col: Color = Color(0.55, 0.80, 0.78, 1.0)
-	if rarity == "rare":
-		core_col = Color(0.86, 0.34, 0.30, 1.0)
-	elif rarity == "epic":
-		core_col = Color(0.84, 0.72, 0.42, 1.0)
+	var core_col: Color = Color(0.84, 0.82, 0.77, 1.0)
+	if rarity == "spirit" or rarity == "rare":
+		core_col = Color(0.36, 0.69, 0.66, 1.0)
+	elif rarity == "mystic" or rarity == "epic":
+		core_col = Color(0.85, 0.62, 0.27, 1.0)
+	elif rarity == "unique":
+		core_col = Color(0.89, 0.31, 0.23, 1.0)
 
 	var pulse: float = 0.7 + 0.3 * sin(_time * 5.0)
 	# 细光柱 + 墨玉菱晶

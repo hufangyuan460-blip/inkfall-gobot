@@ -139,6 +139,17 @@ func _ready() -> void:
 	_apply_bus_volumes()
 
 
+func _exit_tree() -> void:
+	if _bgm_player != null:
+		_bgm_player.stop()
+		_bgm_player.stream = null
+	for p in _sfx_players:
+		if p != null:
+			p.stop()
+			p.stream = null
+	_stream_cache.clear()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("mute") and not event.is_echo():
 		toggle_mute()

@@ -1,0 +1,88 @@
+{
+  "version": 2,
+  "default_mind_capacity": 6,
+  "preset_count": 2,
+  "passives": [
+    {
+      "id": "pas_ch1_steady_grip",
+      "chapter_id": "ch1",
+      "source_item_id": "wpn_ch1_nameless_sword",
+      "name": "稳握",
+      "description": "攻击 +8%，手稳剑不偏。",
+      "mind_cost": 1,
+      "effects": { "attack_pct": 0.08 }
+    },
+    {
+      "id": "pas_ch1_sweep_dust",
+      "chapter_id": "ch1",
+      "source_item_id": "wpn_ch1_bamboo_blade",
+      "name": "扫尘",
+      "description": "三段连击攻速 +15%。",
+      "mind_cost": 2,
+      "effects": { "attack_speed": 0.15 }
+    },
+    {
+      "id": "pas_ch1_cleave_ferry",
+      "chapter_id": "ch1",
+      "source_item_id": "wpn_ch1_bridge_remnant",
+      "name": "斩渡",
+      "description": "重击破韧与处决伤害 +25%。",
+      "mind_cost": 3,
+      "effects": { "heavy_bonus_dmg": 0.25 }
+    },
+    {
+      "id": "pas_ch1_ward_miasma",
+      "chapter_id": "ch1",
+      "source_item_id": "arm_ch1_grey_shirt",
+      "name": "避瘴",
+      "description": "气血上限 +10%。",
+      "mind_cost": 1,
+      "effects": { "max_hp_pct": 0.10 }
+    },
+    {
+      "id": "pas_ch1_stealth_stride",
+      "chapter_id": "ch1",
+      "source_item_id": "arm_ch1_stop_raincoat",
+      "name": "潜行",
+      "description": "闪避冲刺后 2 秒内暴击率 +15%。",
+      "mind_cost": 2,
+      "effects": { "dash_crit_bonus": 0.15 }
+    },
+    {
+      "id": "pas_ch1_seek_ink",
+      "chapter_id": "ch1",
+      "source_item_id": "trk_ch1_blank_tag",
+      "name": "寻墨",
+      "description": "全掉落概率 +15%。",
+      "mind_cost": 1,
+      "effects": { "drop_rate": 0.15 }
+    },
+    {
+      "id": "pas_ch1_unsigned",
+      "chapter_id": "ch1",
+      "source_item_id": "trk_ch1_lone_lamp_shard",
+      "name": "未署",
+      "description": "一笔绝墨处决阈值 +8%。",
+      "mind_cost": 3,
+      "effects": { "execute_threshold": 0.08 }
+    },
+    {
+      "id": "pas_ch1_xuanmo_weight",
+      "chapter_id": "ch1",
+      "source_item_id": "wpn_ch1_xuanmo_greatsword",
+      "name": "断岳沉势",
+      "description": "攻击 +9，防御 +4。",
+      "mind_cost": 2,
+      "effects": { "attack": 9, "defense": 4 }
+    },
+    {
+      "id": "pas_ch1_cangqing_flow",
+      "chapter_id": "ch1",
+      "source_item_id": "trk_ch1_cangqing_jade_ring",
+      "name": "青岚调息",
+      "description": "招式冷却缩减 +10%，暴击率 +4%。",
+      "mind_cost": 2,
+      "effects": { "cooldown_reduction": 0.10, "crit_chance": 0.04 }
+    }
+  ]
+}

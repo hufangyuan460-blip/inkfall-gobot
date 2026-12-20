@@ -1,0 +1,314 @@
+extends CharacterBody2D
+class_name BossGatekeeper
+## 序章第 5 幕终幕 Boss「焚门守卫」：
+## - 半墨化高大守卫（2 阶段），专攻清晰的红光大开大合招式，供玩家爽快狂练完美弹反/完美闪避破韧；
+## - 血量降至 ≤18% 或低血破韧时跪地亮起巨型朱砂「一笔绝墨」处决印，让玩家用一记全屏书法处决震撼收尾；
+## - 击败后触发山门洞开 + 《墨劫》巨型水墨标题亮相并无缝切入第一章荒灯亭！
+
+signal phase_changed(new_phase: int)
+signal boss_defeated(boss_id: String, drop_pos: Vector2)
+signal hp_updated(current_hp: int, max_hp: int, phase: int)
+
+const GRAVITY: float = 820.0
+
+enum State { STALK, RED_WINDUP, CLEAVE, RECOVER, KNEEL_EXECUTABLE, DEAD }
+
+var boss_id: String = "pro_boss_gatekeeper"
+var display_name: String = "焚门守卫"
+var max_hp: int = 360
+var current_hp: int = 360
+var max_poise: float = 110.0
+var current_poise: float = 110.0
+var attack_damage: int = 20
+var phase: int = 1
+var arena_left: float = 30.0
+var arena_right: float = 716.0
+var was_executed: bool = false
+
+var _sprite: AnimatedSprite2D
+var _flash_mat: ShaderMaterial = null
+var _flash_timer: float = 0.0
+var _attack_area: Area2D
+var _state: State = State.STALK
+var _state_timer: float = 0.70
+var _facing: int = -1
+var _attack_dealt: bool = false
+var _anim_clock: float = 0.0
+
+
+func configure(cfg: Dictionary) -> void:
+	boss_id = str(cfg.get("id", "pro_boss_gatekeeper"))
+	display_name = str(cfg.get("name", "焚门守卫"))
+	max_hp = maxi(120, int(cfg.get("max_hp", 360)))
+	current_hp = max_hp
+	max_poise = maxf(60.0, float(cfg.get("max_poise", 110.0)))
+	current_poise = max_poise
+	attack_damage = maxi(10, int(cfg.get("attack_damage", 20)))
+	arena_left = float(cfg.get("arena_left", 30.0))
+	arena_right = float(cfg.get("arena_right", 716.0))
+	global_position = Vector2(float(cfg.get("x", 470.0)), float(cfg.get("y", 230.0)))
+
+
+func set_arena_bounds(left_x: float, right_x: float) -> void:
+	arena_left = left_x
+	arena_right = right_x
+
+
+func _ready() -> void:
+	add_to_group("enemies")
+	add_to_group("bosses")
+	collision_layer = 4
+	collision_mask = 1
+
+	var col: CollisionShape2D = CollisionShape2D.new()
+	var rect: RectangleShape2D = RectangleShape2D.new()
+	rect.size = Vector2(36.0, 68.0)
+	col.shape = rect
+	col.position = Vector2(0.0, -34.0)
+	add_child(col)
+
+	_sprite = AnimatedSprite2D.new()
+	_sprite.scale = Vector2(1.48, 1.48)
+	add_child(_sprite)
+	_flash_mat = CharacterSkinLoader.apply_skin(_sprite, "enemy_ink_demon")
+
+	_attack_area = Area2D.new()
+	_attack_area.collision_layer = 8
+	_attack_area.collision_mask = 2
+	var acol: CollisionShape2D = CollisionShape2D.new()
+	var arect: RectangleShape2D = RectangleShape2D.new()
+	arect.size = Vector2(68.0, 60.0)
+	acol.shape = arect
+	_attack_area.add_child(acol)
+	_attack_area.position = Vector2(-32.0, -30.0)
+	add_child(_attack_area)
+
+	_set_facing(-1)
+	_play_anim("idle")
+	hp_updated.emit(current_hp, max_hp, phase)
+
+
+func _set_facing(dir: int) -> void:
+	_facing = 1 if dir >= 0 else -1
+	if _sprite != null:
+		_sprite.flip_h = (_facing > 0)
+	if _attack_area != null:
+		_attack_area.position = Vector2(float(_facing) * 32.0, -30.0)
+
+
+func _find_player() -> Node2D:
+	var nodes: Array[Node] = get_tree().get_nodes_in_group("player")
+	return (nodes[0] as Node2D) if not nodes.is_empty() else null
+
+
+func get_hp_ratio() -> float:
+	return clampf(float(current_hp) / float(maxi(1, max_hp)), 0.0, 1.0)
+
+
+func is_executable() -> bool:
+	return _state == State.KNEEL_EXECUTABLE or (_state != State.DEAD and (current_poise <= 0.0 or get_hp_ratio() <= 0.18))
+
+
+func take_poise_damage(amount: float) -> void:
+	if _state == State.DEAD or amount <= 0.0:
+		return
+	current_poise = maxf(0.0, current_poise - amount)
+	if current_poise <= 0.0 and _state != State.KNEEL_EXECUTABLE:
+		_enter_kneel_executable()
+	queue_redraw()
+
+
+func _enter_kneel_executable() -> void:
+	_state = State.KNEEL_EXECUTABLE
+	_state_timer = 4.2
+	_play_anim("hurt", true)
+	AudioManager.play_sfx("hit_poise_break", 0.04, 1.2)
+	var p: Node2D = _find_player()
+	if p != null and p.has_method("show_micro_hint"):
+		p.call("show_micro_hint", "破韧！按 [V / E] 施展一笔绝墨处决！", 2.4)
+
+
+func apply_poise_stagger(duration: float) -> void:
+	if _state == State.DEAD or _state == State.KNEEL_EXECUTABLE:
+		return
+	_state = State.RECOVER
+	_state_timer = maxf(_state_timer, duration)
+	_play_anim("hurt", true)
+
+
+func receive_execution(_exec_dir: int) -> void:
+	if _state == State.DEAD:
+		return
+	was_executed = true
+	if get_hp_ratio() <= 0.38:
+		current_hp = 0
+		_die()
+	else:
+		current_poise = max_poise
+		_state = State.RECOVER
+		_state_timer = 0.65
+		take_hit(int(round(float(max_hp) * 0.28)), Vector2(0, -30), true, -_facing)
+
+
+func _physics_process(delta: float) -> void:
+	_anim_clock += delta
+	if _flash_timer > 0.0:
+		_flash_timer = maxf(0.0, _flash_timer - delta)
+		if _flash_timer <= 0.0 and _flash_mat != null:
+			_flash_mat.set_shader_parameter("flash_amount", 0.0)
+
+	if _state == State.DEAD:
+		velocity.x = move_toward(velocity.x, 0.0, 280.0 * delta)
+		velocity.y += GRAVITY * delta
+		move_and_slide()
+		return
+
+	var player: Node2D = _find_player()
+	var dist_x: float = 999.0
+	var dir_to_p: int = _facing
+	if player != null:
+		dist_x = absf(player.global_position.x - global_position.x)
+		dir_to_p = 1 if player.global_position.x >= global_position.x else -1
+
+	match _state:
+		State.STALK:
+			_set_facing(dir_to_p)
+			var spd: float = 92.0 if phase >= 2 else 66.0
+			velocity.x = float(_facing) * spd if dist_x > 54.0 else 0.0
+			_play_anim("run" if absf(velocity.x) > 8.0 else "idle")
+			_state_timer -= delta
+			if dist_x <= 78.0 or _state_timer <= 0.0:
+				_state = State.RED_WINDUP
+				_state_timer = 0.44 if phase >= 2 else 0.56
+				velocity.x = 0.0
+				_play_anim("idle")
+				AudioManager.play_sfx("swing_charge", 0.05, 0.8)
+
+		State.RED_WINDUP:
+			velocity.x = move_toward(velocity.x, 0.0, 420.0 * delta)
+			_state_timer -= delta
+			if _state_timer <= 0.0:
+				_state = State.CLEAVE
+				_state_timer = 0.38
+				_attack_dealt = false
+				velocity.x = float(_facing) * (205.0 if phase >= 2 else 155.0)
+				AudioManager.play_sfx("swing_heavy", 0.06, 0.8)
+				_play_anim("attack1", true)
+
+		State.CLEAVE:
+			velocity.x = move_toward(velocity.x, 0.0, 320.0 * delta)
+			_state_timer -= delta
+			if not _attack_dealt and _state_timer > 0.08:
+				for body in _attack_area.get_overlapping_bodies():
+					if body.is_in_group("player") and body.has_method("take_hit"):
+						var dmg: int = attack_damage + (5 if phase >= 2 else 0)
+						body.call("take_hit", dmg, global_position.x, self, true)
+						_attack_dealt = true
+						break
+			if _state_timer <= 0.0:
+				_state = State.RECOVER
+				_state_timer = 0.48 if phase >= 2 else 0.68
+				_play_anim("idle")
+
+		State.RECOVER:
+			velocity.x = move_toward(velocity.x, 0.0, 380.0 * delta)
+			_state_timer -= delta
+			if _state_timer <= 0.0:
+				_state = State.STALK
+				_state_timer = 0.55
+
+		State.KNEEL_EXECUTABLE:
+			velocity.x = move_toward(velocity.x, 0.0, 480.0 * delta)
+			_state_timer -= delta
+			if _state_timer <= 0.0 and get_hp_ratio() > 0.18:
+				current_poise = max_poise * 0.60
+				_state = State.STALK
+				_state_timer = 0.55
+
+	velocity.y += GRAVITY * delta
+	move_and_slide()
+	global_position.x = clampf(global_position.x, arena_left + 20.0, arena_right - 20.0)
+	queue_redraw()
+
+
+func take_hit(damage: int, knockback: Vector2, is_crit: bool, _hit_dir: int) -> bool:
+	if _state == State.DEAD:
+		return false
+	# 若未处决、血量将归零时，给玩家一次帅气的残血跪地处决机会（若已在跪地态或一击秒杀则直接斩杀）
+	var next_hp: int = current_hp - damage
+	if next_hp <= 0 and _state != State.KNEEL_EXECUTABLE and not (OS.is_debug_build() and GameState.debug_one_hit_kill):
+		current_hp = maxi(1, int(round(float(max_hp) * 0.10)))
+		current_poise = 0.0
+		_enter_kneel_executable()
+		hp_updated.emit(current_hp, max_hp, phase)
+		return true
+
+	current_hp = maxi(0, next_hp)
+	velocity.x += knockback.x * 0.35
+	if _flash_mat != null:
+		_flash_mat.set_shader_parameter("flash_amount", 1.0)
+	_flash_timer = 0.070 if is_crit else 0.050
+	hp_updated.emit(current_hp, max_hp, phase)
+
+	if current_hp <= 0:
+		_die()
+		return true
+
+	if phase == 1 and get_hp_ratio() <= 0.50:
+		phase = 2
+		_state = State.RED_WINDUP
+		_state_timer = 0.52
+		AudioManager.play_sfx("hit_poise_break", 0.05, 1.0)
+		GameState.trigger_screen_shake(7.0, Vector2(0.0, 1.0))
+		phase_changed.emit(2)
+		hp_updated.emit(current_hp, max_hp, phase)
+	return true
+
+
+func _die() -> void:
+	_state = State.DEAD
+	collision_layer = 0
+	_attack_area.monitoring = false
+	_play_anim("death", true)
+	AudioManager.play_sfx("execute_ink", 0.04, 1.2)
+	GameState.mark_permanent_enemy_defeated(boss_id)
+	GameState.add_xp(180 * (2 if was_executed else 1))
+	hp_updated.emit(0, max_hp, phase)
+	boss_defeated.emit(boss_id, global_position + Vector2(0.0, -24.0))
+
+	var tw: Tween = create_tween()
+	tw.tween_interval(0.90)
+	tw.tween_property(_sprite, "modulate:a", 0.0, 0.55)
+	tw.tween_callback(queue_free)
+
+
+func _draw() -> void:
+	if _state == State.DEAD:
+		return
+	# 巨大焚门红光十字预警
+	if _state == State.RED_WINDUP:
+		var gp: Vector2 = Vector2(float(_facing) * 14.0, -56.0)
+		var sp: float = 16.0 + 5.0 * sin(_anim_clock * 22.0)
+		draw_circle(gp, sp * 0.72, Color(0.92, 0.18, 0.14, 0.42))
+		draw_line(gp + Vector2(-sp, 0), gp + Vector2(sp, 0), Color(0.98, 0.24, 0.18, 0.98), 3.0)
+		draw_line(gp + Vector2(0, -sp), gp + Vector2(0, sp), Color(0.98, 0.24, 0.18, 0.98), 3.0)
+		draw_circle(gp, 3.4, Color(1.0, 0.96, 0.88, 1.0))
+
+	# 跪地可处决朱砂巨印
+	if is_executable():
+		var ep: float = 0.75 + 0.25 * sin(_anim_clock * 11.0)
+		var sc: Vector2 = Vector2(0.0, -88.0)
+		draw_circle(sc, 11.0 * ep, Color(0.88, 0.20, 0.16, 0.92))
+		draw_arc(sc, 14.0 * ep, 0.0, TAU, 24, Color(0.98, 0.90, 0.76, 0.96), 1.6)
+
+	# 细琥珀韧性条
+	var p_ratio: float = clampf(current_poise / maxf(1.0, max_poise), 0.0, 1.0)
+	draw_rect(Rect2(-26, -74, 52, 4), Color(0.05, 0.06, 0.08, 0.90))
+	draw_rect(Rect2(-25, -73, 50.0 * p_ratio, 2), Color(0.92, 0.74, 0.36, 0.96))
+
+
+func _play_anim(anim_name: String, restart: bool = false) -> void:
+	if _sprite == null or _sprite.sprite_frames == null or not _sprite.sprite_frames.has_animation(anim_name):
+		return
+	if restart or _sprite.animation != anim_name:
+		_sprite.play(anim_name)

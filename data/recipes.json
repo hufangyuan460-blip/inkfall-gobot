@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "affix_rules": {
+    "count_by_rarity": {
+      "common": 0,
+      "spirit": 1,
+      "mystic": 2,
+      "unique": 2
+    },
+    "reforge_material_id": "ink_crystal",
+    "reforge_cost_by_rarity": {
+      "common": 1,
+      "spirit": 2,
+      "mystic": 4,
+      "unique": 6
+    }
+  },
+  "affix_pool": [
+    {
+      "id": "affix_ch1_sharp",
+      "chapter_id": "ch1",
+      "name": "锋锐",
+      "weight": 22,
+      "stats": { "attack": 5 }
+    },
+    {
+      "id": "affix_ch1_bulwark",
+      "chapter_id": "ch1",
+      "name": "沉岳",
+      "weight": 20,
+      "stats": { "defense": 3, "max_hp": 18 }
+    },
+    {
+      "id": "affix_ch1_swift",
+      "chapter_id": "ch1",
+      "name": "逐风",
+      "weight": 18,
+      "stats": { "attack_speed": 0.05, "move_speed": 0.04 }
+    },
+    {
+      "id": "affix_ch1_keen",
+      "chapter_id": "ch1",
+      "name": "灵瞳",
+      "weight": 18,
+      "stats": { "crit_chance": 0.05 }
+    },
+    {
+      "id": "affix_ch1_crimson",
+      "chapter_id": "ch1",
+      "name": "灼砂",
+      "weight": 14,
+      "stats": { "crit_damage": 0.16 }
+    },
+    {
+      "id": "affix_ch1_qi_flow",
+      "chapter_id": "ch1",
+      "name": "调息",
+      "weight": 14,
+      "stats": { "cooldown_reduction": 0.08 }
+    },
+    {
+      "id": "affix_ch1_fortune",
+      "chapter_id": "ch1",
+      "name": "寻宝",
+      "weight": 12,
+      "stats": { "drop_rate": 0.10 }
+    }
+  ],
+  "forge_recipes": [
+    {
+      "id": "forge_ch1_xuanmo_greatsword",
+      "chapter_id": "ch1",
+      "name": "锻造 · 断岳重剑",
+      "requires_blueprint": "bp_ch1_xuanmo_heavy_sword",
+      "result_item_id": "wpn_ch1_xuanmo_greatsword",
+      "materials": {
+        "ink_crystal": 4,
+        "crimson_ink_seal": 1
+      },
+      "description": "玄墨古锻法所铸玄品重剑，攻守兼备并附随机双词条。"
+    },
+    {
+      "id": "forge_ch1_cangqing_jade_ring",
+      "chapter_id": "ch1",
+      "name": "锻造 · 驭气青玉佩",
+      "requires_blueprint": "bp_ch1_cangqing_qi_ring",
+      "result_item_id": "trk_ch1_cangqing_jade_ring",
+      "materials": {
+        "ink_crystal": 4,
+        "ink_jade_shard": 2
+      },
+      "description": "苍青灵纹佩饰，缩短招式调息并提升暴击，附随机双词条。"
+    }
+  ]
+}

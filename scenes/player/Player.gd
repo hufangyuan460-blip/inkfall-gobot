@@ -1,25 +1,32 @@
 extends CharacterBody2D
 class_name Player
-## 《墨劫》主角控制器（CharacterBody2D + AnimatedSprite2D + AttackHitbox）：
-## - 脚底基线对齐（offset.y = -22，200×200 帧脚底 y=122 严格落于原点 y=0，切换零闪烁/零浮空）；
-## - 移动（SOCD 后按优先）、跳跃（土狼时间+跳跃缓冲+可变跳高）、冲刺（无敌+墨青残影）、三段轻击+重击；
-## - 鼠标触发攻击严格使用 get_global_mouse_position().x >= global_position.x 同步翻转朝向/动画/Hitbox；
-## - 防输入粘滞：失焦/暂停/切房强制清空按键栈、缓冲与攻击队列。
+## 《墨劫》A+B 融合动作主角控制器：
+## - 爽快基础连招：4 段地面普攻 + 2 段空中连击 + 空中下劈（S+攻）+ 蓄力重击，普攻零体力消耗；
+## - 博弈机制：体力条 + 格挡/完美弹反（F/C）+ 完美闪避（Shift）→ 瞬间回满体力 + 0.15s 慢动作 + 猛涨墨意 + 高额破韧；
+## - 「一笔绝墨」处决（V / E）：破韧亮朱砂印后触发全屏宣纸书法横斩 + 双倍掉落与爆量经验；
+## - 4 个武器无关主动墨技（1/Q 墨波、2/R 飞白掠、3 镇岳印、4 引魂障）+ 升级水墨爆光 + 角色旁 2 秒微提示。
 
 signal attacked(attack_id: String, facing: int)
+signal active_skill_used(skill_id: String, behavior_type: String)
+signal perfect_deflect_triggered(kind: String, attacker: Node)
+signal executed_target(target: Node)
 
 const GRAVITY: float = 820.0
 const MOVE_SPEED: float = 128.0
 const JUMP_VELOCITY: float = -275.0
 const DASH_SPEED: float = 295.0
 const DASH_DURATION: float = 0.15
-const DASH_COOLDOWN: float = 0.42
+const DASH_COOLDOWN: float = 0.36
+const DASH_STAMINA_COST: float = 20.0
+const PARRY_STAMINA_COST: float = 12.0
+const PARRY_WINDOW: float = 0.22
 const COYOTE_TIME: float = 0.11
 const JUMP_BUFFER_TIME: float = 0.12
 const ATTACK_BUFFER_TIME: float = 0.16
-const COMBO_RESET_TIME: float = 0.55
+const COMBO_RESET_TIME: float = 0.58
 const HURT_STAGGER_TIME: float = 0.24
-const INVULN_DURATION: float = 0.78
+const INVULN_DURATION: float = 0.72
+const EXECUTE_RANGE: float = 68.0
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var attack_hitbox: Area2D = $AttackHitbox
@@ -28,17 +35,29 @@ const INVULN_DURATION: float = 0.78
 var facing: int = 1
 var controls_enabled: bool = true
 var combat_enabled: bool = true
+var lantern_aura_enabled: bool = false
 
 var _move_stack: Array[int] = []
 var _coyote_timer: float = 0.0
 var _jump_buffer_timer: float = 0.0
 var _was_on_floor: bool = true
 var _step_timer: float = 0.0
+var _air_jumps_left: int = 0
+var _air_dash_used: bool = false
+var _air_combo_step: int = 0
+var _is_plunging: bool = false
 
 var _is_dashing: bool = false
 var _dash_timer: float = 0.0
 var _dash_cooldown_timer: float = 0.0
 var _dash_ghost_timer: float = 0.0
+var _dash_crit_timer: float = 0.0
+var _perfect_dodge_used_this_dash: bool = false
+
+var _parry_window_timer: float = 0.0
+var _is_blocking: bool = false
+var _parry_flash_timer: float = 0.0
+var _levelup_burst_timer: float = 0.0
 
 var _is_attacking: bool = false
 var _attack_id: String = ""
@@ -47,6 +66,7 @@ var _attack_elapsed: float = 0.0
 var _attack_duration: float = 0.30
 var _attack_hit_active: bool = false
 var _attack_vfx_spawned: bool = false
+var _heavy_upgraded_charge: bool = false
 var _combo_step: int = 0
 var _combo_window_timer: float = 0.0
 var _buffered_attack: String = ""
@@ -60,6 +80,10 @@ var _is_dead: bool = false
 var _flash_mat: ShaderMaterial = null
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
+var _micro_hint_panel: PanelContainer = null
+var _micro_hint_label: Label = null
+var _micro_hint_tween: Tween = null
+
 
 func _ready() -> void:
 	add_to_group("player")
@@ -68,12 +92,67 @@ func _ready() -> void:
 	attack_hitbox.monitoring = false
 	attack_hitbox.monitorable = false
 	GameState.input_reset_requested.connect(_on_input_reset_requested)
+	GameState.leveled_up.connect(_on_leveled_up)
+	_build_micro_hint()
 	_play_anim("idle")
 
 
 func _exit_tree() -> void:
 	if GameState.input_reset_requested.is_connected(_on_input_reset_requested):
 		GameState.input_reset_requested.disconnect(_on_input_reset_requested)
+	if GameState.leveled_up.is_connected(_on_leveled_up):
+		GameState.leveled_up.disconnect(_on_leveled_up)
+
+
+func _build_micro_hint() -> void:
+	_micro_hint_panel = PanelContainer.new()
+	_micro_hint_panel.name = "MicroHint"
+	_micro_hint_panel.visible = false
+	_micro_hint_panel.z_index = 25
+	_micro_hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_micro_hint_panel.position = Vector2(-46.0, -76.0)
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.055, 0.072, 0.090, 0.88)
+	sb.border_color = Color(0.84, 0.63, 0.30, 0.85)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(2)
+	sb.content_margin_left = 6.0
+	sb.content_margin_right = 6.0
+	sb.content_margin_top = 2.0
+	sb.content_margin_bottom = 2.0
+	_micro_hint_panel.add_theme_stylebox_override("panel", sb)
+
+	_micro_hint_label = Label.new()
+	_micro_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_micro_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_micro_hint_label.add_theme_font_size_override("font_size", 7)
+	_micro_hint_label.add_theme_color_override("font_color", Color(0.96, 0.91, 0.80, 1.0))
+	_micro_hint_panel.add_child(_micro_hint_label)
+	add_child(_micro_hint_panel)
+
+
+func show_micro_hint(text: String, hold_sec: float = 2.0) -> void:
+	if _micro_hint_panel == null or text.is_empty():
+		return
+	_micro_hint_label.text = text
+	_micro_hint_panel.visible = true
+	_micro_hint_panel.modulate.a = 1.0
+	if _micro_hint_tween != null and _micro_hint_tween.is_valid():
+		_micro_hint_tween.kill()
+	_micro_hint_tween = create_tween()
+	_micro_hint_tween.tween_interval(hold_sec)
+	_micro_hint_tween.tween_property(_micro_hint_panel, "modulate:a", 0.0, 0.25)
+	_micro_hint_tween.tween_callback(func() -> void:
+		_micro_hint_panel.visible = false
+	)
+
+
+func _on_leveled_up(new_level: int, _pts: int) -> void:
+	_levelup_burst_timer = 0.65
+	AudioManager.play_sfx("hit_poise_break", 0.04, 0.5)
+	GameState.trigger_screen_shake(4.5, Vector2(0.0, -1.0))
+	show_micro_hint("境破 Lv.%d · 潜能 +2" % new_level, 2.2)
+	queue_redraw()
 
 
 func apply_skin_by_id(skin_id: String) -> void:
@@ -91,6 +170,9 @@ func clear_all_inputs() -> void:
 	_buffered_attack = ""
 	_buffered_attack_timer = 0.0
 	_buffered_mouse_facing = 0
+	_is_blocking = false
+	_parry_window_timer = 0.0
+	_is_plunging = false
 	if _is_attacking:
 		_finish_attack()
 	if _is_dashing:
@@ -115,7 +197,6 @@ func _sync_hitbox_transform() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	# 鼠标左右键攻击放在 _input 中直接采集（仅避让可见交互按钮/滑条），根治任何非交互 UI/层吞噬鼠标点击！
 	if _is_dead or not controls_enabled or not combat_enabled or SceneRouter.is_transitioning or get_tree().paused:
 		return
 	if event is InputEventMouseButton:
@@ -156,17 +237,83 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("dash") and not event.is_echo():
 		_try_start_dash()
 
+	if combat_enabled and event.is_action_pressed("parry") and not event.is_echo():
+		start_parry()
+	elif event.is_action_released("parry"):
+		_is_blocking = false
+
+	if combat_enabled and event.is_action_pressed("execute") and not event.is_echo():
+		try_execute_nearby()
+
 	if combat_enabled and not (event is InputEventMouseButton):
 		if event.is_action_pressed("light_attack") and not event.is_echo():
 			_queue_attack("light", 0)
 		elif event.is_action_pressed("heavy_attack") and not event.is_echo():
 			_queue_attack("heavy", 0)
+		elif event.is_action_pressed("active_skill_1") and not event.is_echo():
+			try_cast_active_skill(0)
+		elif event.is_action_pressed("active_skill_2") and not event.is_echo():
+			try_cast_active_skill(1)
+		elif event.is_action_pressed("active_skill_3") and not event.is_echo():
+			try_cast_active_skill(2)
+		elif event.is_action_pressed("active_skill_4") and not event.is_echo():
+			try_cast_active_skill(3)
 
 
-func _resolve_mouse_facing_if_pointer(event: InputEvent) -> int:
-	if event is InputEventMouseButton:
-		return 1 if get_global_mouse_position().x >= global_position.x else -1
-	return 0
+func start_parry() -> bool:
+	if _is_dead or not combat_enabled or _hurt_timer > 0.0:
+		return false
+	if not GameState.consume_stamina(PARRY_STAMINA_COST):
+		return false
+	if _is_attacking:
+		_finish_attack()
+	_parry_window_timer = PARRY_WINDOW
+	_is_blocking = true
+	_parry_flash_timer = 0.20
+	AudioManager.play_sfx("swing_light", 0.05, -3.0)
+	queue_redraw()
+	return true
+
+
+func find_executable_enemy() -> Node2D:
+	var best: Node2D = null
+	var best_dist: float = EXECUTE_RANGE
+	for node in get_tree().get_nodes_in_group("enemies"):
+		if not (node is Node2D):
+			continue
+		if node.has_method("is_executable") and bool(node.call("is_executable")):
+			var d: float = global_position.distance_to((node as Node2D).global_position)
+			if d <= best_dist:
+				best_dist = d
+				best = node as Node2D
+	return best
+
+
+func try_execute_nearby() -> bool:
+	if _is_dead or not combat_enabled:
+		return false
+	var target: Node2D = find_executable_enemy()
+	if target == null:
+		return false
+	if _is_attacking:
+		_finish_attack()
+	set_facing(1 if target.global_position.x >= global_position.x else -1)
+	global_position.x = lerpf(global_position.x, target.global_position.x - float(facing) * 24.0, 0.65)
+	_play_anim("attack2", true)
+
+	# 触发全屏宣纸黑墨定格 + 巨型书法横斩 + 朱砂落款印章「一笔绝墨」
+	var overlay: Node = get_node_or_null("/root/InkExecutionOverlay")
+	if overlay != null:
+		overlay.call("play_execution_cinematic")
+	GameState.refill_stamina()
+	GameState.add_ink_intent(35.0)
+	if target.has_method("receive_execution"):
+		target.call("receive_execution", facing)
+	elif target.has_method("take_hit"):
+		target.call("take_hit", 99999, Vector2(facing * 260.0, -80.0), true, facing)
+	MasterySystem.add_mastery_to_equipped(12)
+	executed_target.emit(target)
+	return true
 
 
 func _push_move(dir: int) -> void:
@@ -223,10 +370,28 @@ func _consume_buffered_attack() -> void:
 
 	var attack_key: String = "heavy"
 	if kind == "light":
-		_combo_step = (_combo_step % 3) + 1
-		attack_key = "light_%d" % _combo_step
+		if not is_on_floor():
+			if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+				attack_key = "plunge"
+				_is_plunging = true
+				velocity.y = 335.0
+			else:
+				_air_combo_step = (_air_combo_step % 2) + 1
+				attack_key = "air_%d" % _air_combo_step
+				velocity.y = minf(velocity.y, -75.0)
+		else:
+			_combo_step = (_combo_step % 4) + 1
+			attack_key = "light_%d" % _combo_step
 	else:
 		_combo_step = 0
+		# 重击消耗少量体力（体力不足时自动降为无耗轻击维持流畅，不卡手）
+		var heavy_def: Dictionary = DataLoader.get_attack("heavy")
+		var stam_cost: float = float(heavy_def.get("stamina_cost", 22.0))
+		if GameState.stamina >= stam_cost:
+			GameState.consume_stamina(stam_cost)
+			attack_key = "heavy"
+		else:
+			attack_key = "light_1"
 
 	var data: Dictionary = DataLoader.get_attack(attack_key)
 	if data.is_empty():
@@ -235,7 +400,10 @@ func _consume_buffered_attack() -> void:
 	_attack_id = attack_key
 	_attack_data = data
 	_attack_elapsed = 0.0
-	_attack_duration = 0.34 if attack_key == "heavy" else (0.32 if attack_key == "light_3" else 0.27)
+	_heavy_upgraded_charge = false
+	var base_dur: float = 0.34 if attack_key == "heavy" else (0.31 if attack_key == "light_4" else (0.28 if attack_key == "light_3" else 0.25))
+	var atk_spd: float = maxf(0.5, float(GameState.computed_stats.get("attack_speed", 1.0)))
+	_attack_duration = base_dur * clampf(1.0 / atk_spd, 0.72, 1.15)
 	_attack_hit_active = false
 	_attack_vfx_spawned = false
 	_combo_window_timer = COMBO_RESET_TIME
@@ -243,24 +411,34 @@ func _consume_buffered_attack() -> void:
 	_sync_hitbox_transform()
 
 	var lunge: float = float(data.get("lunge_speed", 75.0))
-	velocity.x = facing * lunge
+	if not _is_plunging:
+		velocity.x = facing * lunge
 	AudioManager.play_sfx(str(data.get("sfx_pool", "swing_light")), 0.07)
 	_play_anim(str(data.get("animation", "attack1")), true)
 	attacked.emit(_attack_id, facing)
 
 
 func _try_start_dash() -> void:
-	if _is_dashing or _dash_cooldown_timer > 0.0 or _hurt_timer > 0.0:
+	if _is_dashing or _hurt_timer > 0.0:
 		return
+	var bonus_air_dash: bool = (not is_on_floor()) and GameState.has_mechanic("air_dash") and (not _air_dash_used)
+	if _dash_cooldown_timer > 0.0 and not bonus_air_dash:
+		return
+	if not GameState.consume_stamina(DASH_STAMINA_COST):
+		return
+	if bonus_air_dash and _dash_cooldown_timer > 0.0:
+		_air_dash_used = true
 	if _is_attacking:
 		_finish_attack()
 	var axis: int = _get_move_axis()
 	if axis != 0:
 		set_facing(axis)
 	_is_dashing = true
+	_perfect_dodge_used_this_dash = false
 	_dash_timer = DASH_DURATION
 	_dash_cooldown_timer = DASH_COOLDOWN
 	_dash_ghost_timer = 0.0
+	_dash_crit_timer = 2.0
 	velocity = Vector2(facing * DASH_SPEED, 0.0)
 	AudioManager.play_sfx("dash_whoosh", 0.06)
 	_spawn_dash_ghost()
@@ -294,6 +472,14 @@ func _physics_process(delta: float) -> void:
 
 	if _dash_cooldown_timer > 0.0:
 		_dash_cooldown_timer = maxf(0.0, _dash_cooldown_timer - delta)
+	if _dash_crit_timer > 0.0:
+		_dash_crit_timer = maxf(0.0, _dash_crit_timer - delta)
+	if _parry_window_timer > 0.0:
+		_parry_window_timer = maxf(0.0, _parry_window_timer - delta)
+	if _parry_flash_timer > 0.0:
+		_parry_flash_timer = maxf(0.0, _parry_flash_timer - delta)
+	if _levelup_burst_timer > 0.0:
+		_levelup_burst_timer = maxf(0.0, _levelup_burst_timer - delta)
 	if _jump_buffer_timer > 0.0:
 		_jump_buffer_timer = maxf(0.0, _jump_buffer_timer - delta)
 	if _buffered_attack_timer > 0.0:
@@ -314,7 +500,14 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		if not _was_on_floor:
 			AudioManager.play_sfx("land_stone", 0.06, -2.5)
+			if _is_plunging:
+				_is_plunging = false
+				_spawn_skill_vfx("shockwave_slam", {"color_hex": "#7f8f96", "accent_hex": "#e8c47a"}, global_position)
+				GameState.trigger_screen_shake(4.8, Vector2(0.0, 1.0))
 		_coyote_timer = COYOTE_TIME
+		_air_jumps_left = 1 if GameState.has_mechanic("double_jump") else 0
+		_air_dash_used = false
+		_air_combo_step = 0
 	else:
 		_coyote_timer = maxf(0.0, _coyote_timer - delta)
 	_was_on_floor = is_on_floor()
@@ -324,6 +517,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, 320.0 * delta)
 		velocity.y += GRAVITY * delta
 		move_and_slide()
+		queue_redraw()
 		return
 
 	if _is_dashing:
@@ -337,20 +531,29 @@ func _physics_process(delta: float) -> void:
 		if _dash_timer <= 0.0:
 			_is_dashing = false
 			velocity.x *= 0.45
+		queue_redraw()
 		return
 
 	if _is_attacking:
 		_step_attack(delta)
-		velocity.x = move_toward(velocity.x, 0.0, 420.0 * delta)
-		velocity.y += GRAVITY * delta
+		if _is_plunging:
+			velocity.y = maxf(velocity.y, 335.0)
+			velocity.x = move_toward(velocity.x, 0.0, 220.0 * delta)
+		else:
+			velocity.x = move_toward(velocity.x, 0.0, 420.0 * delta)
+			velocity.y += GRAVITY * delta
 		move_and_slide()
+		queue_redraw()
 		return
 
 	# 常规移动 + 跳跃
 	var axis: int = _get_move_axis()
+	var effective_move_speed: float = MOVE_SPEED * clampf(float(GameState.computed_stats.get("move_speed", 1.0)), 0.75, 1.55)
+	if _is_blocking:
+		effective_move_speed *= 0.42
 	if axis != 0:
 		set_facing(axis)
-		velocity.x = move_toward(velocity.x, float(axis) * MOVE_SPEED, 1100.0 * delta)
+		velocity.x = move_toward(velocity.x, float(axis) * effective_move_speed, 1100.0 * delta)
 		if is_on_floor():
 			_step_timer -= delta
 			if _step_timer <= 0.0:
@@ -362,7 +565,6 @@ func _physics_process(delta: float) -> void:
 
 	if _jump_buffer_timer > 0.0 and _coyote_timer > 0.0:
 		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-			# S + 跳跃：从单向竹木高台轻盈下落穿过
 			position.y += 2.5
 			_jump_buffer_timer = 0.0
 			_coyote_timer = 0.0
@@ -371,23 +573,213 @@ func _physics_process(delta: float) -> void:
 			_jump_buffer_timer = 0.0
 			_coyote_timer = 0.0
 			AudioManager.play_sfx("jump_cloth", 0.06, -2.0)
+	elif _jump_buffer_timer > 0.0 and not is_on_floor() and _air_jumps_left > 0:
+		_air_jumps_left -= 1
+		velocity.y = JUMP_VELOCITY * 0.92
+		_jump_buffer_timer = 0.0
+		AudioManager.play_sfx("jump_cloth", 0.08, -1.5)
+		_spawn_dash_ghost()
 
 	velocity.y += GRAVITY * delta
 	move_and_slide()
 	_update_locomotion_animation()
+	queue_redraw()
 
 	if not _buffered_attack.is_empty() and combat_enabled:
 		_consume_buffered_attack()
 
 
+func _draw() -> void:
+	# 序章第一幕腰间引魂灯暖光圈
+	if lantern_aura_enabled:
+		var lpulse: float = 0.75 + 0.25 * sin(float(Time.get_ticks_msec()) * 0.005)
+		draw_circle(Vector2(float(facing) * 6.0, -22.0), 42.0 * lpulse, Color(0.98, 0.78, 0.44, 0.14))
+		draw_circle(Vector2(float(facing) * 6.0, -22.0), 18.0 * lpulse, Color(1.0, 0.84, 0.50, 0.24))
+
+	# 琥珀·引魂障魂盾激活护环
+	if GameState.shield_hp > 0:
+		var pulse: float = 0.65 + 0.35 * sin(float(Time.get_ticks_msec()) * 0.006)
+		draw_arc(Vector2(0.0, -24.0), 19.0, 0.0, TAU, 28, Color(0.94, 0.74, 0.38, 0.65 * pulse), 1.6)
+		draw_circle(Vector2(0.0, -24.0), 18.0, Color(0.84, 0.63, 0.30, 0.11 * pulse))
+
+	# 格挡 / 弹反弧盾光效
+	if _parry_window_timer > 0.0 or _is_blocking or _parry_flash_timer > 0.0:
+		var pcol: Color = Color(0.98, 0.86, 0.52, 0.88) if _parry_window_timer > 0.0 else Color(0.60, 0.76, 0.80, 0.62)
+		var arc_center: Vector2 = Vector2(float(facing) * 14.0, -24.0)
+		var start_a: float = -PI * 0.42 if facing > 0 else PI * 0.58
+		var end_a: float = PI * 0.42 if facing > 0 else PI * 1.42
+		draw_arc(arc_center, 18.0, start_a, end_a, 18, pcol, 2.4 if _parry_window_timer > 0.0 else 1.5)
+
+	# 升级水墨炸开光环
+	if _levelup_burst_timer > 0.0:
+		var p: float = 1.0 - (_levelup_burst_timer / 0.65)
+		var r: float = lerpf(12.0, 68.0, pow(p, 0.55))
+		var fade: float = 1.0 - p
+		draw_arc(Vector2(0.0, -24.0), r, 0.0, TAU, 36, Color(0.96, 0.82, 0.48, 0.92 * fade), 2.8)
+		draw_arc(Vector2(0.0, -24.0), r * 0.72, 0.0, TAU, 28, Color(0.08, 0.10, 0.12, 0.75 * fade), 4.0)
+
+
+func try_cast_active_skill(slot_index: int) -> bool:
+	if _is_dead or not controls_enabled or not combat_enabled or _hurt_timer > 0.0:
+		return false
+	var ask: Node = get_node_or_null("/root/ActiveSkillSystem")
+	if ask == null:
+		return false
+	var skill_def: Dictionary = ask.call("consume_cooldown_for_slot", slot_index) as Dictionary
+	if skill_def.is_empty():
+		var check: Dictionary = ask.call("can_cast_slot", slot_index) as Dictionary
+		if str(check.get("reason", "")).contains("墨意"):
+			show_micro_hint(str(check.get("reason", "")), 1.2)
+		return false
+	if _is_attacking:
+		_finish_attack()
+
+	var axis: int = _get_move_axis()
+	if axis != 0:
+		set_facing(axis)
+
+	var behavior: String = str(skill_def.get("behavior_type", "shockwave_slam"))
+	var st: Dictionary = GameState.computed_stats
+	var atk_bonus: int = int(st.get("attack", 0))
+	var base_dmg: int = int(round(float(skill_def.get("flat_damage", 40)) + float(atk_bonus) * float(skill_def.get("attack_scaling", 1.0))))
+	var crit_ch: float = clampf(0.20 + float(st.get("crit_chance", 0.0)) + float(skill_def.get("crit_bonus", 0.0)), 0.0, 0.95)
+	var crit_m: float = 1.65 + float(st.get("crit_damage", 0.0))
+	var anim_name: String = str(skill_def.get("animation", "attack2"))
+	if anim_name != "idle":
+		_play_anim(anim_name, true)
+	AudioManager.play_sfx(str(skill_def.get("sfx_pool", "swing_heavy")), 0.06)
+
+	var parent_node: Node = get_parent()
+	match behavior:
+		"projectile_wave":
+			if parent_node != null:
+				var proj: InkSkillProjectile = InkSkillProjectile.new()
+				proj.setup(skill_def, facing, global_position + Vector2(facing * 18.0, -24.0), base_dmg, crit_ch, crit_m)
+				parent_node.add_child(proj)
+			GameState.trigger_screen_shake(float(skill_def.get("shake_px", 3.6)), Vector2(facing, 0.0))
+
+		"ward_shield":
+			var shield_amt: int = int(round(float(skill_def.get("shield_flat", 35)) + float(GameState.max_hp) * float(skill_def.get("shield_hp_ratio", 0.2))))
+			var counter_poise: float = float(skill_def.get("counter_poise", 55.0))
+			GameState.grant_shield(shield_amt, float(skill_def.get("shield_duration", 10.0)), counter_poise)
+			var heal_amt: int = int(skill_def.get("heal_flat", 18))
+			if heal_amt > 0:
+				GameState.heal_player(heal_amt)
+			_spawn_skill_vfx(behavior, skill_def, global_position)
+			GameState.toast_requested.emit("%s · 魂盾 +%d · 受击反震破韧" % [str(skill_def.get("name", "引魂障")), shield_amt])
+
+		"dash_flurry":
+			var dash_dist: float = float(skill_def.get("dash_distance", 96.0))
+			var start_pos: Vector2 = global_position
+			_spawn_dash_ghost()
+			velocity.x = float(facing) * (dash_dist * 3.2)
+			move_and_slide()
+			_spawn_dash_ghost()
+			_spawn_skill_vfx(behavior, skill_def, start_pos)
+			var hits: int = maxi(1, int(skill_def.get("hit_count", 3)))
+			var range_x: float = float(skill_def.get("range_x", 108.0))
+			var range_y: float = float(skill_def.get("range_y", 54.0))
+			for _h in range(hits):
+				_apply_skill_aoe_damage(start_pos, range_x, range_y, base_dmg, crit_ch, crit_m, skill_def, 0.0)
+
+		"shockwave_slam":
+			_spawn_skill_vfx(behavior, skill_def, global_position)
+			var range_x2: float = float(skill_def.get("range_x", 108.0))
+			var range_y2: float = float(skill_def.get("range_y", 64.0))
+			_apply_skill_aoe_damage(global_position, range_x2, range_y2, base_dmg, crit_ch, crit_m, skill_def, float(skill_def.get("stagger_sec", 0.75)))
+			GameState.trigger_screen_shake(float(skill_def.get("shake_px", 6.5)), Vector2(facing, 0.4))
+
+		"execute_verdict":
+			_spawn_skill_vfx(behavior, skill_def, global_position)
+			var range_x3: float = float(skill_def.get("range_x", 96.0))
+			var range_y3: float = float(skill_def.get("range_y", 64.0))
+			_apply_skill_aoe_damage(global_position, range_x3, range_y3, base_dmg, crit_ch, crit_m, skill_def, 0.35)
+			GameState.trigger_screen_shake(float(skill_def.get("shake_px", 6.8)), Vector2(facing, -0.3))
+
+	active_skill_used.emit(str(skill_def.get("id", "")), behavior)
+	return true
+
+
+func _spawn_skill_vfx(behavior: String, skill_def: Dictionary, pos: Vector2) -> void:
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return
+	var vfx: InkSkillVfx = InkSkillVfx.new()
+	vfx.global_position = pos
+	vfx.setup(behavior, facing, str(skill_def.get("color_hex", "#d49b4b")), str(skill_def.get("accent_hex", "#ffdf99")))
+	parent_node.add_child(vfx)
+
+
+func _apply_skill_aoe_damage(origin: Vector2, range_x: float, range_y: float, base_dmg: int, crit_ch: float, crit_m: float, skill_def: Dictionary, stagger_sec: float) -> int:
+	var hit_any: int = 0
+	var exec_thresh: float = float(GameState.computed_stats.get("execute_threshold", 0.0)) + float(skill_def.get("execute_bonus", 0.0))
+	var poise_dmg: float = float(skill_def.get("poise_damage", 35.0))
+	var bypass_shield: bool = bool(skill_def.get("bypass_shield", false))
+	var kb: Vector2 = Vector2(float(skill_def.get("knockback_x", 180.0)) * facing, float(skill_def.get("knockback_y", -60.0)))
+	for node in get_tree().get_nodes_in_group("enemies"):
+		if not (node is Node2D):
+			continue
+		var enemy: Node2D = node as Node2D
+		var dx: float = (enemy.global_position.x - origin.x) * float(facing)
+		var dy: float = absf(enemy.global_position.y - origin.y)
+		if dx < -22.0 or dx > range_x or dy > range_y:
+			continue
+		if not enemy.has_method("take_hit"):
+			continue
+		var is_crit: bool = _rng.randf() < crit_ch
+		var dmg: int = int(round(float(base_dmg) * crit_m)) if is_crit else base_dmg
+		var triggered_exec: bool = false
+		if OS.is_debug_build() and GameState.debug_one_hit_kill:
+			dmg = maxi(dmg, int(enemy.get("current_hp")) + 999)
+			triggered_exec = true
+		elif exec_thresh > 0.0 and enemy.has_method("get_hp_ratio"):
+			var ratio: float = float(enemy.call("get_hp_ratio"))
+			if ratio > 0.0 and ratio <= exec_thresh:
+				dmg = maxi(dmg, int(enemy.get("current_hp")) + 99)
+				triggered_exec = true
+		if bypass_shield and enemy.has_method("break_shield"):
+			enemy.call("break_shield")
+		var accepted: bool = bool(enemy.call("take_hit", dmg, kb, is_crit or triggered_exec, facing))
+		if not accepted:
+			continue
+		hit_any += 1
+		if enemy.has_method("take_poise_damage"):
+			enemy.call("take_poise_damage", poise_dmg)
+		if stagger_sec > 0.0 and enemy.has_method("apply_poise_stagger"):
+			enemy.call("apply_poise_stagger", stagger_sec)
+		MasterySystem.add_mastery_to_equipped(5)
+		var parent_node: Node = get_parent()
+		if parent_node != null:
+			var burst: InkSplatterBurst = InkSplatterBurst.new()
+			burst.global_position = enemy.global_position + Vector2(0.0, -24.0)
+			burst.setup(dmg, is_crit or triggered_exec, facing)
+			parent_node.add_child(burst)
+	# 技能也可顺手劈碎可破坏木栅栏/裂墙
+	_check_destructibles_in_box(origin, range_x, range_y)
+	if hit_any > 0:
+		GameState.trigger_hitstop(int(skill_def.get("hitstop_ms", 65)))
+	return hit_any
+
+
 func _step_attack(delta: float) -> void:
 	_attack_elapsed += delta
-	var active_start: float = 0.085 if _attack_id == "heavy" else 0.06
-	var active_end: float = 0.22 if _attack_id == "heavy" else 0.17
+	# 长按重击键超过 0.10s 自动蓄力升级为 heavy_charged（裂岳蓄力重斩）
+	if _attack_id == "heavy" and not _heavy_upgraded_charge and _attack_elapsed >= 0.075 and _attack_elapsed < 0.14 and Input.is_action_pressed("heavy_attack"):
+		var chg: Dictionary = DataLoader.get_attack("heavy_charged")
+		if not chg.is_empty():
+			_heavy_upgraded_charge = true
+			_attack_id = "heavy_charged"
+			_attack_data = chg
+			_attack_duration = 0.42
+			_sync_hitbox_transform()
+			AudioManager.play_sfx("swing_charge", 0.05)
+
+	var active_start: float = 0.09 if (_attack_id == "heavy" or _attack_id == "heavy_charged") else 0.055
+	var active_end: float = 0.24 if (_attack_id == "heavy" or _attack_id == "heavy_charged") else 0.17
 
 	if _attack_elapsed >= active_start and not _attack_vfx_spawned:
 		_attack_vfx_spawned = true
-		_spawn_slash_arc(false)
+		_spawn_slash_arc(_attack_id == "heavy_charged")
 
 	if _attack_elapsed >= active_start and _attack_elapsed <= active_end:
 		if not _attack_hit_active:
@@ -398,8 +790,7 @@ func _step_attack(delta: float) -> void:
 		_attack_hit_active = false
 		attack_hitbox.monitoring = false
 
-	# 后摇取消：已过 active 阶段且缓冲了下一段连招，顺滑衔接
-	if _attack_elapsed >= active_end + 0.04 and not _buffered_attack.is_empty():
+	if _attack_elapsed >= active_end + 0.035 and not _buffered_attack.is_empty():
 		_finish_attack()
 		_consume_buffered_attack()
 		return
@@ -411,6 +802,7 @@ func _step_attack(delta: float) -> void:
 func _finish_attack() -> void:
 	_is_attacking = false
 	_attack_hit_active = false
+	_is_plunging = false
 	attack_hitbox.monitoring = false
 	_hit_targets.clear()
 
@@ -421,7 +813,7 @@ func _spawn_slash_arc(is_crit: bool) -> void:
 		return
 	var arc: InkSlashArc = InkSlashArc.new()
 	arc.global_position = global_position + Vector2(facing * 12.0, -24.0)
-	var is_heavy_move: bool = (_attack_id == "heavy" or _attack_id == "light_3")
+	var is_heavy_move: bool = (_attack_id == "heavy" or _attack_id == "heavy_charged" or _attack_id == "light_4" or _attack_id == "plunge")
 	arc.setup(facing, str(_attack_data.get("arc_style", "slash_down")), is_heavy_move, is_crit)
 	parent_node.add_child(arc)
 
@@ -429,35 +821,91 @@ func _spawn_slash_arc(is_crit: bool) -> void:
 func _check_attack_hits() -> void:
 	var bodies: Array[Node2D] = attack_hitbox.get_overlapping_bodies()
 	for body in bodies:
-		if not body.is_in_group("enemies"):
-			continue
 		var bid: int = body.get_instance_id()
 		if _hit_targets.has(bid):
 			continue
+		if body.is_in_group("destructibles") and body.has_method("hit_by_player"):
+			_hit_targets[bid] = true
+			body.call("hit_by_player", facing, _attack_id == "heavy" or _attack_id == "heavy_charged")
+			continue
+		if not body.is_in_group("enemies"):
+			continue
 		_hit_targets[bid] = true
 		_apply_attack_to_enemy(body)
+
+	# 兜底检测 Area2D 类可破坏物（陶罐/栅栏/裂墙）
+	for area in attack_hitbox.get_overlapping_areas():
+		var aid: int = area.get_instance_id()
+		if _hit_targets.has(aid):
+			continue
+		if area.is_in_group("destructibles") and area.has_method("hit_by_player"):
+			_hit_targets[aid] = true
+			area.call("hit_by_player", facing, _attack_id == "heavy" or _attack_id == "heavy_charged")
+
+	# 距离盒保底检测（避免贴墙静止时 Area2D 首帧未刷新导致漏判 StaticBody2D 裂墙）
+	var hsz: Array = _attack_data.get("hitbox_size", [42.0, 42.0])
+	var reach_x: float = float(_attack_data.get("hitbox_offset_x", 26.0)) + (float(hsz[0]) * 0.5 if hsz.size() >= 1 else 21.0) + 12.0
+	var reach_y: float = (float(hsz[1]) if hsz.size() >= 2 else 42.0) + 18.0
+	_check_destructibles_in_box(global_position, reach_x, reach_y)
+
+
+func _check_destructibles_in_box(origin: Vector2, range_x: float, range_y: float) -> void:
+	for node in get_tree().get_nodes_in_group("destructibles"):
+		if not (node is Node2D):
+			continue
+		var n2d: Node2D = node as Node2D
+		var dx: float = (n2d.global_position.x - origin.x) * float(facing)
+		var dy: float = absf(n2d.global_position.y - origin.y)
+		if dx >= -20.0 and dx <= range_x and dy <= range_y and n2d.has_method("hit_by_player"):
+			n2d.call("hit_by_player", facing, true)
 
 
 func _apply_attack_to_enemy(enemy: Node2D) -> void:
 	if not enemy.has_method("take_hit"):
 		return
-	var base_damage: int = int(_attack_data.get("damage", 24))
-	var crit_chance: float = float(_attack_data.get("crit_chance", 0.2))
-	var crit_mult: float = float(_attack_data.get("crit_mult", 1.65))
+	var st: Dictionary = GameState.computed_stats
+	var atk_pct_mult: float = 1.0 + maxf(0.0, float(st.get("attack_pct", 0.0)))
+	var is_heavy_atk: bool = (_attack_id == "heavy" or _attack_id == "heavy_charged" or _attack_id == "plunge")
+	var heavy_mult: float = (1.0 + maxf(0.0, float(st.get("heavy_bonus_dmg", 0.0)))) if is_heavy_atk else 1.0
+	var base_damage: int = int(round(float(int(_attack_data.get("damage", 24)) + int(st.get("attack", 0))) * atk_pct_mult * heavy_mult))
+	var dash_crit: float = float(st.get("dash_crit_bonus", 0.0)) if _dash_crit_timer > 0.0 else 0.0
+	var crit_chance: float = clampf(float(_attack_data.get("crit_chance", 0.2)) + float(st.get("crit_chance", 0.0)) + dash_crit, 0.0, 0.95)
+	var crit_mult: float = float(_attack_data.get("crit_mult", 1.65)) + float(st.get("crit_damage", 0.0))
 	var is_crit: bool = _rng.randf() < crit_chance
 	var final_damage: int = int(round(float(base_damage) * crit_mult)) if is_crit else base_damage
+	var triggered_execute: bool = false
+	var exec_thresh: float = float(st.get("execute_threshold", 0.0))
+	if exec_thresh > 0.0 and (is_heavy_atk or is_crit) and enemy.has_method("get_hp_ratio"):
+		var hp_ratio: float = float(enemy.call("get_hp_ratio"))
+		if hp_ratio > 0.0 and hp_ratio <= exec_thresh:
+			final_damage = maxi(final_damage, int(enemy.get("current_hp")) + 99)
+			triggered_execute = true
+	if OS.is_debug_build() and GameState.debug_one_hit_kill:
+		final_damage = maxi(final_damage, int(enemy.get("current_hp")) + 999)
+		triggered_execute = true
+	if is_heavy_atk and enemy.has_method("break_shield"):
+		enemy.call("break_shield")
+
 	var kb: Vector2 = Vector2(
 		float(_attack_data.get("knockback_x", 120.0)) * facing,
 		float(_attack_data.get("knockback_y", -40.0)),
 	)
-	var accepted: bool = bool(enemy.call("take_hit", final_damage, kb, is_crit, facing))
+	var accepted: bool = bool(enemy.call("take_hit", final_damage, kb, is_crit or triggered_execute, facing))
 	if not accepted:
 		return
 
-	# 命中反馈：真实实录金属/斩肉音效 + 溅墨爆散 + 轻 40ms / 重与暴击 90ms 顿帧 + 方向微震屏
-	var is_heavy_hit: bool = (_attack_id == "heavy" or _attack_id == "light_3" or is_crit)
-	AudioManager.play_sfx("hit_crit_metal" if is_crit else "hit_flesh", 0.06)
-	var hitstop_ms: int = 90 if is_heavy_hit else int(_attack_data.get("hitstop_ms", 40))
+	var poise_dmg: float = float(_attack_data.get("poise_damage", 20.0)) * (1.35 if is_crit else 1.0)
+	if enemy.has_method("take_poise_damage"):
+		enemy.call("take_poise_damage", poise_dmg)
+	GameState.add_ink_intent(10.0 if is_heavy_atk else 7.0)
+	MasterySystem.add_mastery_to_equipped(4)
+
+	var is_heavy_hit: bool = (is_heavy_atk or _attack_id == "light_4" or _attack_id == "light_3" or is_crit or triggered_execute)
+	if triggered_execute:
+		AudioManager.play_sfx("execute_ink", 0.05)
+	else:
+		AudioManager.play_sfx("hit_crit_metal" if is_crit else "hit_flesh", 0.06)
+	var hitstop_ms: int = clampi(int(_attack_data.get("hitstop_ms", 44)), 40, 72) if not is_heavy_hit else 68
 	GameState.trigger_hitstop(hitstop_ms)
 	var shake_px: float = float(_attack_data.get("shake_px", 2.6)) * (1.35 if is_crit else 1.0)
 	GameState.trigger_screen_shake(shake_px, Vector2(facing, -0.25))
@@ -472,9 +920,41 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 			_spawn_slash_arc(true)
 
 
-func take_hit(damage: int, from_x: float) -> bool:
-	if _is_dead or _is_dashing or _invuln_timer > 0.0:
+func take_hit(damage: int, from_x: float, attacker: Node = null, is_red_glint: bool = false) -> bool:
+	if OS.is_debug_build() and GameState.debug_god_mode:
 		return false
+	if _is_dead:
+		return false
+
+	# 1. 完美弹反（F/C 弹反窗口内命中）：回满体力 + 0.15s 慢动作 + 金属鸣响 + 猛涨墨意 + 高额破韧
+	if _parry_window_timer > 0.0:
+		_trigger_perfect_deflect("parry", attacker, 60.0 if is_red_glint else 48.0)
+		return false
+
+	# 2. 完美闪避（冲刺无敌帧穿招）：回满体力 + 0.15s 慢动作 + 猛涨墨意 + 破韧
+	if _is_dashing:
+		if not _perfect_dodge_used_this_dash:
+			_perfect_dodge_used_this_dash = true
+			_trigger_perfect_deflect("dodge", attacker, 45.0 if is_red_glint else 32.0)
+		return false
+
+	if _invuln_timer > 0.0:
+		return false
+
+	# 3. 常规举剑格挡（红光重招不可普通格挡，必须弹反或闪避）
+	if _is_blocking and not is_red_glint and GameState.consume_stamina(16.0):
+		var chip: int = maxi(1, int(round(float(damage) * 0.25)))
+		GameState.damage_player(chip)
+		AudioManager.play_sfx("hit_crit_metal", 0.08, -2.5)
+		GameState.trigger_screen_shake(2.6, Vector2(1 if global_position.x >= from_x else -1, 0.0))
+		return true
+
+	# 4. 「引魂障」瞬盾反震破韧
+	if GameState.shield_hp > 0 and GameState.shield_counter_poise > 0.0 and attacker != null and attacker.has_method("take_poise_damage"):
+		attacker.call("take_poise_damage", GameState.shield_counter_poise)
+		AudioManager.play_sfx("hit_poise_break", 0.05)
+		show_micro_hint("引魂障反震破韧！", 1.2)
+
 	if _is_attacking:
 		_finish_attack()
 	var knock_dir: int = 1 if global_position.x >= from_x else -1
@@ -485,12 +965,29 @@ func take_hit(damage: int, from_x: float) -> bool:
 	GameState.trigger_screen_shake(4.5, Vector2(knock_dir, 0.0))
 	_trigger_white_flash(0.065)
 
-	var remaining: int = GameState.damage_player(damage)
+	var defense: int = maxi(0, int(GameState.computed_stats.get("defense", 0)))
+	var mitigated: int = maxi(1, damage - int(floor(float(defense) * 0.5)))
+	var remaining: int = GameState.damage_player(mitigated)
 	if remaining <= 0:
 		_die()
 	else:
 		_play_anim("hurt", true)
 	return true
+
+
+func _trigger_perfect_deflect(kind: String, attacker: Node, poise_damage: float) -> void:
+	GameState.refill_stamina()
+	GameState.add_ink_intent(35.0)
+	GameState.trigger_slowmo(0.15, 0.24)
+	AudioManager.play_sfx("hit_crit_metal", 0.03, 2.0)
+	GameState.trigger_screen_shake(4.8, Vector2(facing, -0.2))
+	_parry_flash_timer = 0.24
+	if attacker != null and attacker.has_method("take_poise_damage"):
+		attacker.call("take_poise_damage", poise_damage)
+	if attacker != null and attacker.has_method("apply_poise_stagger"):
+		attacker.call("apply_poise_stagger", 0.45)
+	show_micro_hint("完美弹反！+35墨意" if kind == "parry" else "完美闪避！+35墨意", 1.3)
+	perfect_deflect_triggered.emit(kind, attacker)
 
 
 func _trigger_white_flash(duration: float) -> void:

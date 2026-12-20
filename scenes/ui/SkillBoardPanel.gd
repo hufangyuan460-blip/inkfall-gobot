@@ -1,0 +1,533 @@
+extends CanvasLayer
+class_name SkillBoardPanel
+## 《墨劫》五墨灵盘面板（K 打开，打开时自动暂停游戏）：
+## - 5 分支星盘/节点连线展示（玄墨·断岳 / 飞白·逐影 / 苍青·驭气 / 琥珀·引魂 / 朱砂·绝墨）；
+## - 悬停预览节点详情、点击点亮节点、底部 3:1 跨色墨能兑换条。
+
+signal panel_opened()
+signal panel_closed()
+
+const COLOR_BG_BACKDROP: Color = Color(0.025, 0.032, 0.042, 0.74)
+const COLOR_INK_BASE: Color = Color(0.062, 0.078, 0.096, 0.96)
+const COLOR_INK_CARD: Color = Color(0.088, 0.108, 0.130, 0.96)
+const COLOR_BORDER_COOL: Color = Color(0.39, 0.49, 0.53, 0.85)
+const COLOR_PAPER_WHITE: Color = Color(0.92, 0.89, 0.83, 1.0)
+const COLOR_AMBER: Color = Color(0.84, 0.63, 0.30, 1.0)
+const COLOR_VERMILION: Color = Color(0.86, 0.31, 0.23, 1.0)
+
+const TYPE_LABELS: Dictionary = {
+	"stat": "属性小节",
+	"skill": "主动招式",
+	"blueprint": "古锻图谱",
+	"mechanic": "核心机制",
+}
+
+
+class StarBoardCanvas extends Control:
+	var selected_node_id: String = ""
+	var hovered_node_id: String = ""
+	var on_node_selected: Callable
+	var on_node_clicked: Callable
+	var _node_screen_pos: Dictionary = {}
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+
+	func _get_center() -> Vector2:
+		return size * 0.5
+
+	func _get_radius() -> float:
+		return minf(size.x, size.y) * 0.46
+
+	func _compute_positions() -> void:
+		_node_screen_pos.clear()
+		var center: Vector2 = _get_center()
+		var rad: float = _get_radius()
+		for nd in DataLoader.get_all_skill_nodes():
+			var nid: String = str(nd.get("id", ""))
+			var p_arr: Array = nd.get("pos", [0.0, 0.0]) as Array
+			var px: float = float(p_arr[0]) if p_arr.size() >= 1 else 0.0
+			var py: float = float(p_arr[1]) if p_arr.size() >= 2 else 0.0
+			_node_screen_pos[nid] = center + Vector2(px * rad * 1.15, py * rad * 0.95)
+
+	func _draw() -> void:
+		_compute_positions()
+		var center: Vector2 = _get_center()
+		var rad: float = _get_radius()
+
+		# 背景暗墨星盘同心圆
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.045, 0.058, 0.072, 0.96), true)
+		draw_arc(center, rad * 0.36, 0.0, TAU, 48, Color(0.26, 0.34, 0.38, 0.42), 1.0)
+		draw_arc(center, rad * 0.66, 0.0, TAU, 56, Color(0.26, 0.34, 0.38, 0.35), 1.0)
+		draw_arc(center, rad * 0.96, 0.0, TAU, 64, Color(0.32, 0.40, 0.44, 0.35), 1.0)
+
+		# 5 分支中轴放射线
+		var branches: Array[Dictionary] = DataLoader.get_skill_branches()
+		for br in branches:
+			var ang: float = deg_to_rad(float(br.get("angle_deg", 0.0)))
+			var bcol: Color = Color.from_string(str(br.get("color_hex", "#8899a0")), Color(0.6, 0.7, 0.75))
+			var dir: Vector2 = Vector2(cos(ang), sin(ang))
+			draw_line(center, center + dir * (rad * 0.98), Color(bcol.r, bcol.g, bcol.b, 0.16), 1.0)
+
+		# 节点连线
+		var all_nodes: Array[Dictionary] = DataLoader.get_all_skill_nodes()
+		for nd in all_nodes:
+			var nid: String = str(nd.get("id", ""))
+			var p_to: Vector2 = _node_screen_pos.get(nid, center) as Vector2
+			var br_def: Dictionary = DataLoader.get_skill_branch(str(nd.get("branch", "")))
+			var bcol: Color = Color.from_string(str(br_def.get("color_hex", "#8899a0")), Color(0.6, 0.7, 0.75))
+			var unlocked: bool = SkillBoardSystem.is_node_unlocked(nid)
+			var reqs: Array = nd.get("requires", []) as Array
+			if reqs.is_empty():
+				var lcol: Color = Color(bcol.r, bcol.g, bcol.b, 0.85) if unlocked else Color(0.32, 0.40, 0.44, 0.48)
+				draw_line(center, p_to, lcol, 1.5 if unlocked else 1.0)
+			else:
+				for r in reqs:
+					var rid: String = str(r)
+					var p_from: Vector2 = _node_screen_pos.get(rid, center) as Vector2
+					var both: bool = unlocked and SkillBoardSystem.is_node_unlocked(rid)
+					var lcol2: Color = Color(bcol.r, bcol.g, bcol.b, 0.88) if both else Color(0.32, 0.40, 0.44, 0.50)
+					draw_line(p_from, p_to, lcol2, 1.6 if both else 1.0)
+
+		# 中心太极/墨池印
+		draw_circle(center, 7.0, Color(0.08, 0.10, 0.12, 1.0))
+		draw_arc(center, 7.5, 0.0, TAU, 24, Color(0.84, 0.65, 0.34, 0.88), 1.2)
+		draw_circle(center, 2.5, Color(0.88, 0.34, 0.25, 0.90))
+
+		# 绘制所有节点（大节点：双环菱形/圆；小节点：单圆）
+		for nd in all_nodes:
+			var nid: String = str(nd.get("id", ""))
+			var pos: Vector2 = _node_screen_pos.get(nid, center) as Vector2
+			var br_def: Dictionary = DataLoader.get_skill_branch(str(nd.get("branch", "")))
+			var bcol: Color = Color.from_string(str(br_def.get("color_hex", "#8899a0")), Color(0.6, 0.7, 0.75))
+			var acol: Color = Color.from_string(str(br_def.get("accent_hex", "#d8e0e4")), Color(0.9, 0.9, 0.9))
+			var is_major: bool = str(nd.get("type", "stat")) != "stat"
+			var r: float = 6.5 if is_major else 4.5
+			var unlocked: bool = SkillBoardSystem.is_node_unlocked(nid)
+			var check: Dictionary = SkillBoardSystem.can_unlock_node(nid)
+			var can_unlock: bool = bool(check.get("ok", false))
+			var is_focus: bool = (nid == selected_node_id or nid == hovered_node_id)
+
+			if unlocked:
+				draw_circle(pos, r + 3.0, Color(bcol.r, bcol.g, bcol.b, 0.24))
+				draw_circle(pos, r, bcol)
+				draw_arc(pos, r + 0.8, 0.0, TAU, 20, acol, 1.2)
+			elif can_unlock:
+				draw_circle(pos, r, Color(0.11, 0.14, 0.17, 1.0))
+				draw_arc(pos, r + 0.6, 0.0, TAU, 20, acol, 1.4)
+				draw_circle(pos, 2.0, acol)
+			else:
+				draw_circle(pos, r, Color(0.075, 0.095, 0.115, 0.96))
+				draw_arc(pos, r, 0.0, TAU, 16, Color(bcol.r, bcol.g, bcol.b, 0.42), 1.0)
+
+			if is_major:
+				var diamond: PackedVector2Array = PackedVector2Array([
+					pos + Vector2(0, -(r + 2.5)),
+					pos + Vector2(r + 2.5, 0),
+					pos + Vector2(0, r + 2.5),
+					pos + Vector2(-(r + 2.5), 0),
+					pos + Vector2(0, -(r + 2.5)),
+				])
+				draw_polyline(diamond, acol if (unlocked or is_focus) else Color(bcol.r, bcol.g, bcol.b, 0.45), 1.0)
+
+			if is_focus:
+				draw_arc(pos, r + 4.0, 0.0, TAU, 24, Color(0.95, 0.84, 0.52, 0.95), 1.2)
+
+	func _find_node_at(local_pos: Vector2) -> String:
+		var best_id: String = ""
+		var best_dist: float = 13.0
+		for nid in _node_screen_pos.keys():
+			var d: float = local_pos.distance_to(_node_screen_pos[nid] as Vector2)
+			if d < best_dist:
+				best_dist = d
+				best_id = str(nid)
+		return best_id
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseMotion:
+			var nid: String = _find_node_at((event as InputEventMouseMotion).position)
+			if nid != hovered_node_id:
+				hovered_node_id = nid
+				if not nid.is_empty() and on_node_selected.is_valid():
+					on_node_selected.call(nid)
+				queue_redraw()
+		elif event is InputEventMouseButton:
+			var mb: InputEventMouseButton = event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				var nid2: String = _find_node_at(mb.position)
+				if not nid2.is_empty():
+					selected_node_id = nid2
+					if on_node_clicked.is_valid():
+						on_node_clicked.call(nid2)
+					queue_redraw()
+
+
+var _backdrop: ColorRect
+var _canvas: StarBoardCanvas
+var _energy_labels: Dictionary = {}
+var _detail_rtl: RichTextLabel
+var _btn_unlock: Button
+var _skill_slot_row: HBoxContainer
+var _btn_bind_q: Button
+var _btn_bind_r: Button
+var _exchange_target: String = "xuanmo"
+var _exchange_buttons: Dictionary = {}
+var _btn_exchange: Button
+var _exchange_hint: Label
+var _selected_node_id: String = ""
+
+
+func _ready() -> void:
+	layer = 56
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_build_ui()
+	_backdrop.visible = false
+	SkillBoardSystem.board_changed.connect(_refresh_all)
+	GameState.ink_energies_changed.connect(_on_energies_changed)
+
+
+func _exit_tree() -> void:
+	if SkillBoardSystem.board_changed.is_connected(_refresh_all):
+		SkillBoardSystem.board_changed.disconnect(_refresh_all)
+	if GameState.ink_energies_changed.is_connected(_on_energies_changed):
+		GameState.ink_energies_changed.disconnect(_on_energies_changed)
+
+
+func is_open() -> bool:
+	return _backdrop != null and _backdrop.visible
+
+
+func open_panel() -> void:
+	if is_open():
+		return
+	_backdrop.visible = true
+	get_tree().paused = true
+	GameState.request_input_reset("skill_board_open")
+	AudioManager.play_sfx("ui_click", 0.04)
+	if _selected_node_id.is_empty():
+		var nodes: Array[Dictionary] = DataLoader.get_all_skill_nodes()
+		if not nodes.is_empty():
+			_selected_node_id = str(nodes[0].get("id", ""))
+	_refresh_all()
+	panel_opened.emit()
+
+
+func close_panel() -> void:
+	if not is_open():
+		return
+	_backdrop.visible = false
+	get_tree().paused = false
+	GameState.request_input_reset("skill_board_close")
+	AudioManager.play_sfx("ui_click", 0.04)
+	panel_closed.emit()
+
+
+func toggle_panel() -> void:
+	if is_open():
+		close_panel()
+	else:
+		open_panel()
+
+
+func _make_box_style(bg: Color, border: Color, pad: float = 4.0) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(2)
+	sb.content_margin_left = pad
+	sb.content_margin_right = pad
+	sb.content_margin_top = pad
+	sb.content_margin_bottom = pad
+	return sb
+
+
+func _build_ui() -> void:
+	_backdrop = ColorRect.new()
+	_backdrop.name = "SkillBoardBackdrop"
+	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_backdrop.color = COLOR_BG_BACKDROP
+	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_backdrop)
+
+	var frame: PanelContainer = PanelContainer.new()
+	frame.name = "SkillBoardFrame"
+	frame.position = Vector2(10.0, 8.0)
+	frame.size = Vector2(460.0, 254.0)
+	frame.add_theme_stylebox_override("panel", _make_box_style(COLOR_INK_BASE, COLOR_BORDER_COOL, 6.0))
+	_backdrop.add_child(frame)
+
+	var root_v: VBoxContainer = VBoxContainer.new()
+	root_v.add_theme_constant_override("separation", 4)
+	frame.add_child(root_v)
+
+	# 顶部栏：标题 + 五墨能量计数 + 关闭
+	var header: HBoxContainer = HBoxContainer.new()
+	header.add_theme_constant_override("separation", 5)
+	root_v.add_child(header)
+
+	var title: Label = Label.new()
+	title.text = "五 墨 灵 盘"
+	title.add_theme_font_size_override("font_size", 10)
+	title.add_theme_color_override("font_color", COLOR_PAPER_WHITE)
+	header.add_child(title)
+
+	var energy_row: HBoxContainer = HBoxContainer.new()
+	energy_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	energy_row.add_theme_constant_override("separation", 6)
+	header.add_child(energy_row)
+
+	for br in DataLoader.get_skill_branches():
+		var bid: String = str(br.get("id", ""))
+		var bcol: Color = Color.from_string(str(br.get("accent_hex", "#dcdcdc")), COLOR_PAPER_WHITE)
+		var lbl: Label = Label.new()
+		lbl.add_theme_font_size_override("font_size", 7)
+		lbl.add_theme_color_override("font_color", bcol)
+		energy_row.add_child(lbl)
+		_energy_labels[bid] = lbl
+
+	var btn_close: Button = Button.new()
+	btn_close.text = "关闭 [K]"
+	btn_close.custom_minimum_size = Vector2(46.0, 16.0)
+	btn_close.add_theme_font_size_override("font_size", 7)
+	btn_close.pressed.connect(close_panel)
+	header.add_child(btn_close)
+
+	# 中部：星盘画布 + 右侧节点详情
+	var body: HBoxContainer = HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 6)
+	root_v.add_child(body)
+
+	var canvas_frame: PanelContainer = PanelContainer.new()
+	canvas_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	canvas_frame.add_theme_stylebox_override("panel", _make_box_style(Color(0.045, 0.058, 0.072, 0.96), Color(0.32, 0.42, 0.46, 0.75), 2.0))
+	body.add_child(canvas_frame)
+
+	_canvas = StarBoardCanvas.new()
+	_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_canvas.on_node_selected = _on_node_selected
+	_canvas.on_node_clicked = _on_node_clicked
+	canvas_frame.add_child(_canvas)
+
+	# 右侧节点预览卡
+	var right_panel: PanelContainer = PanelContainer.new()
+	right_panel.custom_minimum_size = Vector2(154.0, 0.0)
+	right_panel.add_theme_stylebox_override("panel", _make_box_style(COLOR_INK_CARD, Color(0.36, 0.46, 0.50, 0.80), 5.0))
+	body.add_child(right_panel)
+
+	var rvbox: VBoxContainer = VBoxContainer.new()
+	rvbox.add_theme_constant_override("separation", 4)
+	right_panel.add_child(rvbox)
+
+	var legend: Label = Label.new()
+	legend.text = "悬停预览 · 点击节点即可点亮"
+	legend.add_theme_font_size_override("font_size", 7)
+	legend.add_theme_color_override("font_color", Color(0.68, 0.76, 0.78, 0.90))
+	rvbox.add_child(legend)
+
+	_detail_rtl = RichTextLabel.new()
+	_detail_rtl.bbcode_enabled = true
+	_detail_rtl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_detail_rtl.add_theme_font_size_override("normal_font_size", 7)
+	_detail_rtl.add_theme_color_override("default_color", COLOR_PAPER_WHITE)
+	rvbox.add_child(_detail_rtl)
+
+	_btn_unlock = Button.new()
+	_btn_unlock.text = "点亮节点"
+	_btn_unlock.custom_minimum_size = Vector2(0.0, 20.0)
+	_btn_unlock.add_theme_font_size_override("font_size", 8)
+	_btn_unlock.pressed.connect(_on_unlock_button_pressed)
+	rvbox.add_child(_btn_unlock)
+
+	_skill_slot_row = HBoxContainer.new()
+	_skill_slot_row.visible = false
+	_skill_slot_row.add_theme_constant_override("separation", 4)
+	rvbox.add_child(_skill_slot_row)
+
+	_btn_bind_q = Button.new()
+	_btn_bind_q.text = "装至 [Q]"
+	_btn_bind_q.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_bind_q.custom_minimum_size = Vector2(0.0, 17.0)
+	_btn_bind_q.add_theme_font_size_override("font_size", 7)
+	_btn_bind_q.pressed.connect(func() -> void: _bind_selected_skill(0))
+	_skill_slot_row.add_child(_btn_bind_q)
+
+	_btn_bind_r = Button.new()
+	_btn_bind_r.text = "装至 [R]"
+	_btn_bind_r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_bind_r.custom_minimum_size = Vector2(0.0, 17.0)
+	_btn_bind_r.add_theme_font_size_override("font_size", 7)
+	_btn_bind_r.pressed.connect(func() -> void: _bind_selected_skill(1))
+	_skill_slot_row.add_child(_btn_bind_r)
+
+	# 底部 3:1 跨色墨能兑换条
+	var ex_panel: PanelContainer = PanelContainer.new()
+	ex_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.055, 0.068, 0.084, 0.95), Color(0.45, 0.54, 0.57, 0.72), 4.0))
+	root_v.add_child(ex_panel)
+
+	var ex_row: HBoxContainer = HBoxContainer.new()
+	ex_row.add_theme_constant_override("separation", 4)
+	ex_panel.add_child(ex_row)
+
+	var ex_lbl: Label = Label.new()
+	ex_lbl.text = "3:1 墨能兑换 →"
+	ex_lbl.add_theme_font_size_override("font_size", 7)
+	ex_lbl.add_theme_color_override("font_color", COLOR_AMBER)
+	ex_row.add_child(ex_lbl)
+
+	for br in DataLoader.get_skill_branches():
+		var bid: String = str(br.get("id", ""))
+		var btn: Button = Button.new()
+		btn.text = str(br.get("short_name", bid))
+		btn.custom_minimum_size = Vector2(36.0, 17.0)
+		btn.add_theme_font_size_override("font_size", 7)
+		btn.pressed.connect(func() -> void:
+			_exchange_target = bid
+			AudioManager.play_sfx("ui_click", 0.04)
+			_refresh_all()
+		)
+		ex_row.add_child(btn)
+		_exchange_buttons[bid] = btn
+
+	_exchange_hint = Label.new()
+	_exchange_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_exchange_hint.add_theme_font_size_override("font_size", 7)
+	_exchange_hint.add_theme_color_override("font_color", Color(0.74, 0.80, 0.82, 0.90))
+	ex_row.add_child(_exchange_hint)
+
+	_btn_exchange = Button.new()
+	_btn_exchange.text = "炼化 +1"
+	_btn_exchange.custom_minimum_size = Vector2(56.0, 17.0)
+	_btn_exchange.add_theme_font_size_override("font_size", 7)
+	_btn_exchange.pressed.connect(_on_exchange_pressed)
+	ex_row.add_child(_btn_exchange)
+
+
+func _on_energies_changed(_energies: Dictionary) -> void:
+	if is_open():
+		_refresh_all()
+
+
+func _on_node_selected(node_id: String) -> void:
+	_selected_node_id = node_id
+	_canvas.selected_node_id = node_id
+	_render_node_detail(node_id)
+
+
+func _on_node_clicked(node_id: String) -> void:
+	_selected_node_id = node_id
+	_canvas.selected_node_id = node_id
+	var check: Dictionary = SkillBoardSystem.can_unlock_node(node_id)
+	if bool(check.get("ok", false)):
+		if SkillBoardSystem.unlock_node(node_id):
+			AudioManager.play_sfx("ui_equip", 0.05)
+	else:
+		AudioManager.play_sfx("ui_click", 0.04)
+	_refresh_all()
+
+
+func _on_unlock_button_pressed() -> void:
+	if _selected_node_id.is_empty():
+		return
+	if SkillBoardSystem.unlock_node(_selected_node_id):
+		AudioManager.play_sfx("ui_equip", 0.05)
+		_refresh_all()
+
+
+func _on_exchange_pressed() -> void:
+	if SkillBoardSystem.exchange_energy(_exchange_target):
+		AudioManager.play_sfx("ui_equip", 0.05)
+		var br_def: Dictionary = DataLoader.get_skill_branch(_exchange_target)
+		StoryToast.show_notice("3:1 炼化成功：获得【%s】墨能 +1" % str(br_def.get("short_name", _exchange_target)), COLOR_AMBER)
+		_refresh_all()
+
+
+func _refresh_all() -> void:
+	if _backdrop == null:
+		return
+	for br in DataLoader.get_skill_branches():
+		var bid: String = str(br.get("id", ""))
+		if _energy_labels.has(bid):
+			(_energy_labels[bid] as Label).text = "%s:%d" % [str(br.get("short_name", bid)), GameState.get_ink_energy(bid)]
+		if _exchange_buttons.has(bid):
+			var btn: Button = _exchange_buttons[bid] as Button
+			if bid == _exchange_target:
+				btn.add_theme_color_override("font_color", COLOR_AMBER)
+			else:
+				btn.add_theme_color_override("font_color", COLOR_PAPER_WHITE)
+
+	var ex_check: Dictionary = SkillBoardSystem.can_exchange_energy(_exchange_target)
+	var avail_other: int = SkillBoardSystem.get_available_other_energy(_exchange_target)
+	var rule: Dictionary = DataLoader.get_skill_exchange_rule()
+	var cost_need: int = int(rule.get("cost_other_energy", 3))
+	_exchange_hint.text = "余墨 %d/%d" % [avail_other, cost_need]
+	_btn_exchange.disabled = not bool(ex_check.get("ok", false))
+
+	_canvas.selected_node_id = _selected_node_id
+	_canvas.queue_redraw()
+	_render_node_detail(_selected_node_id)
+
+
+func _render_node_detail(node_id: String) -> void:
+	var nd: Dictionary = DataLoader.get_skill_node(node_id)
+	if nd.is_empty():
+		_detail_rtl.text = "[color=#9ab0b6]将鼠标移至灵盘节点查看详情。[/color]"
+		_btn_unlock.disabled = true
+		return
+
+	var br_id: String = str(nd.get("branch", ""))
+	var br_def: Dictionary = DataLoader.get_skill_branch(br_id)
+	var bhex: String = str(br_def.get("accent_hex", "#eae4d6")).trim_prefix("#")
+	var unlocked: bool = SkillBoardSystem.is_node_unlocked(node_id)
+	var check: Dictionary = SkillBoardSystem.can_unlock_node(node_id)
+	var status_txt: String = "[color=#6fd18c]已点亮[/color]" if unlocked else (
+		"[color=#f0c27b]可点亮[/color]" if bool(check.get("ok", false)) else ("[color=#e36355]%s[/color]" % str(check.get("reason", "")))
+	)
+
+	var type_label: String = str(TYPE_LABELS.get(str(nd.get("type", "stat")), "节点"))
+	_detail_rtl.text = "[color=#%s]%s[/color]\n[color=#95acb2]%s · 第%d阶 · %s[/color]\n消耗：%s墨能 ×%d\n效果：%s\n状态：%s" % [
+		bhex,
+		str(nd.get("name", node_id)),
+		str(br_def.get("name", br_id)),
+		int(nd.get("tier", 1)),
+		type_label,
+		str(br_def.get("short_name", br_id)),
+		int(nd.get("cost_energy", 1)),
+		str(nd.get("description", "")),
+		status_txt,
+	]
+	_btn_unlock.disabled = not bool(check.get("ok", false))
+	_btn_unlock.text = "已点亮" if unlocked else ("点亮节点" if bool(check.get("ok", false)) else "条件未满")
+
+	var eff: Dictionary = nd.get("effects", {}) as Dictionary
+	var sid: String = str(eff.get("unlock_skill", ""))
+	if unlocked and not sid.is_empty() and not DataLoader.get_active_skill(sid).is_empty():
+		var sk: Dictionary = DataLoader.get_active_skill(sid)
+		var eff_cd: float = ActiveSkillSystem.get_effective_cooldown(sid)
+		_detail_rtl.text += "\n[color=#d49b4b]主动招式：%s（调息 %.1fs）[/color]\n[color=#a9bcc2]%s[/color]" % [
+			str(sk.get("name", sid)),
+			eff_cd,
+			str(sk.get("description", "")),
+		]
+		_skill_slot_row.visible = true
+		var in_q: bool = ActiveSkillSystem.get_slot_skill(0) == sid
+		var in_r: bool = ActiveSkillSystem.get_slot_skill(1) == sid
+		_btn_bind_q.text = "[Q] 已装" if in_q else "装至 [Q]"
+		_btn_bind_r.text = "[R] 已装" if in_r else "装至 [R]"
+		_btn_bind_q.add_theme_color_override("font_color", COLOR_AMBER if in_q else COLOR_PAPER_WHITE)
+		_btn_bind_r.add_theme_color_override("font_color", COLOR_AMBER if in_r else COLOR_PAPER_WHITE)
+	else:
+		_skill_slot_row.visible = false
+
+
+func _bind_selected_skill(slot_idx: int) -> void:
+	var nd: Dictionary = DataLoader.get_skill_node(_selected_node_id)
+	var sid: String = str((nd.get("effects", {}) as Dictionary).get("unlock_skill", ""))
+	if sid.is_empty():
+		return
+	if ActiveSkillSystem.equip_skill(slot_idx, sid):
+		var sk: Dictionary = DataLoader.get_active_skill(sid)
+		StoryToast.show_notice("已将「%s」装配至 [%s] 键" % [str(sk.get("name", sid)), "Q" if slot_idx == 0 else "R"], COLOR_AMBER)
+		_render_node_detail(_selected_node_id)

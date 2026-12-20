@@ -1,23 +1,153 @@
 {
-  "version": 1,
+  "version": 4,
   "title": "墨劫",
   "subtitle": "一剑入墨渊，残灯照归途",
   "chapters": [
     {
+      "id": "ch0_prologue",
+      "name": "序章 · 破雾·执灯",
+      "status": "unlocked",
+      "rooms": [
+        "prologue_act1",
+        "prologue_act2",
+        "prologue_act3",
+        "prologue_act4",
+        "prologue_act5"
+      ]
+    },
+    {
       "id": "ch1",
-      "name": "卷一 · 暮雾栖云",
+      "name": "卷一 · 外山·禁渡",
+      "status": "unlocked",
       "rooms": [
         "camp_temple",
         "mountain_steps",
         "bamboo_mist",
-        "stone_bridge",
-        "lonely_pavilion",
-        "tomb_corridor",
-        "broken_archway",
-        "misty_ferry",
-        "grand_terrace",
-        "abyss_sanctuary"
+        "stone_bridge"
       ]
+    },
+    {
+      "id": "ch2",
+      "name": "卷二 · 内观·藏讳",
+      "status": "locked",
+      "rooms": []
+    },
+    {
+      "id": "ch3",
+      "name": "卷三 · 书心·砚渊",
+      "status": "locked",
+      "rooms": []
+    }
+  ],
+  "room_texts": [
+    {
+      "chapter_id": "ch0_prologue",
+      "room_id": "prologue_act1",
+      "trigger": "on_enter",
+      "lines": ["墨雾蔽眼，唯腰间引魂灯尚留一寸微暖。"]
+    },
+    {
+      "chapter_id": "ch0_prologue",
+      "room_id": "prologue_act1",
+      "trigger": "prologue_draw_sword",
+      "lines": ["无名铁剑出石，墨风一剑劈开前路浓雾。"]
+    },
+    {
+      "chapter_id": "ch0_prologue",
+      "room_id": "prologue_act2",
+      "trigger": "on_enter",
+      "lines": ["残阶前有墨影蠢动，赤芒闪处，可借势弹反。"]
+    },
+    {
+      "chapter_id": "ch0_prologue",
+      "room_id": "prologue_act3",
+      "trigger": "on_enter",
+      "lines": ["旧墙裂纹渗出微光，断崖对岸箭影寒凉。"]
+    },
+    {
+      "chapter_id": "ch0_prologue",
+      "room_id": "prologue_act3",
+      "trigger": "prologue_secret_room",
+      "lines": ["暗室破开，古匣与残简静卧灯影之下。"]
+    },
+    {
+      "chapter_id": "ch0_prologue",
+      "room_id": "prologue_act4",
+      "trigger": "on_enter",
+      "lines": ["竹廊重重，盾矛与冷箭交错，剑意渐入化境。"]
+    },
+    {
+      "chapter_id": "ch0_prologue",
+      "room_id": "prologue_act5",
+      "trigger": "on_enter",
+      "lines": ["残破山门巍然在前，焚门守卫横刃以待。"]
+    },
+    {
+      "chapter_id": "ch0_prologue",
+      "room_id": "prologue_act5",
+      "trigger": "prologue_gatekeeper_pre",
+      "lines": ["山门已焚，提灯者——以剑证心！"]
+    },
+    {
+      "chapter_id": "ch0_prologue",
+      "room_id": "prologue_act5",
+      "trigger": "prologue_gatekeeper_post",
+      "lines": ["山门轰然洞开，雾海尽头，栖云观灯火犹在。"]
+    },
+
+    {
+      "chapter_id": "ch1",
+      "room_id": "camp_temple",
+      "trigger": "on_enter",
+      "lines": ["门柱上的告示，缺了后半句。"]
+    },
+    {
+      "chapter_id": "ch1",
+      "room_id": "camp_temple",
+      "trigger": "on_shrine",
+      "lines": ["灯还是温的。", "只是不记得是谁留的了。"]
+    },
+    {
+      "chapter_id": "ch1",
+      "room_id": "camp_temple",
+      "trigger": "ch1_gate_notice",
+      "lines": ["封山三日，过桥者……（余字被浓墨涂死了。）"]
+    },
+    {
+      "chapter_id": "ch1",
+      "room_id": "mountain_steps",
+      "trigger": "on_enter",
+      "lines": ["雾往下沉，像有人在扫走脚印。"]
+    },
+    {
+      "chapter_id": "ch1",
+      "room_id": "bamboo_mist",
+      "trigger": "on_enter",
+      "lines": ["满地止步牌，都被人从背面砍断。"]
+    },
+    {
+      "chapter_id": "ch1",
+      "room_id": "stone_bridge",
+      "trigger": "on_enter",
+      "lines": ["桥的另一头，没有山。"]
+    },
+    {
+      "chapter_id": "ch1",
+      "room_id": "stone_bridge",
+      "trigger": "ch1_boss_pre",
+      "lines": ["……别再往前走了。外面，早就没路了。"]
+    },
+    {
+      "chapter_id": "ch1",
+      "room_id": "stone_bridge",
+      "trigger": "ch1_boss_post",
+      "lines": ["你手里的灯……回去吧，答案在观里。"]
+    },
+    {
+      "chapter_id": "ch1",
+      "room_id": "stone_bridge",
+      "trigger": "ch1_boss_drop",
+      "lines": ["拾得半张旧封条，背面写着：内观·藏讳。"]
     }
   ]
 }

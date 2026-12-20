@@ -1,0 +1,883 @@
+extends CanvasLayer
+class_name InventoryPanel
+## 《墨劫》行囊与装备面板（Tab / I / B 打开，打开时自动暂停游戏）：
+## - 70/20/10 暗黑水墨配色（深墨灰底、宣纸白字、冷青灰边、琥珀/朱砂金点缀）；
+## - 左侧：纸娃娃预览 + 兵刃/法袍/2~6饰品槽（支持点击卸下与拖拽穿戴）+ 4项核心属性；
+## - 右侧：4分类页签（装备/匣钥·消耗/素材·墨晶/图纸·遗物）+ 6×5 网格（稀有度边框/精通朱砂印/锁定图标）
+##   + 悬停红绿属性对比 + 右键装备或开箱 + 整理/一键分解凡品/锁定。
+
+signal panel_opened()
+signal panel_closed()
+
+const COLOR_BG_BACKDROP: Color = Color(0.025, 0.032, 0.042, 0.72)
+const COLOR_INK_BASE: Color = Color(0.062, 0.078, 0.096, 0.96)
+const COLOR_INK_CARD: Color = Color(0.092, 0.114, 0.136, 0.96)
+const COLOR_BORDER_COOL: Color = Color(0.39, 0.49, 0.53, 0.85)
+const COLOR_PAPER_WHITE: Color = Color(0.92, 0.89, 0.83, 1.0)
+const COLOR_AMBER: Color = Color(0.84, 0.63, 0.30, 1.0)
+const COLOR_VERMILION: Color = Color(0.86, 0.31, 0.23, 1.0)
+
+const STAT_LABELS: Dictionary = {
+	"attack": "攻击",
+	"attack_pct": "攻击加成",
+	"defense": "防御",
+	"max_hp": "气血",
+	"max_hp_pct": "气血加成",
+	"crit_chance": "暴击率",
+	"crit_damage": "暴伤",
+	"heavy_bonus_dmg": "重击处决",
+	"dash_crit_bonus": "闪避暴击",
+	"attack_speed": "攻速",
+	"move_speed": "移速",
+	"drop_rate": "掉率",
+	"cooldown_reduction": "调息",
+	"execute_threshold": "处决阈值",
+}
+
+const PERCENT_STATS: Array[String] = ["attack_pct", "max_hp_pct", "crit_chance", "crit_damage", "heavy_bonus_dmg", "dash_crit_bonus", "attack_speed", "move_speed", "drop_rate", "cooldown_reduction", "execute_threshold"]
+
+
+class EquipSlotWidget extends PanelContainer:
+	var slot_key: String = ""
+	var slot_title: String = ""
+	var unlocked: bool = true
+	var on_clicked: Callable
+	var on_hovered: Callable
+	var on_dropped: Callable
+
+	var _label: Label
+	var _badge: Label
+
+	func setup(p_key: String, p_title: String, p_click: Callable, p_hover: Callable, p_drop: Callable) -> void:
+		slot_key = p_key
+		slot_title = p_title
+		on_clicked = p_click
+		on_hovered = p_hover
+		on_dropped = p_drop
+		mouse_filter = Control.MOUSE_FILTER_STOP
+
+		var vbox: VBoxContainer = VBoxContainer.new()
+		vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vbox.add_theme_constant_override("separation", 0)
+		add_child(vbox)
+
+		_badge = Label.new()
+		_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_badge.add_theme_font_size_override("font_size", 6)
+		_badge.add_theme_color_override("font_color", Color(0.62, 0.72, 0.75, 0.90))
+		_badge.text = slot_title
+		vbox.add_child(_badge)
+
+		_label = Label.new()
+		_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_label.clip_text = true
+		_label.add_theme_font_size_override("font_size", 7)
+		vbox.add_child(_label)
+
+		mouse_entered.connect(func() -> void:
+			if on_hovered.is_valid():
+				on_hovered.call(slot_key)
+		)
+
+	func refresh(inst: Dictionary, is_unlocked: bool) -> void:
+		unlocked = is_unlocked
+		var sb: StyleBoxFlat = StyleBoxFlat.new()
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(2)
+		sb.content_margin_left = 2.0
+		sb.content_margin_right = 2.0
+		sb.content_margin_top = 1.0
+		sb.content_margin_bottom = 1.0
+
+		if not unlocked:
+			sb.bg_color = Color(0.045, 0.055, 0.068, 0.75)
+			sb.border_color = Color(0.24, 0.30, 0.34, 0.55)
+			_label.text = "灵盘解锁"
+			_label.add_theme_color_override("font_color", Color(0.42, 0.48, 0.52, 0.80))
+		elif inst.is_empty():
+			sb.bg_color = Color(0.082, 0.102, 0.122, 0.90)
+			sb.border_color = Color(0.38, 0.48, 0.52, 0.72)
+			_label.text = "空"
+			_label.add_theme_color_override("font_color", Color(0.55, 0.62, 0.66, 0.85))
+		else:
+			var iid: String = str(inst.get("item_id", ""))
+			var def: Dictionary = DataLoader.get_item(iid)
+			var rarity: String = str(def.get("rarity", "common"))
+			var rcol: Color = InventorySystem.RARITY_COLORS.get(rarity, Color(0.84, 0.82, 0.77, 1.0)) as Color
+			sb.bg_color = Color(0.11, 0.135, 0.16, 0.96)
+			sb.border_color = rcol
+			var mastered: bool = MasterySystem.is_item_mastered(iid)
+			var glyph: String = str(def.get("icon_glyph", ""))
+			var short_name: String = str(def.get("name", iid)).left(4)
+			_label.text = ("%s·%s" % [glyph, short_name]) if not glyph.is_empty() else short_name
+			if mastered:
+				_badge.text = "%s [精]" % slot_title
+				_badge.add_theme_color_override("font_color", Color(0.90, 0.36, 0.28, 1.0))
+			else:
+				_badge.text = "%s %d%%" % [slot_title, int(round(MasterySystem.get_mastery_ratio(iid) * 100.0))]
+				_badge.add_theme_color_override("font_color", Color(0.68, 0.76, 0.78, 0.90))
+			_label.add_theme_color_override("font_color", rcol)
+		add_theme_stylebox_override("panel", sb)
+
+	func _gui_input(event: InputEvent) -> void:
+		if not unlocked:
+			return
+		if event is InputEventMouseButton:
+			var mb: InputEventMouseButton = event as InputEventMouseButton
+			if mb.pressed and (mb.button_index == MOUSE_BUTTON_LEFT or mb.button_index == MOUSE_BUTTON_RIGHT):
+				if on_clicked.is_valid():
+					on_clicked.call(slot_key, mb.button_index)
+
+	func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
+		if not unlocked or typeof(data) != TYPE_DICTIONARY:
+			return false
+		var d: Dictionary = data as Dictionary
+		if str(d.get("kind", "")) != "equipment":
+			return false
+		return InventorySystem.can_equip_to_slot(str(d.get("uid", "")), slot_key)
+
+	func _drop_data(_at_position: Vector2, data: Variant) -> void:
+		if typeof(data) != TYPE_DICTIONARY:
+			return
+		var uid: String = str((data as Dictionary).get("uid", ""))
+		if not uid.is_empty() and on_dropped.is_valid():
+			on_dropped.call(uid, slot_key)
+
+
+class BagGridCell extends PanelContainer:
+	var entry: Dictionary = {}
+	var is_selected: bool = false
+	var on_left_click: Callable
+	var on_right_click: Callable
+	var on_hover: Callable
+
+	var _main_label: Label
+	var _corner_label: Label
+	var _mastery_bar: ColorRect
+
+	func setup(p_left: Callable, p_right: Callable, p_hover: Callable) -> void:
+		on_left_click = p_left
+		on_right_click = p_right
+		on_hover = p_hover
+		custom_minimum_size = Vector2(42.0, 22.0)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+
+		var overlay: Control = Control.new()
+		overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(overlay)
+
+		_main_label = Label.new()
+		_main_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_main_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_main_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_main_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_main_label.clip_text = true
+		_main_label.add_theme_font_size_override("font_size", 7)
+		overlay.add_child(_main_label)
+
+		_corner_label = Label.new()
+		_corner_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_corner_label.position = Vector2(1.0, -1.0)
+		_corner_label.size = Vector2(36.0, 10.0)
+		_corner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_corner_label.add_theme_font_size_override("font_size", 6)
+		overlay.add_child(_corner_label)
+
+		_mastery_bar = ColorRect.new()
+		_mastery_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_mastery_bar.position = Vector2(1.0, 18.0)
+		_mastery_bar.size = Vector2(0.0, 2.0)
+		_mastery_bar.visible = false
+		overlay.add_child(_mastery_bar)
+
+		mouse_entered.connect(func() -> void:
+			if not entry.is_empty() and on_hover.is_valid():
+				on_hover.call(entry)
+		)
+
+	func set_entry(p_entry: Dictionary, selected: bool) -> void:
+		entry = p_entry
+		is_selected = selected
+		var sb: StyleBoxFlat = StyleBoxFlat.new()
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(2)
+		sb.content_margin_left = 1.0
+		sb.content_margin_right = 1.0
+		sb.content_margin_top = 1.0
+		sb.content_margin_bottom = 1.0
+
+		if entry.is_empty():
+			sb.bg_color = Color(0.058, 0.072, 0.088, 0.78)
+			sb.border_color = Color(0.24, 0.31, 0.35, 0.55)
+			_main_label.text = ""
+			_corner_label.text = ""
+			_mastery_bar.visible = false
+			add_theme_stylebox_override("panel", sb)
+			return
+
+		var def: Dictionary = entry.get("def", {}) as Dictionary
+		var iid: String = str(entry.get("item_id", ""))
+		var rarity: String = str(def.get("rarity", "common"))
+		var rcol: Color = InventorySystem.RARITY_COLORS.get(rarity, Color(0.84, 0.82, 0.77, 1.0)) as Color
+		sb.bg_color = Color(0.12, 0.15, 0.18, 0.96) if selected else Color(0.088, 0.108, 0.130, 0.92)
+		sb.border_color = Color(0.96, 0.85, 0.56, 1.0) if selected else rcol
+		add_theme_stylebox_override("panel", sb)
+
+		var glyph: String = str(def.get("icon_glyph", str(def.get("name", iid)).left(2)))
+		_main_label.text = glyph
+		_main_label.add_theme_color_override("font_color", rcol)
+
+		var kind: String = str(entry.get("kind", "stack"))
+		if kind == "equipment":
+			var marks: String = ""
+			if bool(entry.get("locked", false)):
+				marks += "锁"
+			if MasterySystem.is_item_mastered(iid):
+				marks += "精"
+			_corner_label.text = marks
+			_corner_label.add_theme_color_override("font_color", Color(0.92, 0.34, 0.25, 1.0) if marks.contains("精") else Color(0.86, 0.70, 0.38, 1.0))
+			var ratio: float = MasterySystem.get_mastery_ratio(iid)
+			_mastery_bar.visible = ratio > 0.0
+			_mastery_bar.size.x = round(38.0 * ratio)
+			_mastery_bar.color = Color(0.88, 0.31, 0.23, 0.95) if ratio >= 1.0 else Color(0.84, 0.65, 0.32, 0.88)
+		else:
+			_corner_label.text = "×%d" % int(entry.get("count", 1))
+			_corner_label.add_theme_color_override("font_color", Color(0.90, 0.87, 0.80, 0.95))
+			_mastery_bar.visible = false
+
+	func _gui_input(event: InputEvent) -> void:
+		if entry.is_empty():
+			return
+		if event is InputEventMouseButton:
+			var mb: InputEventMouseButton = event as InputEventMouseButton
+			if not mb.pressed:
+				return
+			if mb.button_index == MOUSE_BUTTON_LEFT and on_left_click.is_valid():
+				on_left_click.call(entry)
+			elif mb.button_index == MOUSE_BUTTON_RIGHT and on_right_click.is_valid():
+				on_right_click.call(entry)
+
+	func _get_drag_data(_at_position: Vector2) -> Variant:
+		if entry.is_empty() or str(entry.get("kind", "")) != "equipment":
+			return null
+		var preview: Label = Label.new()
+		var def: Dictionary = entry.get("def", {}) as Dictionary
+		preview.text = "◈ %s" % str(def.get("name", ""))
+		preview.add_theme_font_size_override("font_size", 8)
+		preview.add_theme_color_override("font_color", Color(0.95, 0.88, 0.68, 1.0))
+		set_drag_preview(preview)
+		return {"kind": "equipment", "uid": str(entry.get("uid", "")), "item_id": str(entry.get("item_id", ""))}
+
+
+var _backdrop: ColorRect
+var _current_tab: String = InventorySystem.TAB_EQUIPMENT
+var _selected_entry: Dictionary = {}
+var _tab_buttons: Dictionary = {}
+var _equip_slots: Dictionary = {}
+var _grid_cells: Array[BagGridCell] = []
+var _stats_label: Label
+var _potential_row: HBoxContainer
+var _potential_buttons: Dictionary = {}
+var _inspector_rtl: RichTextLabel
+var _doll_tex: TextureRect
+var _btn_lock: Button
+var _btn_primary: Button
+
+
+func _ready() -> void:
+	layer = 55
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_build_ui()
+	_backdrop.visible = false
+	InventorySystem.inventory_updated.connect(_refresh_all)
+	GameState.stats_recalculated.connect(_on_stats_recalculated)
+	MasterySystem.mastery_progressed.connect(_on_mastery_changed)
+	MasterySystem.passives_changed.connect(_refresh_all)
+
+
+func _exit_tree() -> void:
+	if InventorySystem.inventory_updated.is_connected(_refresh_all):
+		InventorySystem.inventory_updated.disconnect(_refresh_all)
+	if GameState.stats_recalculated.is_connected(_on_stats_recalculated):
+		GameState.stats_recalculated.disconnect(_on_stats_recalculated)
+	if MasterySystem.mastery_progressed.is_connected(_on_mastery_changed):
+		MasterySystem.mastery_progressed.disconnect(_on_mastery_changed)
+	if MasterySystem.passives_changed.is_connected(_refresh_all):
+		MasterySystem.passives_changed.disconnect(_refresh_all)
+
+
+func is_open() -> bool:
+	return _backdrop != null and _backdrop.visible
+
+
+func open_panel() -> void:
+	if is_open():
+		return
+	_backdrop.visible = true
+	get_tree().paused = true
+	GameState.request_input_reset("inventory_open")
+	AudioManager.play_sfx("ui_click", 0.04)
+	_refresh_all()
+	panel_opened.emit()
+
+
+func close_panel() -> void:
+	if not is_open():
+		return
+	_backdrop.visible = false
+	get_tree().paused = false
+	GameState.request_input_reset("inventory_close")
+	AudioManager.play_sfx("ui_click", 0.04)
+	panel_closed.emit()
+
+
+func toggle_panel() -> void:
+	if is_open():
+		close_panel()
+	else:
+		open_panel()
+
+
+func _make_box_style(bg: Color, border: Color, pad: float = 4.0) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(2)
+	sb.content_margin_left = pad
+	sb.content_margin_right = pad
+	sb.content_margin_top = pad
+	sb.content_margin_bottom = pad
+	return sb
+
+
+func _build_ui() -> void:
+	_backdrop = ColorRect.new()
+	_backdrop.name = "InventoryBackdrop"
+	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_backdrop.color = COLOR_BG_BACKDROP
+	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_backdrop)
+
+	var frame: PanelContainer = PanelContainer.new()
+	frame.name = "InventoryFrame"
+	frame.position = Vector2(10.0, 8.0)
+	frame.size = Vector2(460.0, 254.0)
+	frame.add_theme_stylebox_override("panel", _make_box_style(COLOR_INK_BASE, COLOR_BORDER_COOL, 6.0))
+	_backdrop.add_child(frame)
+
+	var root_vbox: VBoxContainer = VBoxContainer.new()
+	root_vbox.add_theme_constant_override("separation", 4)
+	frame.add_child(root_vbox)
+
+	# 顶部标题栏
+	var header: HBoxContainer = HBoxContainer.new()
+	header.add_theme_constant_override("separation", 6)
+	root_vbox.add_child(header)
+
+	var title: Label = Label.new()
+	title.text = "行 囊 · 器 匣"
+	title.add_theme_font_size_override("font_size", 10)
+	title.add_theme_color_override("font_color", COLOR_PAPER_WHITE)
+	header.add_child(title)
+
+	var sub: Label = Label.new()
+	sub.text = "左键选中 · 右键穿戴/开匣 · 拖拽入槽"
+	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub.add_theme_font_size_override("font_size", 7)
+	sub.add_theme_color_override("font_color", Color(0.64, 0.72, 0.75, 0.88))
+	header.add_child(sub)
+
+	var btn_close: Button = Button.new()
+	btn_close.text = "关闭 [Tab]"
+	btn_close.custom_minimum_size = Vector2(54.0, 16.0)
+	btn_close.add_theme_font_size_override("font_size", 7)
+	btn_close.pressed.connect(close_panel)
+	header.add_child(btn_close)
+
+	# 主体双栏
+	var body: HBoxContainer = HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 6)
+	root_vbox.add_child(body)
+
+	# ---- 左栏：纸娃娃 + 装备槽 + 核心 4 属性 ----
+	var left_panel: PanelContainer = PanelContainer.new()
+	left_panel.custom_minimum_size = Vector2(158.0, 0.0)
+	left_panel.add_theme_stylebox_override("panel", _make_box_style(COLOR_INK_CARD, Color(0.32, 0.41, 0.45, 0.78), 4.0))
+	body.add_child(left_panel)
+
+	var lvbox: VBoxContainer = VBoxContainer.new()
+	lvbox.add_theme_constant_override("separation", 4)
+	left_panel.add_child(lvbox)
+
+	# 纸娃娃 + 兵刃/法袍
+	var doll_row: HBoxContainer = HBoxContainer.new()
+	doll_row.add_theme_constant_override("separation", 4)
+	lvbox.add_child(doll_row)
+
+	var left_slots_v: VBoxContainer = VBoxContainer.new()
+	left_slots_v.add_theme_constant_override("separation", 4)
+	doll_row.add_child(left_slots_v)
+
+	var wpn_slot: EquipSlotWidget = EquipSlotWidget.new()
+	wpn_slot.custom_minimum_size = Vector2(58.0, 32.0)
+	wpn_slot.setup("weapon", "兵刃", _on_equip_slot_clicked, _on_equip_slot_hovered, _on_equip_slot_dropped)
+	left_slots_v.add_child(wpn_slot)
+	_equip_slots["weapon"] = wpn_slot
+
+	var arm_slot: EquipSlotWidget = EquipSlotWidget.new()
+	arm_slot.custom_minimum_size = Vector2(58.0, 32.0)
+	arm_slot.setup("armor", "法袍", _on_equip_slot_clicked, _on_equip_slot_hovered, _on_equip_slot_dropped)
+	left_slots_v.add_child(arm_slot)
+	_equip_slots["armor"] = arm_slot
+
+	var doll_frame: PanelContainer = PanelContainer.new()
+	doll_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	doll_frame.custom_minimum_size = Vector2(82.0, 68.0)
+	doll_frame.add_theme_stylebox_override("panel", _make_box_style(Color(0.115, 0.145, 0.172, 0.96), Color(0.48, 0.58, 0.62, 0.78), 2.0))
+	doll_row.add_child(doll_frame)
+
+	_doll_tex = TextureRect.new()
+	_doll_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_doll_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_doll_tex.texture = _load_hero_preview_texture()
+	doll_frame.add_child(_doll_tex)
+
+	# 6 个饰品槽（2 基础 + 4 灵盘扩展）
+	var trk_title: Label = Label.new()
+	trk_title.text = "饰品槽（可由五墨灵盘拓至 6 槽）"
+	trk_title.add_theme_font_size_override("font_size", 7)
+	trk_title.add_theme_color_override("font_color", COLOR_AMBER)
+	lvbox.add_child(trk_title)
+
+	var trk_grid: GridContainer = GridContainer.new()
+	trk_grid.columns = 2
+	trk_grid.add_theme_constant_override("h_separation", 4)
+	trk_grid.add_theme_constant_override("v_separation", 3)
+	lvbox.add_child(trk_grid)
+
+	for i in range(6):
+		var sk: String = "trinket_%d" % i
+		var slot_w: EquipSlotWidget = EquipSlotWidget.new()
+		slot_w.custom_minimum_size = Vector2(72.0, 26.0)
+		slot_w.setup(sk, "饰品 %d" % (i + 1), _on_equip_slot_clicked, _on_equip_slot_hovered, _on_equip_slot_dropped)
+		trk_grid.add_child(slot_w)
+		_equip_slots[sk] = slot_w
+
+	# 4 项核心属性 + 独立等级四维潜能点（力/敏/体/墨）
+	var stat_box: PanelContainer = PanelContainer.new()
+	stat_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stat_box.add_theme_stylebox_override("panel", _make_box_style(Color(0.055, 0.070, 0.086, 0.95), Color(0.32, 0.42, 0.46, 0.68), 3.0))
+	lvbox.add_child(stat_box)
+
+	var stat_v: VBoxContainer = VBoxContainer.new()
+	stat_v.add_theme_constant_override("separation", 2)
+	stat_box.add_child(stat_v)
+
+	_stats_label = Label.new()
+	_stats_label.add_theme_font_size_override("font_size", 7)
+	_stats_label.add_theme_color_override("font_color", COLOR_PAPER_WHITE)
+	stat_v.add_child(_stats_label)
+
+	_potential_row = HBoxContainer.new()
+	_potential_row.add_theme_constant_override("separation", 2)
+	stat_v.add_child(_potential_row)
+
+	for pair in [["str", "+力"], ["agi", "+敏"], ["vit", "+体"], ["ink", "+墨"]]:
+		var pk: String = str(pair[0])
+		var pbtn: Button = Button.new()
+		pbtn.text = str(pair[1])
+		pbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pbtn.custom_minimum_size = Vector2(0.0, 14.0)
+		pbtn.add_theme_font_size_override("font_size", 6)
+		pbtn.pressed.connect(func() -> void:
+			if GameState.allocate_potential(pk):
+				AudioManager.play_sfx("ui_equip", 0.05)
+				_refresh_all()
+		)
+		_potential_row.add_child(pbtn)
+		_potential_buttons[pk] = pbtn
+
+	# ---- 右栏：4 页签 + 6×5 网格 + 红绿对比详情 + 操作栏 ----
+	var right_v: VBoxContainer = VBoxContainer.new()
+	right_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_v.add_theme_constant_override("separation", 3)
+	body.add_child(right_v)
+
+	var tab_row: HBoxContainer = HBoxContainer.new()
+	tab_row.add_theme_constant_override("separation", 4)
+	right_v.add_child(tab_row)
+
+	var tabs_meta: Array = [
+		[InventorySystem.TAB_EQUIPMENT, "装 备"],
+		[InventorySystem.TAB_CHEST_KEY, "匣钥·消耗"],
+		[InventorySystem.TAB_MATERIAL, "素材·墨晶"],
+		[InventorySystem.TAB_BLUEPRINT, "图纸·遗物"],
+	]
+	for t in tabs_meta:
+		var tid: String = str(t[0])
+		var btn: Button = Button.new()
+		btn.text = str(t[1])
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(0.0, 17.0)
+		btn.add_theme_font_size_override("font_size", 7)
+		btn.pressed.connect(func() -> void:
+			_switch_tab(tid)
+		)
+		tab_row.add_child(btn)
+		_tab_buttons[tid] = btn
+
+	# 6×5 网格
+	var grid_panel: PanelContainer = PanelContainer.new()
+	grid_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.050, 0.064, 0.078, 0.95), Color(0.32, 0.41, 0.45, 0.75), 4.0))
+	right_v.add_child(grid_panel)
+
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = InventorySystem.GRID_COLS
+	grid.add_theme_constant_override("h_separation", 3)
+	grid.add_theme_constant_override("v_separation", 3)
+	grid_panel.add_child(grid)
+
+	_grid_cells.clear()
+	for _idx in range(InventorySystem.GRID_SIZE):
+		var cell: BagGridCell = BagGridCell.new()
+		cell.setup(_on_cell_left_clicked, _on_cell_right_clicked, _on_cell_hovered)
+		grid.add_child(cell)
+		_grid_cells.append(cell)
+
+	# 悬停详情 + 红绿属性对比
+	var insp_panel: PanelContainer = PanelContainer.new()
+	insp_panel.custom_minimum_size = Vector2(0.0, 48.0)
+	insp_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	insp_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.055, 0.070, 0.086, 0.95), Color(0.42, 0.52, 0.56, 0.72), 4.0))
+	right_v.add_child(insp_panel)
+
+	_inspector_rtl = RichTextLabel.new()
+	_inspector_rtl.bbcode_enabled = true
+	_inspector_rtl.fit_content = false
+	_inspector_rtl.scroll_active = false
+	_inspector_rtl.add_theme_font_size_override("normal_font_size", 7)
+	_inspector_rtl.add_theme_color_override("default_color", COLOR_PAPER_WHITE)
+	insp_panel.add_child(_inspector_rtl)
+
+	# 底部操作按钮条
+	var actions: HBoxContainer = HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 4)
+	right_v.add_child(actions)
+
+	var btn_sort: Button = Button.new()
+	btn_sort.text = "整理"
+	btn_sort.custom_minimum_size = Vector2(44.0, 17.0)
+	btn_sort.add_theme_font_size_override("font_size", 7)
+	btn_sort.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", 0.04)
+		InventorySystem.sort_tab(_current_tab)
+	)
+	actions.add_child(btn_sort)
+
+	var btn_dismantle: Button = Button.new()
+	btn_dismantle.text = "一键分解凡品"
+	btn_dismantle.custom_minimum_size = Vector2(78.0, 17.0)
+	btn_dismantle.add_theme_font_size_override("font_size", 7)
+	btn_dismantle.pressed.connect(_on_dismantle_common_pressed)
+	actions.add_child(btn_dismantle)
+
+	_btn_lock = Button.new()
+	_btn_lock.text = "锁定"
+	_btn_lock.custom_minimum_size = Vector2(44.0, 17.0)
+	_btn_lock.add_theme_font_size_override("font_size", 7)
+	_btn_lock.pressed.connect(_on_toggle_lock_pressed)
+	actions.add_child(_btn_lock)
+
+	_btn_primary = Button.new()
+	_btn_primary.text = "穿戴 / 开匣"
+	_btn_primary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_primary.custom_minimum_size = Vector2(72.0, 17.0)
+	_btn_primary.add_theme_font_size_override("font_size", 7)
+	_btn_primary.pressed.connect(_on_primary_action_pressed)
+	actions.add_child(_btn_primary)
+
+
+func _load_hero_preview_texture() -> Texture2D:
+	var skin: Dictionary = DataLoader.get_skin(DataLoader.get_active_hero_skin_id())
+	var anims: Dictionary = skin.get("animations", {}) as Dictionary
+	var idle_cfg: Dictionary = anims.get("idle", {}) as Dictionary
+	var path: String = str(idle_cfg.get("path", ""))
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return null
+	var sheet: Texture2D = load(path) as Texture2D
+	if sheet == null:
+		return null
+	var fw: int = int(skin.get("frame_width", 128))
+	var fh: int = int(skin.get("frame_height", 128))
+	var atlas: AtlasTexture = AtlasTexture.new()
+	atlas.atlas = sheet
+	if fw >= 128 and fh >= 128:
+		atlas.region = Rect2(26, 20, 76, 94)
+	else:
+		atlas.region = Rect2(0, 0, mini(fw, sheet.get_width()), mini(fh, sheet.get_height()))
+	return atlas
+
+
+func _switch_tab(tab_id: String) -> void:
+	_current_tab = tab_id
+	_selected_entry = {}
+	AudioManager.play_sfx("ui_click", 0.04)
+	_refresh_all()
+
+
+func _on_stats_recalculated(_stats: Dictionary) -> void:
+	if is_open():
+		_refresh_all()
+
+
+func _on_mastery_changed(_item_id: String, _cur: int, _mx: int) -> void:
+	if is_open():
+		_refresh_all()
+
+
+func _refresh_all() -> void:
+	if _backdrop == null:
+		return
+	# 页签高亮
+	for tid in _tab_buttons.keys():
+		var btn: Button = _tab_buttons[tid] as Button
+		if str(tid) == _current_tab:
+			btn.add_theme_color_override("font_color", COLOR_AMBER)
+		else:
+			btn.add_theme_color_override("font_color", COLOR_PAPER_WHITE)
+
+	# 左侧装备槽
+	var unlocked_trinkets: int = InventorySystem.get_trinket_slot_count()
+	for sk in _equip_slots.keys():
+		var widget: EquipSlotWidget = _equip_slots[sk] as EquipSlotWidget
+		var is_u: bool = true
+		if str(sk).begins_with("trinket_"):
+			var idx: int = int(str(sk).trim_prefix("trinket_"))
+			is_u = idx < unlocked_trinkets
+		widget.refresh(InventorySystem.get_equipped_instance(str(sk)), is_u)
+
+	# 左侧 4 核心属性 + 等级潜能点
+	var st: Dictionary = GameState.computed_stats
+	var crit_pct: int = int(round((0.20 + float(st.get("crit_chance", 0.0))) * 100.0))
+	var crit_dmg_pct: int = int(round((1.65 + float(st.get("crit_damage", 0.0))) * 100.0))
+	_stats_label.text = "Lv.%d (潜能:%d)  攻+%d 防%d\n血%d/%d  暴%d%%/%d%%" % [
+		GameState.level,
+		GameState.potential_points,
+		int(st.get("attack", 0)),
+		int(st.get("defense", 0)),
+		GameState.current_hp,
+		GameState.max_hp,
+		crit_pct,
+		crit_dmg_pct,
+	]
+	if _potential_row != null:
+		var has_pts: bool = GameState.potential_points > 0
+		for pk in _potential_buttons.keys():
+			var pbtn: Button = _potential_buttons[pk] as Button
+			pbtn.disabled = not has_pts
+			pbtn.add_theme_color_override("font_color", COLOR_AMBER if has_pts else Color(0.46, 0.54, 0.58, 0.72))
+
+	# 右侧 6×5 网格
+	var entries: Array[Dictionary] = InventorySystem.get_tab_entries(_current_tab)
+	var sel_uid: String = str(_selected_entry.get("uid", ""))
+	var sel_iid: String = str(_selected_entry.get("item_id", ""))
+	var still_exists: bool = false
+	for i in range(_grid_cells.size()):
+		if i < entries.size():
+			var e: Dictionary = entries[i]
+			var is_sel: bool = false
+			if not sel_uid.is_empty():
+				is_sel = str(e.get("uid", "")) == sel_uid
+			elif not sel_iid.is_empty():
+				is_sel = str(e.get("item_id", "")) == sel_iid
+			if is_sel:
+				_selected_entry = e
+				still_exists = true
+			_grid_cells[i].set_entry(e, is_sel)
+		else:
+			_grid_cells[i].set_entry({}, false)
+
+	if not still_exists:
+		_selected_entry = entries[0] if not entries.is_empty() else {}
+		if not _selected_entry.is_empty() and not _grid_cells.is_empty():
+			_grid_cells[0].set_entry(_selected_entry, true)
+
+	_render_inspector(_selected_entry)
+	_update_action_buttons()
+
+
+func _update_action_buttons() -> void:
+	if _selected_entry.is_empty():
+		_btn_lock.disabled = true
+		_btn_primary.disabled = true
+		_btn_primary.text = "无选中"
+		return
+	var kind: String = str(_selected_entry.get("kind", ""))
+	var iid: String = str(_selected_entry.get("item_id", ""))
+	if kind == "equipment":
+		_btn_lock.disabled = false
+		_btn_lock.text = "解锁" if bool(_selected_entry.get("locked", false)) else "锁定"
+		_btn_primary.disabled = false
+		_btn_primary.text = "穿戴"
+	elif not DataLoader.get_chest_def(iid).is_empty():
+		_btn_lock.disabled = true
+		var check: Dictionary = LootChestSystem.can_open_chest(iid)
+		_btn_primary.disabled = not bool(check.get("ok", false))
+		_btn_primary.text = "开启宝匣" if bool(check.get("ok", false)) else str(check.get("reason", "缺钥"))
+	else:
+		_btn_lock.disabled = true
+		_btn_primary.disabled = true
+		_btn_primary.text = "查看"
+
+
+func _format_stat_value(stat_key: String, val: float) -> String:
+	if PERCENT_STATS.has(stat_key):
+		return "%d%%" % int(round(val * 100.0))
+	return "%d" % int(round(val))
+
+
+func _render_inspector(entry: Dictionary, from_equipped_slot: String = "") -> void:
+	if entry.is_empty():
+		_inspector_rtl.text = "[color=#9ab0b6]此页签暂无物品。击杀墨妖或开启宝匣以获取战利品。[/color]"
+		return
+	var def: Dictionary = entry.get("def", {}) as Dictionary
+	var iid: String = str(entry.get("item_id", ""))
+	var rarity: String = str(def.get("rarity", "common"))
+	var rcol: Color = InventorySystem.RARITY_COLORS.get(rarity, COLOR_PAPER_WHITE) as Color
+	var rhex: String = rcol.to_html(false)
+	var rlabel: String = str(InventorySystem.RARITY_LABELS.get(rarity, ""))
+	var line1: String = "[color=#%s]%s[/color] [color=#8ca2a8](%s)[/color]" % [rhex, str(def.get("name", iid)), rlabel]
+
+	if str(entry.get("kind", "")) == "equipment":
+		var uid: String = str(entry.get("uid", ""))
+		var mastered: bool = MasterySystem.is_item_mastered(iid)
+		var m_cur: int = MasterySystem.get_mastery_progress(iid)
+		var m_max: int = MasterySystem.get_mastery_max(iid)
+		var m_tag: String = "[color=#e0523f]【已精通】[/color]" if mastered else ("精通 %d/%d" % [m_cur, m_max])
+		line1 += "  %s" % m_tag
+
+		var stat_parts: Array[String] = []
+		if from_equipped_slot.is_empty():
+			var diff: Dictionary = InventorySystem.compare_with_equipped(uid)
+			for sk in diff.keys():
+				var row: Dictionary = diff[sk] as Dictionary
+				var cand: float = float(row.get("candidate", 0.0))
+				var delta: float = float(row.get("delta", 0.0))
+				var sname: String = str(STAT_LABELS.get(str(sk), str(sk)))
+				var base_txt: String = "%s %s" % [sname, _format_stat_value(str(sk), cand)]
+				if delta > 0.0001:
+					stat_parts.append("%s [color=#6fd18c](+%s)[/color]" % [base_txt, _format_stat_value(str(sk), delta)])
+				elif delta < -0.0001:
+					stat_parts.append("%s [color=#e36355](%s)[/color]" % [base_txt, _format_stat_value(str(sk), delta)])
+				else:
+					stat_parts.append(base_txt)
+		else:
+			var st: Dictionary = InventorySystem.get_instance_total_stats(uid)
+			for sk in st.keys():
+				stat_parts.append("%s +%s" % [str(STAT_LABELS.get(str(sk), str(sk))), _format_stat_value(str(sk), float(st[sk]))])
+
+		var inst_data: Dictionary = InventorySystem.get_equipment_instance(uid)
+		var af_names: Array[String] = []
+		for af_v in (inst_data.get("affixes", []) as Array):
+			if typeof(af_v) == TYPE_DICTIONARY:
+				af_names.append("「%s」" % str((af_v as Dictionary).get("name", "")))
+		var affix_tag: String = (" [color=#72c2b9]%s[/color]" % "".join(af_names)) if not af_names.is_empty() else ""
+
+		var pas_id: String = str(def.get("mastery_passive_id", ""))
+		var pas_def: Dictionary = DataLoader.get_passive(pas_id)
+		var pas_txt: String = "精通被动：%s（神识 %d）" % [str(pas_def.get("name", pas_id)), int(def.get("mind_cost", 1))]
+		var epi: String = str(def.get("epitaph", ""))
+		_inspector_rtl.text = "%s%s\n%s\n[color=#c9b07a]%s[/color]  [color=#8e9ea3]%s[/color]" % [
+			line1,
+			affix_tag,
+			" · ".join(stat_parts),
+			pas_txt,
+			epi.left(24),
+		]
+	else:
+		var desc: String = str(def.get("description", ""))
+		var extra: String = ""
+		var chest_def: Dictionary = DataLoader.get_chest_def(iid)
+		if not chest_def.is_empty():
+			var check: Dictionary = LootChestSystem.can_open_chest(iid)
+			extra = "\n[color=#6fd18c]右键立即开启[/color]" if bool(check.get("ok", false)) else ("\n[color=#e36355]%s[/color]" % str(check.get("reason", "")))
+		_inspector_rtl.text = "%s ×%d\n[color=#b8c4c8]%s[/color]%s" % [line1, int(entry.get("count", 1)), desc, extra]
+
+
+func _on_cell_left_clicked(entry: Dictionary) -> void:
+	_selected_entry = entry
+	AudioManager.play_sfx("ui_click", 0.04)
+	_refresh_all()
+
+
+func _on_cell_right_clicked(entry: Dictionary) -> void:
+	_selected_entry = entry
+	var kind: String = str(entry.get("kind", ""))
+	if kind == "equipment":
+		InventorySystem.equip_instance(str(entry.get("uid", "")))
+		_refresh_all()
+	else:
+		var iid: String = str(entry.get("item_id", ""))
+		if not DataLoader.get_chest_def(iid).is_empty():
+			var res: Dictionary = LootChestSystem.open_chest(iid, GameState.current_chapter_id)
+			if not bool(res.get("ok", false)):
+				StoryToast.show_notice(str(res.get("reason", "无法开启")), COLOR_VERMILION)
+			_refresh_all()
+
+
+func _on_cell_hovered(entry: Dictionary) -> void:
+	_render_inspector(entry)
+
+
+func _on_equip_slot_clicked(slot_key: String, _button_index: int) -> void:
+	var inst: Dictionary = InventorySystem.get_equipped_instance(slot_key)
+	if not inst.is_empty():
+		InventorySystem.unequip_slot(slot_key)
+		_refresh_all()
+
+
+func _on_equip_slot_hovered(slot_key: String) -> void:
+	var inst: Dictionary = InventorySystem.get_equipped_instance(slot_key)
+	if inst.is_empty():
+		return
+	var iid: String = str(inst.get("item_id", ""))
+	_render_inspector({
+		"kind": "equipment",
+		"uid": str(inst.get("uid", "")),
+		"item_id": iid,
+		"locked": bool(inst.get("locked", false)),
+		"def": DataLoader.get_item(iid),
+	}, slot_key)
+
+
+func _on_equip_slot_dropped(uid: String, slot_key: String) -> void:
+	InventorySystem.equip_instance(uid, slot_key)
+	_refresh_all()
+
+
+func _on_toggle_lock_pressed() -> void:
+	if _selected_entry.is_empty() or str(_selected_entry.get("kind", "")) != "equipment":
+		return
+	InventorySystem.toggle_lock(str(_selected_entry.get("uid", "")))
+	AudioManager.play_sfx("ui_click", 0.04)
+	_refresh_all()
+
+
+func _on_dismantle_common_pressed() -> void:
+	var res: Dictionary = InventorySystem.dismantle_common_equipment()
+	var cnt: int = int(res.get("dismantled_count", 0))
+	if cnt > 0:
+		StoryToast.show_notice("已分解 %d 件未锁凡品装备，析出残墨晶" % cnt, COLOR_AMBER)
+	else:
+		StoryToast.show_notice("无可分解的未锁定凡品装备", Color(0.74, 0.80, 0.82, 1.0))
+	_refresh_all()
+
+
+func _on_primary_action_pressed() -> void:
+	if not _selected_entry.is_empty():
+		_on_cell_right_clicked(_selected_entry)

@@ -30,9 +30,9 @@ func _run_checks() -> void:
 	_check(AudioServer.get_bus_index(&"BGM") >= 0, "AudioBus BGM exists")
 	_check(AudioServer.get_bus_index(&"SFX") >= 0, "AudioBus SFX exists")
 
-	# 2. Data JSON & 10 unified backgrounds
+	# 2. Data JSON & 5 Prologue + 4 Chapter-1 stereoscopic maps
 	var rooms: Array = dl.call("get_all_rooms")
-	_check(rooms.size() == 10, "rooms.json defines all 10 unified dusk-mist rooms (got %d)" % rooms.size())
+	_check(rooms.size() == 9, "rooms.json defines all 9 maps (5 Prologue + 4 Ch1, got %d)" % rooms.size())
 	var all_bgs_exist: bool = true
 	for r in rooms:
 		var bg: String = str((r as Dictionary).get("bg_path", ""))
@@ -93,7 +93,7 @@ func _run_checks() -> void:
 	var large_inst: Node = stage_packed.instantiate()
 	root.add_child(large_inst)
 	await process_frame
-	_check(float(large_inst.get("room_width")) >= 1600.0, "mountain_steps is 3-4x large map (width=%d)" % int(large_inst.get("room_width")))
+	_check(float(large_inst.get("room_width")) >= 1400.0, "mountain_steps is 3-screen descending map (width=%d)" % int(large_inst.get("room_width")))
 	_check(bool(large_inst.get("is_large_map")), "is_large_map enabled for mountain_steps")
 	_check(large_inst.get_node_or_null("FourLayerParallaxBg") != null, "4-layer ParallaxBackground created")
 	_check(large_inst.get_node_or_null("ForegroundParallax") != null, "1.25x ForegroundParallax created")
@@ -101,9 +101,9 @@ func _run_checks() -> void:
 	_check(large_inst.get_node_or_null("WarmLanternLights") != null, "PointLight2D warm stone lanterns built")
 	_check(large_inst.get_node_or_null("MistGateLeft") != null and large_inst.get_node_or_null("MistGateRight") != null, "Left & Right MistGates built")
 	var large_chests: Array = large_inst.get("chests") as Array
-	_check(large_chests.size() >= 2, "Hidden high-platform TreasureChests spawned (%d)" % large_chests.size())
+	_check(large_chests.size() >= 1, "Tutorial wood chest spawned on upper terrace (%d)" % large_chests.size())
 	var large_mobs: Array[Node] = get_nodes_in_group("enemies")
-	_check(large_mobs.size() == 3, "mountain_steps spawns 3 staggered Ink Demons (got %d)" % large_mobs.size())
+	_check(large_mobs.size() == 4, "mountain_steps spawns 4 enemies across 3 screens (got %d)" % large_mobs.size())
 	_check(not (dl.call("get_skin", "hero_chinese_swordsman") as Dictionary).is_empty(), "skins.json defines hero_chinese_swordsman")
 	_check(str(dl.call("get_active_hero_skin_id")) == "hero_chinese_swordsman", "Active hero skin is hero_chinese_swordsman")
 	_check(not (dl.call("get_skin", "enemy_ink_demon") as Dictionary).is_empty(), "skins.json defines enemy_ink_demon")

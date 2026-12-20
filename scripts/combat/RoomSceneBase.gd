@@ -1,12 +1,18 @@
 extends Node2D
 class_name RoomSceneBase
-## 《墨劫》统一房间与立体大地图基类（V2 升级版）：
-## - 支持单屏主城与 3~4 屏宽（1600~2000px）真 4 层视差大地图（远山0.15 / 中景0.45 / 主层1.0 / 前景1.25）；
-## - 完整支持模块化高低石台/竹木栈道、PointLight2D 暖灯笼、隐藏高台宝箱、迷雾门渐变区与平滑跟随相机；
-## - 保留全部既有打击感、引魂灯休整/十景直达与防输入粘滞契约。
+## 《墨劫》统一房间与立体大地图基类（第一章「外山·禁渡」完整版）：
+## - 支持 4 层视差、高低石台/竹木栈道、PointLight2D 暖灯、残破告示牌、精英守关雾门、二阶段 Boss 断桥收紧栏栅；
+## - 接入行囊面板（Tab/I/B）、五墨灵盘（K）、引魂灯菜单（E）、开发期 GM 面板（F1）与轻量进场诗句（StoryToast）；
+## - 所有模态菜单开启时自动暂停游戏并重置输入防粘滞。
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player/Player.tscn")
 const TEST_MOB_SCENE: PackedScene = preload("res://scenes/enemies/TestMob.tscn")
+const BOSS_MOJIA_SCENE: PackedScene = preload("res://scenes/enemies/BossMojia.tscn")
+const BOSS_GATEKEEPER_SCENE: PackedScene = preload("res://scenes/enemies/BossGatekeeper.tscn")
+const INVENTORY_PANEL_SCENE: PackedScene = preload("res://scenes/ui/InventoryPanel.tscn")
+const SKILL_BOARD_PANEL_SCENE: PackedScene = preload("res://scenes/ui/SkillBoardPanel.tscn")
+const SHRINE_LAMP_MENU_SCENE: PackedScene = preload("res://scenes/ui/ShrineLampMenu.tscn")
+const DEBUG_PANEL_SCENE: PackedScene = preload("res://scenes/ui/DebugPanel.tscn")
 
 var room_data: Dictionary = {}
 var ground_y: float = 230.0
@@ -16,18 +22,47 @@ var is_large_map: bool = false
 var player: Player = null
 var shrine_lamp: ShrineLamp = null
 var hud: GameHud = null
+var inventory_panel: InventoryPanel = null
+var skill_board_panel: SkillBoardPanel = null
+var shrine_menu: ShrineLampMenu = null
+var debug_panel: DebugConsole = null
 var chests: Array[TreasureChest] = []
+var notice_boards: Array[NoticeBoard] = []
+var sword_in_stone: SwordInStone = null
+var destructibles: Array[DestructibleProp] = []
+var breakable_walls: Array[BreakableWall] = []
+var skill_scrolls: Array[SkillScrollProp] = []
+var active_boss: CharacterBody2D = null
 
 var _camera: Camera2D
 var _shake_strength: float = 0.0
 var _shake_dir: Vector2 = Vector2.RIGHT
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
-
-var _shrine_menu_layer: CanvasLayer = null
-var _shrine_menu_root: ColorRect = null
-var _teleport_panel: PanelContainer = null
-var _shrine_main_panel: PanelContainer = null
+var _enemy_cfg_by_id: Dictionary = {}
+var _enemy_nodes_by_id: Dictionary = {}
 var _transition_armed: bool = false
+var _left_gate: MistGate = null
+var _right_gate: MistGate = null
+var _right_lock_enemy_id: String = ""
+var _boss_fight_active: bool = false
+var _boss_cfg: Dictionary = {}
+var _boss_barrier_node: Node2D = null
+var _boss_hud_layer: CanvasLayer = null
+var _boss_hp_fill: ColorRect = null
+var _boss_hp_label: Label = null
+var _dark_fog_layer: CanvasLayer = null
+var _dark_fog_rect: ColorRect = null
+
+
+class ModalHotkeyBridge extends Node:
+	var owner_room: RoomSceneBase
+
+	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
+
+	func _input(event: InputEvent) -> void:
+		if owner_room != null:
+			owner_room.handle_modal_input(event)
 
 
 func _ready() -> void:
@@ -36,26 +71,42 @@ func _ready() -> void:
 	room_data = DataLoader.get_room(rid)
 	if room_data.is_empty():
 		room_data = DataLoader.get_room(DataLoader.get_default_hub_id())
-		GameState.current_room_id = str(room_data.get("id", "camp_temple"))
+		GameState.set_current_room(str(room_data.get("id", "camp_temple")))
+	else:
+		GameState.set_current_room(rid)
 
 	ground_y = float(room_data.get("ground_y", 230.0))
 	room_width = float(room_data.get("width", 480.0))
 	camera_top = float(room_data.get("camera_top", 0.0))
 	is_large_map = room_width > 520.0
+	_right_lock_enemy_id = str(room_data.get("lock_right_until_defeated", ""))
 
 	_build_camera()
 	ParallaxMapBuilder.build_room_environment(self, room_data)
 	_build_collision_bounds()
 	_build_shrine_lamp_if_needed()
+	_build_notice_boards()
 	_build_chests()
 	_spawn_player()
+	_build_prologue_elements()
 	_snap_camera_to_player()
 	_spawn_enemies()
+	_spawn_boss_if_needed()
 	_build_mist_gates()
-	_build_hud_and_shrine_menu()
+	_build_hud_and_menus()
+
+	var bridge: ModalHotkeyBridge = ModalHotkeyBridge.new()
+	bridge.name = "ModalHotkeyBridge"
+	bridge.owner_room = self
+	add_child(bridge)
 
 	AudioManager.play_bgm(str(room_data.get("bgm", "camp")))
 	GameState.screen_shake_requested.connect(_on_screen_shake_requested)
+	if _boss_fight_active:
+		var pre_trig: String = str(_boss_cfg.get("pre_trigger", "ch1_boss_pre"))
+		StoryToast.show_room_poem(GameState.current_room_id, pre_trig)
+	else:
+		StoryToast.show_room_poem(GameState.current_room_id, "on_enter")
 
 	var arm_timer: SceneTreeTimer = get_tree().create_timer(0.28, false)
 	arm_timer.timeout.connect(func() -> void:
@@ -110,12 +161,15 @@ func _build_collision_bounds() -> void:
 	world.collision_mask = 0
 	add_child(world)
 
-	# 连续地面碰撞（顶边精确落在 ground_y = 230）
+	var cliff_x: float = float(room_data.get("bridge_cliff_x", 0.0))
+	var floor_w: float = (cliff_x + 40.0) if cliff_x > 0.0 else (room_width + 120.0)
+	var floor_cx: float = (cliff_x * 0.5) if cliff_x > 0.0 else (room_width * 0.5)
+
 	var floor_col: CollisionShape2D = CollisionShape2D.new()
 	var floor_shape: RectangleShape2D = RectangleShape2D.new()
-	floor_shape.size = Vector2(room_width + 120.0, 40.0)
+	floor_shape.size = Vector2(floor_w, 40.0)
 	floor_col.shape = floor_shape
-	floor_col.position = Vector2(room_width * 0.5, ground_y + 20.0)
+	floor_col.position = Vector2(floor_cx, ground_y + 20.0)
 	world.add_child(floor_col)
 
 	if str(room_data.get("left_room", "")).is_empty():
@@ -126,7 +180,15 @@ func _build_collision_bounds() -> void:
 		left_wall.position = Vector2(8.0, 100.0)
 		world.add_child(left_wall)
 
-	if str(room_data.get("right_room", "")).is_empty():
+	if cliff_x > 0.0:
+		# 断桥右侧悬空断崖处防坠入空气墙（视觉上呈现彻底断裂于白茫茫空墨雾中）
+		var cliff_wall: CollisionShape2D = CollisionShape2D.new()
+		var cw_shape: RectangleShape2D = RectangleShape2D.new()
+		cw_shape.size = Vector2(20.0, 420.0)
+		cliff_wall.shape = cw_shape
+		cliff_wall.position = Vector2(cliff_x, 100.0)
+		world.add_child(cliff_wall)
+	elif str(room_data.get("right_room", "")).is_empty():
 		var right_wall: CollisionShape2D = CollisionShape2D.new()
 		var rw_shape: RectangleShape2D = RectangleShape2D.new()
 		rw_shape.size = Vector2(20.0, 420.0)
@@ -143,6 +205,20 @@ func _build_shrine_lamp_if_needed() -> void:
 	shrine_lamp.position = Vector2(float(room_data.get("shrine_lamp_x", 244.0)), ground_y)
 	shrine_lamp.z_index = 2
 	add_child(shrine_lamp)
+
+
+func _build_notice_boards() -> void:
+	notice_boards.clear()
+	var list: Array = room_data.get("notice_boards", []) as Array
+	for entry in list:
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var nb: NoticeBoard = NoticeBoard.new()
+		nb.name = "NoticeBoard_%s" % str((entry as Dictionary).get("id", "notice"))
+		nb.z_index = 4
+		nb.configure(entry as Dictionary)
+		add_child(nb)
+		notice_boards.append(nb)
 
 
 func _build_chests() -> void:
@@ -165,7 +241,9 @@ func _spawn_player() -> void:
 	player.z_index = 10
 	var spawns: Dictionary = room_data.get("spawns", {}) as Dictionary
 	var spawn_x: float = float(spawns.get(GameState.pending_spawn_key, spawns.get("default", 188.0)))
-	player.position = Vector2(spawn_x, ground_y)
+	var spawn_ys: Dictionary = room_data.get("spawn_y", {}) as Dictionary
+	var sy: float = float(spawn_ys.get(GameState.pending_spawn_key, spawn_ys.get("default", ground_y)))
+	player.position = Vector2(spawn_x, sy)
 	add_child(player)
 	if GameState.pending_spawn_key == "from_right":
 		player.set_facing(-1)
@@ -173,7 +251,94 @@ func _spawn_player() -> void:
 		player.set_facing(1)
 
 
+func _build_prologue_elements() -> void:
+	sword_in_stone = null
+	destructibles.clear()
+	breakable_walls.clear()
+	skill_scrolls.clear()
+
+	# 1. 序章第 1 幕：石中剑 + 漆黑墨雾与腰间残灯
+	var sis_cfg: Variant = room_data.get("sword_in_stone", {})
+	if typeof(sis_cfg) == TYPE_DICTIONARY and not (sis_cfg as Dictionary).is_empty():
+		sword_in_stone = SwordInStone.new()
+		sword_in_stone.name = "SwordInStone"
+		sword_in_stone.z_index = 6
+		sword_in_stone.configure(sis_cfg as Dictionary)
+		sword_in_stone.sword_drawn.connect(_on_prologue_sword_drawn)
+		add_child(sword_in_stone)
+
+	if bool(room_data.get("darkness_fog", false)) and not GameState.prologue_sword_drawn:
+		_dark_fog_layer = CanvasLayer.new()
+		_dark_fog_layer.name = "PrologueDarkFogLayer"
+		_dark_fog_layer.layer = 18
+		add_child(_dark_fog_layer)
+		_dark_fog_rect = ColorRect.new()
+		_dark_fog_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_dark_fog_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_dark_fog_rect.color = Color(0.02, 0.03, 0.04, 0.56)
+		_dark_fog_layer.add_child(_dark_fog_rect)
+		if player != null:
+			player.lantern_aura_enabled = true
+			player.combat_enabled = false
+			player.show_micro_hint("前行寻石中剑", 2.4)
+
+	# 2. 可劈碎场景物件（烂木栅栏 / 残旧陶罐）
+	var d_list: Array = room_data.get("destructibles", []) as Array
+	for i in range(d_list.size()):
+		var entry: Variant = d_list[i]
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var prop: DestructibleProp = DestructibleProp.new()
+		prop.name = "Destructible_%d" % i
+		prop.z_index = 7
+		prop.configure(entry as Dictionary)
+		add_child(prop)
+		destructibles.append(prop)
+
+	# 3. 显眼裂纹可破旧墙（隐藏暗室）
+	var w_list: Array = room_data.get("breakable_walls", []) as Array
+	for entry in w_list:
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var wall: BreakableWall = BreakableWall.new()
+		wall.name = "BreakableWall_%s" % str((entry as Dictionary).get("id", "wall"))
+		wall.z_index = 8
+		wall.configure(entry as Dictionary)
+		add_child(wall)
+		breakable_walls.append(wall)
+
+	# 4. 暗室残简（解锁主动墨技）
+	var s_list: Array = room_data.get("skill_scrolls", []) as Array
+	for entry in s_list:
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var sc: SkillScrollProp = SkillScrollProp.new()
+		sc.name = "SkillScroll_%s" % str((entry as Dictionary).get("id", "scroll"))
+		sc.z_index = 7
+		sc.configure(entry as Dictionary)
+		add_child(sc)
+		skill_scrolls.append(sc)
+
+
+func _on_prologue_sword_drawn(_item_id: String) -> void:
+	if player != null:
+		player.combat_enabled = true
+		player.lantern_aura_enabled = false
+		player.show_micro_hint("[J/左键] 挥剑劈木碎陶", 2.2)
+	if _dark_fog_rect != null and is_instance_valid(_dark_fog_rect):
+		var tw: Tween = create_tween()
+		tw.tween_property(_dark_fog_rect, "color:a", 0.0, 0.72)
+		tw.tween_callback(func() -> void:
+			if _dark_fog_layer != null and is_instance_valid(_dark_fog_layer):
+				_dark_fog_layer.queue_free()
+				_dark_fog_layer = null
+				_dark_fog_rect = null
+		)
+
+
 func _spawn_enemies() -> void:
+	_enemy_cfg_by_id.clear()
+	_enemy_nodes_by_id.clear()
 	var enemies: Array = room_data.get("enemies", [])
 	for entry in enemies:
 		if typeof(entry) != TYPE_DICTIONARY:
@@ -182,200 +347,415 @@ func _spawn_enemies() -> void:
 		var eid: String = str(cfg.get("id", ""))
 		if GameState.is_enemy_defeated(eid):
 			continue
+		_enemy_cfg_by_id[eid] = cfg
 		var mob: TestMob = TEST_MOB_SCENE.instantiate() as TestMob
 		mob.name = "Enemy_%s" % eid
 		mob.z_index = 9
 		mob.configure(cfg, ground_y)
 		mob.defeated.connect(_on_enemy_defeated)
 		add_child(mob)
+		_enemy_nodes_by_id[eid] = mob
 
 
-func _on_enemy_defeated(_enemy_id: String, drop_item_id: String, drop_pos: Vector2) -> void:
-	if drop_item_id.is_empty():
+func _spawn_boss_if_needed() -> void:
+	var bcfg: Variant = room_data.get("boss", {})
+	if typeof(bcfg) != TYPE_DICTIONARY or (bcfg as Dictionary).is_empty():
 		return
-	var pickup: LootPickup = LootPickup.new()
-	pickup.z_index = 8
-	pickup.setup(drop_item_id, drop_pos, ground_y)
-	add_child(pickup)
+	_boss_cfg = bcfg as Dictionary
+	var bid: String = str(_boss_cfg.get("id", "ch1_boss_mojia"))
+	if GameState.is_permanent_enemy_defeated(bid):
+		return
+
+	_boss_fight_active = true
+	var boss_kind: String = str(_boss_cfg.get("boss_kind", "mojia"))
+	if boss_kind == "gatekeeper":
+		active_boss = BOSS_GATEKEEPER_SCENE.instantiate() as BossGatekeeper
+	else:
+		active_boss = BOSS_MOJIA_SCENE.instantiate() as BossMojia
+	active_boss.name = "Boss_%s" % bid
+	active_boss.z_index = 9
+	active_boss.call("configure", _boss_cfg)
+	active_boss.connect("phase_changed", _on_boss_phase_changed)
+	active_boss.connect("boss_defeated", _on_boss_defeated)
+	active_boss.connect("hp_updated", _on_boss_hp_updated)
+	add_child(active_boss)
+
+	# 进场雾封退路（防战中退房）
+	_rebuild_boss_barriers(float(_boss_cfg.get("arena_left", 24.0)), float(_boss_cfg.get("arena_right", 546.0)), false)
+	_build_boss_hp_bar(str(_boss_cfg.get("name", "守桥人 · 墨蛟")), int(active_boss.get("max_hp")))
+
+
+func _rebuild_boss_barriers(left_x: float, right_x: float, phase2_red: bool) -> void:
+	if _boss_barrier_node != null and is_instance_valid(_boss_barrier_node):
+		_boss_barrier_node.queue_free()
+	_boss_barrier_node = Node2D.new()
+	_boss_barrier_node.name = "BossArenaBarriers"
+	_boss_barrier_node.z_index = 15
+	add_child(_boss_barrier_node)
+
+	var body: StaticBody2D = StaticBody2D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	_boss_barrier_node.add_child(body)
+
+	for bx in [left_x, right_x]:
+		var col: CollisionShape2D = CollisionShape2D.new()
+		var rect: RectangleShape2D = RectangleShape2D.new()
+		rect.size = Vector2(12.0, 260.0)
+		col.shape = rect
+		col.position = Vector2(bx, ground_y - 120.0)
+		body.add_child(col)
+
+		# 视觉墨雾栏栅（二阶段收紧时呈朱砂红裂纹桥栏）
+		var pillar: Polygon2D = Polygon2D.new()
+		pillar.polygon = PackedVector2Array([
+			Vector2(bx - 4.0, ground_y - 135.0),
+			Vector2(bx + 4.0, ground_y - 135.0),
+			Vector2(bx + 4.0, ground_y),
+			Vector2(bx - 4.0, ground_y),
+		])
+		pillar.color = Color(0.76, 0.22, 0.18, 0.65) if phase2_red else Color(0.10, 0.14, 0.16, 0.55)
+		_boss_barrier_node.add_child(pillar)
+
+
+func _build_boss_hp_bar(boss_name: String, mx_hp: int) -> void:
+	_boss_hud_layer = CanvasLayer.new()
+	_boss_hud_layer.name = "BossHudLayer"
+	_boss_hud_layer.layer = 42
+	add_child(_boss_hud_layer)
+
+	var root_c: Control = Control.new()
+	root_c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_hud_layer.add_child(root_c)
+
+	var bg: ColorRect = ColorRect.new()
+	bg.position = Vector2(120.0, 214.0)
+	bg.size = Vector2(240.0, 7.0)
+	bg.color = Color(0.05, 0.06, 0.08, 0.90)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_c.add_child(bg)
+
+	_boss_hp_fill = ColorRect.new()
+	_boss_hp_fill.position = Vector2(121.0, 215.0)
+	_boss_hp_fill.size = Vector2(238.0, 5.0)
+	_boss_hp_fill.color = Color(0.84, 0.26, 0.22, 0.96)
+	_boss_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root_c.add_child(_boss_hp_fill)
+
+	_boss_hp_label = Label.new()
+	_boss_hp_label.position = Vector2(120.0, 200.0)
+	_boss_hp_label.size = Vector2(240.0, 14.0)
+	_boss_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_hp_label.add_theme_font_size_override("font_size", 8)
+	_boss_hp_label.add_theme_color_override("font_color", Color(0.95, 0.89, 0.80, 1.0))
+	_boss_hp_label.text = "%s  ·  一阶段  %d/%d" % [boss_name, mx_hp, mx_hp]
+	root_c.add_child(_boss_hp_label)
+
+
+func _on_boss_hp_updated(cur: int, mx: int, ph: int) -> void:
+	if _boss_hp_fill == null or _boss_hp_label == null:
+		return
+	var ratio: float = clampf(float(cur) / float(maxi(1, mx)), 0.0, 1.0)
+	_boss_hp_fill.size.x = round(238.0 * ratio)
+	_boss_hp_fill.color = Color(0.92, 0.34, 0.20, 0.98) if ph >= 2 else Color(0.84, 0.26, 0.22, 0.96)
+	var p2_txt: String = "二阶段·炽墨狂袭" if str(_boss_cfg.get("boss_kind", "mojia")) == "gatekeeper" else "二阶段·残桥收紧"
+	var ph_txt: String = p2_txt if ph >= 2 else "一阶段"
+	_boss_hp_label.text = "%s  ·  %s  %d/%d" % [str(_boss_cfg.get("name", "守桥人 · 墨蛟")), ph_txt, cur, mx]
+
+
+func _on_boss_phase_changed(new_phase: int) -> void:
+	if new_phase >= 2:
+		var p2_l: float = float(_boss_cfg.get("phase2_left", 92.0))
+		var p2_r: float = float(_boss_cfg.get("phase2_right", 488.0))
+		_rebuild_boss_barriers(p2_l, p2_r, true)
+		if active_boss != null and active_boss.has_method("set_arena_bounds"):
+			active_boss.call("set_arena_bounds", p2_l, p2_r)
+		if player != null:
+			player.global_position.x = clampf(player.global_position.x, p2_l + 14.0, p2_r - 14.0)
+		var bname: String = str(_boss_cfg.get("name", "守桥人 · 墨蛟"))
+		if str(_boss_cfg.get("boss_kind", "mojia")) == "gatekeeper":
+			StoryToast.show_notice("%s 炽墨爆发 · 红光连斩来袭！" % bname, Color(0.92, 0.36, 0.26, 1.0))
+		else:
+			StoryToast.show_notice("墨蛟怒吼 · 断桥两侧栏栅向内收紧！", Color(0.92, 0.36, 0.26, 1.0))
+
+
+func _on_boss_defeated(_boss_id: String, drop_pos: Vector2) -> void:
+	_boss_fight_active = false
+	if _boss_barrier_node != null and is_instance_valid(_boss_barrier_node):
+		_boss_barrier_node.queue_free()
+		_boss_barrier_node = null
+	if _boss_hud_layer != null and is_instance_valid(_boss_hud_layer):
+		_boss_hud_layer.queue_free()
+		_boss_hud_layer = null
+
+	MasterySystem.add_mastery_to_equipped(35)
+	var was_exec: bool = active_boss != null and bool(active_boss.get("was_executed"))
+	var roll_times: int = 2 if was_exec else 1
+	for _r in range(roll_times):
+		var bundle: Dictionary = LootChestSystem.roll_enemy_loot(GameState.current_chapter_id, "boss", float(GameState.computed_stats.get("drop_rate", 0.0)), true)
+		LootChestSystem.grant_loot_bundle(bundle, true, false)
+
+	var drops: Array[String] = []
+	for g in (_boss_cfg.get("guaranteed_drops", ["chest_vermilion", "key_seal"]) as Array):
+		drops.append(str(g))
+	var spread: float = -12.0 * float(maxi(0, drops.size() - 1)) * 0.5
+	for i in range(drops.size()):
+		var pickup: LootPickup = LootPickup.new()
+		pickup.z_index = 8
+		pickup.setup(drops[i], drop_pos + Vector2(spread + float(i) * 16.0, 0.0), ground_y)
+		add_child(pickup)
+
+	# 序章第 5 幕终幕：山门洞开 + 《墨劫》水墨巨型标题亮相并无缝切入第一章荒灯亭
+	var title_target: String = str(_boss_cfg.get("cinematic_title_into", ""))
+	if not title_target.is_empty():
+		GameState.prologue_cleared = true
+		GameState.save_game()
+		var door_panel: Node = find_child("GateDoorPanels", true, false)
+		if door_panel is CanvasItem:
+			var dtw: Tween = create_tween()
+			dtw.tween_property(door_panel, "modulate:a", 0.0, 0.9)
+		StoryToast.show_room_poem(GameState.current_room_id, str(_boss_cfg.get("post_trigger", "prologue_gatekeeper_post")))
+		var rev_timer: SceneTreeTimer = get_tree().create_timer(1.2, false)
+		rev_timer.timeout.connect(func() -> void:
+			InkExecutionOverlay.play_prologue_title_reveal(title_target)
+		)
+		return
+
+	# 触发战后留白对白 + 封条掉落提示，并开启左端返程灯门
+	StoryToast.show_room_poem(GameState.current_room_id, str(_boss_cfg.get("post_trigger", "ch1_boss_post")))
+	var drop_timer: SceneTreeTimer = get_tree().create_timer(2.8, false)
+	drop_timer.timeout.connect(func() -> void:
+		StoryToast.show_room_poem(GameState.current_room_id, str(_boss_cfg.get("drop_trigger", "ch1_boss_drop")))
+	)
+	_refresh_gate_locks()
+
+
+func _on_enemy_defeated(enemy_id: String, drop_item_id: String, drop_pos: Vector2) -> void:
+	var mob_ref: Variant = _enemy_nodes_by_id.get(enemy_id, null)
+	var was_exec: bool = (mob_ref != null and is_instance_valid(mob_ref) and bool(mob_ref.get("was_executed")))
+	MasterySystem.add_mastery_to_equipped(26 if was_exec else 18)
+
+	var cfg: Dictionary = _enemy_cfg_by_id.get(enemy_id, {}) as Dictionary
+	var tier: String = str(cfg.get("tier", "common"))
+	var drop_bonus: float = float(GameState.computed_stats.get("drop_rate", 0.0))
+	var roll_count: int = 2 if was_exec else 1
+	var energy_sum: int = 0
+	var spawn_ids: Array[String] = []
+	for g in (cfg.get("guaranteed_drops", []) as Array):
+		spawn_ids.append(str(g))
+	for fc in (cfg.get("first_clear_drops", []) as Array):
+		spawn_ids.append(str(fc))
+
+	for _r in range(roll_count):
+		var bundle: Dictionary = LootChestSystem.roll_enemy_loot(GameState.current_chapter_id, tier, drop_bonus)
+		LootChestSystem.grant_loot_bundle(bundle, true, false)
+		var energies: Dictionary = bundle.get("energies", {}) as Dictionary
+		for k in energies.keys():
+			energy_sum += int(energies[k])
+		for cid in (bundle.get("chests", []) as Array):
+			if not spawn_ids.has(str(cid)):
+				spawn_ids.append(str(cid))
+		for kid in (bundle.get("keys", []) as Array):
+			if not spawn_ids.has(str(kid)):
+				spawn_ids.append(str(kid))
+		for iid in (bundle.get("items", []) as Array):
+			spawn_ids.append(str(iid))
+
+	if energy_sum > 0:
+		if was_exec:
+			GameState.toast_requested.emit("一笔绝墨双倍掉落 · 墨能 +%d" % energy_sum)
+		else:
+			GameState.toast_requested.emit("斩妖得墨能 +%d" % energy_sum)
+
+	if spawn_ids.is_empty() and not drop_item_id.is_empty():
+		spawn_ids.append(drop_item_id)
+		if was_exec:
+			spawn_ids.append(drop_item_id)
+
+	var spread_offset: float = -10.0 * float(maxi(0, spawn_ids.size() - 1)) * 0.5
+	for i in range(spawn_ids.size()):
+		var pickup: LootPickup = LootPickup.new()
+		pickup.z_index = 8
+		pickup.setup(spawn_ids[i], drop_pos + Vector2(spread_offset + float(i) * 12.0, 0.0), ground_y)
+		add_child(pickup)
+
+	if not _right_lock_enemy_id.is_empty() and enemy_id == _right_lock_enemy_id:
+		_refresh_gate_locks()
+		StoryToast.show_lamp_tip("断碑执事伏诛 · 右端雾门已开，前路直通断桥")
+
+
+func _is_right_gate_locked() -> bool:
+	if _right_lock_enemy_id.is_empty():
+		return false
+	return not GameState.is_enemy_defeated(_right_lock_enemy_id)
+
+
+func _is_left_gate_locked() -> bool:
+	return _boss_fight_active
 
 
 func _build_mist_gates() -> void:
 	var left_id: String = str(room_data.get("left_room", ""))
 	if not left_id.is_empty():
 		var left_room: Dictionary = DataLoader.get_room(left_id)
-		var gate_l: MistGate = MistGate.new()
-		gate_l.name = "MistGateLeft"
-		gate_l.z_index = 14
-		gate_l.setup("left", str(left_room.get("name", left_id)).split(" · ")[0], Vector2(0.0, ground_y))
-		add_child(gate_l)
+		_left_gate = MistGate.new()
+		_left_gate.name = "MistGateLeft"
+		_left_gate.z_index = 14
+		_left_gate.setup("left", str(left_room.get("name", left_id)).split(" · ")[0], Vector2(0.0, ground_y))
+		add_child(_left_gate)
 
 	var right_id: String = str(room_data.get("right_room", ""))
 	if not right_id.is_empty():
 		var right_room: Dictionary = DataLoader.get_room(right_id)
-		var gate_r: MistGate = MistGate.new()
-		gate_r.name = "MistGateRight"
-		gate_r.z_index = 14
-		gate_r.setup("right", str(right_room.get("name", right_id)).split(" · ")[0], Vector2(room_width, ground_y))
-		add_child(gate_r)
+		_right_gate = MistGate.new()
+		_right_gate.name = "MistGateRight"
+		_right_gate.z_index = 14
+		_right_gate.setup("right", str(right_room.get("name", right_id)).split(" · ")[0], Vector2(room_width, ground_y))
+		add_child(_right_gate)
+
+	_refresh_gate_locks()
 
 
-func _build_hud_and_shrine_menu() -> void:
+func _refresh_gate_locks() -> void:
+	if _left_gate != null:
+		_left_gate.visible = not _is_left_gate_locked()
+	if _right_gate != null:
+		_right_gate.visible = not _is_right_gate_locked()
+
+
+func _build_hud_and_menus() -> void:
 	hud = GameHud.new()
 	hud.name = "GameHud"
 	add_child(hud)
-	hud.set_room_info(str(room_data.get("name", "栖云观")), bool(room_data.get("is_hub", false)))
+	hud.set_room_info(str(room_data.get("name", "荒灯亭")), bool(room_data.get("is_hub", false)))
 
-	if shrine_lamp == null:
-		return
-	_shrine_menu_layer = CanvasLayer.new()
-	_shrine_menu_layer.name = "ShrineMenuLayer"
-	_shrine_menu_layer.layer = 50
-	add_child(_shrine_menu_layer)
+	inventory_panel = INVENTORY_PANEL_SCENE.instantiate() as InventoryPanel
+	inventory_panel.name = "InventoryPanel"
+	add_child(inventory_panel)
 
-	_shrine_menu_root = ColorRect.new()
-	_shrine_menu_root.visible = false
-	_shrine_menu_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_shrine_menu_root.color = Color(0.03, 0.04, 0.05, 0.56)
-	_shrine_menu_layer.add_child(_shrine_menu_root)
+	skill_board_panel = SKILL_BOARD_PANEL_SCENE.instantiate() as SkillBoardPanel
+	skill_board_panel.name = "SkillBoardPanel"
+	add_child(skill_board_panel)
 
-	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_shrine_menu_root.add_child(center)
-
-	_shrine_main_panel = PanelContainer.new()
-	_shrine_main_panel.custom_minimum_size = Vector2(146, 102)
-	center.add_child(_shrine_main_panel)
-
-	var vbox: VBoxContainer = VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 5)
-	_shrine_main_panel.add_child(vbox)
-
-	var header: Label = Label.new()
-	header.text = "引魂灯 · 栖云观"
-	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	header.add_theme_font_size_override("font_size", 10)
-	vbox.add_child(header)
-
-	var btn_rest: Button = Button.new()
-	btn_rest.text = "休整存盘（回血并重置妖邪）"
-	btn_rest.pressed.connect(func() -> void:
-		AudioManager.play_sfx("ui_equip", 0.04)
-		GameState.rest_at_shrine()
-		if shrine_lamp != null:
-			shrine_lamp.pulse_rest_glow()
-		_close_shrine_menu()
-	)
-	vbox.add_child(btn_rest)
-
-	var btn_depart: Button = Button.new()
-	btn_depart.text = "启程 · 十景直达"
-	btn_depart.pressed.connect(func() -> void:
-		AudioManager.play_sfx("ui_click", 0.04)
-		_shrine_main_panel.visible = false
-		_teleport_panel.visible = true
-	)
-	vbox.add_child(btn_depart)
-
-	var btn_close: Button = Button.new()
-	btn_close.text = "离开 [E / Esc]"
-	btn_close.pressed.connect(_close_shrine_menu)
-	vbox.add_child(btn_close)
-
-	_teleport_panel = PanelContainer.new()
-	_teleport_panel.visible = false
-	_teleport_panel.custom_minimum_size = Vector2(236, 152)
-	center.add_child(_teleport_panel)
-
-	var tvbox: VBoxContainer = VBoxContainer.new()
-	tvbox.add_theme_constant_override("separation", 4)
-	_teleport_panel.add_child(tvbox)
-
-	var theader: Label = Label.new()
-	theader.text = "启程 · 选择章节景致（10 景）"
-	theader.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	theader.add_theme_font_size_override("font_size", 9)
-	tvbox.add_child(theader)
-
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 4)
-	tvbox.add_child(grid)
-
-	for r in DataLoader.get_all_rooms():
-		var rid: String = str(r.get("id", ""))
-		var rname: String = str(r.get("name", rid)).split(" · ")[0]
-		var btn: Button = Button.new()
-		btn.text = rname
-		btn.custom_minimum_size = Vector2(104, 18)
-		btn.pressed.connect(func() -> void:
-			AudioManager.play_sfx("ui_equip", 0.04)
-			_close_shrine_menu()
-			if rid == GameState.current_room_id:
-				GameState.toast_requested.emit("当前已在「%s」" % rname)
-			else:
-				SceneRouter.go_to_room(rid, "default")
+	if shrine_lamp != null:
+		shrine_menu = SHRINE_LAMP_MENU_SCENE.instantiate() as ShrineLampMenu
+		shrine_menu.name = "ShrineLampMenu"
+		shrine_menu.rest_triggered.connect(func() -> void:
+			if shrine_lamp != null:
+				shrine_lamp.pulse_rest_glow()
 		)
-		grid.add_child(btn)
+		add_child(shrine_menu)
 
-	var btn_back: Button = Button.new()
-	btn_back.text = "返回"
-	btn_back.pressed.connect(func() -> void:
-		AudioManager.play_sfx("ui_click", 0.04)
-		_teleport_panel.visible = false
-		_shrine_main_panel.visible = true
-	)
-	tvbox.add_child(btn_back)
+	if OS.is_debug_build():
+		debug_panel = DEBUG_PANEL_SCENE.instantiate() as DebugConsole
+		debug_panel.name = "DebugPanel"
+		add_child(debug_panel)
 
 
-func _open_shrine_menu() -> void:
-	if _shrine_menu_root == null or _shrine_menu_root.visible:
-		return
-	AudioManager.play_sfx("ui_click", 0.04)
-	_shrine_menu_root.visible = true
-	_shrine_main_panel.visible = true
-	_teleport_panel.visible = false
-	if player != null:
-		player.controls_enabled = false
-		player.clear_all_inputs()
+func is_any_modal_open() -> bool:
+	if hud != null and hud.is_pause_open():
+		return true
+	if inventory_panel != null and inventory_panel.is_open():
+		return true
+	if skill_board_panel != null and skill_board_panel.is_open():
+		return true
+	if shrine_menu != null and shrine_menu.is_open():
+		return true
+	if debug_panel != null and debug_panel.is_open():
+		return true
+	return false
 
 
-func _close_shrine_menu() -> void:
-	if _shrine_menu_root == null or not _shrine_menu_root.visible:
-		return
-	AudioManager.play_sfx("ui_click", 0.04)
-	_shrine_menu_root.visible = false
-	if player != null:
-		player.controls_enabled = true
-
-
-func _is_shrine_menu_open() -> bool:
-	return _shrine_menu_root != null and _shrine_menu_root.visible
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if SceneRouter.is_transitioning:
-		return
-	if event.is_action_pressed("pause") and not event.is_echo():
-		if _is_shrine_menu_open():
-			_close_shrine_menu()
-			return
+func _close_all_modals() -> void:
+	if inventory_panel != null and inventory_panel.is_open():
+		inventory_panel.close_panel()
+	if skill_board_panel != null and skill_board_panel.is_open():
+		skill_board_panel.close_panel()
+	if shrine_menu != null and shrine_menu.is_open():
+		shrine_menu.close_menu()
+	if debug_panel != null and debug_panel.is_open():
+		debug_panel.close_panel()
+	if hud != null and hud.is_pause_open():
 		hud.toggle_pause()
+
+
+func handle_modal_input(event: InputEvent) -> void:
+	if SceneRouter.is_transitioning or event.is_echo():
 		return
 
-	if hud.is_pause_open():
-		return
-
-	if event.is_action_pressed("interact") and not event.is_echo():
-		if _is_shrine_menu_open():
-			_close_shrine_menu()
+	if OS.is_debug_build() and event is InputEventKey:
+		var kev: InputEventKey = event as InputEventKey
+		if kev.pressed and kev.keycode == KEY_F1 and debug_panel != null:
+			var was_dbg_open: bool = debug_panel.is_open()
+			_close_all_modals()
+			if not was_dbg_open:
+				debug_panel.open_panel()
+			get_viewport().set_input_as_handled()
 			return
-		# 优先尝试开启身旁宝箱
+
+	if event.is_action_pressed("pause"):
+		if debug_panel != null and debug_panel.is_open():
+			debug_panel.close_panel()
+		elif inventory_panel != null and inventory_panel.is_open():
+			inventory_panel.close_panel()
+		elif skill_board_panel != null and skill_board_panel.is_open():
+			skill_board_panel.close_panel()
+		elif shrine_menu != null and shrine_menu.is_open():
+			shrine_menu.close_menu()
+		elif hud != null:
+			hud.toggle_pause()
+		get_viewport().set_input_as_handled()
+		return
+
+	if event.is_action_pressed("open_inventory"):
+		if hud != null and hud.is_pause_open():
+			return
+		var was_open: bool = inventory_panel != null and inventory_panel.is_open()
+		_close_all_modals()
+		if not was_open and inventory_panel != null:
+			inventory_panel.open_panel()
+		get_viewport().set_input_as_handled()
+		return
+
+	if event.is_action_pressed("open_skill_board"):
+		if hud != null and hud.is_pause_open():
+			return
+		var was_open2: bool = skill_board_panel != null and skill_board_panel.is_open()
+		_close_all_modals()
+		if not was_open2 and skill_board_panel != null:
+			skill_board_panel.open_panel()
+		get_viewport().set_input_as_handled()
+		return
+
+	if event.is_action_pressed("interact"):
+		if shrine_menu != null and shrine_menu.is_open():
+			shrine_menu.close_menu()
+			get_viewport().set_input_as_handled()
+			return
+		if is_any_modal_open():
+			return
+		if player != null and player.try_execute_nearby():
+			get_viewport().set_input_as_handled()
+			return
+		if sword_in_stone != null and sword_in_stone.try_draw():
+			get_viewport().set_input_as_handled()
+			return
+		for sc in skill_scrolls:
+			if sc.try_collect():
+				get_viewport().set_input_as_handled()
+				return
+		for nb in notice_boards:
+			if nb.try_read():
+				get_viewport().set_input_as_handled()
+				return
 		for ch in chests:
 			if ch.try_open():
+				get_viewport().set_input_as_handled()
 				return
-		if shrine_lamp != null and shrine_lamp.is_player_near():
-			_open_shrine_menu()
+		if shrine_lamp != null and shrine_lamp.is_player_near() and shrine_menu != null:
+			shrine_menu.open_menu("rest")
+			get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
@@ -395,23 +775,43 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 
+	var modal_open: bool = is_any_modal_open()
 	if shrine_lamp != null:
 		var near: bool = absf(player.global_position.x - shrine_lamp.global_position.x) <= ShrineLamp.INTERACT_RADIUS
-		shrine_lamp.set_player_near(near and not _is_shrine_menu_open())
+		shrine_lamp.set_player_near(near and not modal_open)
+
+	if sword_in_stone != null:
+		var sdist: float = absf(player.global_position.x - sword_in_stone.global_position.x)
+		sword_in_stone.set_player_near(sdist <= SwordInStone.INTERACT_RADIUS and not modal_open)
+
+	for sc in skill_scrolls:
+		var scdist: float = player.global_position.distance_to(sc.global_position)
+		sc.set_player_near(scdist <= SkillScrollProp.INTERACT_RADIUS and not modal_open)
+
+	for bw in breakable_walls:
+		var bwdist: float = absf(player.global_position.x - bw.global_position.x)
+		bw.set_player_near(bwdist <= BreakableWall.HINT_RADIUS and not modal_open)
+
+	for nb in notice_boards:
+		var ndist: float = absf(player.global_position.x - nb.global_position.x)
+		nb.set_player_near(ndist <= NoticeBoard.INTERACT_RADIUS and not modal_open)
 
 	for ch in chests:
 		var dist: float = player.global_position.distance_to(ch.global_position)
-		ch.set_player_near(dist <= TreasureChest.INTERACT_RADIUS and not _is_shrine_menu_open())
+		ch.set_player_near(dist <= TreasureChest.INTERACT_RADIUS and not modal_open)
 
-	if _transition_armed and not SceneRouter.is_transitioning and not _is_shrine_menu_open():
+	if _transition_armed and not SceneRouter.is_transitioning and not modal_open:
 		var left_id: String = str(room_data.get("left_room", ""))
 		var right_id: String = str(room_data.get("right_room", ""))
-		if not left_id.is_empty() and player.global_position.x <= 18.0:
+		if not left_id.is_empty() and not _is_left_gate_locked() and player.global_position.x <= 18.0:
 			_transition_armed = false
 			SceneRouter.go_to_room(left_id, "from_right")
-		elif not right_id.is_empty() and player.global_position.x >= room_width - 18.0:
+		elif not right_id.is_empty() and not _is_right_gate_locked() and player.global_position.x >= room_width - 18.0:
 			_transition_armed = false
 			SceneRouter.go_to_room(right_id, "from_left")
+		elif not right_id.is_empty() and _is_right_gate_locked() and player.global_position.x >= room_width - 28.0:
+			player.global_position.x = room_width - 30.0
+			StoryToast.show_notice("雾门未开：需先击败守关精英「断碑执事」")
 
 
 func _on_screen_shake_requested(strength: float, direction: Vector2) -> void:

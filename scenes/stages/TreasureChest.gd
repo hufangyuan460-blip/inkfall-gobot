@@ -8,6 +8,7 @@ const INTERACT_RADIUS: float = 34.0
 
 var chest_id: String = ""
 var item_id: String = "crimson_ink_seal"
+var bonus_items: Array = []
 var is_opened: bool = false
 
 var _sprite: Sprite2D
@@ -20,6 +21,7 @@ var _time: float = 0.0
 func configure(cfg: Dictionary) -> void:
 	chest_id = str(cfg.get("id", "chest_1"))
 	item_id = str(cfg.get("item_id", "crimson_ink_seal"))
+	bonus_items = (cfg.get("bonus_items", []) as Array).duplicate()
 	global_position = Vector2(float(cfg.get("x", 600.0)), float(cfg.get("y", 150.0)))
 	is_opened = GameState.is_chest_opened(chest_id)
 
@@ -95,6 +97,8 @@ func try_open() -> bool:
 	GameState.mark_chest_opened(chest_id)
 	AudioManager.play_sfx("ui_equip", 0.05)
 	GameState.add_item(item_id, 1)
+	for b in bonus_items:
+		GameState.add_item(str(b), 1)
 	_sync_opened_visual()
 	return true
 

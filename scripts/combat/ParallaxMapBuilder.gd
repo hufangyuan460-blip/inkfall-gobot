@@ -30,9 +30,10 @@ static func build_room_environment(host: Node2D, room_data: Dictionary) -> void:
 	var is_large: bool = room_width > 520.0
 	var parallax_cfg: Dictionary = room_data.get("parallax", {}) as Dictionary
 
+	var bridge_cliff_x: float = float(room_data.get("bridge_cliff_x", 0.0))
 	if is_large:
 		_build_four_layer_parallax(host, bg_path, room_width, ground_y, parallax_cfg)
-		_build_main_ground_tiles(host, room_width, ground_y)
+		_build_main_ground_tiles(host, room_width, ground_y, bridge_cliff_x)
 	else:
 		_build_single_screen_backdrop(host, bg_path, bool(room_data.get("has_bamboo_fg", false)))
 
@@ -220,7 +221,7 @@ static func _create_midground_silhouette_strip(span_w: float, ground_y: float) -
 	return holder
 
 
-static func _build_main_ground_tiles(host: Node2D, room_width: float, ground_y: float) -> void:
+static func _build_main_ground_tiles(host: Node2D, room_width: float, ground_y: float, bridge_cliff_x: float = 0.0) -> void:
 	var ground_node: Node2D = Node2D.new()
 	ground_node.name = "MainStoneRoad"
 	ground_node.z_index = 1
@@ -230,11 +231,14 @@ static func _build_main_ground_tiles(host: Node2D, room_width: float, ground_y: 
 	var top2: Texture2D = load(TEX_STONE_TOP_2) if ResourceLoader.exists(TEX_STONE_TOP_2) else null
 	var brick: Texture2D = load(TEX_STONE_BRICK) if ResourceLoader.exists(TEX_STONE_BRICK) else null
 
-	# 连续苔藓青石主路（无缝拼铺整条 1840px 山道，顶部微露青苔与地平线 ground_y=230 严丝合缝）
+	# 连续苔藓青石主路（若配置了断桥崖口 bridge_cliff_x，则在断口处戛然而止）
+	var road_end: float = bridge_cliff_x if bridge_cliff_x > 0.0 else room_width
 	var step_x: float = 30.0
-	var count: int = int(ceil(room_width / step_x)) + 1
+	var count: int = int(ceil(road_end / step_x))
 	for i in range(count):
 		var tx: float = float(i) * step_x
+		if tx >= road_end - 8.0 and bridge_cliff_x > 0.0:
+			break
 		if top1 != null:
 			var sp: Sprite2D = Sprite2D.new()
 			sp.texture = top1 if (i % 2 == 0 or top2 == null) else top2
@@ -355,6 +359,126 @@ static func _build_prop(parent: Node2D, cfg: Dictionary, ground_y: float) -> voi
 	var kind: String = str(cfg.get("kind", "bamboo"))
 	var px: float = float(cfg.get("x", 180.0))
 	var py: float = float(cfg.get("y", ground_y))
+
+	if kind == "mountain_gate":
+		var gate: Node2D = Node2D.new()
+		gate.position = Vector2(px, py)
+		var pillar_l: Polygon2D = Polygon2D.new()
+		pillar_l.polygon = PackedVector2Array([Vector2(-24, 0), Vector2(-16, 0), Vector2(-17, -76), Vector2(-23, -76)])
+		pillar_l.color = Color(0.14, 0.16, 0.18, 0.92)
+		gate.add_child(pillar_l)
+		var pillar_r: Polygon2D = Polygon2D.new()
+		pillar_r.polygon = PackedVector2Array([Vector2(16, 0), Vector2(24, 0), Vector2(23, -70), Vector2(17, -70)])
+		pillar_r.color = Color(0.14, 0.16, 0.18, 0.92)
+		gate.add_child(pillar_r)
+		var beam: Polygon2D = Polygon2D.new()
+		beam.polygon = PackedVector2Array([Vector2(-32, -74), Vector2(30, -68), Vector2(28, -60), Vector2(-30, -66)])
+		beam.color = Color(0.11, 0.13, 0.15, 0.95)
+		gate.add_child(beam)
+		parent.add_child(gate)
+		return
+
+	if kind == "stop_sign":
+		# 背面被斜斩折断的「止步」木牌
+		var sign_node: Node2D = Node2D.new()
+		sign_node.position = Vector2(px, py)
+		var stump: Polygon2D = Polygon2D.new()
+		stump.polygon = PackedVector2Array([Vector2(-2, 0), Vector2(2, 0), Vector2(3, -14), Vector2(-3, -10)])
+		stump.color = Color(0.18, 0.15, 0.12, 0.95)
+		sign_node.add_child(stump)
+		var fallen: Polygon2D = Polygon2D.new()
+		fallen.polygon = PackedVector2Array([Vector2(4, -2), Vector2(22, -6), Vector2(24, -14), Vector2(6, -10)])
+		fallen.color = Color(0.24, 0.20, 0.16, 0.95)
+		sign_node.add_child(fallen)
+		var slash_mark: Polygon2D = Polygon2D.new()
+		slash_mark.polygon = PackedVector2Array([Vector2(7, -8), Vector2(20, -10), Vector2(20, -9), Vector2(7, -7)])
+		slash_mark.color = Color(0.74, 0.24, 0.20, 0.72)
+		sign_node.add_child(slash_mark)
+		parent.add_child(sign_node)
+		return
+
+	if kind == "abandoned_sword":
+		# 斜插于泥径中的旧铁弃剑
+		var sw: Node2D = Node2D.new()
+		sw.position = Vector2(px, py)
+		var blade: Polygon2D = Polygon2D.new()
+		blade.polygon = PackedVector2Array([Vector2(-1, 0), Vector2(2, 0), Vector2(9, -22), Vector2(6, -22)])
+		blade.color = Color(0.56, 0.64, 0.68, 0.88)
+		sw.add_child(blade)
+		var guard: Polygon2D = Polygon2D.new()
+		guard.polygon = PackedVector2Array([Vector2(2, -19), Vector2(13, -17), Vector2(12, -15), Vector2(1, -17)])
+		guard.color = Color(0.28, 0.24, 0.18, 0.96)
+		sw.add_child(guard)
+		parent.add_child(sw)
+		return
+
+	if kind == "ruined_grand_gate":
+		# 序章第 5 幕宏伟残破山门（暗黑巨柱 + 焚毁飞檐 + 暖金残火微光）
+		var gg: Node2D = Node2D.new()
+		gg.name = "RuinedGrandGate"
+		gg.position = Vector2(px, py)
+		gg.z_index = 0
+		for sx in [-86.0, 70.0]:
+			var p: Polygon2D = Polygon2D.new()
+			p.polygon = PackedVector2Array([Vector2(sx, 0), Vector2(sx + 16, 0), Vector2(sx + 14, -152), Vector2(sx + 2, -152)])
+			p.color = Color(0.09, 0.11, 0.13, 0.94)
+			gg.add_child(p)
+		var roof: Polygon2D = Polygon2D.new()
+		roof.polygon = PackedVector2Array([
+			Vector2(-112, -148), Vector2(112, -148), Vector2(96, -168),
+			Vector2(18, -164), Vector2(-24, -172), Vector2(-96, -164),
+		])
+		roof.color = Color(0.07, 0.09, 0.11, 0.96)
+		gg.add_child(roof)
+		var door_void: Polygon2D = Polygon2D.new()
+		door_void.name = "GateDoorPanels"
+		door_void.polygon = PackedVector2Array([Vector2(-70, 0), Vector2(70, 0), Vector2(70, -142), Vector2(-70, -142)])
+		door_void.color = Color(0.045, 0.055, 0.068, 0.88)
+		gg.add_child(door_void)
+		var ember: Polygon2D = Polygon2D.new()
+		ember.polygon = PackedVector2Array([Vector2(-3, -142), Vector2(3, -142), Vector2(4, 0), Vector2(-4, 0)])
+		ember.color = Color(0.84, 0.42, 0.20, 0.42)
+		gg.add_child(ember)
+		parent.add_child(gg)
+		return
+
+	if kind == "broken_bridge_void":
+		# 断桥右侧彻底断裂入白茫茫空墨雾的悬空断崖
+		var cliff: Node2D = Node2D.new()
+		cliff.position = Vector2(px, py)
+		cliff.z_index = 4
+		var void_fog: Polygon2D = Polygon2D.new()
+		void_fog.polygon = PackedVector2Array([
+			Vector2(-6, -230),
+			Vector2(180, -230),
+			Vector2(180, 60),
+			Vector2(-6, 60),
+		])
+		void_fog.color = Color(0.68, 0.74, 0.76, 0.44)
+		cliff.add_child(void_fog)
+		var void_core: Polygon2D = Polygon2D.new()
+		void_core.polygon = PackedVector2Array([
+			Vector2(18, -230),
+			Vector2(180, -230),
+			Vector2(180, 60),
+			Vector2(18, 60),
+		])
+		void_core.color = Color(0.80, 0.84, 0.85, 0.58)
+		cliff.add_child(void_core)
+		var jagged: Polygon2D = Polygon2D.new()
+		jagged.polygon = PackedVector2Array([
+			Vector2(-18, -4),
+			Vector2(4, -2),
+			Vector2(-2, 12),
+			Vector2(6, 26),
+			Vector2(-10, 48),
+			Vector2(-18, 48),
+		])
+		jagged.color = Color(0.11, 0.14, 0.16, 0.96)
+		cliff.add_child(jagged)
+		parent.add_child(cliff)
+		return
+
 	var path: String = TEX_BAMBOO_CLUMP if kind == "bamboo" else TEX_STONE_STELE
 	if not ResourceLoader.exists(path):
 		return

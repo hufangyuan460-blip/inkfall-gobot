@@ -39,7 +39,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_start_pressed() -> void:
 	AudioManager.play_sfx("ui_equip", 0.04)
 	GameState.start_new_journey()
-	SceneRouter.go_to_hub("default")
+	if not DataLoader.get_room("prologue_act1").is_empty():
+		SceneRouter.go_to_room("prologue_act1", "default")
+	else:
+		SceneRouter.go_to_hub("default")
 
 
 func _on_continue_pressed() -> void:

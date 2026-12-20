@@ -1,0 +1,90 @@
+{
+  "version": 2,
+  "chapters": {
+    "ch1": {
+      "tiers": {
+        "common": {
+          "energy_count_min": 2,
+          "energy_count_max": 4,
+          "energy_branch_weights": {
+            "xuanmo": 22,
+            "feibai": 22,
+            "cangqing": 20,
+            "hupo": 20,
+            "zhusha": 16
+          },
+          "chest_drop_chance": 0.45,
+          "chest_weights": {
+            "chest_wood": 78,
+            "chest_cyan": 20,
+            "chest_amber": 2
+          },
+          "key_drop_chance": 0.50,
+          "key_weights": {
+            "key_iron": 80,
+            "key_bronze": 18,
+            "key_gold": 2
+          },
+          "item_drop_chance": 0.35,
+          "item_weights": {
+            "ink_jade_shard": 50,
+            "ink_crystal": 25,
+            "wpn_ch1_nameless_sword": 10,
+            "arm_ch1_grey_shirt": 8,
+            "trk_ch1_blank_tag": 7
+          }
+        },
+        "elite": {
+          "energy_count_min": 6,
+          "energy_count_max": 9,
+          "energy_branch_weights": {
+            "xuanmo": 20,
+            "feibai": 20,
+            "cangqing": 20,
+            "hupo": 20,
+            "zhusha": 20
+          },
+          "chest_drop_chance": 0.90,
+          "chest_weights": {
+            "chest_cyan": 58,
+            "chest_amber": 42
+          },
+          "key_drop_chance": 0.85,
+          "key_weights": {
+            "key_bronze": 60,
+            "key_gold": 40
+          },
+          "item_drop_chance": 0.70,
+          "item_weights": {
+            "crimson_ink_seal": 40,
+            "wpn_ch1_bamboo_blade": 30,
+            "arm_ch1_stop_raincoat": 30
+          }
+        },
+        "boss": {
+          "energy_count_min": 14,
+          "energy_count_max": 20,
+          "energy_branch_weights": {
+            "xuanmo": 20,
+            "feibai": 20,
+            "cangqing": 20,
+            "hupo": 20,
+            "zhusha": 20
+          },
+          "chest_drop_chance": 1.0,
+          "chest_weights": {
+            "chest_vermilion": 100
+          },
+          "key_drop_chance": 1.0,
+          "key_weights": {
+            "key_seal": 100
+          },
+          "item_drop_chance": 1.0,
+          "item_weights": {
+            "abyss_ink_core": 100
+          }
+        }
+      }
+    }
+  }
+}

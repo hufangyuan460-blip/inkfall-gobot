@@ -175,9 +175,8 @@ func go_to_room(room_id: String, spawn_key: String = "default") -> void:
 	if room.is_empty():
 		room_id = DataLoader.get_default_hub_id()
 		room = DataLoader.get_room(room_id)
-	GameState.current_room_id = room_id
+	GameState.set_current_room(room_id)
 	GameState.pending_spawn_key = spawn_key
-	GameState.visited_rooms[room_id] = true
 	var is_hub: bool = bool(room.get("is_hub", false))
 	var target_scene: String = CAMP_SCENE if is_hub else STAGE_SCENE
 	_transition_to_scene(target_scene)

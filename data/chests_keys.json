@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "chests": [
+    {
+      "id": "chest_wood",
+      "name": "素木匣",
+      "tier_label": "素白 · 凡",
+      "rarity": "common",
+      "required_key": "key_iron",
+      "guaranteed_chapter_unique": false,
+      "equipment_rarity_weights": {
+        "common": 75,
+        "spirit": 25
+      },
+      "bonus_energy_min": 1,
+      "bonus_energy_max": 2
+    },
+    {
+      "id": "chest_cyan",
+      "name": "苍青匣",
+      "tier_label": "苍青 · 灵",
+      "rarity": "spirit",
+      "required_key": "key_bronze",
+      "guaranteed_chapter_unique": false,
+      "equipment_rarity_weights": {
+        "common": 15,
+        "spirit": 70,
+        "mystic": 15
+      },
+      "bonus_energy_min": 2,
+      "bonus_energy_max": 4
+    },
+    {
+      "id": "chest_amber",
+      "name": "琥珀匣",
+      "tier_label": "琥珀 · 玄",
+      "rarity": "mystic",
+      "required_key": "key_gold",
+      "guaranteed_chapter_unique": false,
+      "equipment_rarity_weights": {
+        "spirit": 35,
+        "mystic": 55,
+        "unique": 10
+      },
+      "bonus_energy_min": 4,
+      "bonus_energy_max": 6
+    },
+    {
+      "id": "chest_vermilion",
+      "name": "朱砂匣",
+      "tier_label": "朱砂金 · 绝",
+      "rarity": "unique",
+      "required_key": "key_seal",
+      "guaranteed_chapter_unique": true,
+      "equipment_rarity_weights": {
+        "unique": 100
+      },
+      "bonus_energy_min": 6,
+      "bonus_energy_max": 10
+    }
+  ],
+  "keys": [
+    {
+      "id": "key_iron",
+      "name": "铁钥",
+      "tier": 1,
+      "rarity": "common",
+      "opens_chest": "chest_wood",
+      "description": "寻常锻铁钥匙，可开启素木匣。"
+    },
+    {
+      "id": "key_bronze",
+      "name": "青铜钥",
+      "tier": 2,
+      "rarity": "spirit",
+      "opens_chest": "chest_cyan",
+      "description": "刻有苍青铭文的铜钥，可开启苍青匣。"
+    },
+    {
+      "id": "key_gold",
+      "name": "玄金钥",
+      "tier": 3,
+      "rarity": "mystic",
+      "opens_chest": "chest_amber",
+      "description": "琥珀流光的玄金古钥，可开启琥珀匣。"
+    },
+    {
+      "id": "key_seal",
+      "name": "赤印钥",
+      "tier": 4,
+      "rarity": "unique",
+      "opens_chest": "chest_vermilion",
+      "description": "封缄朱砂古印的绝品钥匙，开启朱砂匣必出本卷独一传说装备。"
+    }
+  ],
+  "key_recipes": [
+    {
+      "id": "craft_bronze_key",
+      "from_key": "key_iron",
+      "from_count": 3,
+      "to_key": "key_bronze",
+      "to_count": 1,
+      "label": "3 铁钥 → 1 青铜钥"
+    },
+    {
+      "id": "craft_gold_key",
+      "from_key": "key_bronze",
+      "from_count": 3,
+      "to_key": "key_gold",
+      "to_count": 1,
+      "label": "3 青铜钥 → 1 玄金钥"
+    },
+    {
+      "id": "craft_seal_key",
+      "from_key": "key_gold",
+      "from_count": 3,
+      "to_key": "key_seal",
+      "to_count": 1,
+      "label": "3 玄金钥 → 1 赤印钥"
+    }
+  ]
+}

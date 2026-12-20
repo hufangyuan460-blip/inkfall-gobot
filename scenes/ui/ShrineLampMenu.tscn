@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/ui/ShrineLampMenu.gd" id="1_shrine"]
+
+[node name="ShrineLampMenu" type="CanvasLayer"]
+script = ExtResource("1_shrine")

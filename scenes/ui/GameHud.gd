@@ -4,10 +4,16 @@ class_name GameHud
 ## 左上细血条 + 当前景名；右上极简行囊计数与静音态；底部短提示；Esc 紧凑暂停/音量面板。
 
 var _hp_fill: ColorRect
+var _shield_fill: ColorRect
+var _stamina_fill: ColorRect
+var _ink_fill: ColorRect
 var _hp_label: Label
+var _level_label: Label
 var _room_label: Label
 var _loot_label: Label
 var _mute_label: Label
+var _skill_badges: Array[PanelContainer] = []
+var _skill_labels: Array[Label] = []
 var _toast_panel: PanelContainer
 var _toast_label: Label
 var _toast_tween: Tween = null
@@ -26,19 +32,39 @@ func _ready() -> void:
 	_build_hud()
 	_build_pause_overlay()
 	GameState.hp_changed.connect(_on_hp_changed)
+	GameState.shield_changed.connect(_on_shield_changed)
+	GameState.stamina_changed.connect(_on_stamina_changed)
+	GameState.ink_intent_changed.connect(_on_ink_intent_changed)
+	GameState.xp_changed.connect(_on_xp_changed)
 	GameState.inventory_changed.connect(_on_inventory_changed)
 	GameState.toast_requested.connect(show_toast)
+	ActiveSkillSystem.slots_changed.connect(_on_skill_slots_changed)
 	_on_hp_changed(GameState.current_hp, GameState.max_hp)
+	_on_shield_changed(GameState.shield_hp, GameState.max_shield_hp)
+	_on_stamina_changed(GameState.stamina, GameState.max_stamina)
+	_on_ink_intent_changed(GameState.ink_intent, GameState.max_ink_intent)
+	_on_xp_changed(GameState.level, GameState.xp, GameState.xp_to_next, GameState.potential_points)
 	_on_inventory_changed(GameState.inventory)
+	_refresh_skill_badges()
 
 
 func _exit_tree() -> void:
 	if GameState.hp_changed.is_connected(_on_hp_changed):
 		GameState.hp_changed.disconnect(_on_hp_changed)
+	if GameState.shield_changed.is_connected(_on_shield_changed):
+		GameState.shield_changed.disconnect(_on_shield_changed)
+	if GameState.stamina_changed.is_connected(_on_stamina_changed):
+		GameState.stamina_changed.disconnect(_on_stamina_changed)
+	if GameState.ink_intent_changed.is_connected(_on_ink_intent_changed):
+		GameState.ink_intent_changed.disconnect(_on_ink_intent_changed)
+	if GameState.xp_changed.is_connected(_on_xp_changed):
+		GameState.xp_changed.disconnect(_on_xp_changed)
 	if GameState.inventory_changed.is_connected(_on_inventory_changed):
 		GameState.inventory_changed.disconnect(_on_inventory_changed)
 	if GameState.toast_requested.is_connected(show_toast):
 		GameState.toast_requested.disconnect(show_toast)
+	if ActiveSkillSystem.slots_changed.is_connected(_on_skill_slots_changed):
+		ActiveSkillSystem.slots_changed.disconnect(_on_skill_slots_changed)
 
 
 func set_room_info(room_name: String, is_hub: bool) -> void:
@@ -68,6 +94,7 @@ func toggle_pause() -> void:
 func _process(_delta: float) -> void:
 	if _mute_label != null:
 		_mute_label.text = "[M] 静音" if AudioManager.muted else "[M] 音"
+	_refresh_skill_badges()
 
 
 func _build_hud() -> void:
@@ -91,14 +118,57 @@ func _build_hud() -> void:
 	_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_hp_fill)
 
+	_shield_fill = ColorRect.new()
+	_shield_fill.position = Vector2(11, 16)
+	_shield_fill.size = Vector2(0, 2)
+	_shield_fill.color = Color(0.92, 0.72, 0.36, 0.96)
+	_shield_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shield_fill.visible = false
+	root.add_child(_shield_fill)
+
+	# 极简细体力条（宣纸暖白）与墨意条（冷苍青）
+	var stam_bg: ColorRect = ColorRect.new()
+	stam_bg.position = Vector2(10, 18)
+	stam_bg.size = Vector2(82, 3)
+	stam_bg.color = Color(0.055, 0.067, 0.082, 0.85)
+	stam_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(stam_bg)
+
+	_stamina_fill = ColorRect.new()
+	_stamina_fill.position = Vector2(11, 19)
+	_stamina_fill.size = Vector2(80, 1.5)
+	_stamina_fill.color = Color(0.90, 0.86, 0.76, 0.94)
+	_stamina_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_stamina_fill)
+
+	var ink_bg: ColorRect = ColorRect.new()
+	ink_bg.position = Vector2(10, 22)
+	ink_bg.size = Vector2(82, 3)
+	ink_bg.color = Color(0.055, 0.067, 0.082, 0.85)
+	ink_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(ink_bg)
+
+	_ink_fill = ColorRect.new()
+	_ink_fill.position = Vector2(11, 23)
+	_ink_fill.size = Vector2(40, 1.5)
+	_ink_fill.color = Color(0.36, 0.74, 0.70, 0.96)
+	_ink_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_ink_fill)
+
 	_hp_label = Label.new()
 	_hp_label.position = Vector2(120, 6)
 	_hp_label.add_theme_font_size_override("font_size", 8)
 	_hp_label.add_theme_color_override("font_color", Color(0.92, 0.89, 0.84, 0.95))
 	root.add_child(_hp_label)
 
+	_level_label = Label.new()
+	_level_label.position = Vector2(96, 16)
+	_level_label.add_theme_font_size_override("font_size", 7)
+	_level_label.add_theme_color_override("font_color", Color(0.88, 0.74, 0.44, 0.95))
+	root.add_child(_level_label)
+
 	_room_label = Label.new()
-	_room_label.position = Vector2(10, 18)
+	_room_label.position = Vector2(10, 27)
 	_room_label.add_theme_font_size_override("font_size", 8)
 	_room_label.add_theme_color_override("font_color", Color(0.76, 0.82, 0.84, 0.90))
 	root.add_child(_room_label)
@@ -122,11 +192,46 @@ func _build_hud() -> void:
 
 	# 左下极简操作角标
 	var keys_hint: Label = Label.new()
-	keys_hint.text = "A/D 移 · Space 跳 · Shift 闪 · 左/J 轻 · 右/L 重 · Esc 暂停"
+	keys_hint.text = "A/D 移 · Space 跳 · Shift 闪 · F 弹 · 左/右 攻 · V 绝墨 · 1-4 墨技 · Tab 行囊"
 	keys_hint.position = Vector2(10, 255)
 	keys_hint.add_theme_font_size_override("font_size", 7)
 	keys_hint.add_theme_color_override("font_color", Color(0.76, 0.80, 0.82, 0.68))
 	root.add_child(keys_hint)
+
+	# 右下极简四槽主动墨技徽章（仅在装配招式后显现，遵循 70/20/10 克制美学）
+	var skill_row: HBoxContainer = HBoxContainer.new()
+	skill_row.position = Vector2(248, 236)
+	skill_row.size = Vector2(224, 18)
+	skill_row.alignment = BoxContainer.ALIGNMENT_END
+	skill_row.add_theme_constant_override("separation", 3)
+	skill_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(skill_row)
+
+	_skill_badges.clear()
+	_skill_labels.clear()
+	for i in range(4):
+		var badge: PanelContainer = PanelContainer.new()
+		badge.visible = false
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.custom_minimum_size = Vector2(52, 16)
+		var bsb: StyleBoxFlat = StyleBoxFlat.new()
+		bsb.bg_color = Color(0.058, 0.074, 0.092, 0.88)
+		bsb.border_color = Color(0.45, 0.56, 0.60, 0.82)
+		bsb.set_border_width_all(1)
+		bsb.set_corner_radius_all(2)
+		bsb.content_margin_left = 3.0
+		bsb.content_margin_right = 3.0
+		bsb.content_margin_top = 1.0
+		bsb.content_margin_bottom = 1.0
+		badge.add_theme_stylebox_override("panel", bsb)
+		var slbl: Label = Label.new()
+		slbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		slbl.add_theme_font_size_override("font_size", 7)
+		badge.add_child(slbl)
+		skill_row.add_child(badge)
+		_skill_badges.append(badge)
+		_skill_labels.append(slbl)
 
 	# 底部居中淡入淡出提示条
 	_toast_panel = PanelContainer.new()
@@ -224,7 +329,71 @@ func _on_hp_changed(cur: int, mx: int) -> void:
 		return
 	var ratio: float = clampf(float(cur) / float(maxi(1, mx)), 0.0, 1.0)
 	_hp_fill.size.x = round(104.0 * ratio)
-	_hp_label.text = "%d/%d" % [cur, mx]
+	var shield_txt: String = (" +%d盾" % GameState.shield_hp) if GameState.shield_hp > 0 else ""
+	_hp_label.text = "%d/%d%s" % [cur, mx, shield_txt]
+
+
+func _on_shield_changed(cur_shield: int, mx_shield: int) -> void:
+	if _shield_fill == null:
+		return
+	if cur_shield <= 0:
+		_shield_fill.visible = false
+		_shield_fill.size.x = 0.0
+	else:
+		_shield_fill.visible = true
+		var ratio: float = clampf(float(cur_shield) / float(maxi(1, mx_shield)), 0.0, 1.0)
+		_shield_fill.size.x = round(104.0 * ratio)
+	_on_hp_changed(GameState.current_hp, GameState.max_hp)
+
+
+func _on_stamina_changed(cur: float, mx: float) -> void:
+	if _stamina_fill == null:
+		return
+	var ratio: float = clampf(cur / maxf(1.0, mx), 0.0, 1.0)
+	_stamina_fill.size.x = round(80.0 * ratio)
+
+
+func _on_ink_intent_changed(cur: float, mx: float) -> void:
+	if _ink_fill == null:
+		return
+	var ratio: float = clampf(cur / maxf(1.0, mx), 0.0, 1.0)
+	_ink_fill.size.x = round(80.0 * ratio)
+
+
+func _on_xp_changed(lv: int, _cur_xp: int, _next_xp: int, pts: int) -> void:
+	if _level_label == null:
+		return
+	_level_label.text = ("Lv.%d (+%d点)" % [lv, pts]) if pts > 0 else ("Lv.%d" % lv)
+
+
+func _on_skill_slots_changed(_slots: Array) -> void:
+	_refresh_skill_badges()
+
+
+func _refresh_skill_badges() -> void:
+	if _skill_badges.size() < 4:
+		return
+	var keys: Array[String] = ["1", "2", "3", "4"]
+	for i in range(4):
+		var sid: String = ActiveSkillSystem.get_slot_skill(i)
+		if sid.is_empty():
+			_skill_badges[i].visible = false
+			continue
+		_skill_badges[i].visible = true
+		var sk: Dictionary = DataLoader.get_active_skill(sid)
+		var short_name: String = str(sk.get("short_name", sid))
+		var rem: float = ActiveSkillSystem.get_remaining_cooldown(sid)
+		var ink_cost: float = float(sk.get("ink_cost", 0.0))
+		if rem > 0.0:
+			_skill_labels[i].text = "[%s] %.1fs" % [keys[i], rem]
+			_skill_labels[i].add_theme_color_override("font_color", Color(0.55, 0.62, 0.66, 0.85))
+		elif ink_cost > 0.0 and GameState.ink_intent < ink_cost:
+			_skill_labels[i].text = "[%s] %s" % [keys[i], short_name]
+			_skill_labels[i].add_theme_color_override("font_color", Color(0.46, 0.54, 0.58, 0.72))
+		else:
+			_skill_labels[i].text = "[%s] %s" % [keys[i], short_name]
+			var col: Color = Color.from_string(str(sk.get("accent_hex", "#eae4d6")), Color(0.92, 0.89, 0.83))
+			_skill_labels[i].add_theme_color_override("font_color", col)
 
 
 func _on_inventory_changed(_items: Dictionary) -> void:
