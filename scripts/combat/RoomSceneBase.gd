@@ -1,19 +1,22 @@
 extends Node2D
 class_name RoomSceneBase
-## 《墨劫》10 景统一房间基类（被 CampScene 与 StageScene 共用）：
-## - 按 data/rooms.json 加载对应「阴暮薄雾」背景、地面碰撞、前景竹影、唯一引魂灯与未击杀测试怪；
-## - 左右边界平滑串联 10 张背景，支持引魂灯 [E] 休整/启程（含 10 景直达菜单）与方向微震屏。
+## 《墨劫》统一房间与立体大地图基类（V2 升级版）：
+## - 支持单屏主城与 3~4 屏宽（1600~2000px）真 4 层视差大地图（远山0.15 / 中景0.45 / 主层1.0 / 前景1.25）；
+## - 完整支持模块化高低石台/竹木栈道、PointLight2D 暖灯笼、隐藏高台宝箱、迷雾门渐变区与平滑跟随相机；
+## - 保留全部既有打击感、引魂灯休整/十景直达与防输入粘滞契约。
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player/Player.tscn")
 const TEST_MOB_SCENE: PackedScene = preload("res://scenes/enemies/TestMob.tscn")
-const BAMBOO_FG_PATH: String = "res://assets/sprites/props/bamboo-fg-silhouette.png"
 
 var room_data: Dictionary = {}
 var ground_y: float = 230.0
 var room_width: float = 480.0
+var camera_top: float = 0.0
+var is_large_map: bool = false
 var player: Player = null
 var shrine_lamp: ShrineLamp = null
 var hud: GameHud = null
+var chests: Array[TreasureChest] = []
 
 var _camera: Camera2D
 var _shake_strength: float = 0.0
@@ -37,21 +40,24 @@ func _ready() -> void:
 
 	ground_y = float(room_data.get("ground_y", 230.0))
 	room_width = float(room_data.get("width", 480.0))
+	camera_top = float(room_data.get("camera_top", 0.0))
+	is_large_map = room_width > 520.0
 
 	_build_camera()
-	_build_backdrop()
+	ParallaxMapBuilder.build_room_environment(self, room_data)
 	_build_collision_bounds()
 	_build_shrine_lamp_if_needed()
+	_build_chests()
 	_spawn_player()
+	_snap_camera_to_player()
 	_spawn_enemies()
-	_build_edge_indicators()
+	_build_mist_gates()
 	_build_hud_and_shrine_menu()
 
 	AudioManager.play_bgm(str(room_data.get("bgm", "camp")))
 	GameState.screen_shake_requested.connect(_on_screen_shake_requested)
 
-	# 进房 0.25s 后再激活边界切房，避免出生在边缘立刻误弹回
-	var arm_timer: SceneTreeTimer = get_tree().create_timer(0.25, false)
+	var arm_timer: SceneTreeTimer = get_tree().create_timer(0.28, false)
 	arm_timer.timeout.connect(func() -> void:
 		_transition_armed = true
 	)
@@ -65,37 +71,36 @@ func _exit_tree() -> void:
 func _build_camera() -> void:
 	_camera = Camera2D.new()
 	_camera.name = "MainCamera"
-	_camera.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
-	_camera.position = Vector2.ZERO
+	if is_large_map:
+		_camera.anchor_mode = Camera2D.ANCHOR_MODE_DRAG_CENTER
+		_camera.limit_left = 0
+		_camera.limit_right = int(room_width)
+		_camera.limit_top = int(camera_top)
+		_camera.limit_bottom = 270
+		_camera.position_smoothing_enabled = true
+		_camera.position_smoothing_speed = 7.5
+		_camera.position = Vector2(240.0, 135.0)
+	else:
+		_camera.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
+		_camera.position = Vector2.ZERO
 	_camera.enabled = true
 	add_child(_camera)
 
 
-func _build_backdrop() -> void:
-	var bg_path: String = str(room_data.get("bg_path", "res://assets/bg/camp-temple-bg.jpg"))
-	var bg_sprite: Sprite2D = Sprite2D.new()
-	bg_sprite.name = "RoomBackground"
-	bg_sprite.centered = false
-	bg_sprite.z_index = -20
-	if ResourceLoader.exists(bg_path):
-		var tex: Texture2D = load(bg_path)
-		bg_sprite.texture = tex
-		if tex != null and tex.get_width() > 0 and tex.get_height() > 0:
-			bg_sprite.scale = Vector2(
-				480.0 / float(tex.get_width()),
-				270.0 / float(tex.get_height()),
-			)
-	add_child(bg_sprite)
+func _snap_camera_to_player() -> void:
+	if not is_large_map or player == null or _camera == null:
+		return
+	_camera.position = _compute_camera_target()
+	_camera.reset_smoothing()
 
-	# 竹林/断桥前景暗竹剪影（增加纵深）
-	if bool(room_data.get("has_bamboo_fg", false)) and ResourceLoader.exists(BAMBOO_FG_PATH):
-		var fg: Sprite2D = Sprite2D.new()
-		fg.name = "BambooForeground"
-		fg.centered = false
-		fg.z_index = 25
-		fg.texture = load(BAMBOO_FG_PATH)
-		fg.modulate = Color(1.0, 1.0, 1.0, 0.85)
-		add_child(fg)
+
+func _compute_camera_target() -> Vector2:
+	if player == null:
+		return Vector2(240.0, 135.0)
+	var look_ahead: float = float(player.facing) * 28.0
+	var tx: float = clampf(player.global_position.x + look_ahead, 240.0, maxf(240.0, room_width - 240.0))
+	var ty: float = clampf(player.global_position.y - 38.0, camera_top + 135.0, 135.0)
+	return Vector2(tx, ty)
 
 
 func _build_collision_bounds() -> void:
@@ -105,29 +110,28 @@ func _build_collision_bounds() -> void:
 	world.collision_mask = 0
 	add_child(world)
 
-	# 地面碰撞（顶边精确落在 ground_y = 230）
+	# 连续地面碰撞（顶边精确落在 ground_y = 230）
 	var floor_col: CollisionShape2D = CollisionShape2D.new()
 	var floor_shape: RectangleShape2D = RectangleShape2D.new()
-	floor_shape.size = Vector2(room_width + 80.0, 40.0)
+	floor_shape.size = Vector2(room_width + 120.0, 40.0)
 	floor_col.shape = floor_shape
 	floor_col.position = Vector2(room_width * 0.5, ground_y + 20.0)
 	world.add_child(floor_col)
 
-	# 无出口一侧设空气墙，有出口一侧留出边界供切房
 	if str(room_data.get("left_room", "")).is_empty():
 		var left_wall: CollisionShape2D = CollisionShape2D.new()
 		var lw_shape: RectangleShape2D = RectangleShape2D.new()
-		lw_shape.size = Vector2(20.0, 270.0)
+		lw_shape.size = Vector2(20.0, 420.0)
 		left_wall.shape = lw_shape
-		left_wall.position = Vector2(8.0, 135.0)
+		left_wall.position = Vector2(8.0, 100.0)
 		world.add_child(left_wall)
 
 	if str(room_data.get("right_room", "")).is_empty():
 		var right_wall: CollisionShape2D = CollisionShape2D.new()
 		var rw_shape: RectangleShape2D = RectangleShape2D.new()
-		rw_shape.size = Vector2(20.0, 270.0)
+		rw_shape.size = Vector2(20.0, 420.0)
 		right_wall.shape = rw_shape
-		right_wall.position = Vector2(room_width - 8.0, 135.0)
+		right_wall.position = Vector2(room_width - 8.0, 100.0)
 		world.add_child(right_wall)
 
 
@@ -139,6 +143,20 @@ func _build_shrine_lamp_if_needed() -> void:
 	shrine_lamp.position = Vector2(float(room_data.get("shrine_lamp_x", 244.0)), ground_y)
 	shrine_lamp.z_index = 2
 	add_child(shrine_lamp)
+
+
+func _build_chests() -> void:
+	chests.clear()
+	var list: Array = room_data.get("chests", [])
+	for entry in list:
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var chest: TreasureChest = TreasureChest.new()
+		chest.name = "Chest_%s" % str((entry as Dictionary).get("id", "chest"))
+		chest.z_index = 5
+		chest.configure(entry as Dictionary)
+		add_child(chest)
+		chests.append(chest)
 
 
 func _spawn_player() -> void:
@@ -181,30 +199,24 @@ func _on_enemy_defeated(_enemy_id: String, drop_item_id: String, drop_pos: Vecto
 	add_child(pickup)
 
 
-func _build_edge_indicators() -> void:
+func _build_mist_gates() -> void:
 	var left_id: String = str(room_data.get("left_room", ""))
 	if not left_id.is_empty():
 		var left_room: Dictionary = DataLoader.get_room(left_id)
-		var lbl: Label = Label.new()
-		lbl.text = "◀ %s" % str(left_room.get("name", left_id)).split(" · ")[0]
-		lbl.position = Vector2(6, ground_y - 46)
-		lbl.z_index = 15
-		lbl.add_theme_font_size_override("font_size", 7)
-		lbl.add_theme_color_override("font_color", Color(0.90, 0.85, 0.72, 0.84))
-		add_child(lbl)
+		var gate_l: MistGate = MistGate.new()
+		gate_l.name = "MistGateLeft"
+		gate_l.z_index = 14
+		gate_l.setup("left", str(left_room.get("name", left_id)).split(" · ")[0], Vector2(0.0, ground_y))
+		add_child(gate_l)
 
 	var right_id: String = str(room_data.get("right_room", ""))
 	if not right_id.is_empty():
 		var right_room: Dictionary = DataLoader.get_room(right_id)
-		var lbl2: Label = Label.new()
-		lbl2.text = "%s ▶" % str(right_room.get("name", right_id)).split(" · ")[0]
-		lbl2.position = Vector2(room_width - 78, ground_y - 46)
-		lbl2.size = Vector2(72, 14)
-		lbl2.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		lbl2.z_index = 15
-		lbl2.add_theme_font_size_override("font_size", 7)
-		lbl2.add_theme_color_override("font_color", Color(0.90, 0.85, 0.72, 0.84))
-		add_child(lbl2)
+		var gate_r: MistGate = MistGate.new()
+		gate_r.name = "MistGateRight"
+		gate_r.z_index = 14
+		gate_r.setup("right", str(right_room.get("name", right_id)).split(" · ")[0], Vector2(room_width, ground_y))
+		add_child(gate_r)
 
 
 func _build_hud_and_shrine_menu() -> void:
@@ -230,9 +242,8 @@ func _build_hud_and_shrine_menu() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_shrine_menu_root.add_child(center)
 
-	# 1. 引魂灯紧凑主菜单（休整存盘 / 启程十景 / 关闭）
 	_shrine_main_panel = PanelContainer.new()
-	_shrine_main_panel.custom_minimum_size = Vector2(138, 100)
+	_shrine_main_panel.custom_minimum_size = Vector2(146, 102)
 	center.add_child(_shrine_main_panel)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
@@ -270,7 +281,6 @@ func _build_hud_and_shrine_menu() -> void:
 	btn_close.pressed.connect(_close_shrine_menu)
 	vbox.add_child(btn_close)
 
-	# 2. 十景快速传送面板
 	_teleport_panel = PanelContainer.new()
 	_teleport_panel.visible = false
 	_teleport_panel.custom_minimum_size = Vector2(236, 152)
@@ -359,11 +369,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") and not event.is_echo():
 		if _is_shrine_menu_open():
 			_close_shrine_menu()
-		elif shrine_lamp != null and shrine_lamp.is_player_near():
+			return
+		# 优先尝试开启身旁宝箱
+		for ch in chests:
+			if ch.try_open():
+				return
+		if shrine_lamp != null and shrine_lamp.is_player_near():
 			_open_shrine_menu()
 
 
 func _process(delta: float) -> void:
+	if is_large_map and player != null and _camera != null:
+		_camera.position = _compute_camera_target()
+
 	if _shake_strength > 0.05:
 		var jitter: Vector2 = Vector2(
 			_rng.randf_range(-1.0, 1.0),
@@ -381,13 +399,17 @@ func _process(delta: float) -> void:
 		var near: bool = absf(player.global_position.x - shrine_lamp.global_position.x) <= ShrineLamp.INTERACT_RADIUS
 		shrine_lamp.set_player_near(near and not _is_shrine_menu_open())
 
+	for ch in chests:
+		var dist: float = player.global_position.distance_to(ch.global_position)
+		ch.set_player_near(dist <= TreasureChest.INTERACT_RADIUS and not _is_shrine_menu_open())
+
 	if _transition_armed and not SceneRouter.is_transitioning and not _is_shrine_menu_open():
 		var left_id: String = str(room_data.get("left_room", ""))
 		var right_id: String = str(room_data.get("right_room", ""))
-		if not left_id.is_empty() and player.global_position.x <= 14.0:
+		if not left_id.is_empty() and player.global_position.x <= 18.0:
 			_transition_armed = false
 			SceneRouter.go_to_room(left_id, "from_right")
-		elif not right_id.is_empty() and player.global_position.x >= room_width - 14.0:
+		elif not right_id.is_empty() and player.global_position.x >= room_width - 18.0:
 			_transition_armed = false
 			SceneRouter.go_to_room(right_id, "from_left")
 

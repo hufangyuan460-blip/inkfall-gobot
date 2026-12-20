@@ -16,6 +16,7 @@ var current_hp: int = 120
 var current_room_id: String = "camp_temple"
 var pending_spawn_key: String = "default"
 var defeated_enemies: Dictionary = {}
+var opened_chests: Dictionary = {}
 var inventory: Dictionary = {}
 var visited_rooms: Dictionary = {"camp_temple": true}
 
@@ -38,6 +39,7 @@ func start_new_journey() -> void:
 	current_room_id = DataLoader.get_default_hub_id()
 	pending_spawn_key = "default"
 	defeated_enemies.clear()
+	opened_chests.clear()
 	inventory.clear()
 	visited_rooms = {current_room_id: true}
 	save_game()
@@ -56,6 +58,7 @@ func save_game() -> void:
 		"current_hp": current_hp,
 		"current_room_id": current_room_id,
 		"defeated_enemies": defeated_enemies,
+		"opened_chests": opened_chests,
 		"inventory": inventory,
 		"visited_rooms": visited_rooms,
 	}
@@ -81,6 +84,7 @@ func load_game() -> bool:
 	current_room_id = saved_room
 	pending_spawn_key = "default"
 	defeated_enemies = (data.get("defeated_enemies", {}) as Dictionary).duplicate()
+	opened_chests = (data.get("opened_chests", {}) as Dictionary).duplicate()
 	inventory = (data.get("inventory", {}) as Dictionary).duplicate()
 	visited_rooms = (data.get("visited_rooms", {current_room_id: true}) as Dictionary).duplicate()
 	hp_changed.emit(current_hp, max_hp)
@@ -110,6 +114,17 @@ func mark_enemy_defeated(enemy_id: String) -> void:
 
 func is_enemy_defeated(enemy_id: String) -> bool:
 	return bool(defeated_enemies.get(enemy_id, false))
+
+
+func mark_chest_opened(chest_id: String) -> void:
+	if chest_id.is_empty():
+		return
+	opened_chests[chest_id] = true
+	save_game()
+
+
+func is_chest_opened(chest_id: String) -> bool:
+	return bool(opened_chests.get(chest_id, false))
 
 
 func add_item(item_id: String, count: int = 1) -> void:

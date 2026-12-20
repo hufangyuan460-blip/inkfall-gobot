@@ -21,19 +21,6 @@ const COMBO_RESET_TIME: float = 0.55
 const HURT_STAGGER_TIME: float = 0.24
 const INVULN_DURATION: float = 0.78
 
-const HIT_FLASH_SHADER: String = "res://shaders/hit_flash.gdshader"
-
-const SHEET_SPECS: Dictionary = {
-	"idle": {"path": "res://assets/sprites/player/Idle.png", "frames": 8, "fps": 9.0, "loop": true},
-	"run": {"path": "res://assets/sprites/player/Run.png", "frames": 8, "fps": 13.0, "loop": true},
-	"jump": {"path": "res://assets/sprites/player/Jump.png", "frames": 2, "fps": 10.0, "loop": false},
-	"fall": {"path": "res://assets/sprites/player/Fall.png", "frames": 2, "fps": 10.0, "loop": true},
-	"attack1": {"path": "res://assets/sprites/player/Attack1.png", "frames": 6, "fps": 19.0, "loop": false},
-	"attack2": {"path": "res://assets/sprites/player/Attack2.png", "frames": 6, "fps": 19.0, "loop": false},
-	"hurt": {"path": "res://assets/sprites/player/TakeHit.png", "frames": 4, "fps": 14.0, "loop": false},
-	"death": {"path": "res://assets/sprites/player/Death.png", "frames": 6, "fps": 10.0, "loop": false},
-}
-
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var attack_hitbox: Area2D = $AttackHitbox
 @onready var attack_shape: CollisionShape2D = $AttackHitbox/CollisionShape2D
@@ -77,8 +64,7 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 func _ready() -> void:
 	add_to_group("player")
 	_rng.randomize()
-	_build_sprite_frames()
-	_setup_flash_material()
+	_flash_mat = CharacterSkinLoader.apply_skin(sprite, DataLoader.get_active_hero_skin_id())
 	attack_hitbox.monitoring = false
 	attack_hitbox.monitorable = false
 	GameState.input_reset_requested.connect(_on_input_reset_requested)
@@ -90,40 +76,9 @@ func _exit_tree() -> void:
 		GameState.input_reset_requested.disconnect(_on_input_reset_requested)
 
 
-func _build_sprite_frames() -> void:
-	var sf: SpriteFrames = SpriteFrames.new()
-	if sf.has_animation("default"):
-		sf.remove_animation("default")
-	for anim_name in SHEET_SPECS.keys():
-		var spec: Dictionary = SHEET_SPECS[anim_name] as Dictionary
-		var tex_path: String = str(spec["path"])
-		if not ResourceLoader.exists(tex_path):
-			continue
-		var tex: Texture2D = load(tex_path)
-		if tex == null:
-			continue
-		sf.add_animation(anim_name)
-		sf.set_animation_speed(anim_name, float(spec["fps"]))
-		sf.set_animation_loop(anim_name, bool(spec["loop"]))
-		var count: int = int(spec["frames"])
-		var frame_w: int = int(tex.get_width() / max(1, count))
-		var frame_h: int = tex.get_height()
-		for i in range(count):
-			var atlas: AtlasTexture = AtlasTexture.new()
-			atlas.atlas = tex
-			atlas.region = Rect2(i * frame_w, 0, frame_w, frame_h)
-			sf.add_frame(anim_name, atlas)
-	sprite.sprite_frames = sf
-	# 脚底基线对齐：200×200 帧内脚底为 y=122，居中偏移 -(122 - 100) = -22，精确落于 CharacterBody2D y=0
-	sprite.centered = true
-	sprite.offset = Vector2(0.0, -22.0)
-
-
-func _setup_flash_material() -> void:
-	if ResourceLoader.exists(HIT_FLASH_SHADER):
-		_flash_mat = ShaderMaterial.new()
-		_flash_mat.shader = load(HIT_FLASH_SHADER)
-		sprite.material = _flash_mat
+func apply_skin_by_id(skin_id: String) -> void:
+	_flash_mat = CharacterSkinLoader.apply_skin(sprite, skin_id)
+	_play_anim("idle", true)
 
 
 func _on_input_reset_requested(_reason: String) -> void:
@@ -388,10 +343,16 @@ func _physics_process(delta: float) -> void:
 		_step_timer = 0.06
 
 	if _jump_buffer_timer > 0.0 and _coyote_timer > 0.0:
-		velocity.y = JUMP_VELOCITY
-		_jump_buffer_timer = 0.0
-		_coyote_timer = 0.0
-		AudioManager.play_sfx("jump_cloth", 0.06, -2.0)
+		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+			# S + 跳跃：从单向竹木高台轻盈下落穿过
+			position.y += 2.5
+			_jump_buffer_timer = 0.0
+			_coyote_timer = 0.0
+		else:
+			velocity.y = JUMP_VELOCITY
+			_jump_buffer_timer = 0.0
+			_coyote_timer = 0.0
+			AudioManager.play_sfx("jump_cloth", 0.06, -2.0)
 
 	velocity.y += GRAVITY * delta
 	move_and_slide()

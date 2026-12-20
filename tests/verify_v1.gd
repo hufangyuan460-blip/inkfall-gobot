@@ -84,32 +84,44 @@ func _run_checks() -> void:
 	camp_inst.queue_free()
 	await process_frame
 
-	# 6. StageScene instantiation + TestMob combat + drop + shrine reset
+	# 6. Large 4-layer parallax map (mountain_steps: 1840px, platforms, lanterns, chests, Ink Demons)
 	gs.call("start_new_journey")
-	gs.set("current_room_id", "stone_bridge")
+	gs.set("current_room_id", "mountain_steps")
 	gs.set("pending_spawn_key", "from_left")
 	var stage_packed: PackedScene = load("res://scenes/stages/StageScene.tscn")
 	_check(stage_packed != null, "StageScene.tscn loads cleanly")
-	var stage_inst: Node = stage_packed.instantiate()
-	root.add_child(stage_inst)
+	var large_inst: Node = stage_packed.instantiate()
+	root.add_child(large_inst)
 	await process_frame
-	var mobs: Array[Node] = get_nodes_in_group("enemies")
-	_check(mobs.size() == 1, "StageScene (stone_bridge) spawns 1 TestMob (got %d)" % mobs.size())
-	if mobs.size() == 1:
-		var mob: Node = mobs[0]
+	_check(float(large_inst.get("room_width")) >= 1600.0, "mountain_steps is 3-4x large map (width=%d)" % int(large_inst.get("room_width")))
+	_check(bool(large_inst.get("is_large_map")), "is_large_map enabled for mountain_steps")
+	_check(large_inst.get_node_or_null("FourLayerParallaxBg") != null, "4-layer ParallaxBackground created")
+	_check(large_inst.get_node_or_null("ForegroundParallax") != null, "1.25x ForegroundParallax created")
+	_check(large_inst.get_node_or_null("ModularPlatforms") != null, "Modular stone/bamboo platforms built")
+	_check(large_inst.get_node_or_null("WarmLanternLights") != null, "PointLight2D warm stone lanterns built")
+	_check(large_inst.get_node_or_null("MistGateLeft") != null and large_inst.get_node_or_null("MistGateRight") != null, "Left & Right MistGates built")
+	var large_chests: Array = large_inst.get("chests") as Array
+	_check(large_chests.size() >= 2, "Hidden high-platform TreasureChests spawned (%d)" % large_chests.size())
+	var large_mobs: Array[Node] = get_nodes_in_group("enemies")
+	_check(large_mobs.size() == 3, "mountain_steps spawns 3 staggered Ink Demons (got %d)" % large_mobs.size())
+	_check(not (dl.call("get_skin", "hero_default") as Dictionary).is_empty(), "skins.json defines hero_default")
+	_check(not (dl.call("get_skin", "enemy_ink_demon") as Dictionary).is_empty(), "skins.json defines enemy_ink_demon")
+	if not large_mobs.is_empty():
+		var mob: Node = large_mobs[0]
 		var m_sprite: AnimatedSprite2D = mob.get_node("AnimatedSprite2D") as AnimatedSprite2D
-		_check(m_sprite.sprite_frames != null and m_sprite.sprite_frames.get_animation_names().size() >= 5, "TestMob loads all 5 Martial Hero 2 animations")
-		_check(is_equal_approx(m_sprite.offset.y, -28.0), "TestMob foot baseline offset.y == -28.0")
+		_check(m_sprite.sprite_frames != null and m_sprite.sprite_frames.get_animation_names().size() >= 5, "Ink Demon loads all 5 animations via CharacterSkinLoader")
+		_check(is_equal_approx(m_sprite.offset.y, -28.0), "Ink Demon foot baseline offset.y == -28.0")
+		_check(mob.get_node_or_null("InkDemonMistTrail") != null, "Ink Demon emits dark ink-mist trail")
 		var mob_id: String = str(mob.get("enemy_id"))
 		var hit_ok: bool = bool(mob.call("take_hit", 999, Vector2(120, -40), true, 1))
-		_check(hit_ok, "TestMob accepts lethal hit")
+		_check(hit_ok, "Ink Demon accepts lethal hit")
 		_check(bool(gs.call("is_enemy_defeated", mob_id)), "GameState records defeated enemy across room transitions")
 		gs.call("damage_player", 35)
 		_check(int(gs.get("current_hp")) < int(gs.get("max_hp")), "GameState tracks player damage")
 		gs.call("rest_at_shrine")
 		_check(int(gs.get("current_hp")) == int(gs.get("max_hp")), "rest_at_shrine restores full HP")
 		_check(not bool(gs.call("is_enemy_defeated", mob_id)), "rest_at_shrine resets defeated common enemies")
-	stage_inst.queue_free()
+	large_inst.queue_free()
 	await process_frame
 	await process_frame
 	if am != null and am.get("_stream_cache") is Dictionary:

@@ -6,6 +6,8 @@ var _room_order: Array[String] = []
 var _default_hub_id: String = "camp_temple"
 var _items_by_id: Dictionary = {}
 var _attacks_by_id: Dictionary = {}
+var _skins_by_id: Dictionary = {}
+var _active_hero_skin_id: String = "hero_default"
 var _story: Dictionary = {}
 
 
@@ -17,6 +19,7 @@ func reload_all() -> void:
 	_load_rooms()
 	_load_items()
 	_load_skills()
+	_load_skins()
 	_load_story()
 
 
@@ -70,6 +73,15 @@ func _load_skills() -> void:
 		_attacks_by_id = (attacks as Dictionary).duplicate(true)
 
 
+func _load_skins() -> void:
+	_skins_by_id.clear()
+	var doc: Dictionary = _read_json("res://data/skins.json")
+	_active_hero_skin_id = str(doc.get("active_hero_skin", "hero_default"))
+	var skins: Variant = doc.get("skins", {})
+	if typeof(skins) == TYPE_DICTIONARY:
+		_skins_by_id = (skins as Dictionary).duplicate(true)
+
+
 func _load_story() -> void:
 	_story = _read_json("res://data/story.json")
 
@@ -105,6 +117,16 @@ func get_attack(attack_id: String) -> Dictionary:
 	if _attacks_by_id.has(attack_id):
 		return _attacks_by_id[attack_id] as Dictionary
 	return {}
+
+
+func get_skin(skin_id: String) -> Dictionary:
+	if _skins_by_id.has(skin_id):
+		return _skins_by_id[skin_id] as Dictionary
+	return {}
+
+
+func get_active_hero_skin_id() -> String:
+	return _active_hero_skin_id
 
 
 func get_story() -> Dictionary:
