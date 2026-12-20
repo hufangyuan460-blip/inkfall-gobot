@@ -75,10 +75,10 @@ func _run_capture() -> void:
 		stage.call("_snap_camera_to_player")
 		for _i in range(8):
 			await process_frame
-		# 让墨妖先保持墨傀原貌 1 帧展示深墨红眸，随后叠加挥砍弧光与溅墨（不完全纯白覆盖，便于直观评审墨妖改造造型！）
-		st_player.call("_play_anim", "attack1", true)
-		var p_sprite: AnimatedSprite2D = st_player.get_node("AnimatedSprite2D") as AnimatedSprite2D
-		p_sprite.frame = 4
+		# 触发真实鼠标左键攻击，让主角进入中式汉剑突刺/挥砍姿态
+		st_player.call("_queue_attack", "light", 1)
+		for _k in range(5):
+			await physics_frame
 		var arc_script: GDScript = load("res://scripts/vfx/InkSlashArc.gd") as GDScript
 		var arc: Node2D = arc_script.new() as Node2D
 		arc.global_position = st_player.global_position + Vector2(14.0, -24.0)

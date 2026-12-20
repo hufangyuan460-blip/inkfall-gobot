@@ -45,9 +45,11 @@ func _build_visuals() -> void:
 
 	_hint = PanelContainer.new()
 	_hint.visible = false
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.position = Vector2(-34.0, -42.0)
 	var lbl: Label = Label.new()
 	lbl.text = "[E] 开启宝箱"
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_size_override("font_size", 8)
 	lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.74, 1.0))

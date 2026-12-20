@@ -59,13 +59,15 @@ func _build_visuals() -> void:
 	_motes.color = Color(0.98, 0.82, 0.48, 0.72)
 	add_child(_motes)
 
-	# 4. 靠近提示：[E] 休整/启程
+	# 4. 靠近提示：[E] 休整/启程（MOUSE_FILTER_IGNORE 绝不阻挡鼠标挥砍）
 	_hint_panel = PanelContainer.new()
 	_hint_panel.name = "InteractHint"
 	_hint_panel.visible = false
+	_hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint_panel.position = Vector2(-38.0, -66.0)
 	var lbl: Label = Label.new()
 	lbl.text = "[E] 休整/启程"
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_size_override("font_size", 8)
 	lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.76, 1.0))

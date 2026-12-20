@@ -107,10 +107,30 @@ func set_facing(dir: int) -> void:
 
 func _sync_hitbox_transform() -> void:
 	var offset_x: float = float(_attack_data.get("hitbox_offset_x", 26.0))
-	attack_hitbox.position = Vector2(offset_x * facing, -22.0)
-	var size_arr: Array = _attack_data.get("hitbox_size", [38.0, 28.0])
+	var offset_y: float = float(_attack_data.get("hitbox_offset_y", -18.0))
+	attack_hitbox.position = Vector2(offset_x * facing, offset_y)
+	var size_arr: Array = _attack_data.get("hitbox_size", [42.0, 42.0])
 	if attack_shape.shape is RectangleShape2D and size_arr.size() >= 2:
 		(attack_shape.shape as RectangleShape2D).size = Vector2(float(size_arr[0]), float(size_arr[1]))
+
+
+func _input(event: InputEvent) -> void:
+	# 鼠标左右键攻击放在 _input 中直接采集（仅避让可见交互按钮/滑条），根治任何非交互 UI/层吞噬鼠标点击！
+	if _is_dead or not controls_enabled or not combat_enabled or SceneRouter.is_transitioning or get_tree().paused:
+		return
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if not mb.pressed:
+			return
+		var hovered: Control = get_viewport().gui_get_hovered_control()
+		if hovered != null and (hovered is BaseButton or hovered is HSlider or hovered is LineEdit):
+			return
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			var mouse_dir: int = 1 if get_global_mouse_position().x >= global_position.x else -1
+			_queue_attack("light", mouse_dir)
+		elif mb.button_index == MOUSE_BUTTON_RIGHT:
+			var mouse_dir2: int = 1 if get_global_mouse_position().x >= global_position.x else -1
+			_queue_attack("heavy", mouse_dir2)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -136,13 +156,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("dash") and not event.is_echo():
 		_try_start_dash()
 
-	if combat_enabled:
+	if combat_enabled and not (event is InputEventMouseButton):
 		if event.is_action_pressed("light_attack") and not event.is_echo():
-			var mouse_dir: int = _resolve_mouse_facing_if_pointer(event)
-			_queue_attack("light", mouse_dir)
+			_queue_attack("light", 0)
 		elif event.is_action_pressed("heavy_attack") and not event.is_echo():
-			var mouse_dir2: int = _resolve_mouse_facing_if_pointer(event)
-			_queue_attack("heavy", mouse_dir2)
+			_queue_attack("heavy", 0)
 
 
 func _resolve_mouse_facing_if_pointer(event: InputEvent) -> int:

@@ -140,10 +140,14 @@ static func _build_four_layer_parallax(
 	var mid_sil: Node2D = _create_midground_silhouette_strip(640.0, ground_y)
 	mid_layer.add_child(mid_sil)
 
-	# 轻薄中景山岚横向雾带
-	var mist_band: ColorRect = ColorRect.new()
-	mist_band.position = Vector2(0.0, ground_y - 72.0)
-	mist_band.size = Vector2(640.0, 72.0)
+	# 轻薄中景山岚横向雾带（使用 Polygon2D 纯 Node2D，绝不拦截任何鼠标点击！）
+	var mist_band: Polygon2D = Polygon2D.new()
+	mist_band.polygon = PackedVector2Array([
+		Vector2(0.0, ground_y - 72.0),
+		Vector2(640.0, ground_y - 72.0),
+		Vector2(640.0, ground_y),
+		Vector2(0.0, ground_y),
+	])
 	mist_band.color = Color(0.32, 0.42, 0.45, 0.14)
 	mid_layer.add_child(mist_band)
 
@@ -300,13 +304,17 @@ static func _build_platform(parent: Node2D, cfg: Dictionary, ground_y: float) ->
 					body.add_child(br)
 					fill_y += 30.0
 	else:
-		# 竹木栈道：下方暗竹支柱 + 真实竹排贴图（left / plank / right）
+		# 竹木栈道：下方暗竹支柱（Polygon2D 纯 Node2D，绝不拦截鼠标点击）+ 真实竹排贴图
 		var pillar_h: float = maxf(0.0, ground_y - py)
 		if pillar_h > 8.0 and pillar_h < 145.0:
 			for post_x in [8.0, pw - 11.0]:
-				var post: ColorRect = ColorRect.new()
-				post.position = Vector2(post_x, 8.0)
-				post.size = Vector2(3.0, pillar_h - 6.0)
+				var post: Polygon2D = Polygon2D.new()
+				post.polygon = PackedVector2Array([
+					Vector2(post_x, 8.0),
+					Vector2(post_x + 3.0, 8.0),
+					Vector2(post_x + 3.0, 2.0 + pillar_h),
+					Vector2(post_x, 2.0 + pillar_h),
+				])
 				post.z_index = -1
 				post.color = Color(0.14, 0.17, 0.16, 0.78)
 				body.add_child(post)

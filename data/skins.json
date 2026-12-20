@@ -1,9 +1,36 @@
 {
-  "version": 1,
-  "active_hero_skin": "hero_default",
+  "version": 2,
+  "active_hero_skin": "hero_chinese_swordsman",
   "skins": {
+    "hero_chinese_swordsman": {
+      "display_name": "墨劫 · 青灰交领道袍汉剑侠客（中式正式建模）",
+      "frame_width": 128,
+      "frame_height": 128,
+      "foot_offset_y": -48.0,
+      "native_facing": 1,
+      "shader": {
+        "demon_mode": 0.0,
+        "desaturate": 0.0,
+        "ink_grade_strength": 0.08,
+        "tint_shadow": [0.10, 0.14, 0.16],
+        "tint_highlight": [0.92, 0.90, 0.85],
+        "preserve_cinnabar": 0.0,
+        "outline_strength": 0.0,
+        "outline_color": [0.04, 0.055, 0.07]
+      },
+      "animations": {
+        "idle": { "path": "res://assets/sprites/player_cn/Idle.png", "frames": 4, "fps": 6.5, "loop": true },
+        "run": { "path": "res://assets/sprites/player_cn/Run.png", "frames": 4, "fps": 10.5, "loop": true },
+        "jump": { "path": "res://assets/sprites/player_cn/Jump.png", "frames": 1, "fps": 8.0, "loop": false },
+        "fall": { "path": "res://assets/sprites/player_cn/Fall.png", "frames": 1, "fps": 8.0, "loop": true },
+        "attack1": { "path": "res://assets/sprites/player_cn/Attack1.png", "frames": 4, "fps": 14.5, "loop": false },
+        "attack2": { "path": "res://assets/sprites/player_cn/Attack2.png", "frames": 4, "fps": 14.0, "loop": false },
+        "hurt": { "path": "res://assets/sprites/player_cn/TakeHit.png", "frames": 1, "fps": 10.0, "loop": false },
+        "death": { "path": "res://assets/sprites/player_cn/Death.png", "frames": 1, "fps": 8.0, "loop": false }
+      }
+    },
     "hero_default": {
-      "display_name": "墨衣斗笠剑客（可无痛替换为 PixelLab 转绘青灰道袍）",
+      "display_name": "墨衣斗笠剑客（备用过渡皮肤）",
       "frame_width": 200,
       "frame_height": 200,
       "foot_offset_y": -22.0,
@@ -48,6 +75,8 @@
       "animations": {
         "idle": { "path": "res://assets/sprites/enemies/Idle.png", "frames": 4, "fps": 8.0, "loop": true },
         "run": { "path": "res://assets/sprites/enemies/Run.png", "frames": 8, "fps": 11.0, "loop": true },
+        "jump": { "path": "res://assets/sprites/enemies/Jump.png", "frames": 2, "fps": 10.0, "loop": false },
+        "fall": { "path": "res://assets/sprites/enemies/Fall.png", "frames": 2, "fps": 10.0, "loop": true },
         "attack1": { "path": "res://assets/sprites/enemies/Attack1.png", "frames": 4, "fps": 12.0, "loop": false },
         "hurt": { "path": "res://assets/sprites/enemies/TakeHit.png", "frames": 3, "fps": 12.0, "loop": false },
         "death": { "path": "res://assets/sprites/enemies/Death.png", "frames": 7, "fps": 10.0, "loop": false }

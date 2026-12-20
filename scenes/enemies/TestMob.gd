@@ -6,10 +6,12 @@ class_name TestMob
 signal defeated(enemy_id: String, drop_item_id: String, drop_pos: Vector2)
 
 const GRAVITY: float = 820.0
-const PATROL_SPEED: float = 42.0
-const CHASE_SPEED: float = 76.0
-const DETECT_RANGE: float = 152.0
-const ATTACK_RANGE: float = 42.0
+const PATROL_SPEED: float = 44.0
+const CHASE_SPEED: float = 84.0
+const JUMP_VELOCITY: float = -300.0
+const DETECT_RANGE: float = 185.0
+const ATTACK_RANGE: float = 46.0
+const ATTACK_VERTICAL_TOLERANCE: float = 42.0
 
 enum AiState { PATROL, CHASE, WINDUP, ATTACK, RECOVER, HURT, DEAD }
 
@@ -35,6 +37,10 @@ var _flash_mat: ShaderMaterial = null
 var _flash_timer: float = 0.0
 var _ink_trail: CPUParticles2D = null
 var _anim_clock: float = 0.0
+var _jump_cd: float = 0.0
+var _drop_cd: float = 0.0
+var _stuck_timer: float = 0.0
+var _last_x: float = 0.0
 
 
 func configure(cfg: Dictionary, ground_y: float) -> void:
@@ -97,6 +103,10 @@ func _find_player() -> Node2D:
 
 func _physics_process(delta: float) -> void:
 	_anim_clock += delta
+	if _jump_cd > 0.0:
+		_jump_cd = maxf(0.0, _jump_cd - delta)
+	if _drop_cd > 0.0:
+		_drop_cd = maxf(0.0, _drop_cd - delta)
 	if _flash_timer > 0.0:
 		_flash_timer = maxf(0.0, _flash_timer - delta)
 		if _flash_timer <= 0.0 and _flash_mat != null:
@@ -110,36 +120,63 @@ func _physics_process(delta: float) -> void:
 
 	var player: Node2D = _find_player()
 	var dist_x: float = 9999.0
+	var dy: float = 0.0
 	var dir_to_player: int = _facing
 	if player != null:
 		dist_x = absf(player.global_position.x - global_position.x)
+		dy = player.global_position.y - global_position.y
 		dir_to_player = 1 if player.global_position.x >= global_position.x else -1
 
 	match _state:
 		AiState.PATROL:
 			velocity.x = float(_facing) * PATROL_SPEED
-			if global_position.x <= _spawn_x - patrol_range:
+			if is_on_wall():
+				_set_facing(-_facing)
+			elif global_position.x <= _spawn_x - patrol_range:
 				_set_facing(1)
 			elif global_position.x >= _spawn_x + patrol_range:
 				_set_facing(-1)
 			_play_anim("run")
-			if dist_x <= DETECT_RANGE:
+			if dist_x <= DETECT_RANGE and absf(dy) <= 135.0:
 				_alerted = true
 				_state = AiState.CHASE
 
 		AiState.CHASE:
 			_set_facing(dir_to_player)
-			if dist_x <= ATTACK_RANGE:
+			if dist_x <= ATTACK_RANGE and absf(dy) <= ATTACK_VERTICAL_TOLERANCE:
 				_state = AiState.WINDUP
-				_state_timer = 0.28
+				_state_timer = 0.26
 				velocity.x = 0.0
 				_play_anim("idle")
 				queue_redraw()
-			elif dist_x > DETECT_RANGE * 1.45:
+			elif dist_x > DETECT_RANGE * 1.55 and absf(dy) > 150.0:
 				_state = AiState.PATROL
 			else:
 				velocity.x = float(_facing) * CHASE_SPEED
-				_play_anim("run")
+				# 智能跨层追击：玩家在更高台阶/竹台上、或撞到石阶侧壁时，自动起跳攀登！
+				if is_on_floor():
+					if absf(global_position.x - _last_x) < 0.35:
+						_stuck_timer += delta
+					else:
+						_stuck_timer = 0.0
+					var need_climb: bool = (dy < -16.0 and dist_x < 175.0) or is_on_wall() or _stuck_timer > 0.28
+					var need_drop: bool = (dy > 26.0 and global_position.y < 222.0 and dist_x < 140.0)
+					if need_climb and _jump_cd <= 0.0:
+						velocity.y = JUMP_VELOCITY
+						velocity.x = float(_facing) * (CHASE_SPEED * 1.25)
+						_jump_cd = 0.65
+						_stuck_timer = 0.0
+						AudioManager.play_sfx("jump_cloth", 0.08, -5.0)
+						_play_anim("jump")
+					elif need_drop and _drop_cd <= 0.0:
+						# 玩家在下层地面：从单向竹木高台轻盈落下追击
+						position.y += 3.0
+						_drop_cd = 0.55
+					else:
+						_play_anim("run")
+				else:
+					_play_anim("jump" if velocity.y < 0.0 else "fall")
+			_last_x = global_position.x
 
 		AiState.WINDUP:
 			velocity.x = move_toward(velocity.x, 0.0, 420.0 * delta)

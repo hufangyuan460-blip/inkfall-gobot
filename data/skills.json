@@ -12,7 +12,8 @@
       "shake_px": 2.4,
       "lunge_speed": 70.0,
       "hitbox_offset_x": 24.0,
-      "hitbox_size": [38.0, 28.0],
+      "hitbox_offset_y": -16.0,
+      "hitbox_size": [44.0, 44.0],
       "animation": "attack1",
       "sfx_pool": "swing_light",
       "arc_style": "slash_down"
@@ -28,7 +29,8 @@
       "shake_px": 2.8,
       "lunge_speed": 85.0,
       "hitbox_offset_x": 26.0,
-      "hitbox_size": [40.0, 30.0],
+      "hitbox_offset_y": -18.0,
+      "hitbox_size": [46.0, 46.0],
       "animation": "attack2",
       "sfx_pool": "swing_light",
       "arc_style": "slash_up"
@@ -44,7 +46,8 @@
       "shake_px": 4.2,
       "lunge_speed": 118.0,
       "hitbox_offset_x": 29.0,
-      "hitbox_size": [46.0, 32.0],
+      "hitbox_offset_y": -14.0,
+      "hitbox_size": [52.0, 52.0],
       "animation": "attack1",
       "sfx_pool": "swing_heavy",
       "arc_style": "slash_cleave"
@@ -60,7 +63,8 @@
       "shake_px": 5.5,
       "lunge_speed": 130.0,
       "hitbox_offset_x": 32.0,
-      "hitbox_size": [52.0, 36.0],
+      "hitbox_offset_y": -12.0,
+      "hitbox_size": [58.0, 56.0],
       "animation": "attack2",
       "sfx_pool": "swing_heavy",
       "arc_style": "slash_heavy"

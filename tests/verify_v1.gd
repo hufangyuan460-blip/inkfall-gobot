@@ -77,8 +77,8 @@ func _run_checks() -> void:
 	_check(player != null, "CampScene spawns Player")
 	if player != null:
 		var p_sprite: AnimatedSprite2D = player.get_node("AnimatedSprite2D") as AnimatedSprite2D
-		_check(p_sprite.sprite_frames != null and p_sprite.sprite_frames.get_animation_names().size() >= 8, "Player loads all 8 Martial Hero animations")
-		_check(is_equal_approx(p_sprite.offset.y, -22.0), "Player foot baseline offset.y == -22.0")
+		_check(p_sprite.sprite_frames != null and p_sprite.sprite_frames.get_animation_names().size() >= 8, "Player loads all 8 Chinese Wuxia hero animations")
+		_check(is_equal_approx(p_sprite.offset.y, -48.0), "Chinese hero foot baseline offset.y == -48.0")
 		player.call("clear_all_inputs")
 		_check(true, "Player clear_all_inputs() executes cleanly")
 	camp_inst.queue_free()
@@ -104,14 +104,50 @@ func _run_checks() -> void:
 	_check(large_chests.size() >= 2, "Hidden high-platform TreasureChests spawned (%d)" % large_chests.size())
 	var large_mobs: Array[Node] = get_nodes_in_group("enemies")
 	_check(large_mobs.size() == 3, "mountain_steps spawns 3 staggered Ink Demons (got %d)" % large_mobs.size())
-	_check(not (dl.call("get_skin", "hero_default") as Dictionary).is_empty(), "skins.json defines hero_default")
+	_check(not (dl.call("get_skin", "hero_chinese_swordsman") as Dictionary).is_empty(), "skins.json defines hero_chinese_swordsman")
+	_check(str(dl.call("get_active_hero_skin_id")) == "hero_chinese_swordsman", "Active hero skin is hero_chinese_swordsman")
 	_check(not (dl.call("get_skin", "enemy_ink_demon") as Dictionary).is_empty(), "skins.json defines enemy_ink_demon")
+
+	# 7. Mouse left/right click attack works on large map (not swallowed by ColorRect/HUD)
+	var st_player: Node = large_inst.get("player")
+	if st_player != null:
+		var mb_left: InputEventMouseButton = InputEventMouseButton.new()
+		mb_left.button_index = MOUSE_BUTTON_LEFT
+		mb_left.pressed = true
+		mb_left.position = Vector2(300.0, 200.0)
+		st_player.call("_input", mb_left)
+		_check(bool(st_player.get("_is_attacking")), "Left mouse click triggers Player light attack on large map")
+		st_player.call("clear_all_inputs")
+
+		var mb_right: InputEventMouseButton = InputEventMouseButton.new()
+		mb_right.button_index = MOUSE_BUTTON_RIGHT
+		mb_right.pressed = true
+		mb_right.position = Vector2(300.0, 200.0)
+		st_player.call("_input", mb_right)
+		_check(bool(st_player.get("_is_attacking")) and str(st_player.get("_attack_id")) == "heavy", "Right mouse click triggers Player heavy attack on large map")
+		st_player.call("clear_all_inputs")
+
+	# 8. Vertical combat hitbox reach + Enemy stair-climbing jump AI
+	var heavy_atk: Dictionary = dl.call("get_attack", "heavy")
+	var heavy_sz: Array = heavy_atk.get("hitbox_size", [0.0, 0.0]) as Array
+	_check(heavy_sz.size() >= 2 and float(heavy_sz[1]) >= 48.0, "Heavy attack vertical hitbox reaches across terrace/stair edges")
 	if not large_mobs.is_empty():
 		var mob: Node = large_mobs[0]
 		var m_sprite: AnimatedSprite2D = mob.get_node("AnimatedSprite2D") as AnimatedSprite2D
-		_check(m_sprite.sprite_frames != null and m_sprite.sprite_frames.get_animation_names().size() >= 5, "Ink Demon loads all 5 animations via CharacterSkinLoader")
+		_check(m_sprite.sprite_frames != null and m_sprite.sprite_frames.get_animation_names().size() >= 7, "Ink Demon loads all 7 animations (incl. jump/fall) via CharacterSkinLoader")
 		_check(is_equal_approx(m_sprite.offset.y, -28.0), "Ink Demon foot baseline offset.y == -28.0")
 		_check(mob.get_node_or_null("InkDemonMistTrail") != null, "Ink Demon emits dark ink-mist trail")
+		# Verify stair-climbing AI triggers upward jump when player is on a higher platform
+		if st_player != null:
+			(mob as Node2D).global_position = Vector2(460.0, 230.0)
+			(st_player as Node2D).global_position = Vector2(510.0, 192.0)
+			var jumped_up: bool = false
+			for _f in range(18):
+				await physics_frame
+				if ((mob as CharacterBody2D).velocity.y) < -100.0:
+					jumped_up = true
+					break
+			_check(jumped_up, "Ink Demon AI leaps upward to climb stairs/platforms toward elevated player")
 		var mob_id: String = str(mob.get("enemy_id"))
 		var hit_ok: bool = bool(mob.call("take_hit", 999, Vector2(120, -40), true, 1))
 		_check(hit_ok, "Ink Demon accepts lethal hit")

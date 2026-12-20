@@ -6,7 +6,7 @@
 size = Vector2(18, 42)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_mob_attack"]
-size = Vector2(36, 30)
+size = Vector2(44, 48)
 
 [node name="TestMob" type="CharacterBody2D"]
 collision_layer = 4
