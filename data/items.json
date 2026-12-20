@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "ink_jade_shard",
+      "name": "残墨玉片",
+      "rarity": "common",
+      "description": "凝结阴暮墨气的玉片，可供营地炼化与修行。"
+    },
+    {
+      "id": "crimson_ink_seal",
+      "name": "朱砂剑印",
+      "rarity": "rare",
+      "description": "残留古剑客一缕锋芒的朱砂印石，隐隐鸣颤。"
+    },
+    {
+      "id": "abyss_ink_core",
+      "name": "渊墨玄丹",
+      "rarity": "epic",
+      "description": "渊殿护法遗落的深墨内丹，蕴含极纯劫气。"
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/title/TitleScene.gd" id="1_title_script"]
+[ext_resource type="Texture2D" path="res://assets/bg/camp-temple-bg.jpg" id="2_camp_bg"]
+
+[node name="TitleScene" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_title_script")
+
+[node name="Backdrop" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_camp_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="DuskMistParticles" type="CPUParticles2D" parent="."]
+position = Vector2(240, 210)
+amount = 18
+lifetime = 4.2
+preprocess = 2.0
+emission_shape = 3
+emission_rect_extents = Vector2(230, 50)
+direction = Vector2(0.25, -1)
+spread = 35.0
+gravity = Vector2(0, -4)
+initial_velocity_min = 4.0
+initial_velocity_max = 11.0
+scale_amount_min = 1.0
+scale_amount_max = 2.2
+color = Color(0.95, 0.85, 0.62, 0.48)
+
+[node name="TitleBlock" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -110.0
+offset_top = 34.0
+offset_right = 110.0
+offset_bottom = 104.0
+grow_horizontal = 2
+theme_override_constants/separation = 3
+
+[node name="TitleLabel" type="Label" parent="TitleBlock"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.92, 0.86, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.05, 0.07, 0.96)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 34
+text = "墨 劫"
+horizontal_alignment = 1
+
+[node name="SubLabel" type="Label" parent="TitleBlock"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.79, 0.84, 0.84, 0.92)
+theme_override_font_sizes/font_size = 8
+text = "一剑入墨渊 · 残灯照归途"
+horizontal_alignment = 1
+
+[node name="CenterMenu" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -56.0
+offset_top = -102.0
+offset_right = 56.0
+offset_bottom = -22.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="VBox" type="VBoxContainer" parent="CenterMenu"]
+custom_minimum_size = Vector2(106, 0)
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BtnStart" type="Button" parent="CenterMenu/VBox"]
+layout_mode = 2
+text = "开 始"
+
+[node name="BtnContinue" type="Button" parent="CenterMenu/VBox"]
+layout_mode = 2
+text = "继 续"
+
+[node name="BtnSettings" type="Button" parent="CenterMenu/VBox"]
+layout_mode = 2
+text = "设 置"
+
+[node name="SettingsBackdrop" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.04, 0.05, 0.72)
+
+[node name="Center" type="CenterContainer" parent="SettingsBackdrop"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="SettingsBackdrop/Center"]
+custom_minimum_size = Vector2(188, 114)
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="SettingsBackdrop/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Header" type="Label" parent="SettingsBackdrop/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 10
+text = "音 量 设 置"
+horizontal_alignment = 1
+
+[node name="RowMaster" type="HBoxContainer" parent="SettingsBackdrop/Center/Panel/VBox"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="SettingsBackdrop/Center/Panel/VBox/RowMaster"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "总音量"
+
+[node name="SliderMaster" type="HSlider" parent="SettingsBackdrop/Center/Panel/VBox/RowMaster"]
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 1.0
+step = 0.05
+value = 0.9
+
+[node name="RowBgm" type="HBoxContainer" parent="SettingsBackdrop/Center/Panel/VBox"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="SettingsBackdrop/Center/Panel/VBox/RowBgm"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "音 乐"
+
+[node name="SliderBgm" type="HSlider" parent="SettingsBackdrop/Center/Panel/VBox/RowBgm"]
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 1.0
+step = 0.05
+value = 0.42
+
+[node name="RowSfx" type="HBoxContainer" parent="SettingsBackdrop/Center/Panel/VBox"]
+layout_mode = 2
+
+[node name="Lbl" type="Label" parent="SettingsBackdrop/Center/Panel/VBox/RowSfx"]
+custom_minimum_size = Vector2(36, 0)
+layout_mode = 2
+text = "音 效"
+
+[node name="SliderSfx" type="HSlider" parent="SettingsBackdrop/Center/Panel/VBox/RowSfx"]
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 1.0
+step = 0.05
+value = 0.92
+
+[node name="BtnClose" type="Button" parent="SettingsBackdrop/Center/Panel/VBox"]
+layout_mode = 2
+text = "确 定"

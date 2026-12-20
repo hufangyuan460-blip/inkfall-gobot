@@ -1,0 +1,81 @@
+extends Area2D
+class_name LootPickup
+## 敌人死亡掉落的可拾取测试物品（微光墨玉浮悬 + 靠近自动拾取进入 GameState.inventory）。
+
+var item_id: String = "ink_jade_shard"
+var _time: float = 0.0
+var _collected: bool = false
+var _vel_y: float = -90.0
+var _base_y: float = 230.0
+var _landed: bool = false
+
+
+func setup(p_item_id: String, spawn_pos: Vector2, ground_y: float) -> void:
+	item_id = p_item_id
+	global_position = spawn_pos
+	_base_y = ground_y - 7.0
+	collision_layer = 16
+	collision_mask = 2
+	monitoring = true
+	monitorable = false
+
+	var shape: CollisionShape2D = CollisionShape2D.new()
+	var circle: CircleShape2D = CircleShape2D.new()
+	circle.radius = 16.0
+	shape.shape = circle
+	add_child(shape)
+
+	body_entered.connect(_on_body_entered)
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	if not _landed:
+		_vel_y += 380.0 * delta
+		global_position.y += _vel_y * delta
+		if global_position.y >= _base_y:
+			global_position.y = _base_y
+			_landed = true
+	else:
+		global_position.y = _base_y + sin(_time * 4.2) * 2.2
+	queue_redraw()
+
+
+func _draw() -> void:
+	var item_def: Dictionary = DataLoader.get_item(item_id)
+	var rarity: String = str(item_def.get("rarity", "common"))
+	var core_col: Color = Color(0.55, 0.80, 0.78, 1.0)
+	if rarity == "rare":
+		core_col = Color(0.86, 0.34, 0.30, 1.0)
+	elif rarity == "epic":
+		core_col = Color(0.84, 0.72, 0.42, 1.0)
+
+	var pulse: float = 0.7 + 0.3 * sin(_time * 5.0)
+	# 细光柱 + 墨玉菱晶
+	draw_line(Vector2(0, -18), Vector2(0, 4), Color(core_col.r, core_col.g, core_col.b, 0.32 * pulse), 2.0)
+	draw_circle(Vector2.ZERO, 6.0 * pulse, Color(core_col.r, core_col.g, core_col.b, 0.25))
+	var diamond: PackedVector2Array = PackedVector2Array([
+		Vector2(0, -5),
+		Vector2(4, 0),
+		Vector2(0, 5),
+		Vector2(-4, 0),
+	])
+	draw_colored_polygon(diamond, Color(0.06, 0.08, 0.10, 1.0))
+	var inner: PackedVector2Array = PackedVector2Array([
+		Vector2(0, -3.5),
+		Vector2(2.8, 0),
+		Vector2(0, 3.5),
+		Vector2(-2.8, 0),
+	])
+	draw_colored_polygon(inner, core_col)
+
+
+func _on_body_entered(body: Node) -> void:
+	if _collected:
+		return
+	if body.is_in_group("player"):
+		_collected = true
+		AudioManager.play_sfx("ui_equip", 0.05)
+		GameState.add_item(item_id, 1)
+		queue_free()

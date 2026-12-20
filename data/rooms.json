@@ -1,0 +1,298 @@
+{
+  "version": 1,
+  "default_hub_id": "camp_temple",
+  "rooms": [
+    {
+      "id": "camp_temple",
+      "name": "栖云观 · 破庙主城",
+      "subtitle": "引魂长明 · 归尘休整",
+      "is_hub": true,
+      "bg_path": "res://assets/bg/camp-temple-bg.jpg",
+      "bgm": "camp",
+      "ground_y": 230,
+      "width": 480,
+      "has_shrine_lamp": true,
+      "shrine_lamp_x": 244,
+      "has_bamboo_fg": false,
+      "left_room": "",
+      "right_room": "mountain_steps",
+      "spawns": {
+        "default": 188,
+        "from_left": 56,
+        "from_right": 424
+      },
+      "enemies": []
+    },
+    {
+      "id": "mountain_steps",
+      "name": "幽冥山阶",
+      "subtitle": "寒松覆雾 · 墨影初现",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/mountain-steps-bg.jpg",
+      "bgm": "battle",
+      "ground_y": 230,
+      "width": 480,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": false,
+      "left_room": "camp_temple",
+      "right_room": "bamboo_mist",
+      "spawns": {
+        "default": 72,
+        "from_left": 54,
+        "from_right": 426
+      },
+      "enemies": [
+        {
+          "id": "mountain_ronin_1",
+          "name": "赤面墨浪人",
+          "x": 328,
+          "patrol_range": 68,
+          "max_hp": 110,
+          "attack_damage": 16,
+          "drop_item_id": "ink_jade_shard"
+        }
+      ]
+    },
+    {
+      "id": "bamboo_mist",
+      "name": "青竹雾林",
+      "subtitle": "竹影重重 · 剑风破寂",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/bamboo-mist-bg.jpg",
+      "bgm": "battle",
+      "ground_y": 230,
+      "width": 480,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": true,
+      "left_room": "mountain_steps",
+      "right_room": "stone_bridge",
+      "spawns": {
+        "default": 72,
+        "from_left": 54,
+        "from_right": 426
+      },
+      "enemies": [
+        {
+          "id": "bamboo_ronin_1",
+          "name": "竹影劫刃",
+          "x": 310,
+          "patrol_range": 74,
+          "max_hp": 120,
+          "attack_damage": 18,
+          "drop_item_id": "ink_jade_shard"
+        }
+      ]
+    },
+    {
+      "id": "stone_bridge",
+      "name": "青石断桥",
+      "subtitle": "孤桥寒水 · 残灯照劫",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/stone-bridge-bg.jpg",
+      "bgm": "battle",
+      "ground_y": 230,
+      "width": 480,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": true,
+      "left_room": "bamboo_mist",
+      "right_room": "lonely_pavilion",
+      "spawns": {
+        "default": 72,
+        "from_left": 54,
+        "from_right": 426
+      },
+      "enemies": [
+        {
+          "id": "bridge_ronin_1",
+          "name": "断桥巡妖",
+          "x": 320,
+          "patrol_range": 80,
+          "max_hp": 135,
+          "attack_damage": 18,
+          "drop_item_id": "crimson_ink_seal"
+        }
+      ]
+    },
+    {
+      "id": "lonely_pavilion",
+      "name": "孤亭夜雨",
+      "subtitle": "残檐听风 · 墨雾渐浓",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/lonely-pavilion-bg.jpg",
+      "bgm": "battle",
+      "ground_y": 230,
+      "width": 480,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": false,
+      "left_room": "stone_bridge",
+      "right_room": "tomb_corridor",
+      "spawns": {
+        "default": 72,
+        "from_left": 54,
+        "from_right": 426
+      },
+      "enemies": [
+        {
+          "id": "pavilion_ronin_1",
+          "name": "孤亭剑傀",
+          "x": 315,
+          "patrol_range": 70,
+          "max_hp": 140,
+          "attack_damage": 20,
+          "drop_item_id": "ink_jade_shard"
+        }
+      ]
+    },
+    {
+      "id": "tomb_corridor",
+      "name": "古墓长廊",
+      "subtitle": "青砖幽烛 · 碑铭尘封",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/tomb-corridor-bg.jpg",
+      "bgm": "battle",
+      "ground_y": 230,
+      "width": 480,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": false,
+      "left_room": "lonely_pavilion",
+      "right_room": "broken_archway",
+      "spawns": {
+        "default": 72,
+        "from_left": 54,
+        "from_right": 426
+      },
+      "enemies": [
+        {
+          "id": "tomb_ronin_1",
+          "name": "守墓墨卫",
+          "x": 325,
+          "patrol_range": 76,
+          "max_hp": 150,
+          "attack_damage": 20,
+          "drop_item_id": "crimson_ink_seal"
+        }
+      ]
+    },
+    {
+      "id": "broken_archway",
+      "name": "断坊荒道",
+      "subtitle": "石坊半倾 · 枯鸦泣暮",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/broken-archway-bg.jpg",
+      "bgm": "battle",
+      "ground_y": 230,
+      "width": 480,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": false,
+      "left_room": "tomb_corridor",
+      "right_room": "misty_ferry",
+      "spawns": {
+        "default": 72,
+        "from_left": 54,
+        "from_right": 426
+      },
+      "enemies": [
+        {
+          "id": "archway_ronin_1",
+          "name": "荒道刀客",
+          "x": 318,
+          "patrol_range": 72,
+          "max_hp": 155,
+          "attack_damage": 22,
+          "drop_item_id": "ink_jade_shard"
+        }
+      ]
+    },
+    {
+      "id": "misty_ferry",
+      "name": "烟雨寒渡",
+      "subtitle": "孤舟横野 · 墨浪拍岸",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/misty-ferry-bg.jpg",
+      "bgm": "battle",
+      "ground_y": 230,
+      "width": 480,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": false,
+      "left_room": "broken_archway",
+      "right_room": "grand_terrace",
+      "spawns": {
+        "default": 72,
+        "from_left": 54,
+        "from_right": 426
+      },
+      "enemies": [
+        {
+          "id": "ferry_ronin_1",
+          "name": "渡口幽刃",
+          "x": 312,
+          "patrol_range": 74,
+          "max_hp": 160,
+          "attack_damage": 22,
+          "drop_item_id": "crimson_ink_seal"
+        }
+      ]
+    },
+    {
+      "id": "grand_terrace",
+      "name": "九重荒台",
+      "subtitle": "残阶云涌 · 劫风凛冽",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/grand-terrace-bg.jpg",
+      "bgm": "battle",
+      "ground_y": 230,
+      "width": 480,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": false,
+      "left_room": "misty_ferry",
+      "right_room": "abyss_sanctuary",
+      "spawns": {
+        "default": 72,
+        "from_left": 54,
+        "from_right": 426
+      },
+      "enemies": [
+        {
+          "id": "terrace_ronin_1",
+          "name": "荒台执墨者",
+          "x": 324,
+          "patrol_range": 76,
+          "max_hp": 170,
+          "attack_damage": 24,
+          "drop_item_id": "crimson_ink_seal"
+        }
+      ]
+    },
+    {
+      "id": "abyss_sanctuary",
+      "name": "渊墟古殿",
+      "subtitle": "墨渊尽头 · 问剑归真",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/abyss-sanctuary-bg.jpg",
+      "bgm": "battle",
+      "ground_y": 230,
+      "width": 480,
+      "has_shrine_lamp": true,
+      "shrine_lamp_x": 392,
+      "has_bamboo_fg": false,
+      "left_room": "grand_terrace",
+      "right_room": "",
+      "spawns": {
+        "default": 72,
+        "from_left": 54,
+        "from_right": 426
+      },
+      "enemies": [
+        {
+          "id": "abyss_ronin_1",
+          "name": "渊殿赤面护法",
+          "x": 270,
+          "patrol_range": 66,
+          "max_hp": 210,
+          "attack_damage": 26,
+          "drop_item_id": "abyss_ink_core"
+        }
+      ]
+    }
+  ]
+}

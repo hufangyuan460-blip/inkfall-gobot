@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "title": "墨劫",
+  "subtitle": "一剑入墨渊，残灯照归途",
+  "chapters": [
+    {
+      "id": "ch1",
+      "name": "卷一 · 暮雾栖云",
+      "rooms": [
+        "camp_temple",
+        "mountain_steps",
+        "bamboo_mist",
+        "stone_bridge",
+        "lonely_pavilion",
+        "tomb_corridor",
+        "broken_archway",
+        "misty_ferry",
+        "grand_terrace",
+        "abyss_sanctuary"
+      ]
+    }
+  ]
+}

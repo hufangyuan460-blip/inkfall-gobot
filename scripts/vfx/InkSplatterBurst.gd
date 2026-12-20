@@ -1,0 +1,86 @@
+extends Node2D
+class_name InkSplatterBurst
+## 命中溅墨粒子 + 墨环冲击 + 清晰中文跳字（暴击时带朱砂点睛，普通命中纯宣纸/墨黑）。
+
+var _elapsed: float = 0.0
+var _duration: float = 0.42
+var _is_crit: bool = false
+var _drops: Array[Dictionary] = []
+var _label: Label = null
+var _label_vel_y: float = -34.0
+
+
+func setup(damage: int, is_crit: bool, hit_dir: int) -> void:
+	z_index = 16
+	_is_crit = is_crit
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.randomize()
+	var dir_sign: float = 1.0 if hit_dir >= 0 else -1.0
+	var count: int = 16 if is_crit else 10
+	for i in range(count):
+		var spread: float = rng.randf_range(-0.95, 0.85)
+		var spd: float = rng.randf_range(40.0, 130.0 if is_crit else 96.0)
+		_drops.append({
+			"pos": Vector2(rng.randf_range(-3.0, 3.0), rng.randf_range(-4.0, 4.0)),
+			"vel": Vector2(cos(spread) * spd * dir_sign, sin(spread) * spd - rng.randf_range(12.0, 40.0)),
+			"size": rng.randf_range(1.2, 3.0 if is_crit else 2.2),
+			"kind": "red" if (is_crit and i < 2) else ("white" if i % 4 == 0 else "ink"),
+		})
+
+	_label = Label.new()
+	_label.text = ("暴击 %d！" % damage) if is_crit else str(damage)
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label.position = Vector2(-34.0 + rng.randf_range(-4.0, 4.0), -38.0)
+	_label.size = Vector2(68.0, 16.0)
+	_label.add_theme_font_size_override("font_size", 11 if is_crit else 9)
+	_label.add_theme_color_override(
+		"font_color",
+		Color(0.88, 0.27, 0.24, 1.0) if is_crit else Color(0.93, 0.90, 0.84, 1.0),
+	)
+	add_child(_label)
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	_elapsed += delta
+	if _elapsed >= _duration:
+		queue_free()
+		return
+	for d in _drops:
+		var vel: Vector2 = d["vel"] as Vector2
+		d["pos"] = (d["pos"] as Vector2) + vel * delta
+		d["vel"] = vel * 0.90 + Vector2(0.0, 165.0 * delta)
+	if _label != null:
+		_label.position.y += _label_vel_y * delta
+		_label_vel_y *= 0.92
+		var t: float = clampf(_elapsed / _duration, 0.0, 1.0)
+		_label.modulate.a = 1.0 - maxf(0.0, (t - 0.55) / 0.45)
+	queue_redraw()
+
+
+func _draw() -> void:
+	var t: float = clampf(_elapsed / _duration, 0.0, 1.0)
+	var burst_alpha: float = clampf(1.0 - t * 1.35, 0.0, 1.0)
+	if burst_alpha > 0.01:
+		var ring_r: float = lerpf(4.0, 22.0 if _is_crit else 15.0, minf(1.0, t * 2.2))
+		draw_arc(Vector2.ZERO, ring_r, 0.0, TAU, 20, Color(0.06, 0.07, 0.09, 0.78 * burst_alpha), 2.0)
+		draw_arc(
+			Vector2.ZERO,
+			ring_r * 0.72,
+			0.0,
+			TAU,
+			16,
+			Color(0.86, 0.25, 0.22, 0.85 * burst_alpha) if _is_crit else Color(0.92, 0.89, 0.83, 0.80 * burst_alpha),
+			1.2,
+		)
+	var drop_alpha: float = 1.0 - t * 0.85
+	for d in _drops:
+		var pos: Vector2 = d["pos"] as Vector2
+		var sz: float = float(d["size"]) * (1.0 - t * 0.5)
+		var kind: String = str(d["kind"])
+		var col: Color = Color(0.055, 0.067, 0.082, 0.95 * drop_alpha)
+		if kind == "red":
+			col = Color(0.85, 0.24, 0.21, 0.95 * drop_alpha)
+		elif kind == "white":
+			col = Color(0.93, 0.90, 0.84, 0.88 * drop_alpha)
+		draw_circle(pos, maxf(0.8, sz), col)
