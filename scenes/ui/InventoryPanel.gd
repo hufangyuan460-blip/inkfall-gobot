@@ -8,6 +8,7 @@ class_name InventoryPanel
 
 signal panel_opened()
 signal panel_closed()
+signal lore_review_requested()
 
 const COLOR_BG_BACKDROP: Color = Color(0.025, 0.032, 0.042, 0.72)
 const COLOR_INK_BASE: Color = Color(0.062, 0.078, 0.096, 0.96)
@@ -47,6 +48,7 @@ class EquipSlotWidget extends PanelContainer:
 
 	var _label: Label
 	var _badge: Label
+	var _icon: TextureRect
 
 	func setup(p_key: String, p_title: String, p_click: Callable, p_hover: Callable, p_drop: Callable) -> void:
 		slot_key = p_key
@@ -69,6 +71,15 @@ class EquipSlotWidget extends PanelContainer:
 		_badge.text = slot_title
 		vbox.add_child(_badge)
 
+		_icon = TextureRect.new()
+		_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_icon.custom_minimum_size = Vector2(16.0, 16.0)
+		_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_icon.visible = false
+		vbox.add_child(_icon)
+
 		_label = Label.new()
 		_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -90,17 +101,18 @@ class EquipSlotWidget extends PanelContainer:
 		sb.content_margin_right = 2.0
 		sb.content_margin_top = 1.0
 		sb.content_margin_bottom = 1.0
-
 		if not unlocked:
 			sb.bg_color = Color(0.045, 0.055, 0.068, 0.75)
 			sb.border_color = Color(0.24, 0.30, 0.34, 0.55)
 			_label.text = "灵盘解锁"
 			_label.add_theme_color_override("font_color", Color(0.42, 0.48, 0.52, 0.80))
+			if _icon != null: _icon.visible = false
 		elif inst.is_empty():
 			sb.bg_color = Color(0.082, 0.102, 0.122, 0.90)
 			sb.border_color = Color(0.38, 0.48, 0.52, 0.72)
 			_label.text = "空"
 			_label.add_theme_color_override("font_color", Color(0.55, 0.62, 0.66, 0.85))
+			if _icon != null: _icon.visible = false
 		else:
 			var iid: String = str(inst.get("item_id", ""))
 			var def: Dictionary = DataLoader.get_item(iid)
@@ -109,9 +121,14 @@ class EquipSlotWidget extends PanelContainer:
 			sb.bg_color = Color(0.11, 0.135, 0.16, 0.96)
 			sb.border_color = rcol
 			var mastered: bool = MasterySystem.is_item_mastered(iid)
-			var glyph: String = str(def.get("icon_glyph", ""))
 			var short_name: String = str(def.get("name", iid)).left(4)
-			_label.text = ("%s·%s" % [glyph, short_name]) if not glyph.is_empty() else short_name
+			var enh_lvl: int = int(inst.get("enhance_level", 0))
+			if _icon != null:
+				var ic: Texture2D = IconLibrary.get_item_icon(iid)
+				_icon.texture = ic
+				_icon.visible = ic != null
+				_icon.modulate = Color(1.0, 1.0, 1.0, 1.0)
+			_label.text = ("%s +%d" % [short_name, enh_lvl]) if enh_lvl > 0 else short_name
 			if mastered:
 				_badge.text = "%s [精]" % slot_title
 				_badge.add_theme_color_override("font_color", Color(0.90, 0.36, 0.28, 1.0))
@@ -252,6 +269,9 @@ class BagGridCell extends PanelContainer:
 		var kind: String = str(entry.get("kind", "stack"))
 		if kind == "equipment":
 			var marks: String = ""
+			var enh_l: int = int(entry.get("enhance_level", 0))
+			if enh_l > 0:
+				marks += "+%d" % enh_l
 			if bool(entry.get("locked", false)):
 				marks += "锁"
 			if MasterySystem.is_item_mastered(iid):
@@ -302,6 +322,7 @@ var _potential_row: HBoxContainer
 var _potential_buttons: Dictionary = {}
 var _inspector_rtl: RichTextLabel
 var _doll_tex: TextureRect
+var _seal_icon: TextureRect
 var _btn_lock: Button
 var _btn_primary: Button
 
@@ -403,12 +424,32 @@ func _build_ui() -> void:
 	title.add_theme_color_override("font_color", COLOR_PAPER_WHITE)
 	header.add_child(title)
 
+	_seal_icon = TextureRect.new()
+	_seal_icon.name = "MasterySealIcon"
+	_seal_icon.custom_minimum_size = Vector2(16.0, 16.0)
+	_seal_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_seal_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_seal_icon.texture = IconLibrary.get_seal_icon()
+	_seal_icon.visible = false
+	header.add_child(_seal_icon)
+
 	var sub: Label = Label.new()
 	sub.text = "左键选中 · 右键穿戴/开匣 · 拖拽入槽"
 	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sub.add_theme_font_size_override("font_size", 7)
 	sub.add_theme_color_override("font_color", Color(0.64, 0.72, 0.75, 0.88))
 	header.add_child(sub)
+
+	var btn_lore: Button = Button.new()
+	btn_lore.name = "BtnLoreReview"
+	btn_lore.text = "残卷 %d/%d" % [GameState.get_collected_lore_count(), GameState.get_lore_total()]
+	btn_lore.custom_minimum_size = Vector2(64.0, 16.0)
+	btn_lore.add_theme_font_size_override("font_size", 7)
+	btn_lore.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", 0.04)
+		lore_review_requested.emit()
+	)
+	header.add_child(btn_lore)
 
 	var btn_close: Button = Button.new()
 	btn_close.text = "关闭 [Tab]"
@@ -662,6 +703,9 @@ func _on_mastery_changed(_item_id: String, _cur: int, _mx: int) -> void:
 func _refresh_all() -> void:
 	if _backdrop == null:
 		return
+	var lore_btn_ref: Button = find_child("BtnLoreReview", true, false) as Button
+	if lore_btn_ref != null:
+		lore_btn_ref.text = "残卷 %d/%d" % [GameState.get_collected_lore_count(), GameState.get_lore_total()]
 	# 页签高亮
 	for tid in _tab_buttons.keys():
 		var btn: Button = _tab_buttons[tid] as Button
@@ -684,7 +728,9 @@ func _refresh_all() -> void:
 	var st: Dictionary = GameState.computed_stats
 	var crit_pct: int = int(round((0.20 + float(st.get("crit_chance", 0.0))) * 100.0))
 	var crit_dmg_pct: int = int(round((1.65 + float(st.get("crit_damage", 0.0))) * 100.0))
-	_stats_label.text = "Lv.%d (潜能:%d)  攻+%d 防%d\n血%d/%d  暴%d%%/%d%%" % [
+	_stats_label.text = "Lv.%d (潜能:%d)  攻+%d 防%d
+血%d/%d  暴%d%%/%d%%
+葫芦 %d/%d  残卷 %d/%d" % [
 		GameState.level,
 		GameState.potential_points,
 		int(st.get("attack", 0)),
@@ -693,6 +739,10 @@ func _refresh_all() -> void:
 		GameState.max_hp,
 		crit_pct,
 		crit_dmg_pct,
+		GameState.gourd_charges,
+		GameState.gourd_max_charges,
+		GameState.get_collected_lore_count(),
+		GameState.get_lore_total(),
 	]
 	if _potential_row != null:
 		var has_pts: bool = GameState.potential_points > 0
@@ -727,6 +777,13 @@ func _refresh_all() -> void:
 			_grid_cells[0].set_entry(_selected_entry, true)
 
 	_render_inspector(_selected_entry)
+	if _seal_icon != null:
+		var seal_iid: String = str(_selected_entry.get("item_id", ""))
+		var sel_is_eq: bool = str(_selected_entry.get("kind", "")) == "equipment"
+		_seal_icon.visible = sel_is_eq and MasterySystem.is_item_mastered(seal_iid)
+		var seal_btn: Button = find_child("BtnLoreReview", true, false) as Button
+		if seal_btn != null:
+			seal_btn.text = "残卷 %d/%d" % [GameState.get_collected_lore_count(), GameState.get_lore_total()]
 	_update_action_buttons()
 
 
@@ -778,7 +835,10 @@ func _render_inspector(entry: Dictionary, from_equipped_slot: String = "") -> vo
 		var m_cur: int = MasterySystem.get_mastery_progress(iid)
 		var m_max: int = MasterySystem.get_mastery_max(iid)
 		var m_tag: String = "[color=#e0523f]【已精通】[/color]" if mastered else ("精通 %d/%d" % [m_cur, m_max])
+		var enh_lvl_i: int = int(entry.get("enhance_level", 0))
 		line1 += "  %s" % m_tag
+		if enh_lvl_i > 0:
+			line1 += "  [color=#f0c27b]+%d (+%d%%)[/color]" % [enh_lvl_i, int(round(float(enh_lvl_i) * DataLoader.get_enhance_bonus_pct() * 100.0))]
 
 		var stat_parts: Array[String] = []
 		if from_equipped_slot.is_empty():

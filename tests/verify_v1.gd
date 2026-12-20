@@ -135,7 +135,8 @@ func _run_checks() -> void:
 		var mob: Node = large_mobs[0]
 		var m_sprite: AnimatedSprite2D = mob.get_node("AnimatedSprite2D") as AnimatedSprite2D
 		_check(m_sprite.sprite_frames != null and m_sprite.sprite_frames.get_animation_names().size() >= 7, "Ink Demon loads all 7 animations (incl. jump/fall) via CharacterSkinLoader")
-		_check(is_equal_approx(m_sprite.offset.y, -28.0), "Ink Demon foot baseline offset.y == -28.0")
+		var mob_skin_def: Dictionary = dl.call("get_skin", str(mob.get("skin_id"))) as Dictionary
+		_check(is_equal_approx(m_sprite.offset.y, float(mob_skin_def.get("foot_offset_y", -28.0))), "Ink Demon foot baseline offset matches skin (%s)" % str(mob.get("skin_id")))
 		_check(mob.get_node_or_null("InkDemonMistTrail") != null, "Ink Demon emits dark ink-mist trail")
 		# Verify stair-climbing AI triggers upward jump when player is on a higher platform
 		if st_player != null:

@@ -99,7 +99,7 @@ func _run_all() -> void:
 
 	# 4. 场景跳转 Boss 房解析
 	var boss_rid: String = str(dbg.call("get_boss_room_id", "ch1"))
-	_check(boss_rid == "stone_bridge", "Boss room lookup for ch1 resolves to stone_bridge (got %s)" % boss_rid)
+	_check(boss_rid == "ch1_04", "Boss room lookup for ch1 resolves to ch1_04 (got %s)" % boss_rid)
 
 	# 5. 战斗开关：无敌 / 秒杀 / 掉率倍率（1x / 5x / 100% 掉箱）
 	var player: Node = stage_inst.get("player")

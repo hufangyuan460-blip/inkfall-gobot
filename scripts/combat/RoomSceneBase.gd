@@ -33,6 +33,14 @@ var destructibles: Array[DestructibleProp] = []
 var breakable_walls: Array[BreakableWall] = []
 var skill_scrolls: Array[SkillScrollProp] = []
 var active_boss: CharacterBody2D = null
+var smith_menu: SmithMenu = null
+var musician_dialog: MusicianDialog = null
+var lore_panel: LorePanel = null
+var npcs: Array[NpcActor] = []
+var lore_tablets: Array[LoreTablet] = []
+var shortcut_gates: Array[ShortcutGate] = []
+var chapter_gate: ChapterGate = null
+var _enemy_alive_count: int = 0
 
 var _camera: Camera2D
 var _shake_strength: float = 0.0
@@ -89,6 +97,7 @@ func _ready() -> void:
 	_build_chests()
 	_spawn_player()
 	_build_prologue_elements()
+	_build_v7_room_elements()
 	_snap_camera_to_player()
 	_spawn_enemies()
 	_spawn_boss_if_needed()
@@ -376,6 +385,75 @@ func _on_prologue_sword_drawn(_item_id: String) -> void:
 		)
 
 
+func _build_v7_room_elements() -> void:
+	npcs.clear()
+	lore_tablets.clear()
+	shortcut_gates.clear()
+	chapter_gate = null
+
+	for entry in (room_data.get("npcs", []) as Array):
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var npc: NpcActor = NpcActor.new()
+		npc.name = "Npc_%s" % str((entry as Dictionary).get("id", "npc"))
+		npc.z_index = 6
+		npc.configure(entry as Dictionary)
+		npc.npc_interacted.connect(_on_npc_interacted)
+		add_child(npc)
+		npcs.append(npc)
+
+	for entry in (room_data.get("lore_tablets", []) as Array):
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var tab: LoreTablet = LoreTablet.new()
+		tab.name = "LoreTablet_%s" % str((entry as Dictionary).get("id", "lore"))
+		tab.z_index = 5
+		tab.configure(entry as Dictionary)
+		add_child(tab)
+		lore_tablets.append(tab)
+
+	for entry in (room_data.get("shortcut_gates", []) as Array):
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var gate: ShortcutGate = ShortcutGate.new()
+		gate.name = "ShortcutGate_%s" % str((entry as Dictionary).get("id", "gate"))
+		gate.z_index = 7
+		gate.configure(entry as Dictionary)
+		add_child(gate)
+		shortcut_gates.append(gate)
+
+	var c2: Variant = room_data.get("chapter2_gate", {})
+	if typeof(c2) == TYPE_DICTIONARY and not (c2 as Dictionary).is_empty():
+		chapter_gate = ChapterGate.new()
+		chapter_gate.name = "Chapter2SealGate"
+		chapter_gate.z_index = 8
+		chapter_gate.configure(c2 as Dictionary)
+		add_child(chapter_gate)
+
+
+func _on_npc_interacted(npc_id: String) -> void:
+	if npc_id == "npc_blacksmith" and smith_menu != null:
+		_close_all_modals()
+		smith_menu.open_menu()
+	elif npc_id == "npc_blind_musician" and musician_dialog != null:
+		_close_all_modals()
+		musician_dialog.open_dialog()
+
+
+func _on_musician_lore_review() -> void:
+	if musician_dialog != null and musician_dialog.is_open():
+		musician_dialog.close_dialog()
+	if lore_panel != null:
+		lore_panel.open_panel()
+
+
+func _on_inventory_lore_review() -> void:
+	if inventory_panel != null and inventory_panel.is_open():
+		inventory_panel.close_panel()
+	if lore_panel != null:
+		lore_panel.open_panel()
+
+
 func _spawn_enemies() -> void:
 	_enemy_cfg_by_id.clear()
 	_enemy_nodes_by_id.clear()
@@ -395,6 +473,7 @@ func _spawn_enemies() -> void:
 		mob.defeated.connect(_on_enemy_defeated)
 		add_child(mob)
 		_enemy_nodes_by_id[eid] = mob
+	_enemy_alive_count = _enemy_nodes_by_id.size()
 
 
 func _spawn_boss_if_needed() -> void:
@@ -500,28 +579,34 @@ func _on_boss_hp_updated(cur: int, mx: int, ph: int) -> void:
 	_boss_hp_fill.size.x = round(238.0 * ratio)
 	_boss_hp_fill.color = Color(0.92, 0.34, 0.20, 0.98) if ph >= 2 else Color(0.84, 0.26, 0.22, 0.96)
 	var p2_txt: String = "二阶段·炽墨狂袭" if str(_boss_cfg.get("boss_kind", "mojia")) == "gatekeeper" else "二阶段·残桥收紧"
+	if ph >= 3:
+		p2_txt = "三阶段·残血狂潮"
 	var ph_txt: String = p2_txt if ph >= 2 else "一阶段"
 	_boss_hp_label.text = "%s  ·  %s  %d/%d" % [str(_boss_cfg.get("name", "守桥人 · 墨蛟")), ph_txt, cur, mx]
 
 
 func _on_boss_phase_changed(new_phase: int) -> void:
-	if new_phase >= 2:
-		var p2_l: float = float(_boss_cfg.get("phase2_left", 92.0))
-		var p2_r: float = float(_boss_cfg.get("phase2_right", 488.0))
+	var bname: String = str(_boss_cfg.get("name", "守桥人 · 墨蛟"))
+	if new_phase == 2:
+		var p2_l: float = float(_boss_cfg.get("phase2_left", 168.0))
+		var p2_r: float = float(_boss_cfg.get("phase2_right", 792.0))
 		_rebuild_boss_barriers(p2_l, p2_r, true)
 		if active_boss != null and active_boss.has_method("set_arena_bounds"):
 			active_boss.call("set_arena_bounds", p2_l, p2_r)
 		if player != null:
 			player.global_position.x = clampf(player.global_position.x, p2_l + 14.0, p2_r - 14.0)
-		var bname: String = str(_boss_cfg.get("name", "守桥人 · 墨蛟"))
 		if str(_boss_cfg.get("boss_kind", "mojia")) == "gatekeeper":
-			StoryToast.show_notice("%s 炽墨爆发 · 红光连斩来袭！" % bname, Color(0.92, 0.36, 0.26, 1.0))
+			StoryToast.show_notice("%s 炽墨爆发 · 琥珀残火坠星 + 红光连斩来袭！" % bname, Color(0.92, 0.36, 0.26, 1.0))
 		else:
-			StoryToast.show_notice("墨蛟怒吼 · 断桥两侧栏栅向内收紧！", Color(0.92, 0.36, 0.26, 1.0))
+			StoryToast.show_notice("墨蛟怒吼 · 断桥两侧栏栅向内收紧！墨浪翻涌！", Color(0.92, 0.36, 0.26, 1.0))
+	elif new_phase >= 3:
+		StoryToast.show_notice("%s 残血狂潮 · 墨浪连环，背水一搏！" % bname, Color(0.96, 0.32, 0.22, 1.0))
+		GameState.trigger_screen_shake(8.0, Vector2(0.0, -1.0))
 
 
 func _on_boss_defeated(_boss_id: String, drop_pos: Vector2) -> void:
 	_boss_fight_active = false
+	_enemy_alive_count = 0
 	if _boss_barrier_node != null and is_instance_valid(_boss_barrier_node):
 		_boss_barrier_node.queue_free()
 		_boss_barrier_node = null
@@ -562,8 +647,13 @@ func _on_boss_defeated(_boss_id: String, drop_pos: Vector2) -> void:
 		)
 		return
 
-	# 触发战后留白对白 + 封条掉落提示，并开启左端返程灯门
+	# 第一章关底：朱砂匣/赤印钥/半张旧封条 + 第二章封印门 + 章末悬念字幕
+	GameState.mark_chapter2_seal_opened()
+	if chapter_gate != null:
+		chapter_gate.call("_sync_visual")
+	StoryToast.show_notice("第一章完 · 章末悬念：山门之外，究竟还剩什么？第二章「内观·藏讳」封印门已应声开启。", Color(0.92, 0.80, 0.56, 1.0))
 	StoryToast.show_room_poem(GameState.current_room_id, str(_boss_cfg.get("post_trigger", "ch1_boss_post")))
+	GameState.toast_requested.emit("第二章封印门已开启 · 可前往断桥尽头调查（预留章节）")
 	var drop_timer: SceneTreeTimer = get_tree().create_timer(2.8, false)
 	drop_timer.timeout.connect(func() -> void:
 		StoryToast.show_room_poem(GameState.current_room_id, str(_boss_cfg.get("drop_trigger", "ch1_boss_drop")))
@@ -584,8 +674,13 @@ func _on_enemy_defeated(enemy_id: String, drop_item_id: String, drop_pos: Vector
 	var spawn_ids: Array[String] = []
 	for g in (cfg.get("guaranteed_drops", []) as Array):
 		spawn_ids.append(str(g))
-	for fc in (cfg.get("first_clear_drops", []) as Array):
-		spawn_ids.append(str(fc))
+	var first_clear: bool = (mob_ref != null and is_instance_valid(mob_ref) and bool(mob_ref.get("is_first_clear_kill")))
+	if first_clear:
+		for fc in (cfg.get("first_clear_drops", []) as Array):
+			spawn_ids.append(str(fc))
+	if was_exec and GameState.has_mechanic("execute_thresh_12_key_shard"):
+		spawn_ids.append("key_iron")
+		GameState.toast_requested.emit("朱砂绝墨·钥碎：处决爆出钥匙碎片（铁钥）")
 
 	for _r in range(roll_count):
 		var bundle: Dictionary = LootChestSystem.roll_enemy_loot(GameState.current_chapter_id, tier, drop_bonus)
@@ -620,6 +715,7 @@ func _on_enemy_defeated(enemy_id: String, drop_item_id: String, drop_pos: Vector
 		pickup.setup(spawn_ids[i], drop_pos + Vector2(spread_offset + float(i) * 12.0, 0.0), ground_y)
 		add_child(pickup)
 
+	_enemy_alive_count = maxi(0, _enemy_alive_count - 1)
 	if not _right_lock_enemy_id.is_empty() and enemy_id == _right_lock_enemy_id:
 		_refresh_gate_locks()
 		StoryToast.show_lamp_tip("断碑执事伏诛 · 右端雾门已开，前路直通断桥")
@@ -672,6 +768,7 @@ func _build_hud_and_menus() -> void:
 
 	inventory_panel = INVENTORY_PANEL_SCENE.instantiate() as InventoryPanel
 	inventory_panel.name = "InventoryPanel"
+	inventory_panel.lore_review_requested.connect(_on_inventory_lore_review)
 	add_child(inventory_panel)
 
 	skill_board_panel = SKILL_BOARD_PANEL_SCENE.instantiate() as SkillBoardPanel
@@ -686,6 +783,19 @@ func _build_hud_and_menus() -> void:
 				shrine_lamp.pulse_rest_glow()
 		)
 		add_child(shrine_menu)
+
+	lore_panel = LorePanel.new()
+	lore_panel.name = "LorePanel"
+	add_child(lore_panel)
+
+	smith_menu = SmithMenu.new()
+	smith_menu.name = "SmithMenu"
+	add_child(smith_menu)
+
+	musician_dialog = MusicianDialog.new()
+	musician_dialog.name = "MusicianDialog"
+	musician_dialog.lore_review_requested.connect(_on_musician_lore_review)
+	add_child(musician_dialog)
 
 	if OS.is_debug_build():
 		debug_panel = DEBUG_PANEL_SCENE.instantiate() as DebugConsole
@@ -702,6 +812,12 @@ func is_any_modal_open() -> bool:
 		return true
 	if shrine_menu != null and shrine_menu.is_open():
 		return true
+	if smith_menu != null and smith_menu.is_open():
+		return true
+	if musician_dialog != null and musician_dialog.is_open():
+		return true
+	if lore_panel != null and lore_panel.is_open():
+		return true
 	if debug_panel != null and debug_panel.is_open():
 		return true
 	return false
@@ -714,6 +830,12 @@ func _close_all_modals() -> void:
 		skill_board_panel.close_panel()
 	if shrine_menu != null and shrine_menu.is_open():
 		shrine_menu.close_menu()
+	if smith_menu != null and smith_menu.is_open():
+		smith_menu.close_menu()
+	if musician_dialog != null and musician_dialog.is_open():
+		musician_dialog.close_dialog()
+	if lore_panel != null and lore_panel.is_open():
+		lore_panel.close_panel()
 	if debug_panel != null and debug_panel.is_open():
 		debug_panel.close_panel()
 	if hud != null and hud.is_pause_open():
@@ -743,6 +865,12 @@ func handle_modal_input(event: InputEvent) -> void:
 			skill_board_panel.close_panel()
 		elif shrine_menu != null and shrine_menu.is_open():
 			shrine_menu.close_menu()
+		elif smith_menu != null and smith_menu.is_open():
+			smith_menu.close_menu()
+		elif musician_dialog != null and musician_dialog.is_open():
+			musician_dialog.close_dialog()
+		elif lore_panel != null and lore_panel.is_open():
+			lore_panel.close_panel()
 		elif hud != null:
 			hud.toggle_pause()
 		get_viewport().set_input_as_handled()
@@ -775,7 +903,19 @@ func handle_modal_input(event: InputEvent) -> void:
 			return
 		if is_any_modal_open():
 			return
-		if player != null and player.try_execute_nearby():
+		for npc in npcs:
+			if npc.try_interact():
+				get_viewport().set_input_as_handled()
+				return
+		for tab in lore_tablets:
+			if tab.try_collect():
+				get_viewport().set_input_as_handled()
+				return
+		for gate in shortcut_gates:
+			if gate.try_interact():
+				get_viewport().set_input_as_handled()
+				return
+		if chapter_gate != null and chapter_gate.try_interact():
 			get_viewport().set_input_as_handled()
 			return
 		if sword_in_stone != null and sword_in_stone.try_draw():
@@ -796,6 +936,10 @@ func handle_modal_input(event: InputEvent) -> void:
 		if shrine_lamp != null and shrine_lamp.is_player_near() and shrine_menu != null:
 			shrine_menu.open_menu("rest")
 			get_viewport().set_input_as_handled()
+			return
+		if player != null and player.try_execute_nearby():
+			get_viewport().set_input_as_handled()
+			return
 
 
 func _process(delta: float) -> void:
@@ -816,6 +960,25 @@ func _process(delta: float) -> void:
 		return
 
 	var modal_open: bool = is_any_modal_open()
+	var combat_now: bool = _boss_fight_active or _enemy_alive_count > 0
+	GameState.combat_active = combat_now
+
+	for npc in npcs:
+		var ndist: float = absf(player.global_position.x - npc.global_position.x)
+		npc.set_player_near(ndist <= NpcActor.INTERACT_RADIUS and not modal_open)
+
+	for tab in lore_tablets:
+		var tdist: float = absf(player.global_position.x - tab.global_position.x)
+		tab.set_player_near(tdist <= LoreTablet.INTERACT_RADIUS and not modal_open)
+
+	for gate in shortcut_gates:
+		var gdist: float = absf(player.global_position.x - gate.global_position.x)
+		gate.set_player_near(gdist <= ShortcutGate.INTERACT_RADIUS and not modal_open)
+
+	if chapter_gate != null:
+		var cdist: float = absf(player.global_position.x - chapter_gate.global_position.x)
+		chapter_gate.set_player_near(cdist <= ChapterGate.INTERACT_RADIUS and not modal_open)
+
 	if shrine_lamp != null:
 		var near: bool = absf(player.global_position.x - shrine_lamp.global_position.x) <= ShrineLamp.INTERACT_RADIUS
 		shrine_lamp.set_player_near(near and not modal_open)

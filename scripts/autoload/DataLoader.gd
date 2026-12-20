@@ -45,6 +45,18 @@ var _forge_recipes_by_id: Dictionary = {}
 var _forge_recipe_order: Array[String] = []
 var _affix_pool: Array[Dictionary] = []
 
+var _room_aliases: Dictionary = {}
+var _difficulty: Dictionary = {}
+var _difficulties_by_id: Dictionary = {}
+var _difficulty_order: Array[String] = []
+var _default_difficulty: String = "normal"
+var _lore_doc: Dictionary = {}
+var _lore_by_id: Dictionary = {}
+var _lore_order: Array[String] = []
+var _npcs_doc: Dictionary = {}
+var _npcs_by_id: Dictionary = {}
+var _npc_order: Array[String] = []
+
 
 func _ready() -> void:
 	reload_all()
@@ -61,6 +73,9 @@ func reload_all() -> void:
 	_load_loot_tables()
 	_load_passives()
 	_load_recipes()
+	_load_difficulty()
+	_load_lore()
+	_load_npcs()
 
 
 func _read_json(path: String) -> Dictionary:
@@ -78,8 +93,13 @@ func _read_json(path: String) -> Dictionary:
 func _load_rooms() -> void:
 	_rooms_by_id.clear()
 	_room_order.clear()
+	_room_aliases.clear()
 	var doc: Dictionary = _read_json("res://data/rooms.json")
 	_default_hub_id = str(doc.get("default_hub_id", "camp_temple"))
+	var aliases: Variant = doc.get("aliases", {})
+	if typeof(aliases) == TYPE_DICTIONARY:
+		for ak in (aliases as Dictionary).keys():
+			_room_aliases[str(ak)] = str((aliases as Dictionary)[ak])
 	var rooms: Array = doc.get("rooms", [])
 	for entry in rooms:
 		if typeof(entry) != TYPE_DICTIONARY:
@@ -90,6 +110,49 @@ func _load_rooms() -> void:
 			continue
 		_rooms_by_id[rid] = room
 		_room_order.append(rid)
+
+
+func _load_difficulty() -> void:
+	_difficulty = _read_json("res://data/difficulty.json")
+	_difficulties_by_id.clear()
+	_difficulty_order.clear()
+	_default_difficulty = str(_difficulty.get("default_difficulty", "normal"))
+	for entry in _difficulty.get("difficulties", []):
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var d: Dictionary = entry as Dictionary
+		var did: String = str(d.get("id", ""))
+		if not did.is_empty():
+			_difficulties_by_id[did] = d
+			_difficulty_order.append(did)
+
+
+func _load_lore() -> void:
+	_lore_doc = _read_json("res://data/lore.json")
+	_lore_by_id.clear()
+	_lore_order.clear()
+	for entry in _lore_doc.get("entries", []):
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var l: Dictionary = entry as Dictionary
+		var lid: String = str(l.get("id", ""))
+		if not lid.is_empty():
+			_lore_by_id[lid] = l
+			_lore_order.append(lid)
+
+
+func _load_npcs() -> void:
+	_npcs_doc = _read_json("res://data/npcs.json")
+	_npcs_by_id.clear()
+	_npc_order.clear()
+	for entry in _npcs_doc.get("npcs", []):
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var n: Dictionary = entry as Dictionary
+		var nid: String = str(n.get("id", ""))
+		if not nid.is_empty():
+			_npcs_by_id[nid] = n
+			_npc_order.append(nid)
 
 
 func _load_items() -> void:
@@ -270,9 +333,28 @@ func get_default_hub_id() -> String:
 
 
 func get_room(room_id: String) -> Dictionary:
+	var rid: String = resolve_room_id(room_id)
+	if _rooms_by_id.has(rid):
+		return _rooms_by_id[rid] as Dictionary
 	if _rooms_by_id.has(room_id):
 		return _rooms_by_id[room_id] as Dictionary
 	return {}
+
+
+func resolve_room_id(room_id: String) -> String:
+	if _rooms_by_id.has(room_id):
+		return room_id
+	if _room_aliases.has(room_id):
+		return str(_room_aliases[room_id])
+	return room_id
+
+
+func get_room_aliases() -> Dictionary:
+	return _room_aliases
+
+
+func get_prologue_start_id() -> String:
+	return resolve_room_id("pro_01")
 
 
 func get_all_rooms() -> Array[Dictionary]:
@@ -287,6 +369,9 @@ func get_room_count() -> int:
 
 
 func get_room_chapter_id(room_id: String) -> String:
+	var rid: String = resolve_room_id(room_id)
+	if _room_to_chapter.has(rid):
+		return str(_room_to_chapter[rid])
 	if _room_to_chapter.has(room_id):
 		return str(_room_to_chapter[room_id])
 	return "ch1"
@@ -366,6 +451,18 @@ func get_skin(skin_id: String) -> Dictionary:
 	return {}
 
 
+func get_all_skins() -> Dictionary:
+	return _skins_by_id
+
+
+func get_skins_with_prefix(prefix: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for k in _skins_by_id.keys():
+		if str(k).begins_with(prefix):
+			out.append(_skins_by_id[k] as Dictionary)
+	return out
+
+
 func get_active_hero_skin_id() -> String:
 	return _active_hero_skin_id
 
@@ -390,9 +487,13 @@ func get_chapter(chapter_id: String) -> Dictionary:
 
 
 func get_story_text(room_id: String, trigger: String = "on_enter") -> Dictionary:
-	var key: String = "%s::%s" % [room_id, trigger]
+	var rid: String = resolve_room_id(room_id)
+	var key: String = "%s::%s" % [rid, trigger]
 	if _story_texts_by_key.has(key):
 		return _story_texts_by_key[key] as Dictionary
+	var key_old: String = "%s::%s" % [room_id, trigger]
+	if _story_texts_by_key.has(key_old):
+		return _story_texts_by_key[key_old] as Dictionary
 	return {}
 
 
@@ -536,3 +637,78 @@ func get_forge_recipes(chapter_id: String = "") -> Array[Dictionary]:
 			continue
 		out.append(rec)
 	return out
+
+
+# ---- Difficulty / Lore / NPCs / Enhance ----
+
+func get_default_difficulty() -> String:
+	return _default_difficulty
+
+
+func get_difficulty_defs() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for did in _difficulty_order:
+		out.append(_difficulties_by_id[did] as Dictionary)
+	return out
+
+
+func get_difficulty(difficulty_id: String) -> Dictionary:
+	if _difficulties_by_id.has(difficulty_id):
+		return _difficulties_by_id[difficulty_id] as Dictionary
+	if _difficulties_by_id.has(_default_difficulty):
+		return _difficulties_by_id[_default_difficulty] as Dictionary
+	return {}
+
+
+func get_lore_entries() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for lid in _lore_order:
+		out.append(_lore_by_id[lid] as Dictionary)
+	return out
+
+
+func get_lore_entry(lore_id: String) -> Dictionary:
+	if _lore_by_id.has(lore_id):
+		return _lore_by_id[lore_id] as Dictionary
+	return {}
+
+
+func get_npc_def(npc_id: String) -> Dictionary:
+	if _npcs_by_id.has(npc_id):
+		return _npcs_by_id[npc_id] as Dictionary
+	return {}
+
+
+func get_all_npc_defs() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for nid in _npc_order:
+		out.append(_npcs_by_id[nid] as Dictionary)
+	return out
+
+
+func get_npcs_doc() -> Dictionary:
+	return _npcs_doc
+
+
+func get_enhance_costs() -> Array:
+	return _recipes_doc.get("enhance_costs", []) as Array
+
+
+func get_enhance_max_level() -> int:
+	return maxi(1, int(_recipes_doc.get("enhance_max_level", 5)))
+
+
+func get_enhance_bonus_pct() -> float:
+	return float(_recipes_doc.get("enhance_stat_bonus_pct", 0.12))
+
+
+func get_enhance_cost_for_level(current_level: int) -> Dictionary:
+	if current_level >= get_enhance_max_level():
+		return {}
+	var costs: Array = get_enhance_costs()
+	for c in costs:
+		if typeof(c) == TYPE_DICTIONARY and int((c as Dictionary).get("level_to", -1)) == current_level + 1:
+			return ((c as Dictionary).get("materials", {}) as Dictionary).duplicate()
+	if current_level >= 0 and current_level < costs.size() and typeof(costs[current_level]) == TYPE_DICTIONARY:
+		return ((costs[current_level] as Dictionary).get("materials", {}) as Dictionary).duplicate()
+	return {}

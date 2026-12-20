@@ -10,13 +10,19 @@
       "name": "无名铁剑",
       "icon_glyph": "铁剑",
       "description": "荒灯亭旧藏的素铁长剑，刃背留有未刻完的刻痕。",
-      "stats": { "attack": 8, "crit_chance": 0.03 },
+      "stats": {
+        "attack": 8,
+        "crit_chance": 0.03
+      },
       "mastery_max": 30,
       "mastery_passive_id": "pas_ch1_steady_grip",
       "mind_cost": 1,
       "epitaph": "「柄上刻了个浅浅的“停”字，没刻完。」",
       "is_unique": false,
-      "dismantle_yield": { "ink_crystal": 2 }
+      "dismantle_yield": {
+        "ink_crystal": 2
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_iron_sword.png"
     },
     {
       "id": "wpn_ch1_bamboo_blade",
@@ -27,13 +33,20 @@
       "name": "守阶竹刃",
       "icon_glyph": "竹刃",
       "description": "以禁渡竹林老竹裹寒铁削成，三段连击极轻极快。",
-      "stats": { "attack": 16, "attack_speed": 0.10, "crit_chance": 0.06 },
+      "stats": {
+        "attack": 16,
+        "attack_speed": 0.1,
+        "crit_chance": 0.06
+      },
       "mastery_max": 60,
       "mastery_passive_id": "pas_ch1_sweep_dust",
       "mind_cost": 2,
       "epitaph": "「我扫了三十年石阶，今天忽然没落叶了。」",
       "is_unique": false,
-      "dismantle_yield": { "ink_crystal": 5 }
+      "dismantle_yield": {
+        "ink_crystal": 5
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_bamboo_blade.png"
     },
     {
       "id": "wpn_ch1_xuanmo_greatsword",
@@ -41,16 +54,23 @@
       "category": "equipment",
       "slot": "weapon",
       "rarity": "mystic",
-      "name": "断岳重剑",
+      "name": "重岳大剑",
       "icon_glyph": "断岳",
       "description": "依玄墨古锻图谱铸成的厚脊重剑，势沉力猛、兼具护体之能。",
-      "stats": { "attack": 24, "defense": 6, "max_hp": 25 },
+      "stats": {
+        "attack": 24,
+        "defense": 6,
+        "max_hp": 25
+      },
       "mastery_max": 80,
       "mastery_passive_id": "pas_ch1_xuanmo_weight",
       "mind_cost": 2,
       "epitaph": "「剑重三钧，足以压住山鬼狂心。」",
       "is_unique": false,
-      "dismantle_yield": { "ink_crystal": 9 }
+      "dismantle_yield": {
+        "ink_crystal": 9
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_heavy_sword.png"
     },
     {
       "id": "wpn_ch1_bridge_remnant",
@@ -61,15 +81,22 @@
       "name": "断桥·残锋",
       "icon_glyph": "残锋",
       "description": "卷一独一传说兵刃。断刃犹寒，重斩破韧与处决之威冠绝外山。",
-      "stats": { "attack": 30, "crit_chance": 0.12, "crit_damage": 0.35, "heavy_bonus_dmg": 0.25 },
+      "stats": {
+        "attack": 30,
+        "crit_chance": 0.12,
+        "crit_damage": 0.35,
+        "heavy_bonus_dmg": 0.25
+      },
       "mastery_max": 100,
       "mastery_passive_id": "pas_ch1_cleave_ferry",
       "mind_cost": 3,
       "epitaph": "「桥断那晚，师兄笑着把最后一剑斩向了雾里。」",
       "is_unique": true,
-      "dismantle_yield": { "ink_crystal": 15 }
+      "dismantle_yield": {
+        "ink_crystal": 15
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_bridge_remnant.png"
     },
-
     {
       "id": "arm_ch1_grey_shirt",
       "chapter_id": "ch1",
@@ -79,13 +106,19 @@
       "name": "旧观灰衫",
       "icon_glyph": "灰衫",
       "description": "染着暮雾湿气的旧观粗布灰衫，尚能抵挡山间墨瘴。",
-      "stats": { "defense": 4, "max_hp": 18 },
+      "stats": {
+        "defense": 4,
+        "max_hp": 18
+      },
       "mastery_max": 40,
       "mastery_passive_id": "pas_ch1_ward_miasma",
       "mind_cost": 1,
       "epitaph": "「旧观檐下挂了三秋的灰衫，袖口尚余微温。」",
       "is_unique": false,
-      "dismantle_yield": { "ink_crystal": 2 }
+      "dismantle_yield": {
+        "ink_crystal": 2
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_grey_robe.png"
     },
     {
       "id": "arm_ch1_stop_raincoat",
@@ -96,15 +129,22 @@
       "name": "止步蓑衣",
       "icon_glyph": "蓑衣",
       "description": "用禁渡山道枯蓑织就的暗墨蓑衣，身法诡谲，闪避反击极锋锐。",
-      "stats": { "defense": 12, "max_hp": 50, "move_speed": 0.06, "dash_crit_bonus": 0.15 },
+      "stats": {
+        "defense": 12,
+        "max_hp": 50,
+        "move_speed": 0.06,
+        "dash_crit_bonus": 0.15
+      },
       "mastery_max": 80,
       "mastery_passive_id": "pas_ch1_stealth_stride",
       "mind_cost": 2,
       "epitaph": "「披上蓑衣背对山门，便无人问你去向。」",
       "is_unique": false,
-      "dismantle_yield": { "ink_crystal": 9 }
+      "dismantle_yield": {
+        "ink_crystal": 9
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_straw_cloak.png"
     },
-
     {
       "id": "trk_ch1_blank_tag",
       "chapter_id": "ch1",
@@ -114,13 +154,19 @@
       "name": "无字腰牌",
       "icon_glyph": "腰牌",
       "description": "被刀刮去姓氏的旧木腰牌，佩戴后极易感应散落墨气与藏匣。",
-      "stats": { "drop_rate": 0.15, "crit_chance": 0.04 },
+      "stats": {
+        "drop_rate": 0.15,
+        "crit_chance": 0.04
+      },
       "mastery_max": 50,
       "mastery_passive_id": "pas_ch1_seek_ink",
       "mind_cost": 1,
       "epitaph": "「木牌背面被人反复刮过，连姓氏都没留下。」",
       "is_unique": false,
-      "dismantle_yield": { "ink_crystal": 5 }
+      "dismantle_yield": {
+        "ink_crystal": 5
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_waist_tag.png"
     },
     {
       "id": "trk_ch1_cangqing_jade_ring",
@@ -131,13 +177,20 @@
       "name": "驭气青玉佩",
       "icon_glyph": "玉佩",
       "description": "依苍青图谱雕琢的古玉环佩，显著缩短招式调息冷却。",
-      "stats": { "crit_chance": 0.08, "attack_speed": 0.06, "cooldown_reduction": 0.12 },
+      "stats": {
+        "crit_chance": 0.08,
+        "attack_speed": 0.06,
+        "cooldown_reduction": 0.12
+      },
       "mastery_max": 80,
       "mastery_passive_id": "pas_ch1_cangqing_flow",
       "mind_cost": 2,
       "epitaph": "「气行百脉不滞，剑出十步无声。」",
       "is_unique": false,
-      "dismantle_yield": { "ink_crystal": 9 }
+      "dismantle_yield": {
+        "ink_crystal": 9
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_jade_ring.png"
     },
     {
       "id": "trk_ch1_lone_lamp_shard",
@@ -148,15 +201,236 @@
       "name": "孤灯残片",
       "icon_glyph": "灯片",
       "description": "卷一独一传说饰品。断碑执事死守的古灯碎片，映照墨脉死穴。",
-      "stats": { "attack": 12, "max_hp": 36, "crit_damage": 0.20, "execute_threshold": 0.08 },
+      "stats": {
+        "attack": 12,
+        "max_hp": 36,
+        "crit_damage": 0.2,
+        "execute_threshold": 0.08
+      },
       "mastery_max": 100,
       "mastery_passive_id": "pas_ch1_unsigned",
       "mind_cost": 3,
       "epitaph": "「它不照路，它只照还没干透的字。」",
       "is_unique": true,
-      "dismantle_yield": { "ink_crystal": 15 }
+      "dismantle_yield": {
+        "ink_crystal": 15
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_lone_lamp_shard.png"
     },
-
+    {
+      "id": "wpn_ch1_patrol_spear",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "rarity": "spirit",
+      "name": "巡山铁枪",
+      "icon_glyph": "铁枪",
+      "description": "巡山旧卒所遗长枪，枪缨褪色，枪尖仍亮。",
+      "stats": {
+        "attack": 18,
+        "crit_chance": 0.05,
+        "attack_speed": 0.04
+      },
+      "mastery_max": 60,
+      "mastery_passive_id": "pas_ch1_sweep_dust",
+      "mind_cost": 2,
+      "epitaph": "「枪缨换了三次，巡山的人一次也没换回来。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 6
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c3.png"
+    },
+    {
+      "id": "wpn_ch1_halberd",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "rarity": "mystic",
+      "name": "破瘴长戟",
+      "icon_glyph": "长戟",
+      "description": "戟刃阔如残月，专破山间浓瘴与墨甲。",
+      "stats": {
+        "attack": 26,
+        "defense": 4,
+        "heavy_bonus_dmg": 0.12
+      },
+      "mastery_max": 80,
+      "mastery_passive_id": "pas_ch1_cleave_ferry",
+      "mind_cost": 2,
+      "epitaph": "「戟尖挑过瘴雾，也挑回过半截没写完的家书。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 10
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c1.png"
+    },
+    {
+      "id": "wpn_ch1_warhammer",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "rarity": "mystic",
+      "name": "镇阶重锤",
+      "icon_glyph": "重锤",
+      "description": "守阶人镇门重器，锤头刻满镇山云纹。",
+      "stats": {
+        "attack": 29,
+        "crit_damage": 0.15,
+        "heavy_bonus_dmg": 0.1
+      },
+      "mastery_max": 80,
+      "mastery_passive_id": "pas_ch1_xuanmo_weight",
+      "mind_cost": 2,
+      "epitaph": "「锤落阶响，惊起的不是鸟，是山门里沉睡的旧名字。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 10
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c3.png"
+    },
+    {
+      "id": "arm_ch1_night_vest",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "armor",
+      "rarity": "spirit",
+      "name": "巡夜短褐",
+      "icon_glyph": "短褐",
+      "description": "短褐束袖，夜行山道不沾露水。",
+      "stats": {
+        "defense": 7,
+        "max_hp": 28
+      },
+      "mastery_max": 60,
+      "mastery_passive_id": "pas_ch1_stealth_stride",
+      "mind_cost": 2,
+      "epitaph": "「巡夜人的衣角总带着露水，他说那是山在哭。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 5
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_night_vest.png"
+    },
+    {
+      "id": "arm_ch1_old_guard_armor",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "armor",
+      "rarity": "unique",
+      "name": "守山旧铠",
+      "icon_glyph": "旧铠",
+      "description": "隐藏于守山旧冢的残甲，甲叶间似有旧愿未散。",
+      "stats": {
+        "defense": 18,
+        "max_hp": 66,
+        "attack": 5
+      },
+      "mastery_max": 100,
+      "mastery_passive_id": "pas_ch1_ward_miasma",
+      "mind_cost": 3,
+      "epitaph": "「甲叶里缝着一枚没送出去的长命缕。」",
+      "is_unique": true,
+      "hidden": true,
+      "dismantle_yield": {
+        "ink_crystal": 14
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_old_guard_armor.png"
+    },
+    {
+      "id": "arm_ch1_ink_heavy_armor",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "armor",
+      "rarity": "mystic",
+      "name": "玄墨重铠",
+      "icon_glyph": "重铠",
+      "description": "沉墨浇铸的重铠，行走如负半座山。",
+      "stats": {
+        "defense": 15,
+        "max_hp": 46,
+        "attack_speed": 0.04
+      },
+      "mastery_max": 80,
+      "mastery_passive_id": "pas_ch1_xuanmo_weight",
+      "mind_cost": 2,
+      "epitaph": "「沉不是甲的错，是穿甲的人舍不得脱下旧山门。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 9
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_ink_heavy_armor.png"
+    },
+    {
+      "id": "trk_ch1_ink_jade_ring",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "trinket",
+      "rarity": "spirit",
+      "name": "墨玉念珠",
+      "icon_glyph": "念珠",
+      "description": "墨玉串珠缺一颗，余者温润如旧。",
+      "stats": {
+        "crit_chance": 0.05,
+        "max_hp": 20
+      },
+      "mastery_max": 50,
+      "mastery_passive_id": "pas_ch1_seek_ink",
+      "mind_cost": 1,
+      "epitaph": "「念珠少了一颗，主人说丢的那颗替他去挡了劫。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 4
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_jade_ring.png"
+    },
+    {
+      "id": "trk_ch1_broken_stele_charm",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "trinket",
+      "rarity": "spirit",
+      "name": "断碑残符",
+      "icon_glyph": "残符",
+      "description": "断碑拓下的半行朱砂符，触之微温。",
+      "stats": {
+        "attack": 6,
+        "defense": 3
+      },
+      "mastery_max": 60,
+      "mastery_passive_id": "pas_ch1_cangqing_flow",
+      "mind_cost": 2,
+      "epitaph": "「符上碑文只剩半行，仍够镇住半座山的回声。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 5
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_scroll.png"
+    },
+    {
+      "id": "trk_ch1_bridge_bell",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "trinket",
+      "rarity": "mystic",
+      "name": "守桥铜铃",
+      "icon_glyph": "铜铃",
+      "description": "断桥旧铃，铃声能引迷途的灯。",
+      "stats": {
+        "move_speed": 0.05,
+        "attack_speed": 0.05,
+        "drop_rate": 0.12
+      },
+      "mastery_max": 80,
+      "mastery_passive_id": "pas_ch1_cangqing_flow",
+      "mind_cost": 2,
+      "epitaph": "「铃声一响，过桥的人便知道雾里有人等他回家。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 7
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_bridge_bell.png"
+    },
     {
       "id": "chest_wood",
       "chapter_id": "ch1",
@@ -165,7 +439,8 @@
       "rarity": "common",
       "name": "素木匣",
       "icon_glyph": "木匣",
-      "description": "素白凡品木匣，右键消耗【铁钥】开启。"
+      "description": "素白凡品木匣，右键消耗【铁钥】开启。",
+      "icon_path": "res://assets/sprites/ui/icons/chest_wood.png"
     },
     {
       "id": "chest_cyan",
@@ -175,7 +450,8 @@
       "rarity": "spirit",
       "name": "苍青匣",
       "icon_glyph": "青匣",
-      "description": "苍青灵品玉匣，右键消耗【青铜钥】开启。"
+      "description": "苍青灵品玉匣，右键消耗【青铜钥】开启。",
+      "icon_path": "res://assets/sprites/ui/icons/chest_cyan.png"
     },
     {
       "id": "chest_amber",
@@ -185,7 +461,8 @@
       "rarity": "mystic",
       "name": "琥珀匣",
       "icon_glyph": "珀匣",
-      "description": "琥珀玄品秘匣，右键消耗【玄金钥】开启。"
+      "description": "琥珀玄品秘匣，右键消耗【玄金钥】开启。",
+      "icon_path": "res://assets/sprites/ui/icons/chest_amber.png"
     },
     {
       "id": "chest_vermilion",
@@ -195,7 +472,8 @@
       "rarity": "unique",
       "name": "朱砂匣",
       "icon_glyph": "砂匣",
-      "description": "朱砂金绝品宝匣，右键消耗【赤印钥】开启，必出当前章节独一传说装备。"
+      "description": "朱砂金绝品宝匣，右键消耗【赤印钥】开启，必出当前章节独一传说装备。",
+      "icon_path": "res://assets/sprites/ui/icons/chest_vermilion.png"
     },
     {
       "id": "key_iron",
@@ -205,7 +483,8 @@
       "rarity": "common",
       "name": "铁钥",
       "icon_glyph": "铁钥",
-      "description": "可开启【素木匣】，3把可在引魂灯合成1把青铜钥。"
+      "description": "可开启【素木匣】，3把可在引魂灯合成1把青铜钥。",
+      "icon_path": "res://assets/sprites/ui/icons/key_iron.png"
     },
     {
       "id": "key_bronze",
@@ -215,7 +494,8 @@
       "rarity": "spirit",
       "name": "青铜钥",
       "icon_glyph": "铜钥",
-      "description": "可开启【苍青匣】，3把可在引魂灯合成1把玄金钥。"
+      "description": "可开启【苍青匣】，3把可在引魂灯合成1把玄金钥。",
+      "icon_path": "res://assets/sprites/ui/icons/key_bronze.png"
     },
     {
       "id": "key_gold",
@@ -225,7 +505,8 @@
       "rarity": "mystic",
       "name": "玄金钥",
       "icon_glyph": "金钥",
-      "description": "可开启【琥珀匣】，3把可在引魂灯合成1把赤印钥。"
+      "description": "可开启【琥珀匣】，3把可在引魂灯合成1把赤印钥。",
+      "icon_path": "res://assets/sprites/ui/icons/key_gold.png"
     },
     {
       "id": "key_seal",
@@ -235,9 +516,9 @@
       "rarity": "unique",
       "name": "赤印钥",
       "icon_glyph": "赤钥",
-      "description": "可开启【朱砂匣】，释放封存的章节独一传说。"
+      "description": "可开启【朱砂匣】，释放封存的章节独一传说。",
+      "icon_path": "res://assets/sprites/ui/icons/key_seal.png"
     },
-
     {
       "id": "ink_crystal",
       "chapter_id": "ch1",
@@ -246,7 +527,8 @@
       "rarity": "common",
       "name": "残墨晶",
       "icon_glyph": "墨晶",
-      "description": "分解凡品装备析出的墨晶，用于器炉锻造与词条洗练。"
+      "description": "分解凡品装备析出的墨晶，用于器炉锻造与词条洗练。",
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_ink_crystal.png"
     },
     {
       "id": "ink_jade_shard",
@@ -256,7 +538,8 @@
       "rarity": "common",
       "name": "残墨玉片",
       "icon_glyph": "墨玉",
-      "description": "凝结阴暮墨气的玉片，可供营地炼化与锻造。"
+      "description": "凝结阴暮墨气的玉片，可供营地炼化与锻造。",
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_jade_ring.png"
     },
     {
       "id": "crimson_ink_seal",
@@ -266,7 +549,8 @@
       "rarity": "spirit",
       "name": "朱砂剑印",
       "icon_glyph": "剑印",
-      "description": "残留古剑客一缕锋芒的朱砂印石，隐隐鸣颤。"
+      "description": "残留古剑客一缕锋芒的朱砂印石，隐隐鸣颤。",
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_seal.png"
     },
     {
       "id": "abyss_ink_core",
@@ -276,7 +560,8 @@
       "rarity": "mystic",
       "name": "渊墨玄丹",
       "icon_glyph": "玄丹",
-      "description": "墨蛟遗落的深墨内丹，蕴含极纯劫气。"
+      "description": "墨蛟遗落的深墨内丹，蕴含极纯劫气。",
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_ink_crystal.png"
     },
     {
       "id": "ch1_torn_seal_strip",
@@ -286,9 +571,9 @@
       "rarity": "unique",
       "name": "半张旧封条",
       "icon_glyph": "封条",
-      "description": "背面写着「内观·藏讳」，似是通往第二卷的线索。"
+      "description": "背面写着「内观·藏讳」，似是通往第二卷的线索。",
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_scroll.png"
     },
-
     {
       "id": "bp_ch1_xuanmo_heavy_sword",
       "chapter_id": "ch1",
@@ -297,7 +582,8 @@
       "rarity": "mystic",
       "name": "断岳重剑图谱",
       "icon_glyph": "剑谱",
-      "description": "玄墨分支解锁的古锻图谱，可在引魂灯锻造玄品重剑。"
+      "description": "玄墨分支解锁的古锻图谱，可在引魂灯锻造玄品重剑。",
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_scroll.png"
     },
     {
       "id": "bp_ch1_cangqing_qi_ring",
@@ -307,7 +593,8 @@
       "rarity": "mystic",
       "name": "驭气青玉佩图谱",
       "icon_glyph": "玉谱",
-      "description": "苍青分支解锁的灵饰图谱，可在引魂灯锻造青玉环佩。"
+      "description": "苍青分支解锁的灵饰图谱，可在引魂灯锻造青玉环佩。",
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_scroll.png"
     }
   ]
 }

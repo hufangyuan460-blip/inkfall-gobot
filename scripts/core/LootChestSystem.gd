@@ -52,20 +52,21 @@ func roll_enemy_loot(chapter_id: String, enemy_tier: String = "common", drop_rat
 		var debug_mode: String = GameState.debug_loot_mode if OS.is_debug_build() else "1x"
 		var rate_mult: float = 5.0 if debug_mode == "5x" else 1.0
 		var force_chest: bool = guarantee_chest_and_key or (debug_mode == "100_chest")
+		var diff_drop_mult: float = GameState.get_difficulty_mult("drop_rate_mult", 1.0)
 
-		var chest_chance: float = clampf((float(table.get("chest_drop_chance", 0.35)) + drop_rate_bonus) * rate_mult, 0.0, 1.0)
+		var chest_chance: float = clampf((float(table.get("chest_drop_chance", 0.35)) + drop_rate_bonus) * rate_mult * diff_drop_mult, 0.0, 1.0)
 		if force_chest or _rng.randf() < chest_chance:
 			var cid: String = _pick_weighted(table.get("chest_weights", {}) as Dictionary)
 			if not cid.is_empty():
 				chests.append(cid)
 
-		var key_chance: float = clampf((float(table.get("key_drop_chance", 0.40)) + drop_rate_bonus) * rate_mult, 0.0, 1.0)
+		var key_chance: float = clampf((float(table.get("key_drop_chance", 0.40)) + drop_rate_bonus) * rate_mult * diff_drop_mult, 0.0, 1.0)
 		if force_chest or _rng.randf() < key_chance:
 			var kid: String = _pick_weighted(table.get("key_weights", {}) as Dictionary)
 			if not kid.is_empty():
 				keys.append(kid)
 
-		var item_chance: float = clampf((float(table.get("item_drop_chance", 0.30)) + drop_rate_bonus) * rate_mult, 0.0, 1.0)
+		var item_chance: float = clampf((float(table.get("item_drop_chance", 0.30)) + drop_rate_bonus) * rate_mult * diff_drop_mult, 0.0, 1.0)
 		if _rng.randf() < item_chance:
 			var iid: String = _pick_weighted(table.get("item_weights", {}) as Dictionary)
 			if not iid.is_empty():
@@ -142,11 +143,14 @@ func open_chest(chest_id: String, chapter_id: String = "") -> Dictionary:
 		if uniques.is_empty():
 			uniques = DataLoader.get_chapter_unique_items("ch1")
 		var unowned: Array[Dictionary] = []
+		var unowned_visible: Array[Dictionary] = []
 		for u in uniques:
 			var uid_str: String = str(u.get("id", ""))
 			if not bool(inv.call("has_owned_item_id", uid_str)):
 				unowned.append(u)
-		var pool: Array[Dictionary] = unowned if not unowned.is_empty() else uniques
+				if not bool(u.get("hidden", false)):
+					unowned_visible.append(u)
+		var pool: Array[Dictionary] = unowned_visible if not unowned_visible.is_empty() else (unowned if not unowned.is_empty() else uniques)
 		if not pool.is_empty():
 			var pick_idx: int = _rng.randi_range(0, pool.size() - 1)
 			chosen_item_id = str(pool[pick_idx].get("id", ""))

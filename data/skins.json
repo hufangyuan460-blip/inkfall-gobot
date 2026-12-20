@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "active_hero_skin": "hero_chinese_swordsman",
   "skins": {
     "hero_chinese_swordsman": {
@@ -12,21 +12,73 @@
         "demon_mode": 0.0,
         "desaturate": 0.0,
         "ink_grade_strength": 0.08,
-        "tint_shadow": [0.10, 0.14, 0.16],
-        "tint_highlight": [0.92, 0.90, 0.85],
+        "tint_shadow": [
+          0.1,
+          0.14,
+          0.16
+        ],
+        "tint_highlight": [
+          0.92,
+          0.9,
+          0.85
+        ],
         "preserve_cinnabar": 0.0,
         "outline_strength": 0.0,
-        "outline_color": [0.04, 0.055, 0.07]
+        "outline_color": [
+          0.04,
+          0.055,
+          0.07
+        ]
       },
       "animations": {
-        "idle": { "path": "res://assets/sprites/player_cn/Idle.png", "frames": 4, "fps": 6.5, "loop": true },
-        "run": { "path": "res://assets/sprites/player_cn/Run.png", "frames": 4, "fps": 10.5, "loop": true },
-        "jump": { "path": "res://assets/sprites/player_cn/Jump.png", "frames": 1, "fps": 8.0, "loop": false },
-        "fall": { "path": "res://assets/sprites/player_cn/Fall.png", "frames": 1, "fps": 8.0, "loop": true },
-        "attack1": { "path": "res://assets/sprites/player_cn/Attack1.png", "frames": 4, "fps": 14.5, "loop": false },
-        "attack2": { "path": "res://assets/sprites/player_cn/Attack2.png", "frames": 4, "fps": 14.0, "loop": false },
-        "hurt": { "path": "res://assets/sprites/player_cn/TakeHit.png", "frames": 1, "fps": 10.0, "loop": false },
-        "death": { "path": "res://assets/sprites/player_cn/Death.png", "frames": 1, "fps": 8.0, "loop": false }
+        "idle": {
+          "path": "res://assets/sprites/player_cn/Idle.png",
+          "frames": 4,
+          "fps": 6.5,
+          "loop": true
+        },
+        "run": {
+          "path": "res://assets/sprites/player_cn/Run.png",
+          "frames": 4,
+          "fps": 10.5,
+          "loop": true
+        },
+        "jump": {
+          "path": "res://assets/sprites/player_cn/Jump.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        },
+        "fall": {
+          "path": "res://assets/sprites/player_cn/Fall.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": true
+        },
+        "attack1": {
+          "path": "res://assets/sprites/player_cn/Attack1.png",
+          "frames": 4,
+          "fps": 14.5,
+          "loop": false
+        },
+        "attack2": {
+          "path": "res://assets/sprites/player_cn/Attack2.png",
+          "frames": 4,
+          "fps": 14.0,
+          "loop": false
+        },
+        "hurt": {
+          "path": "res://assets/sprites/player_cn/TakeHit.png",
+          "frames": 1,
+          "fps": 10.0,
+          "loop": false
+        },
+        "death": {
+          "path": "res://assets/sprites/player_cn/Death.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        }
       }
     },
     "hero_default": {
@@ -39,21 +91,73 @@
         "demon_mode": 0.0,
         "desaturate": 0.34,
         "ink_grade_strength": 0.56,
-        "tint_shadow": [0.11, 0.16, 0.19],
-        "tint_highlight": [0.76, 0.80, 0.78],
+        "tint_shadow": [
+          0.11,
+          0.16,
+          0.19
+        ],
+        "tint_highlight": [
+          0.76,
+          0.8,
+          0.78
+        ],
         "preserve_cinnabar": 0.62,
         "outline_strength": 0.78,
-        "outline_color": [0.04, 0.055, 0.07]
+        "outline_color": [
+          0.04,
+          0.055,
+          0.07
+        ]
       },
       "animations": {
-        "idle": { "path": "res://assets/sprites/player/Idle.png", "frames": 8, "fps": 9.0, "loop": true },
-        "run": { "path": "res://assets/sprites/player/Run.png", "frames": 8, "fps": 13.0, "loop": true },
-        "jump": { "path": "res://assets/sprites/player/Jump.png", "frames": 2, "fps": 10.0, "loop": false },
-        "fall": { "path": "res://assets/sprites/player/Fall.png", "frames": 2, "fps": 10.0, "loop": true },
-        "attack1": { "path": "res://assets/sprites/player/Attack1.png", "frames": 6, "fps": 19.0, "loop": false },
-        "attack2": { "path": "res://assets/sprites/player/Attack2.png", "frames": 6, "fps": 19.0, "loop": false },
-        "hurt": { "path": "res://assets/sprites/player/TakeHit.png", "frames": 4, "fps": 14.0, "loop": false },
-        "death": { "path": "res://assets/sprites/player/Death.png", "frames": 6, "fps": 10.0, "loop": false }
+        "idle": {
+          "path": "res://assets/sprites/player/Idle.png",
+          "frames": 8,
+          "fps": 9.0,
+          "loop": true
+        },
+        "run": {
+          "path": "res://assets/sprites/player/Run.png",
+          "frames": 8,
+          "fps": 13.0,
+          "loop": true
+        },
+        "jump": {
+          "path": "res://assets/sprites/player/Jump.png",
+          "frames": 2,
+          "fps": 10.0,
+          "loop": false
+        },
+        "fall": {
+          "path": "res://assets/sprites/player/Fall.png",
+          "frames": 2,
+          "fps": 10.0,
+          "loop": true
+        },
+        "attack1": {
+          "path": "res://assets/sprites/player/Attack1.png",
+          "frames": 6,
+          "fps": 19.0,
+          "loop": false
+        },
+        "attack2": {
+          "path": "res://assets/sprites/player/Attack2.png",
+          "frames": 6,
+          "fps": 19.0,
+          "loop": false
+        },
+        "hurt": {
+          "path": "res://assets/sprites/player/TakeHit.png",
+          "frames": 4,
+          "fps": 14.0,
+          "loop": false
+        },
+        "death": {
+          "path": "res://assets/sprites/player/Death.png",
+          "frames": 6,
+          "fps": 10.0,
+          "loop": false
+        }
       }
     },
     "enemy_ink_demon": {
@@ -66,20 +170,881 @@
         "demon_mode": 1.0,
         "desaturate": 0.85,
         "ink_grade_strength": 0.86,
-        "tint_shadow": [0.045, 0.06, 0.075],
-        "tint_highlight": [0.34, 0.44, 0.48],
+        "tint_shadow": [
+          0.045,
+          0.06,
+          0.075
+        ],
+        "tint_highlight": [
+          0.34,
+          0.44,
+          0.48
+        ],
         "preserve_cinnabar": 0.95,
         "outline_strength": 0.92,
-        "outline_color": [0.025, 0.035, 0.048]
+        "outline_color": [
+          0.025,
+          0.035,
+          0.048
+        ]
       },
       "animations": {
-        "idle": { "path": "res://assets/sprites/enemies/Idle.png", "frames": 4, "fps": 8.0, "loop": true },
-        "run": { "path": "res://assets/sprites/enemies/Run.png", "frames": 8, "fps": 11.0, "loop": true },
-        "jump": { "path": "res://assets/sprites/enemies/Jump.png", "frames": 2, "fps": 10.0, "loop": false },
-        "fall": { "path": "res://assets/sprites/enemies/Fall.png", "frames": 2, "fps": 10.0, "loop": true },
-        "attack1": { "path": "res://assets/sprites/enemies/Attack1.png", "frames": 4, "fps": 12.0, "loop": false },
-        "hurt": { "path": "res://assets/sprites/enemies/TakeHit.png", "frames": 3, "fps": 12.0, "loop": false },
-        "death": { "path": "res://assets/sprites/enemies/Death.png", "frames": 7, "fps": 10.0, "loop": false }
+        "idle": {
+          "path": "res://assets/sprites/enemies/Idle.png",
+          "frames": 4,
+          "fps": 8.0,
+          "loop": true
+        },
+        "run": {
+          "path": "res://assets/sprites/enemies/Run.png",
+          "frames": 8,
+          "fps": 11.0,
+          "loop": true
+        },
+        "jump": {
+          "path": "res://assets/sprites/enemies/Jump.png",
+          "frames": 2,
+          "fps": 10.0,
+          "loop": false
+        },
+        "fall": {
+          "path": "res://assets/sprites/enemies/Fall.png",
+          "frames": 2,
+          "fps": 10.0,
+          "loop": true
+        },
+        "attack1": {
+          "path": "res://assets/sprites/enemies/Attack1.png",
+          "frames": 4,
+          "fps": 12.0,
+          "loop": false
+        },
+        "hurt": {
+          "path": "res://assets/sprites/enemies/TakeHit.png",
+          "frames": 3,
+          "fps": 12.0,
+          "loop": false
+        },
+        "death": {
+          "path": "res://assets/sprites/enemies/Death.png",
+          "frames": 7,
+          "fps": 10.0,
+          "loop": false
+        }
+      }
+    },
+    "enemy_sweep_servant": {
+      "display_name": "扫阶杂役",
+      "frame_width": 227,
+      "frame_height": 203,
+      "foot_offset_y": 0.75,
+      "native_facing": 1,
+      "sprite_scale": 0.2857,
+      "shader": {
+        "demon_mode": 0.8,
+        "desaturate": 0.3,
+        "ink_grade_strength": 0.3,
+        "tint_shadow": [
+          0.08,
+          0.11,
+          0.13
+        ],
+        "tint_highlight": [
+          0.88,
+          0.88,
+          0.84
+        ],
+        "preserve_cinnabar": 0.75,
+        "outline_strength": 0.55,
+        "outline_color": [
+          0.03,
+          0.04,
+          0.055
+        ]
+      },
+      "animations": {
+        "idle": {
+          "path": "res://assets/sprites/enemies_ch1/sweep_servant.png",
+          "frames": 1,
+          "fps": 6.0,
+          "loop": true
+        },
+        "run": {
+          "path": "res://assets/sprites/enemies_ch1/sweep_servant.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": true
+        },
+        "jump": {
+          "path": "res://assets/sprites/enemies_ch1/sweep_servant.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        },
+        "fall": {
+          "path": "res://assets/sprites/enemies_ch1/sweep_servant.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": true
+        },
+        "attack1": {
+          "path": "res://assets/sprites/enemies_ch1/sweep_servant.png",
+          "frames": 1,
+          "fps": 10.0,
+          "loop": false
+        },
+        "hurt": {
+          "path": "res://assets/sprites/enemies_ch1/sweep_servant.png",
+          "frames": 1,
+          "fps": 10.0,
+          "loop": false
+        },
+        "death": {
+          "path": "res://assets/sprites/enemies_ch1/sweep_servant.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        }
+      }
+    },
+    "enemy_red_blade_soldier": {
+      "display_name": "红光刀兵",
+      "frame_width": 221,
+      "frame_height": 215,
+      "foot_offset_y": 1.0,
+      "native_facing": 1,
+      "sprite_scale": 0.307,
+      "shader": {
+        "demon_mode": 0.8,
+        "desaturate": 0.3,
+        "ink_grade_strength": 0.3,
+        "tint_shadow": [
+          0.08,
+          0.11,
+          0.13
+        ],
+        "tint_highlight": [
+          0.88,
+          0.88,
+          0.84
+        ],
+        "preserve_cinnabar": 0.75,
+        "outline_strength": 0.55,
+        "outline_color": [
+          0.03,
+          0.04,
+          0.055
+        ]
+      },
+      "animations": {
+        "idle": {
+          "path": "res://assets/sprites/enemies_ch1/red_blade_soldier.png",
+          "frames": 1,
+          "fps": 6.0,
+          "loop": true
+        },
+        "run": {
+          "path": "res://assets/sprites/enemies_ch1/red_blade_soldier.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": true
+        },
+        "jump": {
+          "path": "res://assets/sprites/enemies_ch1/red_blade_soldier.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        },
+        "fall": {
+          "path": "res://assets/sprites/enemies_ch1/red_blade_soldier.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": true
+        },
+        "attack1": {
+          "path": "res://assets/sprites/enemies_ch1/red_blade_soldier.png",
+          "frames": 1,
+          "fps": 10.0,
+          "loop": false
+        },
+        "hurt": {
+          "path": "res://assets/sprites/enemies_ch1/red_blade_soldier.png",
+          "frames": 1,
+          "fps": 10.0,
+          "loop": false
+        },
+        "death": {
+          "path": "res://assets/sprites/enemies_ch1/red_blade_soldier.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        }
+      }
+    },
+    "enemy_talisman_archer": {
+      "display_name": "符弓手",
+      "frame_width": 217,
+      "frame_height": 266,
+      "foot_offset_y": 0.7,
+      "native_facing": 1,
+      "sprite_scale": 0.2632,
+      "shader": {
+        "demon_mode": 0.8,
+        "desaturate": 0.3,
+        "ink_grade_strength": 0.3,
+        "tint_shadow": [
+          0.08,
+          0.11,
+          0.13
+        ],
+        "tint_highlight": [
+          0.88,
+          0.88,
+          0.84
+        ],
+        "preserve_cinnabar": 0.75,
+        "outline_strength": 0.55,
+        "outline_color": [
+          0.03,
+          0.04,
+          0.055
+        ]
+      },
+      "animations": {
+        "idle": {
+          "path": "res://assets/sprites/enemies_ch1/talisman_archer.png",
+          "frames": 1,
+          "fps": 6.0,
+          "loop": true
+        },
+        "run": {
+          "path": "res://assets/sprites/enemies_ch1/talisman_archer.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": true
+        },
+        "jump": {
+          "path": "res://assets/sprites/enemies_ch1/talisman_archer.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        },
+        "fall": {
+          "path": "res://assets/sprites/enemies_ch1/talisman_archer.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": true
+        },
+        "attack1": {
+          "path": "res://assets/sprites/enemies_ch1/talisman_archer.png",
+          "frames": 1,
+          "fps": 10.0,
+          "loop": false
+        },
+        "hurt": {
+          "path": "res://assets/sprites/enemies_ch1/talisman_archer.png",
+          "frames": 1,
+          "fps": 10.0,
+          "loop": false
+        },
+        "death": {
+          "path": "res://assets/sprites/enemies_ch1/talisman_archer.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        }
+      }
+    },
+    "enemy_tablet_shield_guard": {
+      "display_name": "持碑盾卫",
+      "frame_width": 257,
+      "frame_height": 243,
+      "foot_offset_y": 0.9,
+      "native_facing": 1,
+      "sprite_scale": 0.321,
+      "shader": {
+        "demon_mode": 0.8,
+        "desaturate": 0.3,
+        "ink_grade_strength": 0.3,
+        "tint_shadow": [
+          0.08,
+          0.11,
+          0.13
+        ],
+        "tint_highlight": [
+          0.88,
+          0.88,
+          0.84
+        ],
+        "preserve_cinnabar": 0.75,
+        "outline_strength": 0.55,
+        "outline_color": [
+          0.03,
+          0.04,
+          0.055
+        ]
+      },
+      "animations": {
+        "idle": {
+          "path": "res://assets/sprites/enemies_ch1/tablet_shield_guard.png",
+          "frames": 1,
+          "fps": 6.0,
+          "loop": true
+        },
+        "run": {
+          "path": "res://assets/sprites/enemies_ch1/tablet_shield_guard.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": true
+        },
+        "jump": {
+          "path": "res://assets/sprites/enemies_ch1/tablet_shield_guard.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        },
+        "fall": {
+          "path": "res://assets/sprites/enemies_ch1/tablet_shield_guard.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": true
+        },
+        "attack1": {
+          "path": "res://assets/sprites/enemies_ch1/tablet_shield_guard.png",
+          "frames": 1,
+          "fps": 10.0,
+          "loop": false
+        },
+        "hurt": {
+          "path": "res://assets/sprites/enemies_ch1/tablet_shield_guard.png",
+          "frames": 1,
+          "fps": 10.0,
+          "loop": false
+        },
+        "death": {
+          "path": "res://assets/sprites/enemies_ch1/tablet_shield_guard.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        }
+      }
+    },
+    "enemy_eave_ink_shadow": {
+      "display_name": "飞檐墨影",
+      "frame_width": 206,
+      "frame_height": 185,
+      "foot_offset_y": 1.0,
+      "native_facing": 1,
+      "sprite_scale": 0.3243,
+      "shader": {
+        "demon_mode": 0.8,
+        "desaturate": 0.3,
+        "ink_grade_strength": 0.3,
+        "tint_shadow": [
+          0.08,
+          0.11,
+          0.13
+        ],
+        "tint_highlight": [
+          0.88,
+          0.88,
+          0.84
+        ],
+        "preserve_cinnabar": 0.75,
+        "outline_strength": 0.55,
+        "outline_color": [
+          0.03,
+          0.04,
+          0.055
+        ]
+      },
+      "animations": {
+        "idle": {
+          "path": "res://assets/sprites/enemies_ch1/eave_ink_shadow.png",
+          "frames": 1,
+          "fps": 6.0,
+          "loop": true
+        },
+        "run": {
+          "path": "res://assets/sprites/enemies_ch1/eave_ink_shadow.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": true
+        },
+        "jump": {
+          "path": "res://assets/sprites/enemies_ch1/eave_ink_shadow.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        },
+        "fall": {
+          "path": "res://assets/sprites/enemies_ch1/eave_ink_shadow.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": true
+        },
+        "attack1": {
+          "path": "res://assets/sprites/enemies_ch1/eave_ink_shadow.png",
+          "frames": 1,
+          "fps": 10.0,
+          "loop": false
+        },
+        "hurt": {
+          "path": "res://assets/sprites/enemies_ch1/eave_ink_shadow.png",
+          "frames": 1,
+          "fps": 10.0,
+          "loop": false
+        },
+        "death": {
+          "path": "res://assets/sprites/enemies_ch1/eave_ink_shadow.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        }
+      }
+    },
+    "enemy_miasma_lantern_wraith": {
+      "display_name": "瘴灯游魂",
+      "frame_width": 154,
+      "frame_height": 239,
+      "foot_offset_y": 1.0,
+      "native_facing": 1,
+      "sprite_scale": 0.3013,
+      "shader": {
+        "demon_mode": 0.8,
+        "desaturate": 0.3,
+        "ink_grade_strength": 0.3,
+        "tint_shadow": [
+          0.08,
+          0.11,
+          0.13
+        ],
+        "tint_highlight": [
+          0.88,
+          0.88,
+          0.84
+        ],
+        "preserve_cinnabar": 0.75,
+        "outline_strength": 0.55,
+        "outline_color": [
+          0.03,
+          0.04,
+          0.055
+        ]
+      },
+      "animations": {
+        "idle": {
+          "path": "res://assets/sprites/enemies_ch1/miasma_lantern_wraith.png",
+          "frames": 1,
+          "fps": 6.0,
+          "loop": true
+        },
+        "run": {
+          "path": "res://assets/sprites/enemies_ch1/miasma_lantern_wraith.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": true
+        },
+        "jump": {
+          "path": "res://assets/sprites/enemies_ch1/miasma_lantern_wraith.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        },
+        "fall": {
+          "path": "res://assets/sprites/enemies_ch1/miasma_lantern_wraith.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": true
+        },
+        "attack1": {
+          "path": "res://assets/sprites/enemies_ch1/miasma_lantern_wraith.png",
+          "frames": 1,
+          "fps": 10.0,
+          "loop": false
+        },
+        "hurt": {
+          "path": "res://assets/sprites/enemies_ch1/miasma_lantern_wraith.png",
+          "frames": 1,
+          "fps": 10.0,
+          "loop": false
+        },
+        "death": {
+          "path": "res://assets/sprites/enemies_ch1/miasma_lantern_wraith.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        }
+      }
+    },
+    "elite_duanbei_zhishi": {
+      "display_name": "断碑执事·精英",
+      "frame_width": 313,
+      "frame_height": 503,
+      "foot_offset_y": 1.0,
+      "native_facing": 1,
+      "sprite_scale": 0.1909,
+      "shader": {
+        "demon_mode": 0.8,
+        "desaturate": 0.3,
+        "ink_grade_strength": 0.3,
+        "tint_shadow": [
+          0.08,
+          0.11,
+          0.13
+        ],
+        "tint_highlight": [
+          0.88,
+          0.88,
+          0.84
+        ],
+        "preserve_cinnabar": 0.75,
+        "outline_strength": 0.55,
+        "outline_color": [
+          0.03,
+          0.04,
+          0.055
+        ]
+      },
+      "animations": {
+        "idle": {
+          "path": "res://assets/sprites/bosses_npcs/elite_duanbei_zhishi.png",
+          "frames": 1,
+          "fps": 6.0,
+          "loop": true
+        },
+        "run": {
+          "path": "res://assets/sprites/bosses_npcs/elite_duanbei_zhishi.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": true
+        },
+        "jump": {
+          "path": "res://assets/sprites/bosses_npcs/elite_duanbei_zhishi.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        },
+        "fall": {
+          "path": "res://assets/sprites/bosses_npcs/elite_duanbei_zhishi.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": true
+        },
+        "attack1": {
+          "path": "res://assets/sprites/bosses_npcs/elite_duanbei_zhishi.png",
+          "frames": 1,
+          "fps": 10.0,
+          "loop": false
+        },
+        "hurt": {
+          "path": "res://assets/sprites/bosses_npcs/elite_duanbei_zhishi.png",
+          "frames": 1,
+          "fps": 10.0,
+          "loop": false
+        },
+        "death": {
+          "path": "res://assets/sprites/bosses_npcs/elite_duanbei_zhishi.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        }
+      }
+    },
+    "boss_gatekeeper": {
+      "display_name": "焚门守卫",
+      "frame_width": 347,
+      "frame_height": 621,
+      "foot_offset_y": 1.0,
+      "native_facing": 1,
+      "sprite_scale": 0.19,
+      "shader": {
+        "demon_mode": 0.8,
+        "desaturate": 0.3,
+        "ink_grade_strength": 0.3,
+        "tint_shadow": [
+          0.08,
+          0.11,
+          0.13
+        ],
+        "tint_highlight": [
+          0.88,
+          0.88,
+          0.84
+        ],
+        "preserve_cinnabar": 0.75,
+        "outline_strength": 0.55,
+        "outline_color": [
+          0.03,
+          0.04,
+          0.055
+        ]
+      },
+      "animations": {
+        "idle": {
+          "path": "res://assets/sprites/bosses_npcs/pro_boss_gatekeeper.png",
+          "frames": 1,
+          "fps": 6.0,
+          "loop": true
+        },
+        "run": {
+          "path": "res://assets/sprites/bosses_npcs/pro_boss_gatekeeper.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": true
+        },
+        "jump": {
+          "path": "res://assets/sprites/bosses_npcs/pro_boss_gatekeeper.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        },
+        "fall": {
+          "path": "res://assets/sprites/bosses_npcs/pro_boss_gatekeeper.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": true
+        },
+        "attack1": {
+          "path": "res://assets/sprites/bosses_npcs/pro_boss_gatekeeper.png",
+          "frames": 1,
+          "fps": 10.0,
+          "loop": false
+        },
+        "hurt": {
+          "path": "res://assets/sprites/bosses_npcs/pro_boss_gatekeeper.png",
+          "frames": 1,
+          "fps": 10.0,
+          "loop": false
+        },
+        "death": {
+          "path": "res://assets/sprites/bosses_npcs/pro_boss_gatekeeper.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        }
+      }
+    },
+    "np_blacksmith": {
+      "display_name": "失名铸匠",
+      "frame_width": 258,
+      "frame_height": 335,
+      "foot_offset_y": 0.0,
+      "native_facing": 1,
+      "sprite_scale": 0.2209,
+      "shader": {
+        "demon_mode": 0.8,
+        "desaturate": 0.3,
+        "ink_grade_strength": 0.3,
+        "tint_shadow": [
+          0.08,
+          0.11,
+          0.13
+        ],
+        "tint_highlight": [
+          0.88,
+          0.88,
+          0.84
+        ],
+        "preserve_cinnabar": 0.75,
+        "outline_strength": 0.55,
+        "outline_color": [
+          0.03,
+          0.04,
+          0.055
+        ]
+      },
+      "animations": {
+        "idle": {
+          "path": "res://assets/sprites/bosses_npcs/npc_blacksmith.png",
+          "frames": 1,
+          "fps": 6.0,
+          "loop": true
+        },
+        "run": {
+          "path": "res://assets/sprites/bosses_npcs/npc_blacksmith.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": true
+        },
+        "jump": {
+          "path": "res://assets/sprites/bosses_npcs/npc_blacksmith.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        },
+        "fall": {
+          "path": "res://assets/sprites/bosses_npcs/npc_blacksmith.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": true
+        },
+        "attack1": {
+          "path": "res://assets/sprites/bosses_npcs/npc_blacksmith.png",
+          "frames": 1,
+          "fps": 10.0,
+          "loop": false
+        },
+        "hurt": {
+          "path": "res://assets/sprites/bosses_npcs/npc_blacksmith.png",
+          "frames": 1,
+          "fps": 10.0,
+          "loop": false
+        },
+        "death": {
+          "path": "res://assets/sprites/bosses_npcs/npc_blacksmith.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        }
+      }
+    },
+    "np_blind_musician": {
+      "display_name": "断琴盲女",
+      "frame_width": 318,
+      "frame_height": 327,
+      "foot_offset_y": 0.0,
+      "native_facing": 1,
+      "sprite_scale": 0.2263,
+      "shader": {
+        "demon_mode": 0.8,
+        "desaturate": 0.3,
+        "ink_grade_strength": 0.3,
+        "tint_shadow": [
+          0.08,
+          0.11,
+          0.13
+        ],
+        "tint_highlight": [
+          0.88,
+          0.88,
+          0.84
+        ],
+        "preserve_cinnabar": 0.75,
+        "outline_strength": 0.55,
+        "outline_color": [
+          0.03,
+          0.04,
+          0.055
+        ]
+      },
+      "animations": {
+        "idle": {
+          "path": "res://assets/sprites/bosses_npcs/npc_blind_musician.png",
+          "frames": 1,
+          "fps": 6.0,
+          "loop": true
+        },
+        "run": {
+          "path": "res://assets/sprites/bosses_npcs/npc_blind_musician.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": true
+        },
+        "jump": {
+          "path": "res://assets/sprites/bosses_npcs/npc_blind_musician.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        },
+        "fall": {
+          "path": "res://assets/sprites/bosses_npcs/npc_blind_musician.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": true
+        },
+        "attack1": {
+          "path": "res://assets/sprites/bosses_npcs/npc_blind_musician.png",
+          "frames": 1,
+          "fps": 10.0,
+          "loop": false
+        },
+        "hurt": {
+          "path": "res://assets/sprites/bosses_npcs/npc_blind_musician.png",
+          "frames": 1,
+          "fps": 10.0,
+          "loop": false
+        },
+        "death": {
+          "path": "res://assets/sprites/bosses_npcs/npc_blind_musician.png",
+          "frames": 1,
+          "fps": 8.0,
+          "loop": false
+        }
+      }
+    },
+    "boss_mojia": {
+      "display_name": "守桥人 · 墨蛟",
+      "frame_width": 192,
+      "frame_height": 160,
+      "foot_offset_y": -130.0,
+      "native_facing": -1,
+      "sprite_scale": 0.82,
+      "shader": {
+        "demon_mode": 1.0,
+        "desaturate": 0.55,
+        "ink_grade_strength": 0.65,
+        "tint_shadow": [
+          0.04,
+          0.06,
+          0.075
+        ],
+        "tint_highlight": [
+          0.42,
+          0.52,
+          0.54
+        ],
+        "preserve_cinnabar": 0.95,
+        "outline_strength": 0.85,
+        "outline_color": [
+          0.025,
+          0.035,
+          0.048
+        ]
+      },
+      "animations": {
+        "idle": {
+          "path": "res://assets/sprites/boss/boss-mojia-sheet.png",
+          "frames": 4,
+          "fps": 6.0,
+          "loop": true
+        },
+        "run": {
+          "path": "res://assets/sprites/boss/boss-mojia-sheet.png",
+          "frames": 4,
+          "fps": 8.0,
+          "loop": true
+        },
+        "jump": {
+          "path": "res://assets/sprites/boss/boss-mojia-sheet.png",
+          "frames": 4,
+          "fps": 8.0,
+          "loop": false
+        },
+        "fall": {
+          "path": "res://assets/sprites/boss/boss-mojia-sheet.png",
+          "frames": 4,
+          "fps": 8.0,
+          "loop": true
+        },
+        "attack1": {
+          "path": "res://assets/sprites/boss/boss-mojia-sheet.png",
+          "frames": 4,
+          "fps": 9.0,
+          "loop": false
+        },
+        "hurt": {
+          "path": "res://assets/sprites/boss/boss-mojia-sheet.png",
+          "frames": 4,
+          "fps": 9.0,
+          "loop": false
+        },
+        "death": {
+          "path": "res://assets/sprites/boss/boss-mojia-sheet.png",
+          "frames": 4,
+          "fps": 8.0,
+          "loop": false
+        }
       }
     }
   }

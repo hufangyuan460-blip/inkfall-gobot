@@ -6,6 +6,10 @@ class_name IconLibrary
 ## - 序章 4 件真实透明道具：石中残剑 / 青釉裂陶罐 / 碎炭火盆 / 破木栅栏。
 
 const PROP_DIR: String = "res://assets/sprites/props/prologue/"
+const EXPLORATION_DIR: String = "res://assets/sprites/props/exploration/"
+const GEAR_ICON_DIR: String = "res://assets/sprites/ui/icons/gear/"
+const ENEMY_DIR: String = "res://assets/sprites/enemies_ch1/"
+const BOSS_NPC_DIR: String = "res://assets/sprites/bosses_npcs/"
 const ICON_DIR: String = "res://assets/sprites/ui/icons/"
 
 const SKILL_ICON_FILES: Dictionary = {
@@ -38,6 +42,13 @@ const PROP_FILES: Dictionary = {
 	"celadon_jar": "celadon_jar.png",
 	"charcoal_brazier": "charcoal_brazier.png",
 	"broken_fence": "broken_fence.png",
+}
+const EXPLORATION_FILES: Dictionary = {
+	"cracked_wall": "cracked_wall.png",
+	"shortcut_gate": "shortcut_gate.png",
+	"old_stele": "old_stele.png",
+	"broken_notice": "broken_notice.png",
+	"tattered_banner": "tattered_banner.png",
 }
 
 static var _cache: Dictionary = {}
@@ -87,22 +98,61 @@ static func get_key_icon(key_id: String) -> Texture2D:
 	return null
 
 
+static func _get_item_def_static(item_id: String) -> Dictionary:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return {}
+	var dl: Node = tree.root.get_node_or_null("DataLoader")
+	if dl == null:
+		return {}
+	return dl.call("get_item", item_id) as Dictionary
+
+
 static func get_item_icon(item_id: String) -> Texture2D:
+	var def: Dictionary = _get_item_def_static(item_id)
+	var icon_path: String = str(def.get("icon_path", ""))
+	if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
+		return _load_tex(icon_path)
 	var chest: Texture2D = get_chest_icon(item_id)
 	if chest != null:
 		return chest
 	return get_key_icon(item_id)
 
 
+static func get_gear_icon(icon_name: String) -> Texture2D:
+	var p: String = icon_name if icon_name.begins_with("res://") else (GEAR_ICON_DIR + icon_name + ".png")
+	return _load_tex(p)
+
+
+static func get_gourd_icon() -> Texture2D:
+	return get_gear_icon("icon_gourd")
+
+
+static func get_scroll_icon() -> Texture2D:
+	return get_gear_icon("icon_scroll")
+
+
+static func get_seal_icon() -> Texture2D:
+	return get_gear_icon("icon_seal")
+
+
+static func get_stele_icon() -> Texture2D:
+	return _load_tex(EXPLORATION_DIR + "old_stele.png")
+
+
 static func get_prop_texture(prop_name: String) -> Texture2D:
 	if PROP_FILES.has(prop_name):
 		return _load_tex(PROP_DIR + str(PROP_FILES[prop_name]))
+	if EXPLORATION_FILES.has(prop_name):
+		return _load_tex(EXPLORATION_DIR + str(EXPLORATION_FILES[prop_name]))
 	return null
 
 
 static func get_prop_path(prop_name: String) -> String:
 	if PROP_FILES.has(prop_name):
 		return PROP_DIR + str(PROP_FILES[prop_name])
+	if EXPLORATION_FILES.has(prop_name):
+		return EXPLORATION_DIR + str(EXPLORATION_FILES[prop_name])
 	return ""
 
 

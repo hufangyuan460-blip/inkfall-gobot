@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "lore_pro_01_seal",
+      "order": 1,
+      "chapter_id": "ch0_prologue",
+      "room_id": "pro_01",
+      "kind": "stele",
+      "title": "外山残碑 · 封山令",
+      "text": "「栖云观封山三载，墨雾自山外起。凡执灯入山者，不得回头。」碑脚被人用指甲刻了四个小字：山外已白。"
+    },
+    {
+      "id": "lore_pro_03_ear",
+      "order": 2,
+      "chapter_id": "ch0_prologue",
+      "room_id": "pro_03",
+      "kind": "scroll",
+      "title": "耳房残卷 · 听雨帖",
+      "text": "「师父说，墨劫不是天灾，是有人在白纸上落下了第一笔。我们这些守观人，不过是纸上尚未干透的墨点。」"
+    },
+    {
+      "id": "lore_ch1_01_stop",
+      "order": 3,
+      "chapter_id": "ch1",
+      "room_id": "ch1_01",
+      "kind": "stele",
+      "title": "驿道石碑 · 停步",
+      "text": "「下山驿道止于第三阶。再往下，石阶已被墨雾吞没，只余一串湿脚印往上走，没有往下走的。」"
+    },
+    {
+      "id": "lore_ch1_02_bamboo",
+      "order": 4,
+      "chapter_id": "ch1",
+      "room_id": "ch1_02",
+      "kind": "stele",
+      "title": "禁渡碑 · 竹影",
+      "text": "「禁渡竹林无雨而湿。守碑人言：竹影里多出来的那一截，是没被写进故事的人。」"
+    },
+    {
+      "id": "lore_ch1_02_sword_mound",
+      "order": 5,
+      "chapter_id": "ch1",
+      "room_id": "ch1_02",
+      "kind": "scroll",
+      "title": "弃剑冢 · 断铭",
+      "text": "「断碑执事昔年与主人同守此碑。主人下山后再未归，他便把剑插进土里，日日以碑为盾，等一句从未寄回的旧信。」"
+    },
+    {
+      "id": "lore_ch1_03_ferry",
+      "order": 6,
+      "chapter_id": "ch1",
+      "room_id": "ch1_03",
+      "kind": "scroll",
+      "title": "古渡残碑 · 渡不过",
+      "text": "「雾溪古渡本有船。船夫说，摆渡的人若忘了自己姓名，船便只在原地打转。墨卫沉在水底，仍在数着过客的灯。」"
+    },
+    {
+      "id": "lore_ch1_04_bridge",
+      "order": 7,
+      "chapter_id": "ch1",
+      "room_id": "ch1_04",
+      "kind": "stele",
+      "title": "断桥碑 · 大师兄斩桥",
+      "text": "「桥断那晚，大师兄一剑斩向雾里，笑着把封条撕成两半。他说：桥这头是旧故事，那头是还没写出来的白纸。」"
+    },
+    {
+      "id": "lore_ch1_04_paper",
+      "order": 8,
+      "chapter_id": "ch1",
+      "room_id": "ch1_04",
+      "kind": "scroll",
+      "title": "观内残卷 · 白纸",
+      "text": "「若你读到此处，说明山外早已化为白纸。莫回头，把灯带进内观——藏讳之处，写着我们所有人的名字。」"
+    }
+  ]
+}

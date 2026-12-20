@@ -1,21 +1,17 @@
 extends CharacterBody2D
 class_name TestMob
-## 《墨劫》通用多原型敌人（支持 melee / red_glint_blade / shield_guard / ranged）：
-## - 完整细韧性条（poise）+ 破韧「一笔绝墨」朱砂处决印（is_executable / receive_execution，处决双倍掉落+双倍经验）；
-## - 红光蓄力刀兵（red_glint_blade）带极具辨识度的朱砂十字红光前摇 + 提示音；
-## - 持盾墨卫（shield_guard）正面举盾减伤，重击/镇岳印/飞白掠/弹反可瞬间破盾；
-## - 断崖墨弓手（ranged）远程发射可被弹反的暗红墨箭。
+## 《墨劫》V7 通用多原型敌人（数据驱动 + 新切图换皮 + 程序化骨架微动）：
+## - 原型：sweep_servant / red_blade_soldier / talisman_archer / tablet_shield_guard / eave_ink_shadow /
+##         miasma_lantern_wraith / heavy_ink_guard / duanbei_zhishi（精英）/ 兼容旧 melee/red_glint_blade/shield_guard/ranged；
+## - 呼吸起伏、攻击前冲拉伸、受击白闪、红光蓄力、拖尾残影、浮空漂移、追踪墨火；
+## - 细韧性条 + 破韧「一笔绝墨」朱砂处决印（is_executable / receive_execution）；难度倍率在 configure() 统一结算。
 
 signal defeated(enemy_id: String, drop_item_id: String, drop_pos: Vector2)
 
 const GRAVITY: float = 820.0
-const PATROL_SPEED: float = 44.0
-const CHASE_SPEED: float = 84.0
-const JUMP_VELOCITY: float = -300.0
 const DETECT_RANGE: float = 195.0
-const ATTACK_RANGE: float = 46.0
-const RANGED_DETECT_RANGE: float = 290.0
-const ATTACK_VERTICAL_TOLERANCE: float = 42.0
+const RANGED_DETECT_RANGE: float = 300.0
+const ATTACK_VERTICAL_TOLERANCE: float = 44.0
 
 enum AiState { PATROL, CHASE, WINDUP, ATTACK, RECOVER, HURT, POISE_BROKEN, DEAD }
 
@@ -24,8 +20,11 @@ enum AiState { PATROL, CHASE, WINDUP, ATTACK, RECOVER, HURT, POISE_BROKEN, DEAD 
 
 var enemy_id: String = "test_mob"
 var enemy_tier: String = "common"
-var archetype: String = "melee" # "melee" | "red_glint_blade" | "shield_guard" | "ranged"
+var archetype: String = "melee"
+var enemy_archetype: String = "sweep_servant"
+var _behavior: String = "melee"
 var is_permanent: bool = false
+var is_first_clear_kill: bool = false
 var mob_scale: float = 1.0
 var guaranteed_drops: Array = []
 var first_clear_drops: Array = []
@@ -55,39 +54,95 @@ var _ink_trail: CPUParticles2D = null
 var _anim_clock: float = 0.0
 var _jump_cd: float = 0.0
 var _drop_cd: float = 0.0
+var _weapon_cd: float = 0.0
 var _stuck_timer: float = 0.0
 var _last_x: float = 0.0
 var _poise_regen_delay: float = 0.0
+var _attack_speed_mult: float = 1.0
+var _move_speed_cur: float = 0.0
+var _sprite_base_scale: Vector2 = Vector2.ONE
+var _afterimage_cd: float = 0.0
+var _is_floating: bool = false
+
+
+static func resolve_behavior(arch: String, enemy_arch: String) -> String:
+	var ea: String = enemy_arch if not enemy_arch.is_empty() else arch
+	match ea:
+		"sweep_servant", "melee", "sweeper":
+			return "melee"
+		"red_blade_soldier", "red_glint_blade":
+			return "red_glint_blade"
+		"talisman_archer", "ranged", "archer":
+			return "ranged"
+		"tablet_shield_guard", "shield_guard":
+			return "shield_guard"
+		"eave_ink_shadow", "eave_shadow":
+			return "eave_shadow"
+		"miasma_lantern_wraith", "wraith":
+			return "wraith"
+		"heavy_ink_guard", "heavy_guard":
+			return "heavy_guard"
+		"duanbei_zhishi", "elite_duanbei":
+			return "elite_duanbei"
+	return arch
+
+
+func default_skin_for_archetype(ea: String) -> String:
+	match ea:
+		"sweep_servant": return "enemy_sweep_servant"
+		"red_blade_soldier": return "enemy_red_blade_soldier"
+		"talisman_archer": return "enemy_talisman_archer"
+		"tablet_shield_guard": return "enemy_tablet_shield_guard"
+		"eave_ink_shadow": return "enemy_eave_ink_shadow"
+		"miasma_lantern_wraith": return "enemy_miasma_lantern_wraith"
+		"heavy_ink_guard": return "enemy_tablet_shield_guard"
+		"duanbei_zhishi": return "elite_duanbei_zhishi"
+	return "enemy_ink_demon"
 
 
 func configure(cfg: Dictionary, ground_y: float) -> void:
 	enemy_id = str(cfg.get("id", "test_mob"))
 	enemy_tier = str(cfg.get("tier", "common"))
 	archetype = str(cfg.get("archetype", "melee"))
+	enemy_archetype = str(cfg.get("enemy_archetype", archetype))
+	_behavior = resolve_behavior(archetype, enemy_archetype)
 	is_permanent = bool(cfg.get("permanent", false))
+	is_first_clear_kill = is_permanent and not GameState.is_permanent_enemy_defeated(enemy_id)
 	mob_scale = clampf(float(cfg.get("scale", 1.0)), 0.8, 1.8)
 	guaranteed_drops = (cfg.get("guaranteed_drops", []) as Array).duplicate()
 	first_clear_drops = (cfg.get("first_clear_drops", []) as Array).duplicate()
 	display_name = str(cfg.get("name", "墨瘴游魂"))
-	skin_id = str(cfg.get("skin_id", "enemy_ink_demon"))
-	max_hp = maxi(30, int(cfg.get("max_hp", 110)))
+	skin_id = str(cfg.get("skin_id", ""))
+	if skin_id.is_empty() or DataLoader.get_skin(skin_id).is_empty():
+		skin_id = default_skin_for_archetype(enemy_archetype)
+
+	# 难度四档统一结算（normal 全 1.0）
+	var hp_mult: float = GameState.get_difficulty_mult("enemy_hp_mult", 1.0)
+	var atk_mult: float = GameState.get_difficulty_mult("enemy_attack_mult", 1.0)
+	var poise_mult: float = GameState.get_difficulty_mult("poise_mult", 1.0)
+	_attack_speed_mult = clampf(GameState.get_difficulty_mult("attack_speed_mult", 1.0), 0.5, 1.6)
+	max_hp = maxi(20, int(round(float(cfg.get("max_hp", 110)) * hp_mult)))
 	current_hp = max_hp
-	max_poise = maxf(30.0, float(cfg.get("max_poise", 100.0 if enemy_tier == "elite" else 65.0)))
+	max_poise = maxf(20.0, float(cfg.get("max_poise", 100.0 if enemy_tier == "elite" else 65.0)) * poise_mult)
 	current_poise = max_poise
-	attack_damage = maxi(5, int(cfg.get("attack_damage", 16)))
+	attack_damage = maxi(4, int(round(float(cfg.get("attack_damage", 16)) * atk_mult)))
 	xp_reward = maxi(10, int(cfg.get("xp_reward", 120 if enemy_tier == "elite" else 42)))
 	patrol_range = float(cfg.get("patrol_range", 70.0))
 	drop_item_id = str(cfg.get("drop_item_id", "ink_jade_shard"))
-	_shield_intact = (archetype == "shield_guard")
+	_shield_intact = (_behavior == "shield_guard")
 	_spawn_x = float(cfg.get("x", 320.0))
 	var spawn_y: float = float(cfg.get("y", ground_y))
 	global_position = Vector2(_spawn_x, spawn_y)
+	_is_floating = (_behavior == "wraith")
 
 
 func _ready() -> void:
 	add_to_group("enemies")
 	scale = Vector2.ONE * mob_scale
+	if _is_floating:
+		motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	_flash_mat = CharacterSkinLoader.apply_skin(sprite, skin_id)
+	_sprite_base_scale = sprite.scale
 	_build_ink_demon_trail()
 	_set_facing(-1)
 	_play_anim("idle")
@@ -135,7 +190,7 @@ func break_shield() -> void:
 	if _shield_intact:
 		_shield_intact = false
 		AudioManager.play_sfx("hit_poise_break", 0.05)
-		take_poise_damage(35.0)
+		take_poise_damage(40.0)
 		queue_redraw()
 
 
@@ -162,12 +217,40 @@ func receive_execution(exec_dir: int) -> void:
 	_die()
 
 
+func _scaled_time(t: float) -> float:
+	return maxf(0.06, t / _attack_speed_mult)
+
+
+func _spawn_afterimage(alpha: float = 0.42, tint: Color = Color(0.12, 0.18, 0.22, 1.0)) -> void:
+	var parent_node: Node = get_parent()
+	if parent_node == null or sprite.sprite_frames == null:
+		return
+	var tex: Texture2D = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
+	if tex == null:
+		return
+	var ghost: Sprite2D = Sprite2D.new()
+	ghost.texture = tex
+	ghost.global_position = sprite.global_position
+	ghost.offset = sprite.offset
+	ghost.flip_h = sprite.flip_h
+	ghost.scale = sprite.scale
+	ghost.modulate = Color(tint.r, tint.g, tint.b, alpha)
+	parent_node.add_child(ghost)
+	var tw: Tween = ghost.create_tween()
+	tw.tween_property(ghost, "modulate:a", 0.0, 0.20)
+	tw.tween_callback(ghost.queue_free)
+
+
 func _physics_process(delta: float) -> void:
 	_anim_clock += delta
 	if _jump_cd > 0.0:
 		_jump_cd = maxf(0.0, _jump_cd - delta)
 	if _drop_cd > 0.0:
 		_drop_cd = maxf(0.0, _drop_cd - delta)
+	if _weapon_cd > 0.0:
+		_weapon_cd = maxf(0.0, _weapon_cd - delta)
+	if _afterimage_cd > 0.0:
+		_afterimage_cd = maxf(0.0, _afterimage_cd - delta)
 	if _flash_timer > 0.0:
 		_flash_timer = maxf(0.0, _flash_timer - delta)
 		if _flash_timer <= 0.0 and _flash_mat != null:
@@ -178,9 +261,11 @@ func _physics_process(delta: float) -> void:
 		current_poise = minf(max_poise, current_poise + 14.0 * delta)
 
 	if _state == AiState.DEAD:
+		if not _is_floating:
+			velocity.y += GRAVITY * delta
 		velocity.x = move_toward(velocity.x, 0.0, 320.0 * delta)
-		velocity.y += GRAVITY * delta
 		move_and_slide()
+		_update_procedural_pose(delta)
 		return
 
 	var player: Node2D = _find_player()
@@ -192,50 +277,69 @@ func _physics_process(delta: float) -> void:
 		dy = player.global_position.y - global_position.y
 		dir_to_player = 1 if player.global_position.x >= global_position.x else -1
 
+	var detect_range: float = RANGED_DETECT_RANGE if _behavior == "ranged" else (170.0 if _behavior == "heavy_guard" else DETECT_RANGE)
+	var attack_range: float = 46.0
+	if _behavior == "heavy_guard":
+		attack_range = 62.0
+	elif _behavior == "elite_duanbei":
+		attack_range = 56.0
+	var patrol_spd: float = 22.0 if _behavior == "heavy_guard" else (30.0 if _behavior == "wraith" else 44.0)
+	var chase_spd: float = 56.0 if _behavior == "heavy_guard" else (74.0 if _behavior == "elite_duanbei" else (92.0 if _behavior == "eave_shadow" else (62.0 if _behavior == "wraith" else 84.0)))
+
 	match _state:
 		AiState.PATROL:
-			velocity.x = float(_facing) * (PATROL_SPEED * 0.65 if archetype == "ranged" else PATROL_SPEED)
-			if is_on_wall():
+			_move_speed_cur = patrol_spd
+			velocity.x = float(_facing) * patrol_spd * (0.65 if _behavior == "ranged" else 1.0)
+			if _is_floating:
+				velocity.y = 0.0
+			if not _is_floating and is_on_wall():
 				_set_facing(-_facing)
 			elif global_position.x <= _spawn_x - patrol_range:
 				_set_facing(1)
 			elif global_position.x >= _spawn_x + patrol_range:
 				_set_facing(-1)
 			_play_anim("run")
-			var det: float = RANGED_DETECT_RANGE if archetype == "ranged" else DETECT_RANGE
-			if dist_x <= det and absf(dy) <= 135.0:
+			if dist_x <= detect_range and absf(dy) <= 145.0:
 				_alerted = true
 				_state = AiState.CHASE
 
 		AiState.CHASE:
 			_set_facing(dir_to_player)
-			if archetype == "ranged":
+			# 瘴灯游魂：浮空漂移 + 追踪墨火
+			if _behavior == "wraith":
+				_move_speed_cur = chase_spd
+				velocity.x = float(_facing) * chase_spd if dist_x > 96.0 else move_toward(velocity.x, 0.0, 260.0 * delta)
+				velocity.y = clampf(dy * 1.6, -24.0, 24.0)
+				if _weapon_cd <= 0.0 and absf(dy) <= 140.0:
+					_weapon_cd = _scaled_time(2.1)
+					_fire_wraith_fire()
+				_play_anim("run")
+				if dist_x > detect_range * 1.6:
+					_state = AiState.PATROL
+			elif _behavior == "ranged":
 				velocity.x = move_toward(velocity.x, 0.0, 420.0 * delta)
-				if dist_x <= RANGED_DETECT_RANGE and absf(dy) <= 84.0:
+				if dist_x <= RANGED_DETECT_RANGE and absf(dy) <= 88.0:
 					_state = AiState.WINDUP
-					_state_timer = 0.52
+					_state_timer = _scaled_time(0.50)
 					_is_red_glint_windup = false
 					_play_anim("idle")
 				elif dist_x > RANGED_DETECT_RANGE * 1.4:
 					_state = AiState.PATROL
-			elif dist_x <= ATTACK_RANGE and absf(dy) <= ATTACK_VERTICAL_TOLERANCE:
-				_state = AiState.WINDUP
-				_is_red_glint_windup = (archetype == "red_glint_blade")
-				_state_timer = 0.46 if _is_red_glint_windup else 0.28
-				velocity.x = 0.0
-				_play_anim("idle")
-				if _is_red_glint_windup:
-					AudioManager.play_sfx("swing_charge", 0.05, 0.5)
-					if player != null and player.has_method("show_micro_hint") and not GameState.seen_micro_hints.has("red_glint"):
-						GameState.seen_micro_hints["red_glint"] = true
-						player.call("show_micro_hint", "红光预警！[F]弹反 / [Shift]闪避", 2.0)
-				queue_redraw()
-			elif dist_x > DETECT_RANGE * 1.55 and absf(dy) > 150.0:
-				_state = AiState.PATROL
-			else:
-				var spd: float = CHASE_SPEED * (0.76 if archetype == "shield_guard" else 1.0)
-				velocity.x = float(_facing) * spd
-				if is_on_floor():
+			elif _behavior == "eave_shadow" and is_on_floor() and _jump_cd <= 0.0 and dist_x > 56.0 and dist_x < 190.0 and absf(dy) <= 90.0:
+				# 飞檐墨影：跃起扑击 + 残影
+				velocity = Vector2(float(dir_to_player) * 168.0, -242.0)
+				_jump_cd = _scaled_time(1.35)
+				_spawn_afterimage(0.46, Color(0.10, 0.14, 0.18, 1.0))
+				AudioManager.play_sfx("dash_whoosh", 0.07, -1.0)
+				_play_anim("jump")
+				if dist_x <= 90.0 and absf(dy) <= 60.0:
+					state_force_windup(0.30)
+			elif dist_x <= attack_range and absf(dy) <= ATTACK_VERTICAL_TOLERANCE:
+				state_force_windup(0.0)
+			elif absf(dy) <= 150.0:
+				_move_speed_cur = chase_spd
+				velocity.x = float(_facing) * chase_spd
+				if not _is_floating and is_on_floor():
 					if absf(global_position.x - _last_x) < 0.35:
 						_stuck_timer += delta
 					else:
@@ -243,9 +347,9 @@ func _physics_process(delta: float) -> void:
 					var need_climb: bool = (dy < -16.0 and dist_x < 175.0) or is_on_wall() or _stuck_timer > 0.28
 					var need_drop: bool = (dy > 26.0 and global_position.y < 222.0 and dist_x < 140.0)
 					if need_climb and _jump_cd <= 0.0:
-						velocity.y = JUMP_VELOCITY
-						velocity.x = float(_facing) * (CHASE_SPEED * 1.25)
-						_jump_cd = 0.65
+						velocity.y = -300.0
+						velocity.x = float(_facing) * (chase_spd * 1.25)
+						_jump_cd = _scaled_time(0.65)
 						_stuck_timer = 0.0
 						AudioManager.play_sfx("jump_cloth", 0.08, -5.0)
 						_play_anim("jump")
@@ -254,48 +358,77 @@ func _physics_process(delta: float) -> void:
 						_drop_cd = 0.55
 					else:
 						_play_anim("run")
-				else:
+						if _behavior == "eave_shadow" and _afterimage_cd <= 0.0:
+							_afterimage_cd = 0.12
+							_spawn_afterimage(0.24, Color(0.12, 0.16, 0.20, 1.0))
+				elif not is_on_floor():
 					_play_anim("jump" if velocity.y < 0.0 else "fall")
+				else:
+					_play_anim("run")
+			else:
+				_state = AiState.PATROL
 			_last_x = global_position.x
 
 		AiState.WINDUP:
 			velocity.x = move_toward(velocity.x, 0.0, 420.0 * delta)
+			if _is_floating:
+				velocity.y = move_toward(velocity.y, 0.0, 200.0 * delta)
 			_state_timer -= delta
-			queue_redraw()
+			if _behavior == "elite_duanbei" and _afterimage_cd <= 0.0:
+				_afterimage_cd = 0.10
+				_spawn_afterimage(0.30, Color(0.42, 0.10, 0.08, 1.0))
 			if _state_timer <= 0.0:
 				_state = AiState.ATTACK
-				_state_timer = 0.36
+				_state_timer = _scaled_time(0.30 if _behavior == "heavy_guard" else 0.34)
 				_attack_dealt = false
-				if archetype == "ranged":
+				if _behavior == "ranged":
 					_fire_ranged_bolt()
 					_attack_dealt = true
 					_play_anim("attack1", true)
 				else:
-					velocity.x = float(_facing) * (128.0 if _is_red_glint_windup else 68.0)
-					AudioManager.play_sfx("swing_heavy" if _is_red_glint_windup else "swing_light", 0.08, -1.5)
+					var lunge: float = 52.0
+					if _behavior == "heavy_guard":
+						lunge = 42.0
+					elif _is_red_glint_windup:
+						lunge = 136.0
+					elif _behavior == "elite_duanbei":
+						lunge = 168.0
+					velocity.x = float(_facing) * lunge
+					AudioManager.play_sfx("swing_heavy" if (_is_red_glint_windup or _behavior == "heavy_guard" or _behavior == "elite_duanbei") else "swing_light", 0.08, -1.5)
+					if _behavior == "heavy_guard":
+						GameState.trigger_screen_shake(3.4, Vector2(0.0, 1.0))
 					_play_anim("attack1", true)
+			queue_redraw()
 
 		AiState.ATTACK:
 			velocity.x = move_toward(velocity.x, 0.0, 360.0 * delta)
+			if _is_floating:
+				velocity.y = move_toward(velocity.y, 0.0, 200.0 * delta)
 			_state_timer -= delta
-			if not _attack_dealt and _state_timer <= 0.26 and _state_timer >= 0.08:
+			if not _attack_dealt and _state_timer <= 0.24 and _state_timer >= 0.06:
 				for body in attack_area.get_overlapping_bodies():
 					if body.is_in_group("player") and body.has_method("take_hit"):
 						var dmg: int = int(round(float(attack_damage) * (1.35 if _is_red_glint_windup else 1.0)))
-						body.call("take_hit", dmg, global_position.x, self, _is_red_glint_windup)
+						if _behavior == "heavy_guard":
+							dmg = int(round(float(dmg) * 1.15))
+						if _behavior == "elite_duanbei":
+							dmg = int(round(float(dmg) * 1.2))
+						body.call("take_hit", dmg, global_position.x, self, _is_red_glint_windup or _behavior == "elite_duanbei")
 						_attack_dealt = true
 						break
 			if _state_timer <= 0.0:
 				_is_red_glint_windup = false
 				_state = AiState.RECOVER
-				_state_timer = 0.72 if archetype == "ranged" else 0.48
+				_state_timer = _scaled_time(0.72 if _behavior == "ranged" else (0.62 if _behavior == "heavy_guard" else 0.48))
 				_play_anim("idle")
 
 		AiState.RECOVER:
 			velocity.x = move_toward(velocity.x, 0.0, 420.0 * delta)
+			if _is_floating:
+				velocity.y = 0.0
 			_state_timer -= delta
 			if _state_timer <= 0.0:
-				_state = AiState.CHASE if dist_x <= (RANGED_DETECT_RANGE if archetype == "ranged" else DETECT_RANGE * 1.25) else AiState.PATROL
+				_state = AiState.CHASE if dist_x <= detect_range * 1.35 else AiState.PATROL
 
 		AiState.HURT:
 			velocity.x = move_toward(velocity.x, 0.0, 460.0 * delta)
@@ -305,14 +438,42 @@ func _physics_process(delta: float) -> void:
 
 		AiState.POISE_BROKEN:
 			velocity.x = move_toward(velocity.x, 0.0, 480.0 * delta)
+			if _is_floating:
+				velocity.y = 0.0
 			_state_timer -= delta
 			if _state_timer <= 0.0:
 				current_poise = max_poise * 0.55
 				_state = AiState.CHASE
 
-	velocity.y += GRAVITY * delta
+	if not _is_floating:
+		velocity.y += GRAVITY * delta
+	else:
+		global_position.y = clampf(global_position.y, 70.0, 230.0)
 	move_and_slide()
+	_update_procedural_pose(delta)
 	queue_redraw()
+
+
+func state_force_windup(extra_delay: float = 0.0) -> void:
+	_set_facing(1 if (_find_player() != null and _find_player().global_position.x >= global_position.x) else -1)
+	_state = AiState.WINDUP
+	_is_red_glint_windup = _behavior in ["red_glint_blade", "elite_duanbei"]
+	var windup: float = 0.46 if _is_red_glint_windup else 0.28
+	if _behavior == "heavy_guard":
+		windup = 0.64
+	elif _behavior == "elite_duanbei":
+		windup = 0.40
+	elif _behavior == "eave_shadow":
+		windup = 0.26
+	_state_timer = _scaled_time(windup + extra_delay)
+	velocity.x = 0.0
+	_play_anim("idle")
+	if _is_red_glint_windup:
+		AudioManager.play_sfx("swing_charge", 0.05, 0.5)
+		var p: Node2D = _find_player()
+		if p != null and p.has_method("show_micro_hint") and not GameState.seen_micro_hints.has("red_glint"):
+			GameState.seen_micro_hints["red_glint"] = true
+			p.call("show_micro_hint", "红光预警！[F]弹反 / [Shift]闪避", 2.0)
 
 
 func _fire_ranged_bolt() -> void:
@@ -323,6 +484,72 @@ func _fire_ranged_bolt() -> void:
 	var bolt: EnemyProjectile = EnemyProjectile.new()
 	bolt.setup(global_position + Vector2(float(_facing) * 16.0, -24.0), _facing, attack_damage, self)
 	parent_node.add_child(bolt)
+
+
+func _fire_wraith_fire() -> void:
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return
+	var p: Node2D = _find_player()
+	var dir: int = _facing
+	if p != null:
+		dir = 1 if p.global_position.x >= global_position.x else -1
+	AudioManager.play_sfx("swing_charge", 0.07, -3.0)
+	var bolt: EnemyProjectile = EnemyProjectile.new()
+	bolt.setup_homing(global_position + Vector2(float(dir) * 12.0, -28.0), dir, attack_damage, self, "wraith_fire", 132.0)
+	parent_node.add_child(bolt)
+
+
+func _update_procedural_pose(delta: float) -> void:
+	if sprite == null:
+		return
+	_anim_clock += delta * 0.0 # clock advanced in physics
+	var bx: float = _sprite_base_scale.x
+	var by: float = _sprite_base_scale.y
+	if bx <= 0.0:
+		bx = 1.0
+	if by <= 0.0:
+		by = 1.0
+	var bob: float = sin(_anim_clock * 3.4) * 0.018
+	var sx: float = 1.0 + bob * 0.4
+	var sy: float = 1.0 + bob
+	var sprite_offset_y: float = 0.0
+	var sprite_offset_x: float = 0.0
+	var rot: float = 0.0
+	if _behavior == "wraith":
+		sprite_offset_y = -7.0 + sin(_anim_clock * 2.6) * 4.0
+		sy += sin(_anim_clock * 2.6) * 0.03
+	elif _behavior == "eave_shadow" and absf(velocity.x) > 20.0:
+		sprite_offset_y = -3.0 + absf(sin(_anim_clock * 9.0)) * -3.0
+		rot = deg_to_rad(-5.0 * float(_facing))
+	elif absf(velocity.x) > 12.0 and _state == AiState.PATROL or _state == AiState.CHASE:
+		sprite_offset_y = absf(sin(_anim_clock * 8.0)) * -1.6
+	match _state:
+		AiState.WINDUP:
+			if _is_red_glint_windup:
+				sx = 1.0 + 0.055 * sin(_anim_clock * 30.0)
+				sy = 0.94 - 0.04 * sin(_anim_clock * 24.0)
+				sprite_offset_x = sin(_anim_clock * 44.0) * 1.1
+			else:
+				sx = 0.96
+				sy = 1.05
+		AiState.ATTACK:
+			sx = 1.16
+			sy = 0.88
+			sprite_offset_x = float(_facing) * 2.4
+		AiState.HURT:
+			sx = 0.94
+			sy = 1.06
+			sprite_offset_x = sin(_anim_clock * 62.0) * 1.7
+		AiState.POISE_BROKEN:
+			sx = 0.90
+			sy = 0.82
+			rot = deg_to_rad(8.0 * float(_facing))
+		AiState.DEAD:
+			sy = maxf(0.55, sy - delta * 1.2)
+	sprite.scale = Vector2(bx * sx, by * sy)
+	sprite.position = Vector2(sprite_offset_x, sprite_offset_y)
+	sprite.rotation = rot
 
 
 func get_hp_ratio() -> float:
@@ -341,13 +568,11 @@ func apply_poise_stagger(duration: float) -> void:
 func take_hit(damage: int, knockback: Vector2, is_crit: bool, hit_dir: int) -> bool:
 	if _state == AiState.DEAD:
 		return false
-	# 持盾墨卫正面迎击减伤 55%（绕后或重击/技能破盾不受减伤）
 	var effective_dmg: int = damage
 	var hit_from_front: bool = (hit_dir == -_facing)
 	if _shield_intact and hit_from_front and not is_crit:
 		effective_dmg = maxi(2, int(round(float(damage) * 0.45)))
 		AudioManager.play_sfx("hit_crit_metal", 0.08, -3.5)
-
 	current_hp = maxi(0, current_hp - effective_dmg)
 	_alerted = true
 	_set_facing(-hit_dir)
@@ -381,9 +606,8 @@ func _die() -> void:
 		GameState.mark_permanent_enemy_defeated(enemy_id)
 	else:
 		GameState.mark_enemy_defeated(enemy_id)
-	# 击杀增长独立等级经验（一笔绝墨处决享双倍爆量经验！）
 	GameState.add_xp(xp_reward * (2 if was_executed else 1))
-	GameState.add_ink_intent(14.0)
+	GameState.add_ink_intent(14.0 if not was_executed else 28.0)
 	defeated.emit(enemy_id, drop_item_id, global_position + Vector2(0.0, -18.0))
 	queue_redraw()
 
@@ -397,21 +621,18 @@ func _draw() -> void:
 	if _state == AiState.DEAD:
 		return
 	var eye_pulse: float = 0.65 + 0.35 * sin(_anim_clock * 5.2)
-	var eye_pos: Vector2 = Vector2(_facing * 3.5, -40.5)
-	draw_circle(eye_pos, 3.0, Color(0.88, 0.22, 0.18, 0.28 * eye_pulse))
-	draw_circle(eye_pos, 1.1, Color(0.98, 0.36, 0.28, 0.90 * eye_pulse))
+	var eye_pos: Vector2 = Vector2(float(_facing) * 3.5, -38.0)
+	if _behavior == "wraith":
+		eye_pos = Vector2(float(_facing) * 8.0, -44.0 + sin(_anim_clock * 2.6) * 4.0)
+		draw_circle(eye_pos, 6.5 * eye_pulse, Color(0.94, 0.46, 0.22, 0.22))
+	draw_circle(eye_pos, 2.4, Color(0.88, 0.22, 0.18, 0.28 * eye_pulse))
+	draw_circle(eye_pos, 1.0, Color(0.98, 0.36, 0.28, 0.90 * eye_pulse))
 
-	# 持盾墨卫正面暗铁墨盾视觉
-	if _shield_intact:
-		var sx: float = float(_facing) * 11.0
-		draw_rect(Rect2(sx - 3.0, -34.0, 6.0, 24.0), Color(0.14, 0.19, 0.22, 0.92))
-		draw_rect(Rect2(sx - 3.0, -34.0, 6.0, 24.0), Color(0.62, 0.74, 0.78, 0.88), false, 1.2)
-
-	# 极其清晰的红光博弈前摇（朱砂十字星芒 + 暗红蓄力气场，引导玩家踩出完美弹反/闪避）
+	# 极其清晰的红光博弈前摇（朱砂十字星芒 + 暗红蓄力气场）
 	if _state == AiState.WINDUP:
-		var gp: Vector2 = Vector2(_facing * 8.0, -40.0)
+		var gp: Vector2 = Vector2(float(_facing) * 8.0, -40.0)
 		if _is_red_glint_windup:
-			var sp: float = 12.0 + 4.5 * sin(_anim_clock * 22.0)
+			var sp: float = 13.0 + 4.8 * sin(_anim_clock * 22.0)
 			draw_circle(gp, sp * 1.35, Color(0.92, 0.16, 0.12, 0.13))
 			draw_arc(gp, sp * 1.18, 0.0, TAU, 20, Color(0.98, 0.26, 0.18, 0.58), 1.4)
 			draw_circle(gp, sp * 0.72, Color(0.92, 0.18, 0.14, 0.42))
@@ -429,6 +650,8 @@ func _draw() -> void:
 		var sc_pos: Vector2 = Vector2(0.0, -72.0)
 		draw_circle(sc_pos, 9.0 * ep, Color(0.88, 0.20, 0.16, 0.88))
 		draw_arc(sc_pos, 11.5 * ep, 0.0, TAU, 20, Color(0.98, 0.90, 0.76, 0.95), 1.4)
+		draw_line(sc_pos + Vector2(-4.5, 0), sc_pos + Vector2(4.5, 0), Color(0.98, 0.94, 0.86, 0.96), 1.6)
+		draw_line(sc_pos + Vector2(0, -4.5), sc_pos + Vector2(0, 4.5), Color(0.98, 0.94, 0.86, 0.96), 1.6)
 
 	# 血条 + 细韧性条
 	if current_hp < max_hp or current_poise < max_poise or _alerted or enemy_tier == "elite":
@@ -439,7 +662,6 @@ func _draw() -> void:
 		draw_rect(Rect2(pos - Vector2(1, 1), Vector2(bar_w + 2, bar_h + 5)), Color(0.05, 0.06, 0.08, 0.88))
 		var bar_col: Color = Color(0.88, 0.42, 0.22, 0.96) if enemy_tier == "elite" else Color(0.78, 0.23, 0.21, 0.95)
 		draw_rect(Rect2(pos, Vector2(bar_w * ratio, bar_h)), bar_col)
-		# 紧贴血条下方的细琥珀韧性条
 		var p_ratio: float = clampf(current_poise / maxf(1.0, max_poise), 0.0, 1.0)
 		var p_col: Color = Color(0.92, 0.26, 0.20, 0.98) if _state == AiState.POISE_BROKEN else Color(0.88, 0.72, 0.36, 0.94)
 		draw_rect(Rect2(pos + Vector2(0, bar_h + 1), Vector2(bar_w * p_ratio, 2.0)), p_col)

@@ -35,9 +35,9 @@ func _run_all() -> void:
 	var r_steps: Dictionary = dl.call("get_room", "mountain_steps") as Dictionary
 	var r_bamboo: Dictionary = dl.call("get_room", "bamboo_mist") as Dictionary
 	var r_bridge: Dictionary = dl.call("get_room", "stone_bridge") as Dictionary
-	_check(int(r_steps.get("width", 0)) == 1440, "mountain_steps width == 1440px (3 screens)")
-	_check(int(r_bamboo.get("width", 0)) == 1680, "bamboo_mist width == 1680px (3.5 screens)")
-	_check(int(r_bridge.get("width", 0)) == 720, "stone_bridge width == 720px (1.5 screens)")
+	_check(int(r_steps.get("width", 0)) == 1920, "ch1_01 (mountain_steps) width == 1920px (4 screens)")
+	_check(int(r_bamboo.get("width", 0)) == 2400, "ch1_02 (bamboo_mist) width == 2400px (5 screens)")
+	_check(int(r_bridge.get("width", 0)) == 960, "ch1_04 (stone_bridge) width == 960px (2 screens)")
 
 	# Verify mountain_steps upper tutorial chest platform (y=158) is reachable via stepping stone (y=194 -> delta 36 <= 46)
 	var step_ok: bool = (230 - 194 <= 46) and (194 - 158 <= 46)
@@ -168,11 +168,11 @@ func _run_all() -> void:
 		boss.call("take_hit", half_dmg, Vector2(80, 0), true, 1)
 		await process_frame
 		_check(int(boss.get("phase")) == 2, "Boss Mojia enters Phase 2 at <= 50% HP")
-		_check(is_equal_approx(float(boss.get("arena_left")), 92.0) and is_equal_approx(float(boss.get("arena_right")), 488.0),
-			"Phase 2 tightens stone_bridge railing bounds inward (92..488)")
+		_check(is_equal_approx(float(boss.get("arena_left")), 168.0) and is_equal_approx(float(boss.get("arena_right")), 792.0),
+			"Phase 2 tightens ch1_04 bridge railing bounds inward (168..792)")
 
 		# Finish Boss Mojia
-		boss.call("take_hit", 9999, Vector2(120, -30), true, 1)
+		boss.call("take_hit", 999999, Vector2(120, -30), true, 1)
 		await process_frame
 	_check(bool(gs.call("is_permanent_enemy_defeated", "ch1_boss_mojia")), "Boss Mojia is permanently recorded defeated")
 	_check(not bool(s3.call("_is_left_gate_locked")), "Defeating Boss Mojia opens left return gate")

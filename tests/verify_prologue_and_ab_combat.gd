@@ -223,7 +223,7 @@ func _run_checks() -> void:
 	_check(gate_node != null, "Act 5 renders RuinedGrandGate with GateDoorPanels")
 
 	# 压低 Boss 血量至 ≤18% 触发跪地可处决，再由主角「一笔绝墨」收尾
-	gate_boss.call("take_hit", 320, Vector2(30.0, 0.0), true, 1)
+	gate_boss.call("take_hit", int(round(float(gate_boss.get("max_hp")) * 0.9)), Vector2(30.0, 0.0), true, 1)
 	_check(bool(gate_boss.call("is_executable")), "BossGatekeeper enters KNEEL_EXECUTABLE state at low HP")
 	p5.global_position = gate_boss.global_position + Vector2(-30.0, 0.0)
 	var boss_exec_ok: bool = bool(p5.call("try_execute_nearby"))

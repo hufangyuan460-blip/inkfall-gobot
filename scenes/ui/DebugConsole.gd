@@ -23,6 +23,7 @@ var _room_select: OptionButton
 var _god_toggle: CheckButton
 var _ohk_toggle: CheckButton
 var _loot_mode_buttons: Dictionary = {}
+var _difficulty_buttons: Dictionary = {}
 var _status_label: Label
 var _chapter_ids: Array[String] = []
 var _room_ids: Array[String] = []
@@ -159,33 +160,78 @@ func _build_ui() -> void:
 	left_card.add_child(lv)
 
 	lv.add_child(_make_section_label("一、资源发放"))
-	lv.add_child(_make_btn("五种墨能各 +50", func() -> void: grant_all_energies(50)))
-	lv.add_child(_make_btn("四级宝箱与对应钥匙各 +5", func() -> void: grant_all_chests_and_keys(5)))
-	lv.add_child(_make_btn("补满神识测试值 (20) + 满墨意", func() -> void: fill_mind_capacity_test(20)))
+	lv.add_child(_make_btn("五墨能各 +50 · 四阶宝箱钥匙各 +5", func() -> void:
+		grant_all_energies(50)
+		grant_all_chests_and_keys(5)
+	, 15.0))
+	var res_row: HBoxContainer = HBoxContainer.new()
+	res_row.add_theme_constant_override("separation", 3)
+	lv.add_child(res_row)
+	res_row.add_child(_make_btn("补满神识20+墨意", func() -> void: fill_mind_capacity_test(20), 15.0))
+	res_row.add_child(_make_btn("补满葫芦", func() -> void: refill_gourd_full(), 15.0))
 
 	lv.add_child(_make_section_label("二、进度直达"))
 	var prog_row1: HBoxContainer = HBoxContainer.new()
-	prog_row1.add_theme_constant_override("separation", 4)
+	prog_row1.add_theme_constant_override("separation", 3)
 	lv.add_child(prog_row1)
-	prog_row1.add_child(_make_btn("刷满穿戴熟练度", func() -> void: max_equipped_mastery()))
-	prog_row1.add_child(_make_btn("一键升级 +1", func() -> void: debug_level_up()))
-
-	lv.add_child(_make_btn("一键满级 Lv.20（刷满升级）", func() -> void: debug_max_level(20)))
+	prog_row1.add_child(_make_btn("刷满熟练度", func() -> void: max_equipped_mastery(), 15.0))
+	prog_row1.add_child(_make_btn("升级 +1", func() -> void: debug_level_up(), 15.0))
+	prog_row1.add_child(_make_btn("满级 Lv.20", func() -> void: debug_max_level(20), 15.0))
 
 	var prog_row2: HBoxContainer = HBoxContainer.new()
-	prog_row2.add_theme_constant_override("separation", 4)
+	prog_row2.add_theme_constant_override("separation", 3)
 	lv.add_child(prog_row2)
-	prog_row2.add_child(_make_btn("解锁 4 主动墨技", func() -> void: unlock_all_four_ink_arts()))
-	prog_row2.add_child(_make_btn("解锁全部灵盘", func() -> void: unlock_all_skill_nodes()))
+	prog_row2.add_child(_make_btn("解锁 4 主动", func() -> void: unlock_all_four_ink_arts(), 15.0))
+	prog_row2.add_child(_make_btn("解锁整盘", func() -> void: unlock_all_skill_nodes(), 15.0))
+	prog_row2.add_child(_make_btn("集齐 8 残卷", func() -> void: collect_all_lore(), 15.0))
 
-	lv.add_child(_make_btn("一键重置存档（回归初始）", func() -> void: reset_save_to_fresh(true)))
-
-	lv.add_child(_make_section_label("三、预设快照"))
+	lv.add_child(_make_section_label("三、预设快照（Lv.15 / 强化+3 / 全灵盘 / 8 残卷）"))
 	var preset_row: HBoxContainer = HBoxContainer.new()
-	preset_row.add_theme_constant_override("separation", 4)
+	preset_row.add_theme_constant_override("separation", 3)
 	lv.add_child(preset_row)
-	preset_row.add_child(_make_btn("开局号", func() -> void: load_preset_starter(true)))
-	preset_row.add_child(_make_btn("满配体验号", func() -> void: load_preset_maxed()))
+	preset_row.add_child(_make_btn("开局号", func() -> void: load_preset_starter(true), 16.0))
+	preset_row.add_child(_make_btn("满配测试号 Lv.15", func() -> void: load_preset_maxed(), 16.0))
+	preset_row.add_child(_make_btn("重置", func() -> void: reset_save_to_fresh(true), 16.0))
+
+	lv.add_child(_make_section_label("四、战斗开关"))
+	var combat_row: HBoxContainer = HBoxContainer.new()
+	combat_row.add_theme_constant_override("separation", 4)
+	lv.add_child(combat_row)
+	_god_toggle = CheckButton.new()
+	_god_toggle.text = "无敌"
+	_god_toggle.custom_minimum_size = Vector2(0.0, 16.0)
+	_god_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_god_toggle.add_theme_font_size_override("font_size", 7)
+	_god_toggle.toggled.connect(func(pressed: bool) -> void:
+		set_god_mode(pressed)
+	)
+	combat_row.add_child(_god_toggle)
+	_ohk_toggle = CheckButton.new()
+	_ohk_toggle.text = "秒杀"
+	_ohk_toggle.custom_minimum_size = Vector2(0.0, 16.0)
+	_ohk_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ohk_toggle.add_theme_font_size_override("font_size", 7)
+	_ohk_toggle.toggled.connect(func(pressed: bool) -> void:
+		set_one_hit_kill(pressed)
+	)
+	combat_row.add_child(_ohk_toggle)
+
+	var loot_row: HBoxContainer = HBoxContainer.new()
+	loot_row.add_theme_constant_override("separation", 3)
+	lv.add_child(loot_row)
+	var loot_lbl: Label = Label.new()
+	loot_lbl.text = "掉率"
+	loot_lbl.add_theme_font_size_override("font_size", 7)
+	loot_lbl.add_theme_color_override("font_color", COLOR_PAPER_WHITE)
+	loot_row.add_child(loot_lbl)
+	var modes: Array = [["1x", "1x"], ["5x", "5x"], ["100_chest", "100% 掉箱"]]
+	for m in modes:
+		var mid: String = str(m[0])
+		var mbtn: Button = _make_btn(str(m[1]), func() -> void:
+			set_loot_mode(mid)
+		, 16.0)
+		loot_row.add_child(mbtn)
+		_loot_mode_buttons[mid] = mbtn
 
 	# ---- 右栏：4.场景跳转 / 5.战斗开关 ----
 	var right_card: PanelContainer = PanelContainer.new()
@@ -197,71 +243,52 @@ func _build_ui() -> void:
 	rv.add_theme_constant_override("separation", 4)
 	right_card.add_child(rv)
 
-	rv.add_child(_make_section_label("四、场景跳转（chapter_id + room_id）"))
+	rv.add_child(_make_section_label("四、四档难度（战斗中锁定）"))
+	var diff_row: HBoxContainer = HBoxContainer.new()
+	diff_row.add_theme_constant_override("separation", 2)
+	rv.add_child(diff_row)
+	for ddef in DataLoader.get_difficulty_defs():
+		var did: String = str(ddef.get("id", ""))
+		var dbtn: Button = _make_btn(str(ddef.get("name", did)), func() -> void: set_difficulty_shortcut(did), 15.0)
+		diff_row.add_child(dbtn)
+		_difficulty_buttons[did] = dbtn
 
+	rv.add_child(_make_section_label("五、9 图直跳（序章 4 + 营地 + 第一章 4）"))
 	_chapter_select = OptionButton.new()
-	_chapter_select.custom_minimum_size = Vector2(0.0, 18.0)
+	_chapter_select.custom_minimum_size = Vector2(0.0, 16.0)
 	_chapter_select.add_theme_font_size_override("font_size", 7)
 	_chapter_select.item_selected.connect(_on_chapter_selected)
 	rv.add_child(_chapter_select)
 
 	_room_select = OptionButton.new()
-	_room_select.custom_minimum_size = Vector2(0.0, 18.0)
+	_room_select.custom_minimum_size = Vector2(0.0, 16.0)
 	_room_select.add_theme_font_size_override("font_size", 7)
 	rv.add_child(_room_select)
 
 	var tp_row: HBoxContainer = HBoxContainer.new()
-	tp_row.add_theme_constant_override("separation", 4)
+	tp_row.add_theme_constant_override("separation", 3)
 	rv.add_child(tp_row)
-	tp_row.add_child(_make_btn("直跳选中房间", _on_teleport_selected_pressed))
-	tp_row.add_child(_make_btn("直达 Boss 房", _on_teleport_boss_pressed))
+	tp_row.add_child(_make_btn("直跳选中房间", _on_teleport_selected_pressed, 15.0))
+	tp_row.add_child(_make_btn("直达 Boss 房", _on_teleport_boss_pressed, 15.0))
 
-	# 序章 5 幕一键直达（走正式 SceneRouter 接口）
-	var pro_row: HBoxContainer = HBoxContainer.new()
-	pro_row.add_theme_constant_override("separation", 2)
-	rv.add_child(pro_row)
-	for act_i in range(1, 6):
-		var rid: String = "prologue_act%d" % act_i
-		var act_btn: Button = _make_btn("序%d" % act_i, func() -> void: teleport_to_room(rid), 15.0)
-		pro_row.add_child(act_btn)
+	var quick_labels: Array = [
+		["pro_01", "序1"], ["pro_02", "序2"], ["pro_03", "序3"], ["pro_04", "序4"],
+		["camp_temple", "营地"], ["ch1_01", "1-1"], ["ch1_02", "1-2"], ["ch1_03", "1-3"], ["ch1_04", "1-4"],
+	]
+	var quick_row1: HBoxContainer = HBoxContainer.new()
+	quick_row1.add_theme_constant_override("separation", 2)
+	rv.add_child(quick_row1)
+	for qi in range(5):
+		var qid: String = str(quick_labels[qi][0])
+		quick_row1.add_child(_make_btn(str(quick_labels[qi][1]), func() -> void: teleport_to_room(qid), 15.0))
+	var quick_row2: HBoxContainer = HBoxContainer.new()
+	quick_row2.add_theme_constant_override("separation", 2)
+	rv.add_child(quick_row2)
+	for qi in range(5, 9):
+		var qid2: String = str(quick_labels[qi][0])
+		quick_row2.add_child(_make_btn(str(quick_labels[qi][1]), func() -> void: teleport_to_room(qid2), 15.0))
 
-	rv.add_child(_make_section_label("五、战斗开关"))
-
-	_god_toggle = CheckButton.new()
-	_god_toggle.text = "无敌模式（免疫受击）"
-	_god_toggle.add_theme_font_size_override("font_size", 7)
-	_god_toggle.toggled.connect(func(pressed: bool) -> void:
-		set_god_mode(pressed)
-	)
-	rv.add_child(_god_toggle)
-
-	_ohk_toggle = CheckButton.new()
-	_ohk_toggle.text = "秒杀模式（一击必斩）"
-	_ohk_toggle.add_theme_font_size_override("font_size", 7)
-	_ohk_toggle.toggled.connect(func(pressed: bool) -> void:
-		set_one_hit_kill(pressed)
-	)
-	rv.add_child(_ohk_toggle)
-
-	var loot_lbl: Label = Label.new()
-	loot_lbl.text = "掉率倍率："
-	loot_lbl.add_theme_font_size_override("font_size", 7)
-	loot_lbl.add_theme_color_override("font_color", COLOR_PAPER_WHITE)
-	rv.add_child(loot_lbl)
-
-	var loot_row: HBoxContainer = HBoxContainer.new()
-	loot_row.add_theme_constant_override("separation", 4)
-	rv.add_child(loot_row)
-
-	var modes: Array = [["1x", "1x"], ["5x", "5x"], ["100_chest", "100% 掉箱"]]
-	for m in modes:
-		var mid: String = str(m[0])
-		var mbtn: Button = _make_btn(str(m[1]), func() -> void:
-			set_loot_mode(mid)
-		, 17.0)
-		loot_row.add_child(mbtn)
-		_loot_mode_buttons[mid] = mbtn
-
+	rv.add_child(_make_section_label("提示：所有按钮复用正式接口 · 发布构建自动禁用"))
 	# 底部状态行
 	var status_bar: PanelContainer = PanelContainer.new()
 	status_bar.add_theme_stylebox_override("panel", _make_box_style(Color(0.048, 0.062, 0.076, 0.96), Color(0.32, 0.42, 0.46, 0.70), 3.0))
@@ -294,6 +321,12 @@ func _refresh_controls() -> void:
 		_chapter_select.select(target_ch_idx)
 		_populate_rooms_for_chapter(_chapter_ids[target_ch_idx])
 
+	for did in _difficulty_buttons.keys():
+		var dbtn: Button = _difficulty_buttons[did] as Button
+		var active: bool = str(did) == GameState.difficulty_id
+		dbtn.add_theme_color_override("font_color", COLOR_AMBER if active else COLOR_PAPER_WHITE)
+		if dbtn.has_method("add_theme_color_override"):
+			pass
 	_god_toggle.set_pressed_no_signal(GameState.debug_god_mode)
 	_ohk_toggle.set_pressed_no_signal(GameState.debug_one_hit_kill)
 	_refresh_loot_mode_buttons()
@@ -472,6 +505,54 @@ func reset_save_to_fresh(navigate_to_hub: bool = false) -> void:
 		SceneRouter.go_to_hub("default")
 
 
+func set_difficulty_shortcut(difficulty_id: String) -> bool:
+	if not OS.is_debug_build():
+		return false
+	var ok: bool = GameState.set_difficulty(difficulty_id, "menu")
+	_log_action("难度切换 → %s（%s）" % [difficulty_id, "成功" if ok else "被战斗中锁定"])
+	_refresh_controls()
+	return ok
+
+
+func refill_gourd_full() -> void:
+	if not OS.is_debug_build():
+		return
+	GameState.set_gourd_max_charges(5, true)
+	GameState.refill_gourd()
+	_log_action("灯油葫芦已补满 5/5（满级上限）")
+
+
+func collect_all_lore() -> int:
+	if not OS.is_debug_build():
+		return 0
+	var added: int = 0
+	for entry in DataLoader.get_lore_entries():
+		if GameState.collect_lore(str(entry.get("id", ""))):
+			added += 1
+	_log_action("残碑/残卷已集齐 %d / %d（新增 %d）" % [GameState.get_collected_lore_count(), GameState.get_lore_total(), added])
+	return added
+
+
+func enhance_equipped_to(target_level: int = 3) -> int:
+	if not OS.is_debug_build():
+		return 0
+	var cnt: int = 0
+	for uid in InventorySystem.get_all_equipment_uids():
+		var inst: Dictionary = InventorySystem.get_equipment_instance(uid)
+		if inst.is_empty() or not InventorySystem.is_instance_equipped(uid):
+			continue
+		while InventorySystem.get_instance_enhance_level(uid) < target_level:
+			var check: Dictionary = InventorySystem.can_enhance_instance(uid)
+			if not bool(check.get("ok", false)):
+				break
+			var res: Dictionary = InventorySystem.enhance_instance(uid)
+			if not bool(res.get("ok", false)):
+				break
+			cnt += 1
+	_log_action("当前穿戴装备已强化至 +%d（共 %d 次）" % [target_level, cnt])
+	return cnt
+
+
 # ==============================================================================
 # 3. 预设快照（「开局号」/「满配体验号」，全走正式系统接口）
 # ==============================================================================
@@ -494,15 +575,15 @@ func load_preset_maxed() -> void:
 	GameState.reset_debug_flags()
 	GameState.start_new_journey()
 
-	# 1. 解锁全部灵盘节点（含 6 饰品槽 + 全部核心机制）
+	# 1. Lv.15 + 解锁全部 25 节点灵盘（6 饰品槽 + 5 大核心机制）
+	debug_max_level(15)
 	unlock_all_skill_nodes()
-	# 2. 发放测试资源（五墨能 +50、四阶匣/钥各 +5、锻造洗练素材）
+	# 2. 发放测试资源（五墨能 +50、四阶匣/钥各 +5、强化素材）
 	grant_all_energies(50)
 	grant_all_chests_and_keys(5)
-	InventorySystem.add_item("ink_crystal", 20, true)
-	InventorySystem.add_item("crimson_ink_seal", 4, true)
-	InventorySystem.add_item("ink_jade_shard", 6, true)
-	# 3. 数据驱动获取当前章节全部装备，并挑最高品质穿戴满全部槽位（零硬编码 ID）
+	for mid in ["ink_crystal", "ink_jade_shard", "abyss_ink_core", "crimson_ink_seal"]:
+		InventorySystem.add_item(mid, 100, true)
+	# 3. 数据驱动获取当前章节全部装备，挑最高品质穿戴满全部槽位
 	var ch: String = GameState.current_chapter_id
 	var all_eq: Array[Dictionary] = DataLoader.get_equipment_items(ch)
 	all_eq.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -530,19 +611,24 @@ func load_preset_maxed() -> void:
 			InventorySystem.equip_instance(uids[0], "trinket_%d" % trinket_idx, true)
 			trinket_idx += 1
 
-	# 4. 刷满穿戴装备熟练度、补满神识容量并自动装配已解锁被动 + 全部 4 个主动墨技
+	# 4. 强化 +3 全套 / 刷满熟练度 / 补满神识并装配被动 / 4 主动墨技 / 8 残卷
+	enhance_equipped_to(3)
 	max_equipped_mastery()
 	fill_mind_capacity_test(20)
 	for pid in MasterySystem.get_unlocked_passive_ids():
 		MasterySystem.equip_passive(pid, 0)
 	ActiveSkillSystem.unlock_all_four_ink_arts()
+	collect_all_lore()
+	GameState.refill_gourd()
 	GameState.add_ink_intent(GameState.max_ink_intent)
 
 	GameState.recalculate_player_stats()
 	GameState.set_player_hp(GameState.max_hp)
 	GameState.save_game()
 	_refresh_controls()
-	_log_action("已载入预设快照【满配体验号】（全灵盘/Q&R主动招式/6饰品槽/高阶词条装/已精通被动）")
+	_log_action("已载入【满配测试号】：Lv.%d · 强化+3 全套 · 全灵盘 · 4 主动墨技 · 8/8 残卷 · 葫芦 %d/%d" % [
+		GameState.level, GameState.gourd_charges, GameState.gourd_max_charges
+	])
 
 
 # ==============================================================================
@@ -555,7 +641,12 @@ func get_boss_room_id(chapter_id: String = "") -> String:
 	var rooms: Array = ch.get("rooms", []) as Array
 	if rooms.is_empty():
 		return ""
-	return str(rooms[rooms.size() - 1])
+	for i in range(rooms.size() - 1, -1, -1):
+		var rid: String = DataLoader.resolve_room_id(str(rooms[i]))
+		var r: Dictionary = DataLoader.get_room(rid)
+		if not (r.get("boss", {}) as Dictionary).is_empty():
+			return rid
+	return DataLoader.resolve_room_id(str(rooms[rooms.size() - 1]))
 
 
 func teleport_to_room(room_id: String) -> bool:

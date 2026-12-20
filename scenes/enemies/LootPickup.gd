@@ -42,7 +42,7 @@ func _process(delta: float) -> void:
 	else:
 		global_position.y = _base_y + sin(_time * 4.2) * 2.2
 	# 五墨灵盘解锁「驭气纳物」拾取磁吸机制
-	if not _collected and GameState.has_mechanic("pickup_magnet"):
+	if not _collected and (GameState.has_mechanic("pickup_magnet") or GameState.has_mechanic("trinket_slot_plus_2_magnet")):
 		var players: Array[Node] = get_tree().get_nodes_in_group("player")
 		if not players.is_empty():
 			var p: Node2D = players[0] as Node2D

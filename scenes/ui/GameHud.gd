@@ -19,6 +19,10 @@ var _skill_icons: Array[TextureRect] = []
 var _toast_panel: PanelContainer
 var _toast_label: Label
 var _toast_tween: Tween = null
+var _difficulty_label: Label = null
+var _gourd_label: Label = null
+var _gourd_icon: TextureRect = null
+var _lore_label: Label = null
 
 var _pause_backdrop: ColorRect
 var _pause_panel: PanelContainer
@@ -40,6 +44,9 @@ func _ready() -> void:
 	GameState.xp_changed.connect(_on_xp_changed)
 	GameState.inventory_changed.connect(_on_inventory_changed)
 	GameState.toast_requested.connect(show_toast)
+	GameState.difficulty_changed.connect(_on_difficulty_changed)
+	GameState.gourd_changed.connect(_on_gourd_changed)
+	GameState.lore_collected.connect(_on_lore_changed)
 	ActiveSkillSystem.slots_changed.connect(_on_skill_slots_changed)
 	_on_hp_changed(GameState.current_hp, GameState.max_hp)
 	_on_shield_changed(GameState.shield_hp, GameState.max_shield_hp)
@@ -48,6 +55,9 @@ func _ready() -> void:
 	_on_xp_changed(GameState.level, GameState.xp, GameState.xp_to_next, GameState.potential_points)
 	_on_inventory_changed(GameState.inventory)
 	_refresh_skill_badges()
+	_on_difficulty_changed(GameState.difficulty_id)
+	_on_gourd_changed(GameState.gourd_charges, GameState.gourd_max_charges)
+	_on_lore_changed("")
 
 
 func _exit_tree() -> void:
@@ -65,6 +75,12 @@ func _exit_tree() -> void:
 		GameState.inventory_changed.disconnect(_on_inventory_changed)
 	if GameState.toast_requested.is_connected(show_toast):
 		GameState.toast_requested.disconnect(show_toast)
+	if GameState.difficulty_changed.is_connected(_on_difficulty_changed):
+		GameState.difficulty_changed.disconnect(_on_difficulty_changed)
+	if GameState.gourd_changed.is_connected(_on_gourd_changed):
+		GameState.gourd_changed.disconnect(_on_gourd_changed)
+	if GameState.lore_collected.is_connected(_on_lore_changed):
+		GameState.lore_collected.disconnect(_on_lore_changed)
 	if ActiveSkillSystem.slots_changed.is_connected(_on_skill_slots_changed):
 		ActiveSkillSystem.slots_changed.disconnect(_on_skill_slots_changed)
 
@@ -207,13 +223,65 @@ func _build_hud() -> void:
 	_mute_label.add_theme_color_override("font_color", Color(0.70, 0.78, 0.80, 0.85))
 	root.add_child(_mute_label)
 
+	# 难度角标（实时显示当前四档难度 / 无间朱砂称号）
+	_difficulty_label = Label.new()
+	_difficulty_label.name = "DifficultyBadge"
+	_difficulty_label.position = Vector2(348, 18)
+	_difficulty_label.size = Vector2(124, 12)
+	_difficulty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_difficulty_label.add_theme_font_size_override("font_size", 8)
+	root.add_child(_difficulty_label)
+
+	_lore_label = Label.new()
+	_lore_label.name = "LoreCounter"
+	_lore_label.position = Vector2(290, 7)
+	_lore_label.size = Vector2(72, 12)
+	_lore_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_lore_label.add_theme_font_size_override("font_size", 7)
+	_lore_label.add_theme_color_override("font_color", Color(0.82, 0.76, 0.58, 0.95))
+	root.add_child(_lore_label)
+
 	# 左下极简操作角标
 	var keys_hint: Label = Label.new()
-	keys_hint.text = "A/D 移 · Space 跳 · Shift 闪 · F 弹 · 左/右 攻 · V 绝墨 · 1-4 墨技 · Tab 行囊"
+	keys_hint.text = "A/D 移 · Space 跳 · Shift 闪 · F 弹 · 左/右 攻 · V 绝墨 · H 葫芦 · 1-4 墨技 · K 灵盘 · Tab 行囊"
 	keys_hint.position = Vector2(10, 255)
 	keys_hint.add_theme_font_size_override("font_size", 7)
 	keys_hint.add_theme_color_override("font_color", Color(0.76, 0.80, 0.82, 0.68))
 	root.add_child(keys_hint)
+
+	# 左下灯油葫芦次数（H / 5 饮用回血；新切图图标）
+	var gourd_panel: PanelContainer = PanelContainer.new()
+	gourd_panel.name = "GourdBadge"
+	gourd_panel.position = Vector2(10, 228)
+	gourd_panel.custom_minimum_size = Vector2(74, 22)
+	gourd_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gsb: StyleBoxFlat = StyleBoxFlat.new()
+	gsb.bg_color = Color(0.055, 0.070, 0.086, 0.90)
+	gsb.border_color = Color(0.84, 0.63, 0.30, 0.85)
+	gsb.set_border_width_all(1)
+	gsb.set_corner_radius_all(2)
+	gsb.content_margin_left = 2.0
+	gsb.content_margin_right = 4.0
+	gsb.content_margin_top = 1.0
+	gsb.content_margin_bottom = 1.0
+	gourd_panel.add_theme_stylebox_override("panel", gsb)
+	root.add_child(gourd_panel)
+	var gourd_row: HBoxContainer = HBoxContainer.new()
+	gourd_row.add_theme_constant_override("separation", 3)
+	gourd_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gourd_panel.add_child(gourd_row)
+	_gourd_icon = TextureRect.new()
+	_gourd_icon.custom_minimum_size = Vector2(18, 18)
+	_gourd_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_gourd_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_gourd_icon.texture = IconLibrary.get_gourd_icon()
+	_gourd_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gourd_row.add_child(_gourd_icon)
+	_gourd_label = Label.new()
+	_gourd_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gourd_label.add_theme_font_size_override("font_size", 7)
+	_gourd_label.add_theme_color_override("font_color", Color(0.96, 0.88, 0.70, 1.0))
+	gourd_row.add_child(_gourd_label)
 
 	# 右下极简四槽主动墨技徽章（新切图图标 + 冷却/墨意态，遵循 70/20/10 克制美学）
 	var skill_row: HBoxContainer = HBoxContainer.new()
@@ -437,6 +505,31 @@ func _refresh_skill_badges() -> void:
 			var col: Color = Color.from_string(str(sk.get("accent_hex", "#eae4d6")), Color(0.92, 0.89, 0.83))
 			_skill_labels[i].add_theme_color_override("font_color", col)
 			_skill_icons[i].modulate = Color(1.0, 1.0, 1.0, 1.0)
+
+
+func _on_difficulty_changed(_difficulty_id: String) -> void:
+	if _difficulty_label == null:
+		return
+	var def: Dictionary = GameState.get_difficulty_def()
+	var col: Color = Color.from_string(str(def.get("title_color", "#e6d7b8")), Color(0.90, 0.84, 0.72, 1.0))
+	var badge: String = str(def.get("badge", def.get("name", "寻常")))
+	var crimson: String = str(def.get("crimson_title", ""))
+	_difficulty_label.text = ("难度：%s · %s" % [badge, crimson]) if not crimson.is_empty() else ("难度：%s" % badge)
+	_difficulty_label.add_theme_color_override("font_color", col)
+
+
+func _on_gourd_changed(charges: int, max_charges: int) -> void:
+	if _gourd_label == null:
+		return
+	_gourd_label.text = "葫芦 %d/%d [H]" % [charges, max_charges]
+	if _gourd_icon != null:
+		_gourd_icon.modulate = Color(1.0, 1.0, 1.0, 1.0) if charges > 0 else Color(0.42, 0.44, 0.46, 0.72)
+
+
+func _on_lore_changed(_lore_id: String) -> void:
+	if _lore_label == null:
+		return
+	_lore_label.text = "残卷 %d/%d" % [GameState.get_collected_lore_count(), GameState.get_lore_total()]
 
 
 func _on_inventory_changed(_items: Dictionary) -> void:

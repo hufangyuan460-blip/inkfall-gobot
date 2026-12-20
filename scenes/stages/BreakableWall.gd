@@ -55,19 +55,32 @@ func _build_wall_visual() -> void:
 	_wall_visual = Node2D.new()
 	_wall_visual.name = "WallBricks"
 	add_child(_wall_visual)
+	# 新切图：裂纹暗室砖墙（真实透明 PNG，彻底移除砖块拼装占位）
+	var cut_tex: Texture2D = IconLibrary.get_prop_texture("cracked_wall")
+	if cut_tex != null:
+		var sp_wall: Sprite2D = Sprite2D.new()
+		sp_wall.name = "CrackedWallCutout"
+		sp_wall.texture = cut_tex
+		sp_wall.centered = false
+		var target_h: float = 64.0
+		var sc: float = target_h / float(maxi(1, cut_tex.get_height()))
+		sp_wall.scale = Vector2(sc, sc)
+		sp_wall.position = Vector2(-float(cut_tex.get_width()) * sc * 0.5, -target_h)
+		sp_wall.modulate = Color(0.92, 0.94, 0.92, 1.0)
+		_wall_visual.add_child(sp_wall)
+		return
 	var brick: Texture2D = null
 	if ResourceLoader.exists(TEX_BRICK):
 		brick = load(TEX_BRICK) as Texture2D
 	if brick == null:
 		return
 	for row in range(3):
-		for col in range(1):
-			var sp: Sprite2D = Sprite2D.new()
-			sp.texture = brick
-			sp.centered = false
-			sp.position = Vector2(-16.0 - float(row % 2) * 3.0, -96.0 + float(row) * 32.0)
-			sp.modulate = Color(0.56, 0.62, 0.64, 1.0) if row % 2 == 0 else Color(0.48, 0.54, 0.57, 1.0)
-			_wall_visual.add_child(sp)
+		var sp: Sprite2D = Sprite2D.new()
+		sp.texture = brick
+		sp.centered = false
+		sp.position = Vector2(-16.0 - float(row % 2) * 3.0, -96.0 + float(row) * 32.0)
+		sp.modulate = Color(0.56, 0.62, 0.64, 1.0) if row % 2 == 0 else Color(0.48, 0.54, 0.57, 1.0)
+		_wall_visual.add_child(sp)
 
 
 func _build_secret_veil() -> void:
@@ -214,6 +227,8 @@ func _build_debris(hit_dir: int) -> void:
 
 func _draw() -> void:
 	if is_broken:
+		return
+	if _wall_visual != null and _wall_visual.get_node_or_null("CrackedWallCutout") != null:
 		return
 	var pulse: float = 0.68 + 0.32 * sin(_time * 4.2)
 	# 顶部残缺石檐

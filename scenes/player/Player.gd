@@ -65,6 +65,7 @@ var _parry_flash_timer: float = 0.0
 var _parry_stance_timer: float = 0.0
 var _parry_recover_timer: float = 0.0
 var _levelup_burst_timer: float = 0.0
+var _gourd_flash_timer: float = 0.0
 var _sprite_base_pos: Vector2 = Vector2.ZERO
 var _lantern_light: WarmPointLight = null
 var _lantern_halo: SoftGlowFlicker = null
@@ -286,6 +287,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if combat_enabled and event.is_action_pressed("execute") and not event.is_echo():
 		try_execute_nearby()
 
+	if event.is_action_pressed("use_gourd") and not event.is_echo():
+		try_use_gourd()
+
 	if combat_enabled and not (event is InputEventMouseButton):
 		if event.is_action_pressed("light_attack") and not event.is_echo():
 			_queue_attack("light", 0)
@@ -309,7 +313,7 @@ func start_parry() -> bool:
 		return false
 	if _is_attacking:
 		_finish_attack()
-	_parry_window_timer = PARRY_WINDOW
+	_parry_window_timer = PARRY_WINDOW * GameState.get_difficulty_mult("parry_window_mult", 1.0)
 	_is_blocking = true
 	_parry_flash_timer = 0.20
 	_parry_stance_timer = PARRY_STANCE_TIME
@@ -320,6 +324,31 @@ func start_parry() -> bool:
 	AudioManager.play_sfx("swing_light", 0.05, -3.0)
 	queue_redraw()
 	return true
+
+
+func try_use_gourd() -> int:
+	if _is_dead or not controls_enabled:
+		return 0
+	if GameState.gourd_charges <= 0:
+		show_micro_hint("灯油葫芦已空 · 回引魂灯休整补充", 1.4)
+		return 0
+	var healed: int = GameState.use_gourd()
+	if healed <= 0:
+		show_micro_hint("气血已满 · 无需饮用灯油", 1.1)
+		return 0
+	_gourd_flash_timer = 0.42
+	_play_anim("attack2", true)
+	AudioManager.play_sfx("ui_equip", 0.05, 0.7)
+	AudioManager.play_sfx("swing_charge", 0.04, 0.3)
+	show_micro_hint("饮灯油葫芦 · 气血 +%d（余 %d/%d）" % [healed, GameState.gourd_charges, GameState.gourd_max_charges], 1.5)
+	var parent_node: Node = get_parent()
+	if parent_node != null:
+		var vfx: InkSkillVfx = InkSkillVfx.new()
+		vfx.global_position = global_position + Vector2(0.0, -22.0)
+		vfx.setup("ward_shield", facing, "#d49b4b", "#ffe1a6")
+		parent_node.add_child(vfx)
+	queue_redraw()
+	return healed
 
 
 func _spawn_parry_ghost(offset: Vector2, alpha: float) -> void:
@@ -555,6 +584,8 @@ func _physics_process(delta: float) -> void:
 	_update_parry_pose()
 	if _levelup_burst_timer > 0.0:
 		_levelup_burst_timer = maxf(0.0, _levelup_burst_timer - delta)
+	if _gourd_flash_timer > 0.0:
+		_gourd_flash_timer = maxf(0.0, _gourd_flash_timer - delta)
 	if _jump_buffer_timer > 0.0:
 		_jump_buffer_timer = maxf(0.0, _jump_buffer_timer - delta)
 	if _buffered_attack_timer > 0.0:
@@ -719,6 +750,14 @@ func _draw() -> void:
 		var start_a: float = -PI * 0.42 if facing > 0 else PI * 0.58
 		var end_a: float = PI * 0.42 if facing > 0 else PI * 1.42
 		draw_arc(arc_center, 18.0, start_a, end_a, 18, pcol, 2.4 if _parry_window_timer > 0.0 else 1.5)
+
+	# 饮灯油葫芦：暖琥珀生命回复环
+	if _gourd_flash_timer > 0.0:
+		var gp: float = 1.0 - (_gourd_flash_timer / 0.42)
+		var gr: float = lerpf(8.0, 34.0, gp)
+		var ga: float = 1.0 - gp
+		draw_arc(Vector2(0.0, -24.0), gr, 0.0, TAU, 28, Color(1.0, 0.80, 0.44, 0.85 * ga), 2.2)
+		draw_arc(Vector2(0.0, -24.0), gr * 0.62, 0.0, TAU, 22, Color(0.72, 0.92, 0.62, 0.72 * ga), 1.6)
 
 	# 升级水墨炸开光环
 	if _levelup_burst_timer > 0.0:
@@ -1039,7 +1078,7 @@ func take_hit(damage: int, from_x: float, attacker: Node = null, is_red_glint: b
 
 	# 1. 完美弹反（F/C 弹反窗口内命中）：回满体力 + 0.15s 慢动作 + 金属鸣响 + 猛涨墨意 + 高额破韧
 	if _parry_window_timer > 0.0:
-		_trigger_perfect_deflect("parry", attacker, 60.0 if is_red_glint else 48.0)
+		_trigger_perfect_deflect("parry", attacker, 180.0 if is_red_glint else 150.0)
 		return false
 
 	# 2. 完美闪避（冲刺无敌帧穿招）：回满体力 + 0.15s 慢动作 + 猛涨墨意 + 破韧
@@ -1068,6 +1107,21 @@ func take_hit(damage: int, from_x: float, attacker: Node = null, is_red_glint: b
 		AudioManager.play_sfx("hit_poise_break", 0.05)
 		show_micro_hint("引魂障反震破韧！", 1.2)
 
+	# 玄墨霸体：重击/蓄力重斩期间不被打断、不踉跄，但仍承受伤害
+	if GameState.has_mechanic("heavy_super_armor") and _is_attacking and (_attack_id == "heavy" or _attack_id == "heavy_charged"):
+		var armor_def: int = maxi(0, int(GameState.computed_stats.get("defense", 0)))
+		var armor_dmg: int = maxi(1, damage - int(floor(float(armor_def) * 0.5)))
+		GameState.damage_player(armor_dmg)
+		if _flash_mat != null:
+			_flash_mat.set_shader_parameter("flash_amount", 1.0)
+			_trigger_white_flash(0.06)
+		AudioManager.play_sfx("hit_flesh", 0.07, -2.0)
+		show_micro_hint("玄墨霸体 · 重击不被打断！", 0.9)
+		queue_redraw()
+		if GameState.current_hp <= 0:
+			_die()
+		return true
+
 	if _is_attacking:
 		_finish_attack()
 	var knock_dir: int = 1 if global_position.x >= from_x else -1
@@ -1090,7 +1144,8 @@ func take_hit(damage: int, from_x: float, attacker: Node = null, is_red_glint: b
 
 func _trigger_perfect_deflect(kind: String, attacker: Node, poise_damage: float) -> void:
 	GameState.refill_stamina()
-	GameState.add_ink_intent(35.0)
+	var ink_gain: float = 70.0 if GameState.has_mechanic("parry_double_ink") else 35.0
+	GameState.add_ink_intent(ink_gain)
 	GameState.trigger_slowmo(0.15, 0.24)
 	AudioManager.play_sfx("hit_crit_metal", 0.03, 2.0)
 	GameState.trigger_screen_shake(4.8, Vector2(facing, -0.2))
@@ -1102,7 +1157,7 @@ func _trigger_perfect_deflect(kind: String, attacker: Node, poise_damage: float)
 		attacker.call("take_poise_damage", poise_damage)
 	if attacker != null and attacker.has_method("apply_poise_stagger"):
 		attacker.call("apply_poise_stagger", 0.45)
-	show_micro_hint("完美弹反！+35墨意" if kind == "parry" else "完美闪避！+35墨意", 1.3)
+	show_micro_hint(("完美弹反！+%d墨意" if kind == "parry" else "完美闪避！+%d墨意") % int(ink_gain), 1.3)
 	perfect_deflect_triggered.emit(kind, attacker)
 
 

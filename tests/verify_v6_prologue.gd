@@ -169,12 +169,12 @@ func _run_all() -> void:
 
 	# ==================== 3. 序章 4 段新中式背景 + 立体可达性 ====================
 	var expected_bg: Dictionary = {
-		"prologue_act1": "broken-archway-bg.jpg",
-		"prologue_act2": "prologue-02-steps-bg.jpg",
-		"prologue_act3": "prologue-03-corridor-bg.jpg",
-		"prologue_act4": "prologue-03-corridor-bg.jpg",
-		"prologue_act5": "prologue-04-gate-boss-bg.jpg",
+		"pro_01": "broken-archway-bg.jpg",
+		"pro_02": "prologue-02-steps-bg.jpg",
+		"pro_03": "prologue-03-corridor-bg.jpg",
+		"pro_04": "prologue-04-gate-boss-bg.jpg",
 	}
+	var expected_min_w: Dictionary = {"pro_01": 1200, "pro_02": 1680, "pro_03": 1900, "pro_04": 900}
 	var bg_ok: bool = true
 	var reach_ok: bool = true
 	var layered_ok: bool = true
@@ -194,7 +194,7 @@ func _run_all() -> void:
 			var py: float = float((p as Dictionary).get("y", gy))
 			ys.append(py)
 			layer_ys[str(int(py))] = true
-		if rid != "prologue_act5" and layer_ys.size() < 2:
+		if rid != "pro_04" and layer_ys.size() < 2:
 			layered_ok = false
 		for p in plats:
 			var py2: float = float((p as Dictionary).get("y", gy))
@@ -205,12 +205,11 @@ func _run_all() -> void:
 			if min_step > 46.0:
 				reach_ok = false
 				_failures.append("%s platform y=%.1f step=%.1f > 46px" % [rid, py2, min_step])
-		if rid in ["prologue_act1", "prologue_act2", "prologue_act3", "prologue_act4"]:
-			if int(rd.get("width", 0)) < 1440:
-				layered_ok = false
-	_check(bg_ok, "序章 5 幕全部映射新中式栖云观夜雨背景，无西式石柱/山墙穿帮")
+		if int(rd.get("width", 0)) < int(expected_min_w[rid]):
+			layered_ok = false
+	_check(bg_ok, "序章规范 4 图全部映射新中式栖云观夜雨背景，无西式石柱/山墙穿帮")
 	_check(reach_ok, "序章所有平台严格单跳可达（高差 <= 46px）")
-	_check(layered_ok, "序章 4 段立体地图 3~4 屏宽且具备 2~3 层高程")
+	_check(layered_ok, "序章规范 4 图 2~4 屏宽且具备 2~3 层高程")
 	var all_bg_chinese: bool = true
 	for r in (dl.call("get_all_rooms") as Array):
 		var bg2: String = str((r as Dictionary).get("bg_path", ""))
@@ -413,12 +412,12 @@ func _run_all() -> void:
 	var gate_door: Node = act5.find_child("GateDoorPanels", true, false)
 	_check(boss != null and str(boss.get("boss_id")) == "pro_boss_gatekeeper", "第 5 幕生成终幕 Boss「焚门守卫」")
 	_check(gate_door != null and gate_door is Sprite2D and (gate_door as Sprite2D).texture != null, "残门山门帘幕使用柔和墨雾贴图（非硬边几何）")
-	boss.call("take_hit", 185, Vector2(30.0, 0.0), true, 1)
+	boss.call("take_hit", int(round(float(boss.get("max_hp")) * 0.52)), Vector2(30.0, 0.0), true, 1)
 	await _frames(1)
 	_check(int(boss.get("phase")) == 2, "焚门守卫血量过半进入二阶段·炽墨狂袭")
 	_check(is_equal_approx(float(boss.get("arena_left")), 96.0) and is_equal_approx(float(boss.get("arena_right")), 864.0),
 		"二阶段战场边界收紧（96..864）")
-	boss.call("take_hit", 320, Vector2(30.0, 0.0), true, 1)
+	boss.call("take_hit", int(boss.get("current_hp")), Vector2(30.0, 0.0), true, 1)
 	_check(bool(boss.call("is_executable")), "残血/破韧后焚门守卫进入可处决状态")
 	p5.global_position = (boss as Node2D).global_position + Vector2(-30.0, 0.0)
 	var exec_ok: bool = bool(p5.call("try_execute_nearby"))
@@ -537,7 +536,7 @@ func _run_all() -> void:
 		if not bool(ms.call("is_item_mastered", str(eid))):
 			all_eq_mastered = false
 	_check(all_eq_mastered, "GM 一键刷满当前穿戴装备熟练度（当前 %d 件均已精通）" % eq_ids.size())
-	_check(str(dbg.call("get_boss_room_id", "ch1")) == "stone_bridge" and str(dbg.call("get_boss_room_id", "ch0_prologue")) == "prologue_act5",
+	_check(str(dbg.call("get_boss_room_id", "ch1")) == "ch1_04" and str(dbg.call("get_boss_room_id", "ch0_prologue")) == "pro_04",
 		"GM 场景跳转章节 Boss 房解析正确")
 	dbg.call("load_preset_maxed")
 	_check((sb.call("get_unlocked_node_ids") as Array).size() == (dl.call("get_all_skill_nodes") as Array).size(), "GM 满配体验号：灵盘全开")

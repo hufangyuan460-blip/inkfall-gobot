@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 3,
   "exchange_rule": {
     "cost_other_energy": 3,
     "gain_target_energy": 1
@@ -83,7 +83,7 @@
       "tier": 2,
       "type": "skill",
       "name": "断岳破韧势",
-      "description": "解锁重斩破韧强化，攻击 +8",
+      "description": "解锁主动墨技「断岳破韧势」；攻击 +8。",
       "cost_energy": 4,
       "requires": [
         "xm_t1_iron_body"
@@ -188,7 +188,7 @@
       "tier": 2,
       "type": "mechanic",
       "name": "逐影空闪",
-      "description": "解锁空中额外冲刺，攻速 +6%",
+      "description": "解锁空中额外冲刺；攻速 +6%。",
       "cost_energy": 4,
       "requires": [
         "fb_t1_swift_step"
@@ -200,7 +200,8 @@
       "effects": {
         "attack_speed": 0.06,
         "unlock_mechanic": "air_dash"
-      }
+      },
+      "core_mechanic": "air_dash"
     },
     {
       "id": "fb_t3_shadow_flurry",
@@ -314,7 +315,7 @@
       "tier": 1,
       "type": "stat",
       "name": "琥珀养魂",
-      "description": "气血上限 +25，防御 +2",
+      "description": "气血 +25，防御 +2，灯油葫芦上限 +1。",
       "cost_energy": 2,
       "requires": [],
       "pos": [
@@ -323,7 +324,8 @@
       ],
       "effects": {
         "max_hp": 25,
-        "defense": 2
+        "defense": 2,
+        "gourd_max_charges": 1
       }
     },
     {
@@ -376,7 +378,7 @@
       "tier": 3,
       "type": "stat",
       "name": "长明不息",
-      "description": "气血上限 +50，防御 +6，神识上限 +2",
+      "description": "气血 +50，防御 +6，神识容量 +2，灯油葫芦上限 +1。",
       "cost_energy": 6,
       "requires": [
         "hp_t2_lamp_ward"
@@ -388,7 +390,8 @@
       "effects": {
         "max_hp": 50,
         "defense": 6,
-        "mind_capacity": 2
+        "mind_capacity": 2,
+        "gourd_max_charges": 1
       }
     },
     {
@@ -473,6 +476,118 @@
         "execute_threshold": 0.1,
         "crit_damage": 0.3,
         "unlock_skill": "skill_zhusha_verdict"
+      }
+    },
+    {
+      "id": "xm_t4_heavy_super_armor",
+      "chapter_id": "ch1",
+      "branch": "xuanmo",
+      "tier": 4,
+      "type": "mechanic",
+      "core_mechanic": "heavy_super_armor",
+      "name": "玄墨霸体",
+      "description": "重击/蓄力重斩全程霸体不被打断，攻击 +8。",
+      "cost_energy": 6,
+      "requires": [
+        "xm_t3_heavy_blueprint"
+      ],
+      "pos": [
+        0.0,
+        -1.08
+      ],
+      "effects": {
+        "attack": 8,
+        "unlock_mechanic": "heavy_super_armor"
+      }
+    },
+    {
+      "id": "fb_t4_ink_stride",
+      "chapter_id": "ch1",
+      "branch": "feibai",
+      "tier": 4,
+      "type": "stat",
+      "name": "墨步生风",
+      "description": "移速 +5%，攻速 +6%，掠影更疾。",
+      "cost_energy": 5,
+      "requires": [
+        "fb_t3_shadow_flurry"
+      ],
+      "pos": [
+        0.84,
+        -0.46
+      ],
+      "effects": {
+        "move_speed": 0.05,
+        "attack_speed": 0.06
+      }
+    },
+    {
+      "id": "cq_t4_trinket_magnet_core",
+      "chapter_id": "ch1",
+      "branch": "cangqing",
+      "tier": 4,
+      "type": "mechanic",
+      "core_mechanic": "trinket_slot_plus_2_magnet",
+      "name": "驭气纳物·极",
+      "description": "饰品槽 +2，神识容量 +2，拾取磁吸扩至 96px。",
+      "cost_energy": 6,
+      "requires": [
+        "cq_t3_qi_blueprint"
+      ],
+      "pos": [
+        0.78,
+        0.98
+      ],
+      "effects": {
+        "trinket_slots": 2,
+        "mind_capacity": 2,
+        "unlock_mechanic": "trinket_slot_plus_2_magnet"
+      }
+    },
+    {
+      "id": "hp_t4_parry_core",
+      "chapter_id": "ch1",
+      "branch": "hupo",
+      "tier": 4,
+      "type": "mechanic",
+      "core_mechanic": "parry_double_ink",
+      "name": "琥珀回照",
+      "description": "完美弹反/完美闪避回复墨意翻倍（+70），气血 +20。",
+      "cost_energy": 6,
+      "requires": [
+        "hp_t3_eternal_ember"
+      ],
+      "pos": [
+        -0.78,
+        0.98
+      ],
+      "effects": {
+        "max_hp": 20,
+        "defense": 4,
+        "unlock_mechanic": "parry_double_ink"
+      }
+    },
+    {
+      "id": "zs_t4_execute_key_core",
+      "chapter_id": "ch1",
+      "branch": "zhusha",
+      "tier": 4,
+      "type": "mechanic",
+      "core_mechanic": "execute_thresh_12_key_shard",
+      "name": "朱砂绝墨·钥碎",
+      "description": "处决血线 +12%，处决额外爆出钥匙碎片；暴伤 +15%。",
+      "cost_energy": 6,
+      "requires": [
+        "zs_t3_crimson_verdict"
+      ],
+      "pos": [
+        -0.88,
+        -0.46
+      ],
+      "effects": {
+        "execute_threshold": 0.12,
+        "crit_damage": 0.15,
+        "unlock_mechanic": "execute_thresh_12_key_shard"
       }
     }
   ]

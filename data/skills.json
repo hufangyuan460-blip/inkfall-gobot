@@ -228,7 +228,8 @@
       "animation": "attack1",
       "sfx_pool": "swing_charge",
       "color_hex": "#5ba8a0",
-      "accent_hex": "#9ef0e6"
+      "accent_hex": "#9ef0e6",
+      "icon_path": "res://assets/sprites/ui/icons/skill_ink_wave.png"
     },
     "skill_feibai_dash": {
       "id": "skill_feibai_dash",
@@ -258,7 +259,8 @@
       "animation": "attack1",
       "sfx_pool": "dash_whoosh",
       "color_hex": "#d7d2c5",
-      "accent_hex": "#ffffff"
+      "accent_hex": "#ffffff",
+      "icon_path": "res://assets/sprites/ui/icons/skill_feibai_dash.png"
     },
     "skill_zhenyue_seal": {
       "id": "skill_zhenyue_seal",
@@ -287,7 +289,8 @@
       "animation": "attack2",
       "sfx_pool": "hit_poise_break",
       "color_hex": "#7f8f96",
-      "accent_hex": "#d6b06a"
+      "accent_hex": "#d6b06a",
+      "icon_path": "res://assets/sprites/ui/icons/skill_zhenyue_seal.png"
     },
     "skill_soul_ward": {
       "id": "skill_soul_ward",
@@ -310,7 +313,8 @@
       "animation": "idle",
       "sfx_pool": "ui_equip",
       "color_hex": "#d49b4b",
-      "accent_hex": "#ffdf99"
+      "accent_hex": "#ffdf99",
+      "icon_path": "res://assets/sprites/ui/icons/skill_soul_ward.png"
     },
     "skill_xuanmo_shatter": {
       "id": "skill_xuanmo_shatter",
@@ -337,7 +341,8 @@
       "animation": "attack2",
       "sfx_pool": "hit_poise_break",
       "color_hex": "#7f8f96",
-      "accent_hex": "#d6b06a"
+      "accent_hex": "#d6b06a",
+      "icon_path": "res://assets/sprites/ui/icons/skill_zhenyue_seal.png"
     },
     "skill_feibai_flurry": {
       "id": "skill_feibai_flurry",
@@ -365,7 +370,8 @@
       "animation": "attack1",
       "sfx_pool": "dash_whoosh",
       "color_hex": "#d7d2c5",
-      "accent_hex": "#ffffff"
+      "accent_hex": "#ffffff",
+      "icon_path": "res://assets/sprites/ui/icons/skill_feibai_dash.png"
     },
     "skill_cangqing_wave": {
       "id": "skill_cangqing_wave",
@@ -390,7 +396,8 @@
       "animation": "attack1",
       "sfx_pool": "swing_charge",
       "color_hex": "#5ba8a0",
-      "accent_hex": "#9ef0e6"
+      "accent_hex": "#9ef0e6",
+      "icon_path": "res://assets/sprites/ui/icons/skill_ink_wave.png"
     },
     "skill_hupo_ward": {
       "id": "skill_hupo_ward",
@@ -411,7 +418,8 @@
       "animation": "idle",
       "sfx_pool": "ui_equip",
       "color_hex": "#d49b4b",
-      "accent_hex": "#ffdf99"
+      "accent_hex": "#ffdf99",
+      "icon_path": "res://assets/sprites/ui/icons/skill_soul_ward.png"
     },
     "skill_zhusha_verdict": {
       "id": "skill_zhusha_verdict",
@@ -437,7 +445,8 @@
       "animation": "attack2",
       "sfx_pool": "execute_ink",
       "color_hex": "#d84e3c",
-      "accent_hex": "#ffd08a"
+      "accent_hex": "#ffd08a",
+      "icon_path": "res://assets/sprites/ui/icons/skill_zhenyue_seal.png"
     }
   }
 }

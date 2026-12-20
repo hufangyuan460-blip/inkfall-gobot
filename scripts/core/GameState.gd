@@ -21,6 +21,10 @@ signal input_reset_requested(reason: String)
 signal toast_requested(message: String)
 signal hurt_vignette_requested(strength: float)
 signal screen_shake_requested(strength: float, direction: Vector2)
+signal difficulty_changed(difficulty_id: String)
+signal gourd_changed(charges: int, max_charges: int)
+signal lore_collected(lore_id: String)
+signal shortcut_unlocked(shortcut_id: String)
 
 const SAVE_PATH: String = "user://inkfall_save.json"
 const BASE_MAX_HP: int = 120
@@ -53,6 +57,15 @@ var prologue_sword_drawn: bool = false
 var prologue_cleared: bool = false
 var seen_micro_hints: Dictionary = {}
 
+# V7 系统状态
+var difficulty_id: String = "normal"
+var combat_active: bool = false
+var gourd_charges: int = 3
+var gourd_max_charges: int = 3
+var collected_lore_ids: Dictionary = {}
+var unlocked_shortcuts: Dictionary = {}
+var chapter2_seal_opened: bool = false
+
 var current_chapter_id: String = "ch1"
 var current_room_id: String = "camp_temple"
 var shrine_checkpoint_room_id: String = "camp_temple"
@@ -80,6 +93,7 @@ var debug_god_mode: bool = false
 var debug_one_hit_kill: bool = false
 var debug_loot_mode: String = "1x" # "1x" | "5x" | "100_chest"
 var debug_mind_capacity_bonus: int = 0
+var _skill_board_gourd_bonus: int = 0
 
 var computed_stats: Dictionary = {
 	"max_hp": BASE_MAX_HP,
@@ -98,6 +112,7 @@ var computed_stats: Dictionary = {
 	"execute_threshold": 0.0,
 	"trinket_slots": 2,
 	"mind_capacity": 6,
+	"gourd_max": 3,
 }
 
 var _hitstop_token: int = 0
@@ -193,6 +208,14 @@ func start_new_journey() -> void:
 	prologue_sword_drawn = false
 	prologue_cleared = false
 	seen_micro_hints.clear()
+	collected_lore_ids.clear()
+	unlocked_shortcuts.clear()
+	chapter2_seal_opened = false
+	combat_active = false
+	gourd_max_charges = 3
+	gourd_charges = 3
+	if DataLoader.get_difficulty(difficulty_id).is_empty():
+		difficulty_id = DataLoader.get_default_difficulty()
 
 	var sb: Node = _get_skill_board_system()
 	if sb != null:
@@ -221,9 +244,10 @@ func start_new_journey() -> void:
 
 
 func set_current_room(room_id: String) -> void:
-	current_room_id = room_id
-	visited_rooms[room_id] = true
-	var next_ch: String = DataLoader.get_room_chapter_id(room_id)
+	var rid: String = DataLoader.resolve_room_id(room_id)
+	current_room_id = rid
+	visited_rooms[rid] = true
+	var next_ch: String = DataLoader.get_room_chapter_id(rid)
 	if next_ch != current_chapter_id:
 		current_chapter_id = next_ch
 		chapter_changed.emit(current_chapter_id)
@@ -240,7 +264,13 @@ func save_game(path: String = SAVE_PATH) -> bool:
 	var ask: Node = _get_active_skill_system()
 
 	var payload: Dictionary = {
-		"version": 2,
+		"version": 3,
+		"difficulty_id": difficulty_id,
+		"gourd_charges": gourd_charges,
+		"gourd_max_charges": gourd_max_charges,
+		"collected_lore_ids": collected_lore_ids,
+		"unlocked_shortcuts": unlocked_shortcuts,
+		"chapter2_seal_opened": chapter2_seal_opened,
 		"max_hp": max_hp,
 		"current_hp": current_hp,
 		"current_chapter_id": current_chapter_id,
@@ -317,6 +347,16 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	ink_intent = clampf(float(data.get("ink_intent", 40.0)), 0.0, max_ink_intent)
 	prologue_sword_drawn = bool(data.get("prologue_sword_drawn", false))
 	prologue_cleared = bool(data.get("prologue_cleared", false))
+	var saved_diff: String = str(data.get("difficulty_id", DataLoader.get_default_difficulty()))
+	if DataLoader.get_difficulty(saved_diff).is_empty() or str(DataLoader.get_difficulty(saved_diff).get("id", "")) != saved_diff:
+		saved_diff = DataLoader.get_default_difficulty()
+	difficulty_id = saved_diff
+	gourd_max_charges = clampi(int(data.get("gourd_max_charges", 3)), 3, 5)
+	gourd_charges = clampi(int(data.get("gourd_charges", gourd_max_charges)), 0, gourd_max_charges)
+	collected_lore_ids = (data.get("collected_lore_ids", {}) as Dictionary).duplicate()
+	unlocked_shortcuts = (data.get("unlocked_shortcuts", {}) as Dictionary).duplicate()
+	chapter2_seal_opened = bool(data.get("chapter2_seal_opened", false))
+	combat_active = false
 	stamina = max_stamina
 
 	var sb: Node = _get_skill_board_system()
@@ -351,6 +391,7 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	clear_shield()
 	var saved_hp: int = int(data.get("current_hp", max_hp))
 	current_hp = clampi(saved_hp, 1, max_hp)
+	gourd_charges = clampi(gourd_charges, 0, gourd_max_charges)
 
 	hp_changed.emit(current_hp, max_hp)
 	stamina_changed.emit(stamina, max_stamina)
@@ -359,7 +400,131 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	ink_energies_changed.emit(ink_energies.duplicate())
 	chapter_changed.emit(current_chapter_id)
 	inventory_changed.emit(inventory.duplicate())
+	difficulty_changed.emit(difficulty_id)
+	gourd_changed.emit(gourd_charges, gourd_max_charges)
 	return true
+
+
+# ---- Difficulty / Gourd / Lore / Shortcuts (V7) ----
+
+func get_difficulty_def() -> Dictionary:
+	return DataLoader.get_difficulty(difficulty_id)
+
+
+func get_difficulty_mult(key: String, default_value: float = 1.0) -> float:
+	var def: Dictionary = get_difficulty_def()
+	return float(def.get(key, default_value)) if not def.is_empty() else default_value
+
+
+func can_switch_difficulty(context: String = "") -> Dictionary:
+	if context in ["title", "shrine", "camp", "menu"]:
+		return {"ok": true, "reason": "可切换难度"}
+	if combat_active or context == "combat":
+		return {"ok": false, "reason": "战斗中不可切换难度"}
+	return {"ok": true, "reason": "可切换难度"}
+
+
+func set_difficulty(id: String, context: String = "") -> bool:
+	var def: Dictionary = DataLoader.get_difficulty(id)
+	if def.is_empty() or str(def.get("id", "")) != id:
+		return false
+	var check: Dictionary = can_switch_difficulty(context)
+	if not bool(check.get("ok", false)):
+		return false
+	if id == difficulty_id:
+		difficulty_changed.emit(difficulty_id)
+		return true
+	difficulty_id = id
+	difficulty_changed.emit(difficulty_id)
+	var am: Node = get_node_or_null("/root/AudioManager")
+	if am != null:
+		am.call("play_sfx", "ui_equip", 0.05)
+	var st: Node = _get_story_toast()
+	if st != null:
+		st.call("show_notice", "难度已切换：%s" % str(def.get("title", def.get("name", id))), Color(0.84, 0.63, 0.30, 1.0))
+	save_game()
+	return true
+
+
+func get_gourd_max() -> int:
+	return clampi(gourd_max_charges, 3, 5)
+
+
+func use_gourd() -> int:
+	if gourd_charges <= 0 or current_hp <= 0:
+		return 0
+	gourd_charges -= 1
+	var before: int = current_hp
+	var heal_amt: int = maxi(1, int(round(float(max_hp) * 0.38)))
+	heal_player(heal_amt)
+	gourd_changed.emit(gourd_charges, gourd_max_charges)
+	save_game()
+	return current_hp - before
+
+
+func refill_gourd() -> void:
+	gourd_max_charges = clampi(gourd_max_charges, 3, 5)
+	gourd_charges = gourd_max_charges
+	gourd_changed.emit(gourd_charges, gourd_max_charges)
+
+
+func set_gourd_max_charges(new_max: int, refill: bool = false) -> void:
+	gourd_max_charges = clampi(new_max, 3, 5)
+	if refill:
+		gourd_charges = gourd_max_charges
+	gourd_charges = clampi(gourd_charges, 0, gourd_max_charges)
+	gourd_changed.emit(gourd_charges, gourd_max_charges)
+
+
+func collect_lore(lore_id: String) -> bool:
+	if DataLoader.get_lore_entry(lore_id).is_empty():
+		return false
+	if bool(collected_lore_ids.get(lore_id, false)):
+		return false
+	collected_lore_ids[lore_id] = true
+	lore_collected.emit(lore_id)
+	save_game()
+	return true
+
+
+func is_lore_collected(lore_id: String) -> bool:
+	return bool(collected_lore_ids.get(lore_id, false))
+
+
+func get_collected_lore_count() -> int:
+	var n: int = 0
+	for k in collected_lore_ids.keys():
+		if bool(collected_lore_ids[k]):
+			n += 1
+	return n
+
+
+func get_lore_total() -> int:
+	return DataLoader.get_lore_entries().size()
+
+
+func unlock_shortcut(shortcut_id: String) -> bool:
+	if shortcut_id.is_empty() or bool(unlocked_shortcuts.get(shortcut_id, false)):
+		return false
+	unlocked_shortcuts[shortcut_id] = true
+	shortcut_unlocked.emit(shortcut_id)
+	save_game()
+	return true
+
+
+func is_shortcut_unlocked(shortcut_id: String) -> bool:
+	return bool(unlocked_shortcuts.get(shortcut_id, false))
+
+
+func mark_chapter2_seal_opened() -> void:
+	if chapter2_seal_opened:
+		return
+	chapter2_seal_opened = true
+	save_game()
+
+
+func is_chapter2_seal_opened() -> bool:
+	return chapter2_seal_opened
 
 
 # ---- Ink Energies ----
@@ -435,6 +600,7 @@ func recalculate_player_stats() -> Dictionary:
 			unlocked_skills.append(str(sk))
 		for bp in (bonus.get("blueprints", []) as Array):
 			unlocked_blueprints.append(str(bp))
+		_skill_board_gourd_bonus = int(bonus.get("gourd_max_bonus", 0))
 
 	# 2. Equipped gear bonuses
 	var inv: Node = _get_inventory_system()
@@ -465,6 +631,16 @@ func recalculate_player_stats() -> Dictionary:
 	if OS.is_debug_build() and debug_mind_capacity_bonus > 0:
 		stats["mind_capacity"] = int(stats["mind_capacity"]) + debug_mind_capacity_bonus
 
+	# 6. 灯油葫芦容量：初始 3，升级/灵盘可升至 5
+	var level_gourd_bonus: int = (1 if level >= 7 else 0) + (1 if level >= 14 else 0)
+	var target_gourd_max: int = clampi(3 + level_gourd_bonus + _skill_board_gourd_bonus, 3, 5)
+	if target_gourd_max > gourd_max_charges:
+		gourd_charges = mini(target_gourd_max, gourd_charges + (target_gourd_max - gourd_max_charges))
+	gourd_max_charges = target_gourd_max
+	gourd_charges = clampi(gourd_charges, 0, gourd_max_charges)
+	stats["gourd_max"] = gourd_max_charges
+	stats["gourd_charges"] = gourd_charges
+
 	computed_stats = stats
 	var raw_hp: float = float(stats.get("max_hp", BASE_MAX_HP)) * (1.0 + maxf(0.0, float(stats.get("max_hp_pct", 0.0))))
 	max_hp = maxi(60, int(round(raw_hp)))
@@ -477,6 +653,7 @@ func recalculate_player_stats() -> Dictionary:
 	stats_recalculated.emit(computed_stats.duplicate(true))
 	mechanics_changed.emit(unlocked_mechanics.duplicate())
 	hp_changed.emit(current_hp, max_hp)
+	gourd_changed.emit(gourd_charges, gourd_max_charges)
 	return computed_stats
 
 
@@ -700,6 +877,7 @@ func rest_at_shrine() -> void:
 	shrine_checkpoint_room_id = current_room_id
 	current_hp = max_hp
 	defeated_enemies.clear()
+	refill_gourd()
 	save_game()
 	hp_changed.emit(current_hp, max_hp)
 	shrine_rested.emit()
@@ -721,6 +899,7 @@ func handle_player_death() -> void:
 	current_room_id = shrine_checkpoint_room_id if not DataLoader.get_room(shrine_checkpoint_room_id).is_empty() else DataLoader.get_default_hub_id()
 	current_chapter_id = DataLoader.get_room_chapter_id(current_room_id)
 	pending_spawn_key = "default"
+	refill_gourd()
 	save_game()
 	hp_changed.emit(current_hp, max_hp)
 	toast_requested.emit("重伤归返引魂灯 · 战利品与精通尽数保留")

@@ -6,8 +6,18 @@ class_name CharacterSkinLoader
 const INK_CHAR_SHADER_PATH: String = "res://shaders/ink_character.gdshader"
 
 
+static func _get_skin_def(skin_id: String) -> Dictionary:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return {}
+	var dl: Node = tree.root.get_node_or_null("DataLoader")
+	if dl == null:
+		return {}
+	return dl.call("get_skin", skin_id) as Dictionary
+
+
 static func apply_skin(sprite: AnimatedSprite2D, skin_id: String) -> ShaderMaterial:
-	var skin: Dictionary = DataLoader.get_skin(skin_id)
+	var skin: Dictionary = _get_skin_def(skin_id)
 	if skin.is_empty():
 		push_warning("CharacterSkinLoader: skin '%s' not found in data/skins.json" % skin_id)
 		return null
@@ -47,6 +57,8 @@ static func apply_skin(sprite: AnimatedSprite2D, skin_id: String) -> ShaderMater
 	sprite.sprite_frames = sf
 	sprite.centered = true
 	sprite.offset = Vector2(0.0, float(skin.get("foot_offset_y", -22.0)))
+	var sk_scale: float = float(skin.get("sprite_scale", 1.0))
+	sprite.scale = Vector2(sk_scale, sk_scale)
 
 	var mat: ShaderMaterial = null
 	if ResourceLoader.exists(INK_CHAR_SHADER_PATH):

@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 3,
   "affix_rules": {
     "count_by_rarity": {
       "common": 0,
@@ -108,5 +108,47 @@
       },
       "description": "苍青灵纹佩饰，缩短招式调息并提升暴击，附随机双词条。"
     }
-  ]
+  ],
+  "enhance_costs": [
+    {
+      "level_to": 1,
+      "materials": {
+        "ink_crystal": 2
+      },
+      "stat_bonus_pct": 0.12
+    },
+    {
+      "level_to": 2,
+      "materials": {
+        "ink_crystal": 3
+      },
+      "stat_bonus_pct": 0.12
+    },
+    {
+      "level_to": 3,
+      "materials": {
+        "ink_crystal": 4,
+        "ink_jade_shard": 2
+      },
+      "stat_bonus_pct": 0.12
+    },
+    {
+      "level_to": 4,
+      "materials": {
+        "ink_crystal": 5,
+        "ink_jade_shard": 3
+      },
+      "stat_bonus_pct": 0.12
+    },
+    {
+      "level_to": 5,
+      "materials": {
+        "ink_crystal": 6,
+        "abyss_ink_core": 1
+      },
+      "stat_bonus_pct": 0.12
+    }
+  ],
+  "enhance_max_level": 5,
+  "enhance_stat_bonus_pct": 0.12
 }

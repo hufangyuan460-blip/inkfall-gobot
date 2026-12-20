@@ -316,6 +316,7 @@ func _run_all() -> void:
 	gs.set("ink_intent", 100.0)
 	ask.call("clear_all_cooldowns")
 	var cast1: bool = bool(player.call("try_cast_active_skill", 1))
+	dash_dummy.global_position = Vector2(900.0, 230.0)
 	_check(cast1 and is_equal_approx(float(gs.get("ink_intent")), 75.0) and int(dash_dummy.get("current_hp")) < 400,
 		"「飞白掠」任意武器可放，消耗 25 墨意并造成多段穿身斩（cast=%s ink=%.1f hp=%d）" % [str(cast1), float(gs.get("ink_intent")), int(dash_dummy.get("current_hp"))])
 	_check(ask.call("get_remaining_cooldown", "skill_feibai_dash") > 0.0, "「飞白掠」进入冷却")
@@ -351,8 +352,13 @@ func _run_all() -> void:
 	var ward_poise_before: float = float(ward_dummy.get("current_poise"))
 	player.call("take_hit", 8, 230.0, ward_dummy, false)
 	_check(float(ward_dummy.get("current_poise")) < ward_poise_before, "「引魂障」受击瞬间反震破韧")
-	# 等待受击硬直结束（短后摇），避免阻塞后续施法
-	await _physics(22)
+	# 等待受击硬直 + 顿帧结束，避免阻塞后续施法
+	gs.call("cancel_hitstop")
+	for _w in range(120):
+		await physics_frame
+		if float(player.get("_hurt_timer")) <= 0.0:
+			break
+	Engine.time_scale = 1.0
 	player.call("clear_all_inputs")
 	# 0 墨意不可施放
 	gs.call("clear_shield")

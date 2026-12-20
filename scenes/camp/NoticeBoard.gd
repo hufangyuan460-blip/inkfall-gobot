@@ -33,7 +33,24 @@ func _ready() -> void:
 	lbl.add_theme_color_override("font_color", Color(0.95, 0.90, 0.78, 1.0))
 	_hint.add_child(lbl)
 	add_child(_hint)
+	_build_cutout()
 	queue_redraw()
+
+
+func _build_cutout() -> void:
+	var tex: Texture2D = IconLibrary.get_prop_texture("broken_notice")
+	if tex == null:
+		return
+	var sp: Sprite2D = Sprite2D.new()
+	sp.name = "BrokenNoticeCutout"
+	sp.texture = tex
+	sp.centered = false
+	var target_h: float = 46.0
+	var sc: float = target_h / float(maxi(1, tex.get_height()))
+	sp.scale = Vector2(sc, sc)
+	sp.position = Vector2(-float(tex.get_width()) * sc * 0.5, -target_h)
+	sp.modulate = Color(0.96, 0.93, 0.88, 1.0)
+	add_child(sp)
 
 
 func set_player_near(near: bool) -> void:
@@ -57,6 +74,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if get_node_or_null("BrokenNoticeCutout") != null:
+		return
 	# 破旧木桩 + 涂满浓墨的残破宣纸告示
 	draw_rect(Rect2(-12, -32, 3, 32), Color(0.16, 0.14, 0.12, 1.0))
 	draw_rect(Rect2(9, -32, 3, 32), Color(0.16, 0.14, 0.12, 1.0))

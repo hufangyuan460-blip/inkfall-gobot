@@ -140,6 +140,7 @@ func add_item(item_id: String, count: int = 1, silent: bool = false) -> Array[St
 				"item_id": item_id,
 				"locked": bool(def.get("is_unique", false)),
 				"obtained_chapter": eq_ch,
+				"enhance_level": 0,
 				"affixes": rolled_affixes,
 			}
 			bag_equipment_order.append(uid)
@@ -231,6 +232,11 @@ func get_instance_total_stats(uid: String) -> Dictionary:
 		return {}
 	var def: Dictionary = DataLoader.get_item(str(inst.get("item_id", "")))
 	var out: Dictionary = (def.get("stats", {}) as Dictionary).duplicate(true)
+	var enh_lvl: int = maxi(0, int(inst.get("enhance_level", 0)))
+	if enh_lvl > 0:
+		var bonus_mult: float = 1.0 + float(enh_lvl) * DataLoader.get_enhance_bonus_pct()
+		for sk in out.keys():
+			out[sk] = float(out[sk]) * bonus_mult
 	var affixes: Array = inst.get("affixes", []) as Array
 	for af_v in affixes:
 		if typeof(af_v) != TYPE_DICTIONARY:
@@ -369,6 +375,88 @@ func is_locked(uid: String) -> bool:
 	return bool(inst.get("locked", false))
 
 
+func get_instance_enhance_level(uid: String) -> int:
+	var inst: Dictionary = get_equipment_instance(uid)
+	return maxi(0, int(inst.get("enhance_level", 0)))
+
+
+func get_enhance_cost(uid: String) -> Dictionary:
+	var lvl: int = get_instance_enhance_level(uid)
+	if lvl >= DataLoader.get_enhance_max_level():
+		return {}
+	return DataLoader.get_enhance_cost_for_level(lvl)
+
+
+func can_enhance_instance(uid: String) -> Dictionary:
+	var inst: Dictionary = get_equipment_instance(uid)
+	if inst.is_empty():
+		return {"ok": false, "reason": "装备不存在", "cost": {}}
+	var lvl: int = maxi(0, int(inst.get("enhance_level", 0)))
+	var max_lvl: int = DataLoader.get_enhance_max_level()
+	if lvl >= max_lvl:
+		return {"ok": false, "reason": "已至 +%d 上限" % max_lvl, "cost": {}}
+	var cost: Dictionary = get_enhance_cost(uid)
+	if cost.is_empty():
+		return {"ok": false, "reason": "无强化配方", "cost": {}}
+	for mid in cost.keys():
+		if int(stacks.get(str(mid), 0)) < int(cost[mid]):
+			var mdef: Dictionary = DataLoader.get_item(str(mid))
+			return {"ok": false, "reason": "%s不足（需 %d）" % [str(mdef.get("name", mid)), int(cost[mid])], "cost": cost}
+	return {"ok": true, "reason": "可强化至 +%d" % (lvl + 1), "cost": cost, "level": lvl}
+
+
+func enhance_instance(uid: String) -> Dictionary:
+	var inst: Dictionary = get_equipment_instance(uid)
+	if inst.is_empty():
+		return {"ok": false, "reason": "装备不存在"}
+	var check: Dictionary = can_enhance_instance(uid)
+	if not bool(check.get("ok", false)):
+		return {"ok": false, "reason": str(check.get("reason", "无法强化"))}
+	var cost: Dictionary = check.get("cost", {}) as Dictionary
+	for mid in cost.keys():
+		remove_stack_item(str(mid), int(cost[mid]), true)
+	var new_lvl: int = get_instance_enhance_level(uid) + 1
+	inst["enhance_level"] = new_lvl
+	if is_instance_equipped(uid):
+		GameState.recalculate_player_stats()
+	_sync_to_game_state()
+	inventory_updated.emit()
+	GameState.save_game()
+	var am: Node = get_node_or_null("/root/AudioManager")
+	if am != null:
+		am.call("play_sfx", "ui_equip", 0.05)
+	var def: Dictionary = DataLoader.get_item(str(inst.get("item_id", "")))
+	return {"ok": true, "new_level": new_lvl, "item_id": str(inst.get("item_id", "")), "name": str(def.get("name", ""))}
+
+
+func dismantle_instance(uid: String, ignore_lock: bool = false) -> Dictionary:
+	var inst: Dictionary = get_equipment_instance(uid)
+	if inst.is_empty():
+		return {"ok": false, "reason": "装备不存在"}
+	if bool(inst.get("locked", false)) and not ignore_lock:
+		return {"ok": false, "reason": "已锁定，需先解锁"}
+	var def: Dictionary = DataLoader.get_item(str(inst.get("item_id", "")))
+	var yield_map: Dictionary = def.get("dismantle_yield", {"ink_crystal": 1}) as Dictionary
+	var gained: Dictionary = {}
+	for mat_id in yield_map.keys():
+		var amt: int = maxi(1, int(yield_map[mat_id]))
+		if int(inst.get("enhance_level", 0)) > 0:
+			amt += int(inst.get("enhance_level", 0))
+		gained[str(mat_id)] = int(gained.get(str(mat_id), 0)) + amt
+	var old_slot: String = get_equipped_slot_of(uid)
+	if not old_slot.is_empty():
+		equipped[old_slot] = ""
+	bag_equipment_order.erase(uid)
+	equipment_instances.erase(uid)
+	for mat_id in gained.keys():
+		add_item(str(mat_id), int(gained[mat_id]), true)
+	GameState.recalculate_player_stats()
+	_sync_to_game_state()
+	inventory_updated.emit()
+	GameState.save_game()
+	return {"ok": true, "gained": gained}
+
+
 func dismantle_common_equipment() -> Dictionary:
 	var to_remove: Array[String] = []
 	for uid in bag_equipment_order:
@@ -453,6 +541,7 @@ func get_tab_entries(tab_id: String) -> Array[Dictionary]:
 				"item_id": item_id,
 				"count": 1,
 				"locked": bool(inst.get("locked", false)),
+				"enhance_level": int(inst.get("enhance_level", 0)),
 				"def": DataLoader.get_item(item_id),
 			})
 	elif stack_order.has(tab_id):
@@ -588,7 +677,10 @@ func deserialize(data: Dictionary) -> void:
 		for uid in (saved_eq as Dictionary).keys():
 			var inst: Variant = (saved_eq as Dictionary)[uid]
 			if typeof(inst) == TYPE_DICTIONARY:
-				equipment_instances[str(uid)] = (inst as Dictionary).duplicate(true)
+				var inst_d: Dictionary = (inst as Dictionary).duplicate(true)
+				if not inst_d.has("enhance_level"):
+					inst_d["enhance_level"] = 0
+				equipment_instances[str(uid)] = inst_d
 
 	bag_equipment_order.clear()
 	for u in (data.get("bag_equipment_order", []) as Array):

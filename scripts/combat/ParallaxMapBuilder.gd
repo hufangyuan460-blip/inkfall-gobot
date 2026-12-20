@@ -412,6 +412,25 @@ static func _build_prop(parent: Node2D, cfg: Dictionary, ground_y: float) -> voi
 		_build_ruined_grand_gate(parent, px, py)
 		return
 
+	if kind in ["old_stele", "broken_notice", "tattered_banner", "shortcut_gate", "cracked_wall"]:
+		var ex_tex: Texture2D = IconLibrary.get_prop_texture(kind)
+		if ex_tex != null:
+			var ex_sp: Sprite2D = Sprite2D.new()
+			ex_sp.name = "ExplorationProp_%s_%d" % [kind, int(px)]
+			ex_sp.texture = ex_tex
+			ex_sp.centered = false
+			var base_h: float = 52.0
+			if kind == "broken_notice":
+				base_h = 46.0
+			elif kind == "tattered_banner":
+				base_h = 58.0
+			var ex_sc: float = base_h / float(maxi(1, ex_tex.get_height()))
+			ex_sp.scale = Vector2(ex_sc, ex_sc)
+			ex_sp.position = Vector2(px - float(ex_tex.get_width()) * ex_sc * 0.5, py - base_h)
+			ex_sp.modulate = Color(0.94, 0.93, 0.90, 0.95)
+			parent.add_child(ex_sp)
+		return
+
 	if kind == "broken_bridge_void":
 		# 断桥外浓雾留白（柔和径向雾团，彻底移除硬边几何多边形）
 		var void_root: Node2D = Node2D.new()

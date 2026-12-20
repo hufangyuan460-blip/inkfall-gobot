@@ -1,0 +1,118 @@
+extends Node2D
+class_name LoreTablet
+## 8 块「残碑 / 残卷」世界收集点（E 交互永久记录至 GameState.collected_lore_ids）。
+
+signal lore_tablet_collected(lore_id: String)
+
+const INTERACT_RADIUS: float = 38.0
+
+var tablet_id: String = ""
+var lore_id: String = ""
+var title: String = "残碑"
+var kind: String = "stele"
+var is_collected: bool = false
+var _player_near: bool = false
+var _hint: PanelContainer = null
+var _glow: SoftGlowFlicker = null
+var _sprite: Sprite2D = null
+var _time: float = 0.0
+
+
+func configure(cfg: Dictionary) -> void:
+	tablet_id = str(cfg.get("id", "lore_tablet"))
+	lore_id = tablet_id
+	title = str(cfg.get("title", tablet_id))
+	global_position = Vector2(float(cfg.get("x", 300.0)), float(cfg.get("y", 230.0)))
+	var entry: Dictionary = DataLoader.get_lore_entry(lore_id)
+	kind = str(entry.get("kind", cfg.get("kind", "stele")))
+	is_collected = GameState.is_lore_collected(lore_id)
+
+
+func _ready() -> void:
+	add_to_group("lore_tablets")
+	_build_visuals()
+	_sync_visual()
+
+
+func _build_visuals() -> void:
+	_glow = SoftGlowFlicker.new()
+	_glow.position = Vector2(0.0, -26.0)
+	var col: Color = Color(0.94, 0.76, 0.42, 1.0) if kind == "stele" else Color(0.62, 0.84, 0.86, 1.0)
+	_glow.configure_glow(0.28, VfxTextures.get_radial_glow(), Vector2(0.74, 0.86), col, 3.0, 0.16)
+	add_child(_glow)
+
+	_sprite = Sprite2D.new()
+	_sprite.name = "LoreSprite"
+	_sprite.centered = false
+	var tex: Texture2D = IconLibrary.get_prop_texture("old_stele") if kind == "stele" else IconLibrary.get_scroll_icon()
+	if tex != null:
+		_sprite.texture = tex
+		var target_h: float = 46.0 if kind == "stele" else 30.0
+		var sc: float = target_h / float(maxi(1, tex.get_height()))
+		_sprite.scale = Vector2(sc, sc)
+		_sprite.position = Vector2(-float(tex.get_width()) * sc * 0.5, -target_h)
+	add_child(_sprite)
+
+	_hint = PanelContainer.new()
+	_hint.visible = false
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint.position = Vector2(-52.0, -66.0)
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.055, 0.070, 0.086, 0.92)
+	sb.border_color = Color(0.84, 0.63, 0.30, 0.90)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(2)
+	sb.content_margin_left = 5.0
+	sb.content_margin_right = 5.0
+	sb.content_margin_top = 2.0
+	sb.content_margin_bottom = 2.0
+	_hint.add_theme_stylebox_override("panel", sb)
+	var lbl: Label = Label.new()
+	lbl.name = "HintLabel"
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 8)
+	lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.74, 1.0))
+	_hint.add_child(lbl)
+	add_child(_hint)
+
+
+func _sync_visual() -> void:
+	is_collected = GameState.is_lore_collected(lore_id)
+	if _hint != null:
+		var lbl: Label = _hint.get_node_or_null("HintLabel") as Label
+		if lbl != null:
+			lbl.text = ("[E] 重读 · %s" % title) if is_collected else ("[E] 读残碑/残卷 · %s" % title)
+	if _glow != null:
+		_glow.visible = not is_collected
+	if _sprite != null:
+		_sprite.modulate = Color(0.62, 0.66, 0.64, 0.86) if is_collected else Color(1.0, 1.0, 1.0, 1.0)
+
+
+func set_player_near(near: bool) -> void:
+	_player_near = near
+	if _hint != null:
+		_hint.visible = near
+
+
+func try_collect() -> bool:
+	if not _player_near:
+		return false
+	var entry: Dictionary = DataLoader.get_lore_entry(lore_id)
+	if entry.is_empty():
+		return false
+	var newly: bool = GameState.collect_lore(lore_id)
+	AudioManager.play_sfx("ui_equip", 0.05, 0.8)
+	StoryToast.show_notice("残碑/残卷 · %s\n%s" % [str(entry.get("title", title)), str(entry.get("text", ""))], Color(0.90, 0.82, 0.62, 1.0))
+	GameState.toast_requested.emit("已收录残碑/残卷 %d / %d" % [GameState.get_collected_lore_count(), GameState.get_lore_total()])
+	_sync_visual()
+	if newly:
+		lore_tablet_collected.emit(lore_id)
+	queue_redraw()
+	return true
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	if _hint != null and _hint.visible:
+		_hint.position.y = -66.0 + sin(_time * 3.4) * 1.3

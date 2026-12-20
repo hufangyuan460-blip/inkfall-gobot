@@ -187,6 +187,7 @@ func get_aggregated_bonuses() -> Dictionary:
 	var blueprints: Array[String] = []
 	var trinket_slots_bonus: int = 0
 	var mind_capacity_bonus: int = 0
+	var gourd_max_bonus: int = 0
 
 	for nid in unlocked_nodes.keys():
 		if not bool(unlocked_nodes[nid]):
@@ -206,6 +207,7 @@ func get_aggregated_bonuses() -> Dictionary:
 		stats["execute_threshold"] = float(stats["execute_threshold"]) + float(eff.get("execute_threshold", 0.0))
 		trinket_slots_bonus += int(eff.get("trinket_slots", 0))
 		mind_capacity_bonus += int(eff.get("mind_capacity", 0))
+		gourd_max_bonus += int(eff.get("gourd_max_charges", 0))
 
 		var mech: String = str(eff.get("unlock_mechanic", ""))
 		if not mech.is_empty() and not mechanics.has(mech):
@@ -224,6 +226,7 @@ func get_aggregated_bonuses() -> Dictionary:
 		"blueprints": blueprints,
 		"trinket_slots_bonus": trinket_slots_bonus,
 		"mind_capacity_bonus": mind_capacity_bonus,
+		"gourd_max_bonus": gourd_max_bonus,
 	}
 
 

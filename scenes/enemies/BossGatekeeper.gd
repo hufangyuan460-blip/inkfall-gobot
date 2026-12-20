@@ -1,9 +1,9 @@
 extends CharacterBody2D
 class_name BossGatekeeper
-## 序章第 5 幕终幕 Boss「焚门守卫」：
-## - 半墨化高大守卫（2 阶段），专攻清晰的红光大开大合招式，供玩家爽快狂练完美弹反/完美闪避破韧；
-## - 血量降至 ≤18% 或低血破韧时跪地亮起巨型朱砂「一笔绝墨」处决印，让玩家用一记全屏书法处决震撼收尾；
-## - 击败后触发山门洞开 + 《墨劫》巨型水墨标题亮相并无缝切入第一章荒灯亭！
+## 序章终幕 Boss「焚门守卫」（V7 新切图 + 2 阶段 + 残火坠星）：
+## - 使用 assets/sprites/bosses_npcs/pro_boss_gatekeeper.png 真实透明立绘，程序化呼吸/蓄力拉伸/受击白闪；
+## - 一阶段：横斩 · 红光蓄力；二阶段（≤50%）：炽墨狂袭提速 + 琥珀残火坠火星；
+## - 残血/破韧后跪地亮起巨型朱砂「一笔绝墨」处决印，必须由主角处决收尾 → 山门洞开 + 《墨劫》标题 + 切入营地。
 
 signal phase_changed(new_phase: int)
 signal boss_defeated(boss_id: String, drop_pos: Vector2)
@@ -15,14 +15,14 @@ enum State { STALK, RED_WINDUP, CLEAVE, RECOVER, KNEEL_EXECUTABLE, DEAD }
 
 var boss_id: String = "pro_boss_gatekeeper"
 var display_name: String = "焚门守卫"
-var max_hp: int = 360
-var current_hp: int = 360
-var max_poise: float = 110.0
-var current_poise: float = 110.0
-var attack_damage: int = 20
+var max_hp: int = 4200
+var current_hp: int = 4200
+var max_poise: float = 260.0
+var current_poise: float = 260.0
+var attack_damage: int = 26
 var phase: int = 1
-var arena_left: float = 30.0
-var arena_right: float = 716.0
+var arena_left: float = 36.0
+var arena_right: float = 924.0
 var was_executed: bool = false
 
 var _sprite: AnimatedSprite2D
@@ -34,19 +34,25 @@ var _state_timer: float = 0.70
 var _facing: int = -1
 var _attack_dealt: bool = false
 var _anim_clock: float = 0.0
+var _spd_mult: float = 1.0
+var _embers: CPUParticles2D = null
 
 
 func configure(cfg: Dictionary) -> void:
 	boss_id = str(cfg.get("id", "pro_boss_gatekeeper"))
 	display_name = str(cfg.get("name", "焚门守卫"))
-	max_hp = maxi(120, int(cfg.get("max_hp", 360)))
+	var hp_mult: float = GameState.get_difficulty_mult("enemy_hp_mult", 1.0)
+	var atk_mult: float = GameState.get_difficulty_mult("enemy_attack_mult", 1.0)
+	var poise_mult: float = GameState.get_difficulty_mult("poise_mult", 1.0)
+	_spd_mult = clampf(GameState.get_difficulty_mult("attack_speed_mult", 1.0), 0.55, 1.5)
+	max_hp = maxi(120, int(round(float(cfg.get("max_hp", 4200)) * hp_mult)))
 	current_hp = max_hp
-	max_poise = maxf(60.0, float(cfg.get("max_poise", 110.0)))
+	max_poise = maxf(60.0, float(cfg.get("max_poise", 260.0)) * poise_mult)
 	current_poise = max_poise
-	attack_damage = maxi(10, int(cfg.get("attack_damage", 20)))
-	arena_left = float(cfg.get("arena_left", 30.0))
-	arena_right = float(cfg.get("arena_right", 716.0))
-	global_position = Vector2(float(cfg.get("x", 470.0)), float(cfg.get("y", 230.0)))
+	attack_damage = maxi(6, int(round(float(cfg.get("attack_damage", 26)) * atk_mult)))
+	arena_left = float(cfg.get("arena_left", 36.0))
+	arena_right = float(cfg.get("arena_right", 924.0))
+	global_position = Vector2(float(cfg.get("x", 610.0)), float(cfg.get("y", 230.0)))
 
 
 func set_arena_bounds(left_x: float, right_x: float) -> void:
@@ -62,26 +68,44 @@ func _ready() -> void:
 
 	var col: CollisionShape2D = CollisionShape2D.new()
 	var rect: RectangleShape2D = RectangleShape2D.new()
-	rect.size = Vector2(36.0, 68.0)
+	rect.size = Vector2(40.0, 72.0)
 	col.shape = rect
-	col.position = Vector2(0.0, -34.0)
+	col.position = Vector2(0.0, -36.0)
 	add_child(col)
 
 	_sprite = AnimatedSprite2D.new()
-	_sprite.scale = Vector2(1.48, 1.48)
 	add_child(_sprite)
-	_flash_mat = CharacterSkinLoader.apply_skin(_sprite, "enemy_ink_demon")
+	_flash_mat = CharacterSkinLoader.apply_skin(_sprite, "boss_gatekeeper")
 
 	_attack_area = Area2D.new()
 	_attack_area.collision_layer = 8
 	_attack_area.collision_mask = 2
 	var acol: CollisionShape2D = CollisionShape2D.new()
 	var arect: RectangleShape2D = RectangleShape2D.new()
-	arect.size = Vector2(68.0, 60.0)
+	arect.size = Vector2(74.0, 66.0)
 	acol.shape = arect
 	_attack_area.add_child(acol)
-	_attack_area.position = Vector2(-32.0, -30.0)
+	_attack_area.position = Vector2(-36.0, -34.0)
 	add_child(_attack_area)
+
+	_embers = CPUParticles2D.new()
+	_embers.name = "Phase2EmberSparks"
+	_embers.position = Vector2(0.0, -54.0)
+	_embers.emitting = false
+	_embers.amount = 22
+	_embers.lifetime = 1.05
+	_embers.preprocess = 0.4
+	_embers.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_embers.emission_rect_extents = Vector2(34.0, 52.0)
+	_embers.direction = Vector2(0.0, -1.0)
+	_embers.spread = 48.0
+	_embers.gravity = Vector2(0.0, -34.0)
+	_embers.initial_velocity_min = 12.0
+	_embers.initial_velocity_max = 38.0
+	_embers.scale_amount_min = 1.6
+	_embers.scale_amount_max = 3.4
+	_embers.color = Color(1.0, 0.62, 0.26, 0.88)
+	add_child(_embers)
 
 	_set_facing(-1)
 	_play_anim("idle")
@@ -91,9 +115,9 @@ func _ready() -> void:
 func _set_facing(dir: int) -> void:
 	_facing = 1 if dir >= 0 else -1
 	if _sprite != null:
-		_sprite.flip_h = (_facing > 0)
+		_sprite.flip_h = (_facing < 0)
 	if _attack_area != null:
-		_attack_area.position = Vector2(float(_facing) * 32.0, -30.0)
+		_attack_area.position = Vector2(float(_facing) * 36.0, -34.0)
 
 
 func _find_player() -> Node2D:
@@ -120,7 +144,7 @@ func take_poise_damage(amount: float) -> void:
 
 func _enter_kneel_executable() -> void:
 	_state = State.KNEEL_EXECUTABLE
-	_state_timer = 4.2
+	_state_timer = 4.4
 	_play_anim("hurt", true)
 	AudioManager.play_sfx("hit_poise_break", 0.04, 1.2)
 	var p: Node2D = _find_player()
@@ -140,14 +164,13 @@ func receive_execution(_exec_dir: int) -> void:
 	if _state == State.DEAD:
 		return
 	was_executed = true
-	if get_hp_ratio() <= 0.38:
+	if get_hp_ratio() <= 0.38 or _state == State.KNEEL_EXECUTABLE:
 		current_hp = 0
 		_die()
 	else:
 		current_poise = max_poise
-		_state = State.RECOVER
-		_state_timer = 0.65
-		take_hit(int(round(float(max_hp) * 0.28)), Vector2(0, -30), true, -_facing)
+		_state = State.KNEEL_EXECUTABLE
+		_state_timer = 3.0
 
 
 func _physics_process(delta: float) -> void:
@@ -161,6 +184,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, 280.0 * delta)
 		velocity.y += GRAVITY * delta
 		move_and_slide()
+		_update_pose(delta)
 		return
 
 	var player: Node2D = _find_player()
@@ -173,13 +197,13 @@ func _physics_process(delta: float) -> void:
 	match _state:
 		State.STALK:
 			_set_facing(dir_to_p)
-			var spd: float = 92.0 if phase >= 2 else 66.0
-			velocity.x = float(_facing) * spd if dist_x > 54.0 else 0.0
+			var spd: float = 104.0 if phase >= 2 else 76.0
+			velocity.x = float(_facing) * spd if dist_x > 58.0 else 0.0
 			_play_anim("run" if absf(velocity.x) > 8.0 else "idle")
-			_state_timer -= delta
-			if dist_x <= 78.0 or _state_timer <= 0.0:
+			_state_timer -= delta * _spd_mult
+			if dist_x <= 82.0 or _state_timer <= 0.0:
 				_state = State.RED_WINDUP
-				_state_timer = 0.44 if phase >= 2 else 0.56
+				_state_timer = (0.44 if phase >= 2 else 0.56) / _spd_mult
 				velocity.x = 0.0
 				_play_anim("idle")
 				AudioManager.play_sfx("swing_charge", 0.05, 0.8)
@@ -189,7 +213,7 @@ func _physics_process(delta: float) -> void:
 			_state_timer -= delta
 			if _state_timer <= 0.0:
 				_state = State.CLEAVE
-				_state_timer = 0.38
+				_state_timer = 0.38 / _spd_mult
 				_attack_dealt = false
 				velocity.x = float(_facing) * (205.0 if phase >= 2 else 155.0)
 				AudioManager.play_sfx("swing_heavy", 0.06, 0.8)
@@ -201,13 +225,13 @@ func _physics_process(delta: float) -> void:
 			if not _attack_dealt and _state_timer > 0.08:
 				for body in _attack_area.get_overlapping_bodies():
 					if body.is_in_group("player") and body.has_method("take_hit"):
-						var dmg: int = attack_damage + (5 if phase >= 2 else 0)
+						var dmg: int = attack_damage + (int(round(float(attack_damage) * 0.22)) if phase >= 2 else 0)
 						body.call("take_hit", dmg, global_position.x, self, true)
 						_attack_dealt = true
 						break
 			if _state_timer <= 0.0:
 				_state = State.RECOVER
-				_state_timer = 0.48 if phase >= 2 else 0.68
+				_state_timer = (0.48 if phase >= 2 else 0.68) / _spd_mult
 				_play_anim("idle")
 
 		State.RECOVER:
@@ -227,14 +251,57 @@ func _physics_process(delta: float) -> void:
 
 	velocity.y += GRAVITY * delta
 	move_and_slide()
-	global_position.x = clampf(global_position.x, arena_left + 20.0, arena_right - 20.0)
+	global_position.x = clampf(global_position.x, arena_left + 22.0, arena_right - 22.0)
+	_update_pose(delta)
 	queue_redraw()
+
+
+func _update_pose(delta: float) -> void:
+	if _sprite == null:
+		return
+	var bob: float = sin(_anim_clock * 3.0) * 0.02
+	var sx: float = 1.0 + bob * 0.5
+	var sy: float = 1.0 + bob
+	var off_x: float = 0.0
+	var rot: float = 0.0
+	match _state:
+		State.RED_WINDUP:
+			sx = 0.95 + 0.03 * sin(_anim_clock * 28.0)
+			sy = 1.06
+			off_x = sin(_anim_clock * 40.0) * 1.0
+		State.CLEAVE:
+			sx = 1.14
+			sy = 0.90
+			off_x = float(_facing) * 3.0
+		State.RECOVER:
+			sy = 0.96
+		State.KNEEL_EXECUTABLE:
+			sy = 0.80
+			sx = 1.08
+			rot = deg_to_rad(7.0 * float(_facing))
+	if _embers != null:
+		_embers.emitting = phase >= 2 and _state != State.DEAD
+		_embers.position.x = off_x
+	_sprite.scale.x = absf(_sprite.scale.x) * 0.0 + _base_scale().x * sx
+	_sprite.scale.y = _base_scale().y * sy
+	_sprite.position = Vector2(off_x, 0.0)
+	_sprite.rotation = rot
+
+
+var _skin_base_scale_cache: Vector2 = Vector2.ZERO
+
+
+func _base_scale() -> Vector2:
+	if _skin_base_scale_cache == Vector2.ZERO:
+		var sk: Dictionary = DataLoader.get_skin("boss_gatekeeper")
+		var sc: float = float(sk.get("sprite_scale", 0.19))
+		_skin_base_scale_cache = Vector2(sc, sc)
+	return _skin_base_scale_cache
 
 
 func take_hit(damage: int, knockback: Vector2, is_crit: bool, _hit_dir: int) -> bool:
 	if _state == State.DEAD:
 		return false
-	# 若未处决、血量将归零时，给玩家一次帅气的残血跪地处决机会（若已在跪地态或一击秒杀则直接斩杀）
 	var next_hp: int = current_hp - damage
 	if next_hp <= 0 and _state != State.KNEEL_EXECUTABLE and not (OS.is_debug_build() and GameState.debug_one_hit_kill):
 		current_hp = maxi(1, int(round(float(max_hp) * 0.10)))
@@ -256,8 +323,10 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, _hit_dir: int) -> 
 
 	if phase == 1 and get_hp_ratio() <= 0.50:
 		phase = 2
+		if _embers != null:
+			_embers.emitting = true
 		_state = State.RED_WINDUP
-		_state_timer = 0.52
+		_state_timer = 0.52 / _spd_mult
 		AudioManager.play_sfx("hit_poise_break", 0.05, 1.0)
 		GameState.trigger_screen_shake(7.0, Vector2(0.0, 1.0))
 		phase_changed.emit(2)
@@ -269,6 +338,8 @@ func _die() -> void:
 	_state = State.DEAD
 	collision_layer = 0
 	_attack_area.monitoring = false
+	if _embers != null:
+		_embers.emitting = false
 	_play_anim("death", true)
 	AudioManager.play_sfx("execute_ink", 0.04, 1.2)
 	GameState.mark_permanent_enemy_defeated(boss_id)
@@ -285,9 +356,8 @@ func _die() -> void:
 func _draw() -> void:
 	if _state == State.DEAD:
 		return
-	# 巨大焚门红光十字预警（暗红蓄力气场 + 十字星芒 + 长刀危险锋线）
 	if _state == State.RED_WINDUP:
-		var gp: Vector2 = Vector2(float(_facing) * 14.0, -56.0)
+		var gp: Vector2 = Vector2(float(_facing) * 16.0, -58.0)
 		var sp: float = 17.0 + 5.5 * sin(_anim_clock * 22.0)
 		draw_circle(gp, sp * 1.25, Color(0.92, 0.16, 0.12, 0.14))
 		draw_arc(gp, sp * 1.08, 0.0, TAU, 24, Color(0.98, 0.26, 0.18, 0.58), 1.6)
@@ -298,17 +368,22 @@ func _draw() -> void:
 		draw_line(gp + Vector2(-sp * 0.56, sp * 0.56), gp + Vector2(sp * 0.56, -sp * 0.56), Color(0.98, 0.34, 0.24, 0.72), 1.5)
 		draw_circle(gp, 3.6, Color(1.0, 0.96, 0.88, 1.0))
 
-	# 跪地可处决朱砂巨印
+	# 二阶段琥珀残火上升
+	if phase >= 2:
+		var pulse: float = 0.65 + 0.35 * sin(_anim_clock * 7.0)
+		draw_arc(Vector2(0.0, -54.0), 44.0, 0.0, TAU, 30, Color(1.0, 0.62, 0.28, 0.26 * pulse), 1.8)
+
 	if is_executable():
 		var ep: float = 0.75 + 0.25 * sin(_anim_clock * 11.0)
-		var sc: Vector2 = Vector2(0.0, -88.0)
+		var sc: Vector2 = Vector2(0.0, -92.0)
 		draw_circle(sc, 11.0 * ep, Color(0.88, 0.20, 0.16, 0.92))
 		draw_arc(sc, 14.0 * ep, 0.0, TAU, 24, Color(0.98, 0.90, 0.76, 0.96), 1.6)
+		draw_line(sc + Vector2(-5, 0), sc + Vector2(5, 0), Color(1.0, 0.95, 0.88, 0.96), 1.8)
+		draw_line(sc + Vector2(0, -5), sc + Vector2(0, 5), Color(1.0, 0.95, 0.88, 0.96), 1.8)
 
-	# 细琥珀韧性条
 	var p_ratio: float = clampf(current_poise / maxf(1.0, max_poise), 0.0, 1.0)
-	draw_rect(Rect2(-26, -74, 52, 4), Color(0.05, 0.06, 0.08, 0.90))
-	draw_rect(Rect2(-25, -73, 50.0 * p_ratio, 2), Color(0.92, 0.74, 0.36, 0.96))
+	draw_rect(Rect2(-26, -84, 52, 4), Color(0.05, 0.06, 0.08, 0.90))
+	draw_rect(Rect2(-25, -83, 50.0 * p_ratio, 2), Color(0.92, 0.74, 0.36, 0.96))
 
 
 func _play_anim(anim_name: String, restart: bool = false) -> void:
