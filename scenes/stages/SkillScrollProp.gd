@@ -17,6 +17,7 @@ var _player_near: bool = false
 var _time: float = 0.0
 var _icon: Sprite2D = null
 var _glow: SoftGlowFlicker = null
+var _hint_label: Label = null
 
 
 func configure(cfg: Dictionary) -> void:
@@ -45,19 +46,32 @@ func _ready() -> void:
 	sb.content_margin_bottom = 2.0
 	_hint.add_theme_stylebox_override("panel", sb)
 	var lbl: Label = Label.new()
-	lbl.text = "[E] 研读 %s" % label_text
+	lbl.name = "HintLabel"
+	_hint_label = lbl
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_size_override("font_size", 8)
 	lbl.add_theme_color_override("font_color", Color(0.62, 0.94, 0.90, 1.0))
 	_hint.add_child(lbl)
 	add_child(_hint)
+	if not InputConfigSystem.input_device_changed.is_connected(_on_input_device_changed):
+		InputConfigSystem.input_device_changed.connect(_on_input_device_changed)
+	_refresh_hint_text()
 	if is_collected:
 		if _icon != null:
 			_icon.visible = false
 		if _glow != null:
 			_glow.visible = false
 	queue_redraw()
+
+
+func _on_input_device_changed(_device: String) -> void:
+	_refresh_hint_text()
+
+
+func _refresh_hint_text() -> void:
+	if _hint_label != null:
+		_hint_label.text = "%s 研读 %s" % [InputConfigSystem.get_action_glyph("interact"), label_text]
 
 
 func _build_visuals() -> void:

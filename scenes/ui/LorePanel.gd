@@ -16,6 +16,7 @@ var _backdrop: ColorRect
 var _progress_label: Label
 var _list_vbox: VBoxContainer
 var _rows: Array[PanelContainer] = []
+var _btn_close: Button = null
 
 
 func _ready() -> void:
@@ -49,6 +50,14 @@ func open_panel() -> void:
 	AudioManager.play_sfx("ui_click", 0.04)
 	refresh()
 	panel_opened.emit()
+	_focus_lore_default.call_deferred()
+
+
+func _focus_lore_default() -> void:
+	if not is_open():
+		return
+	if _btn_close != null:
+		_btn_close.grab_focus()
 
 
 func close_panel() -> void:
@@ -58,6 +67,7 @@ func close_panel() -> void:
 	get_tree().paused = false
 	GameState.request_input_reset("lore_panel_close")
 	AudioManager.play_sfx("ui_click", 0.04)
+	InputConfigSystem.release_focus()
 	panel_closed.emit()
 
 
@@ -110,11 +120,14 @@ func _build_ui() -> void:
 	header.add_child(_progress_label)
 
 	var btn_close: Button = Button.new()
+	btn_close.name = "LoreCloseButton"
 	btn_close.text = "关闭 [Esc]"
 	btn_close.custom_minimum_size = Vector2(54.0, 16.0)
 	btn_close.add_theme_font_size_override("font_size", 7)
+	btn_close.focus_mode = Control.FOCUS_ALL
 	btn_close.pressed.connect(close_panel)
 	header.add_child(btn_close)
+	_btn_close = btn_close
 
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

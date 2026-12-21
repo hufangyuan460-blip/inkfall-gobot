@@ -9,6 +9,7 @@ var _lamp_sprite: Sprite2D
 var _glow_sprite: Sprite2D
 var _motes: CPUParticles2D
 var _hint_panel: PanelContainer
+var _hint_label: Label = null
 var _time: float = 0.0
 var _player_near: bool = false
 
@@ -66,13 +67,26 @@ func _build_visuals() -> void:
 	_hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint_panel.position = Vector2(-38.0, -66.0)
 	var lbl: Label = Label.new()
-	lbl.text = "[E] 休整/启程"
+	lbl.name = "HintLabel"
+	_hint_label = lbl
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_size_override("font_size", 8)
 	lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.76, 1.0))
 	_hint_panel.add_child(lbl)
 	add_child(_hint_panel)
+	if not InputConfigSystem.input_device_changed.is_connected(_on_input_device_changed):
+		InputConfigSystem.input_device_changed.connect(_on_input_device_changed)
+	_refresh_hint_text()
+
+
+func _on_input_device_changed(_device: String) -> void:
+	_refresh_hint_text()
+
+
+func _refresh_hint_text() -> void:
+	if _hint_label != null:
+		_hint_label.text = "%s 休整/启程" % InputConfigSystem.get_action_glyph("interact")
 
 
 func _create_radial_glow_texture(size_px: int) -> ImageTexture:

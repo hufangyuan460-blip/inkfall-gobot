@@ -18,6 +18,7 @@ var _time: float = 0.0
 var _sprite: Sprite2D = null
 var _glow: SoftGlowFlicker = null
 var _visual_height: float = 44.0
+var _hint_label: Label = null
 
 
 func configure(cfg: Dictionary) -> void:
@@ -35,17 +36,30 @@ func _ready() -> void:
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.position = Vector2(-28.0, -_visual_height - 20.0)
 	var lbl: Label = Label.new()
-	lbl.text = "[E] 拔剑"
+	lbl.name = "HintLabel"
+	_hint_label = lbl
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_size_override("font_size", 8)
 	lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.76, 1.0))
 	_hint.add_child(lbl)
 	add_child(_hint)
+	if not InputConfigSystem.input_device_changed.is_connected(_on_input_device_changed):
+		InputConfigSystem.input_device_changed.connect(_on_input_device_changed)
+	_refresh_hint_text()
 	if is_drawn and _sprite != null:
 		_sprite.visible = false
 		if _glow != null:
 			_glow.visible = false
+
+
+func _on_input_device_changed(_device: String) -> void:
+	_refresh_hint_text()
+
+
+func _refresh_hint_text() -> void:
+	if _hint_label != null:
+		_hint_label.text = "%s 拔剑" % InputConfigSystem.get_action_glyph("interact")
 
 
 func _build_visuals() -> void:

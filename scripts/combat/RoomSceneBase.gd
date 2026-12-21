@@ -50,6 +50,23 @@ var execution_fountain_count: int = 0
 var _camera: Camera2D
 var _shake_strength: float = 0.0
 var _shake_dir: Vector2 = Vector2.RIGHT
+
+# ---- V7.3 相机 Juice：FastNoiseLite 平方衰减 trauma 震屏 + 非缩放推进 + 瞬时微推镜 ----
+const TRAUMA_DECAY_PER_SEC: float = 1.35
+const TRAUMA_MAX_OFFSET_PX: float = 8.0
+const TRAUMA_NOISE_FREQ: float = 90.0
+const MICRO_ZOOM_IN_TIME: float = 0.04
+const MICRO_ZOOM_OUT_TIME: float = 0.14
+const MICRO_ZOOM_MAX: float = 1.08
+var camera_trauma: float = 0.0
+var camera_shake_offset: Vector2 = Vector2.ZERO
+var camera_zoom_current: float = 1.0
+var camera_zoom_target: float = 1.0
+var micro_zoom_phase: int = 0 # 0 idle / 1 push-in / 2 spring return
+var micro_zoom_timer: float = 0.0
+var micro_zoom_count: int = 0
+var _trauma_time: float = 0.0
+var _trauma_noise: FastNoiseLite = null
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _enemy_cfg_by_id: Dictionary = {}
 var _enemy_nodes_by_id: Dictionary = {}
@@ -116,6 +133,12 @@ func _ready() -> void:
 
 	AudioManager.play_bgm(str(room_data.get("bgm", "camp")))
 	GameState.screen_shake_requested.connect(_on_screen_shake_requested)
+	if not GameState.micro_zoom_requested.is_connected(_on_micro_zoom_requested):
+		GameState.micro_zoom_requested.connect(_on_micro_zoom_requested)
+	_trauma_noise = FastNoiseLite.new()
+	_trauma_noise.noise_type = FastNoiseLite.TYPE_PERLIN
+	_trauma_noise.frequency = 1.0
+	_trauma_noise.seed = 7319
 	if _boss_fight_active:
 		var pre_trig: String = str(_boss_cfg.get("pre_trigger", "ch1_boss_pre"))
 		StoryToast.show_room_poem(GameState.current_room_id, pre_trig)
@@ -131,6 +154,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if GameState.screen_shake_requested.is_connected(_on_screen_shake_requested):
 		GameState.screen_shake_requested.disconnect(_on_screen_shake_requested)
+	if GameState.micro_zoom_requested.is_connected(_on_micro_zoom_requested):
+		GameState.micro_zoom_requested.disconnect(_on_micro_zoom_requested)
 
 
 func _build_camera() -> void:
@@ -378,7 +403,7 @@ func _on_prologue_sword_drawn(_item_id: String) -> void:
 	if player != null:
 		player.combat_enabled = true
 		player.lantern_aura_enabled = false
-		player.show_micro_hint("[J/左键] 挥剑劈木碎陶", 2.2)
+		player.show_micro_hint("{gc:light_attack} 挥剑劈木碎陶", 2.2)
 	if _dark_fog_rect != null and is_instance_valid(_dark_fog_rect):
 		var tw: Tween = create_tween()
 		tw.tween_property(_dark_fog_rect, "color:a", 0.0, 0.72)
@@ -958,6 +983,18 @@ func _close_all_modals() -> void:
 func handle_modal_input(event: InputEvent) -> void:
 	if SceneRouter.is_transitioning or event.is_echo():
 		return
+	# 按键重绑监听态：全部输入交由 InputConfigSystem 捕获（Esc/B 取消不误关面板）
+	if InputConfigSystem.is_listening():
+		return
+
+	# 手柄 LB/RB：切换当前模态面板的页签（设置/行囊/五墨灵盘/引魂灯）
+	if event is InputEventJoypadButton:
+		var jb: InputEventJoypadButton = event as InputEventJoypadButton
+		if jb.pressed and (int(jb.button_index) == JOY_BUTTON_LEFT_SHOULDER or int(jb.button_index) == JOY_BUTTON_RIGHT_SHOULDER):
+			var dir: int = -1 if int(jb.button_index) == JOY_BUTTON_LEFT_SHOULDER else 1
+			if _cycle_open_modal_tab(dir):
+				get_viewport().set_input_as_handled()
+			return
 
 	if OS.is_debug_build() and event is InputEventKey:
 		var kev: InputEventKey = event as InputEventKey
@@ -1009,8 +1046,17 @@ func handle_modal_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
+	if event.is_action_pressed("ui_cancel"):
+		# 手柄 B / 非 pause 绑定的返回键：关闭当前最上层模态（无模态时不拦截，保留 B=闪避）
+		if _close_top_modal_if_any():
+			get_viewport().set_input_as_handled()
+		return
+
 	if event.is_action_pressed("interact"):
 		if shrine_menu != null and shrine_menu.is_open():
+			# 手柄 D-Up 同时映射 interact 与内置 ui_up：在灯菜单内优先作为焦点导航，不误关面板
+			if event is InputEventJoypadButton or event.is_action_pressed("ui_up"):
+				return
 			shrine_menu.close_menu()
 			get_viewport().set_input_as_handled()
 			return
@@ -1055,19 +1101,157 @@ func handle_modal_input(event: InputEvent) -> void:
 			return
 
 
+func _cycle_open_modal_tab(dir: int) -> bool:
+	if hud != null and hud.is_pause_open():
+		hud.cycle_settings_tab(dir)
+		return true
+	if inventory_panel != null and inventory_panel.is_open():
+		inventory_panel.cycle_tab(dir)
+		return true
+	if skill_board_panel != null and skill_board_panel.is_open():
+		skill_board_panel.cycle_tab(dir)
+		return true
+	if shrine_menu != null and shrine_menu.is_open():
+		shrine_menu.cycle_tab(dir)
+		return true
+	if smith_menu != null and smith_menu.is_open():
+		smith_menu.cycle_tab(dir)
+		return true
+	return false
+
+
+func _close_top_modal_if_any() -> bool:
+	if debug_panel != null and debug_panel.is_open():
+		debug_panel.close_panel()
+		return true
+	if inventory_panel != null and inventory_panel.is_open():
+		inventory_panel.close_panel()
+		return true
+	if skill_board_panel != null and skill_board_panel.is_open():
+		skill_board_panel.close_panel()
+		return true
+	if shrine_menu != null and shrine_menu.is_open():
+		shrine_menu.close_menu()
+		return true
+	if smith_menu != null and smith_menu.is_open():
+		smith_menu.close_menu()
+		return true
+	if musician_dialog != null and musician_dialog.is_open():
+		musician_dialog.close_dialog()
+		return true
+	if lore_panel != null and lore_panel.is_open():
+		lore_panel.close_panel()
+		return true
+	if hud != null and hud.is_pause_open():
+		hud.toggle_pause()
+		return true
+	return false
+
+
+func add_camera_trauma(amount: float) -> void:
+	camera_trauma = clampf(camera_trauma + clampf(amount, 0.0, 1.0), 0.0, 1.0)
+
+
+func get_camera_trauma() -> float:
+	return camera_trauma
+
+
+func trigger_micro_zoom(amount: float = 1.05) -> void:
+	_on_micro_zoom_requested(amount)
+
+
+func _on_micro_zoom_requested(amount: float) -> void:
+	if amount <= 1.0005:
+		camera_zoom_target = 1.0
+		if camera_zoom_current > 1.0005:
+			micro_zoom_phase = 2
+			micro_zoom_timer = 0.0
+		else:
+			micro_zoom_phase = 0
+			camera_zoom_current = 1.0
+			_apply_camera_zoom()
+		return
+	camera_zoom_target = clampf(amount, 1.0, MICRO_ZOOM_MAX)
+	micro_zoom_phase = 1
+	micro_zoom_timer = 0.0
+	micro_zoom_count += 1
+
+
+func _apply_camera_zoom() -> void:
+	if _camera == null:
+		return
+	_camera.zoom = Vector2(camera_zoom_current, camera_zoom_current)
+
+
+func _update_micro_zoom(rdt: float) -> void:
+	if micro_zoom_phase == 0:
+		if camera_zoom_current != 1.0 or camera_zoom_target != 1.0:
+			camera_zoom_current = 1.0
+			camera_zoom_target = 1.0
+			_apply_camera_zoom()
+		return
+	micro_zoom_timer += rdt
+	if micro_zoom_phase == 1:
+		var p: float = clampf(micro_zoom_timer / MICRO_ZOOM_IN_TIME, 0.0, 1.0)
+		var e: float = 1.0 - pow(1.0 - p, 3.0)
+		camera_zoom_current = lerpf(1.0, camera_zoom_target, e)
+		if p >= 1.0:
+			micro_zoom_phase = 2
+			micro_zoom_timer = 0.0
+	else:
+		var p2: float = clampf(micro_zoom_timer / MICRO_ZOOM_OUT_TIME, 0.0, 1.0)
+		var e2: float = 1.0 - pow(1.0 - p2, 3.0)
+		var amp: float = camera_zoom_target - 1.0
+		# 弹性回位：先轻微过冲再严格收敛 1.0
+		camera_zoom_current = maxf(1.0, lerpf(camera_zoom_target, 1.0, e2) + amp * 0.12 * sin(p2 * PI) * (1.0 - p2))
+		if p2 >= 1.0:
+			micro_zoom_phase = 0
+			micro_zoom_timer = 0.0
+			camera_zoom_current = 1.0
+			camera_zoom_target = 1.0
+			_apply_camera_zoom()
+			return
+	_apply_camera_zoom()
+
+
+func get_camera_juice_state() -> Dictionary:
+	return {
+		"trauma": camera_trauma,
+		"shake_offset": camera_shake_offset,
+		"zoom_current": camera_zoom_current,
+		"zoom_target": camera_zoom_target,
+		"micro_zoom_phase": micro_zoom_phase,
+		"micro_zoom_count": micro_zoom_count,
+	}
+
+
+func _update_camera_juice(delta: float) -> void:
+	if _camera == null:
+		return
+	# 真实时间推进：hitstop / 慢动作期间（time_scale≈0.04）震屏与微推镜继续咬合推进
+	var ts: float = Engine.time_scale
+	var rdt: float = delta / maxf(0.05, ts) if ts < 0.95 else delta
+	_trauma_time += rdt
+	if camera_trauma > 0.0:
+		camera_trauma = maxf(0.0, camera_trauma - TRAUMA_DECAY_PER_SEC * rdt)
+	var t2: float = camera_trauma * camera_trauma
+	if t2 > 0.0001 and _trauma_noise != null:
+		var n1: float = _trauma_noise.get_noise_2d(_trauma_time * TRAUMA_NOISE_FREQ, 0.0)
+		var n2: float = _trauma_noise.get_noise_2d(0.0, _trauma_time * TRAUMA_NOISE_FREQ + 137.0)
+		var off: Vector2 = Vector2(n1, n2 * 0.85) * TRAUMA_MAX_OFFSET_PX * t2
+		off += _shake_dir * TRAUMA_MAX_OFFSET_PX * 0.22 * t2
+		camera_shake_offset = Vector2(round(off.x), round(off.y))
+	else:
+		camera_shake_offset = Vector2.ZERO
+	_camera.offset = camera_shake_offset
+	_update_micro_zoom(rdt)
+
+
 func _process(delta: float) -> void:
 	if is_large_map and player != null and _camera != null:
 		_camera.position = _compute_camera_target()
 
-	if _shake_strength > 0.05:
-		var jitter: Vector2 = Vector2(
-			_rng.randf_range(-1.0, 1.0),
-			_rng.randf_range(-0.7, 0.7),
-		)
-		_camera.offset = (_shake_dir * 0.55 + jitter * 0.45) * _shake_strength
-		_shake_strength = move_toward(_shake_strength, 0.0, 26.0 * delta)
-	else:
-		_camera.offset = Vector2.ZERO
+	_update_camera_juice(delta)
 
 	if player == null:
 		return
@@ -1131,5 +1315,7 @@ func _process(delta: float) -> void:
 
 
 func _on_screen_shake_requested(strength: float, direction: Vector2) -> void:
+	# 普通/方向性震屏接口保持兼容：strength 映射为 trauma 累加（平方衰减偏移）
 	_shake_strength = maxf(_shake_strength, strength)
 	_shake_dir = direction.normalized() if direction.length() > 0.01 else Vector2.RIGHT
+	add_camera_trauma(clampf(strength / 7.5, 0.15, 1.0))

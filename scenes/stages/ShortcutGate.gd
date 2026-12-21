@@ -71,6 +71,12 @@ func _ready() -> void:
 	lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.74, 1.0))
 	_hint.add_child(lbl)
 	add_child(_hint)
+	if not InputConfigSystem.input_device_changed.is_connected(_on_input_device_changed):
+		InputConfigSystem.input_device_changed.connect(_on_input_device_changed)
+	_sync_visual()
+
+
+func _on_input_device_changed(_device: String) -> void:
 	_sync_visual()
 
 
@@ -83,12 +89,13 @@ func _sync_visual() -> void:
 	if _hint != null:
 		var lbl: Label = _hint.get_node_or_null("HintLabel") as Label
 		if lbl != null:
+			var glyph: String = InputConfigSystem.get_action_glyph("interact")
 			if unlocked:
-				lbl.text = "[E] 经捷径前往 · %s" % label
+				lbl.text = "%s 经捷径前往 · %s" % [glyph, label]
 			elif not requires_enemy.is_empty() and not GameState.is_enemy_defeated(requires_enemy) and not GameState.is_permanent_enemy_defeated(requires_enemy):
 				lbl.text = "%s（需先击败守门敌人）" % label
 			else:
-				lbl.text = "[E] 开启铁门 · %s" % label
+				lbl.text = "%s 开启铁门 · %s" % [glyph, label]
 
 
 func set_player_near(near: bool) -> void:

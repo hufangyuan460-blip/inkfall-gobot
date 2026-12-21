@@ -19,6 +19,7 @@ var is_broken: bool = false
 var _col: CollisionShape2D
 var _secret_veil: Node2D
 var _hint: PanelContainer
+var _hint_label: Label = null
 var _player_near: bool = false
 var _time: float = 0.0
 var _wall_visual: Node2D = null
@@ -124,13 +125,26 @@ func _build_hint() -> void:
 	sb.content_margin_bottom = 2
 	_hint.add_theme_stylebox_override("panel", sb)
 	var lbl: Label = Label.new()
-	lbl.text = "[左键/J] 劈碎裂墙"
+	lbl.name = "HintLabel"
+	_hint_label = lbl
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_size_override("font_size", 8)
 	lbl.add_theme_color_override("font_color", Color(0.97, 0.90, 0.72, 1.0))
 	_hint.add_child(lbl)
 	add_child(_hint)
+	if not InputConfigSystem.input_device_changed.is_connected(_on_input_device_changed):
+		InputConfigSystem.input_device_changed.connect(_on_input_device_changed)
+	_refresh_hint_text()
+
+
+func _on_input_device_changed(_device: String) -> void:
+	_refresh_hint_text()
+
+
+func _refresh_hint_text() -> void:
+	if _hint_label != null:
+		_hint_label.text = "%s 劈碎裂墙" % InputConfigSystem.get_action_glyph_compound("light_attack")
 
 
 func set_player_near(near: bool) -> void:

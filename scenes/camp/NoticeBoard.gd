@@ -8,6 +8,7 @@ var board_id: String = "ch1_gate_notice"
 var trigger_key: String = "ch1_gate_notice"
 var label_text: String = "残破告示"
 var _hint: PanelContainer
+var _hint_label: Label = null
 var _player_near: bool = false
 var _time: float = 0.0
 
@@ -26,15 +27,28 @@ func _ready() -> void:
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.position = Vector2(-34.0, -60.0)
 	var lbl: Label = Label.new()
-	lbl.text = "[E] %s" % label_text
+	lbl.name = "HintLabel"
+	_hint_label = lbl
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_size_override("font_size", 8)
 	lbl.add_theme_color_override("font_color", Color(0.95, 0.90, 0.78, 1.0))
 	_hint.add_child(lbl)
 	add_child(_hint)
+	if not InputConfigSystem.input_device_changed.is_connected(_on_input_device_changed):
+		InputConfigSystem.input_device_changed.connect(_on_input_device_changed)
+	_refresh_hint_text()
 	_build_cutout()
 	queue_redraw()
+
+
+func _on_input_device_changed(_device: String) -> void:
+	_refresh_hint_text()
+
+
+func _refresh_hint_text() -> void:
+	if _hint_label != null:
+		_hint_label.text = "%s %s" % [InputConfigSystem.get_action_glyph("interact"), label_text]
 
 
 func _build_cutout() -> void:

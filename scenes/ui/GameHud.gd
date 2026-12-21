@@ -34,6 +34,14 @@ var _pause_diff_desc: Label = null
 var _pause_diff_hint: Label = null
 var _is_hub: bool = false
 
+# V7.3：HUD 动态设备提示 + 设置页签（基础设置 | 按键设置）+ 手柄焦点导航
+var _keys_hint_label: Label = null
+var _pause_vbox: VBoxContainer = null
+var _pause_basic_controls: Array[Control] = []
+var _pause_tab_buttons: Dictionary = {}
+var _keybind_panel: KeybindSettingsPanel = null
+var _settings_tab: String = "basic"
+
 
 func _ready() -> void:
 	layer = 40
@@ -61,6 +69,11 @@ func _ready() -> void:
 	_on_difficulty_changed(GameState.difficulty_id)
 	_on_gourd_changed(GameState.gourd_charges, GameState.gourd_max_charges)
 	_on_lore_changed("")
+	if not InputConfigSystem.input_device_changed.is_connected(_on_input_device_changed):
+		InputConfigSystem.input_device_changed.connect(_on_input_device_changed)
+	if not InputConfigSystem.bindings_changed.is_connected(_on_input_bindings_changed):
+		InputConfigSystem.bindings_changed.connect(_on_input_bindings_changed)
+	_on_input_device_changed(InputConfigSystem.last_input_device)
 
 
 func _exit_tree() -> void:
@@ -86,6 +99,10 @@ func _exit_tree() -> void:
 		GameState.lore_collected.disconnect(_on_lore_changed)
 	if ActiveSkillSystem.slots_changed.is_connected(_on_skill_slots_changed):
 		ActiveSkillSystem.slots_changed.disconnect(_on_skill_slots_changed)
+	if InputConfigSystem.input_device_changed.is_connected(_on_input_device_changed):
+		InputConfigSystem.input_device_changed.disconnect(_on_input_device_changed)
+	if InputConfigSystem.bindings_changed.is_connected(_on_input_bindings_changed):
+		InputConfigSystem.bindings_changed.disconnect(_on_input_bindings_changed)
 
 
 func set_room_info(room_name: String, is_hub: bool) -> void:
@@ -102,6 +119,8 @@ func toggle_pause() -> void:
 	if SceneRouter.is_transitioning:
 		return
 	var next_open: bool = not _pause_backdrop.visible
+	if not next_open and InputConfigSystem.is_listening():
+		InputConfigSystem.cancel_listen()
 	_pause_backdrop.visible = next_open
 	get_tree().paused = next_open
 	GameState.request_input_reset("pause" if next_open else "resume")
@@ -113,12 +132,100 @@ func toggle_pause() -> void:
 		_refresh_pause_difficulty()
 		if _pause_diff_hint != null:
 			_pause_diff_hint.text = ""
+		set_settings_tab("basic")
+		_focus_pause_default.call_deferred()
+	else:
+		InputConfigSystem.release_focus()
+
+
+func _focus_pause_default() -> void:
+	if _pause_backdrop == null or not _pause_backdrop.visible:
+		return
+	if _settings_tab == "keybind" and _keybind_panel != null:
+		_keybind_panel.focus_first_binding()
+		return
+	var first: Control = InputConfigSystem.focus_first_in(_pause_reserved_scope())
+	if first == null:
+		first = InputConfigSystem.focus_first_in(_pause_backdrop)
+	if first != null:
+		first.grab_focus()
+
+
+func _pause_reserved_scope() -> Node:
+	return _pause_panel
+
+
+func is_keybind_tab_active() -> bool:
+	return _settings_tab == "keybind"
+
+
+func get_keybind_panel() -> KeybindSettingsPanel:
+	return _keybind_panel
+
+
+func get_settings_tab() -> String:
+	return _settings_tab
+
+
+func set_settings_tab(tab: String) -> void:
+	if tab != "keybind":
+		tab = "basic"
+	if InputConfigSystem.is_listening() and tab != _settings_tab:
+		InputConfigSystem.cancel_listen()
+	_settings_tab = tab
+	var show_basic: bool = (tab == "basic")
+	for c in _pause_basic_controls:
+		if c != null and is_instance_valid(c):
+			c.visible = show_basic
+	if _keybind_panel != null and is_instance_valid(_keybind_panel):
+		_keybind_panel.visible = not show_basic
+	if _pause_panel != null:
+		_pause_panel.custom_minimum_size = Vector2(216.0, 238.0) if show_basic else Vector2(458.0, 250.0)
+	for tid in _pause_tab_buttons.keys():
+		var btn: Button = _pause_tab_buttons[tid] as Button
+		if btn == null:
+			continue
+		var active: bool = str(tid) == tab
+		btn.add_theme_color_override("font_color", Color(0.96, 0.78, 0.42, 1.0) if active else Color(0.72, 0.76, 0.78, 0.92))
+		btn.modulate = Color(1.0, 1.0, 1.0, 1.0) if active else Color(0.86, 0.88, 0.90, 0.90)
+	if _pause_backdrop != null and _pause_backdrop.visible:
+		_focus_pause_default.call_deferred()
+
+
+func cycle_settings_tab(dir: int) -> void:
+	if InputConfigSystem.is_listening():
+		return
+	AudioManager.play_sfx("ui_click", 0.04)
+	set_settings_tab("keybind" if _settings_tab == "basic" else "basic")
+
+
+func _on_settings_tab_pressed(tab: String) -> void:
+	if InputConfigSystem.is_listening():
+		return
+	AudioManager.play_sfx("ui_click", 0.04)
+	set_settings_tab(tab)
 
 
 func _process(_delta: float) -> void:
 	if _mute_label != null:
 		_mute_label.text = "[M] 静音" if AudioManager.muted else "[M] 音"
 	_refresh_skill_badges()
+
+
+func _on_input_device_changed(_device: String) -> void:
+	_refresh_device_hints()
+
+
+func _on_input_bindings_changed() -> void:
+	_refresh_device_hints()
+	_refresh_skill_badges()
+
+
+func _refresh_device_hints() -> void:
+	if _keys_hint_label != null:
+		_keys_hint_label.text = InputConfigSystem.get_hud_hint_line()
+	if _gourd_label != null:
+		_gourd_label.text = "葫芦 %d/%d %s" % [GameState.gourd_charges, GameState.gourd_max_charges, InputConfigSystem.get_action_glyph("use_gourd")]
 
 
 func _build_hud() -> void:
@@ -246,13 +353,17 @@ func _build_hud() -> void:
 	_lore_label.add_theme_color_override("font_color", Color(0.82, 0.76, 0.58, 0.95))
 	root.add_child(_lore_label)
 
-	# 左下极简操作角标
+	# 左下极简操作角标（随键鼠/手柄设备切换即时刷新）
 	var keys_hint: Label = Label.new()
-	keys_hint.text = "A/D 移 · Space 跳 · Shift 闪 · F 弹 · 左/右 攻 · V 绝墨 · H 葫芦 · 1-4 墨技 · K 灵盘 · Tab 行囊"
-	keys_hint.position = Vector2(10, 255)
+	keys_hint.name = "DeviceKeysHint"
+	keys_hint.text = InputConfigSystem.get_hud_hint_line()
+	keys_hint.position = Vector2(10, 254)
+	keys_hint.size = Vector2(460, 12)
+	keys_hint.clip_text = true
 	keys_hint.add_theme_font_size_override("font_size", 7)
-	keys_hint.add_theme_color_override("font_color", Color(0.76, 0.80, 0.82, 0.68))
+	keys_hint.add_theme_color_override("font_color", Color(0.76, 0.80, 0.82, 0.70))
 	root.add_child(keys_hint)
+	_keys_hint_label = keys_hint
 
 	# 左下灯油葫芦次数（H / 5 饮用回血；新切图图标）
 	var gourd_panel: PanelContainer = PanelContainer.new()
@@ -352,6 +463,7 @@ func _build_hud() -> void:
 
 func _build_pause_overlay() -> void:
 	_pause_backdrop = ColorRect.new()
+	_pause_backdrop.name = "PauseBackdrop"
 	_pause_backdrop.visible = false
 	_pause_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_pause_backdrop.color = Color(0.03, 0.04, 0.05, 0.68)
@@ -362,18 +474,41 @@ func _build_pause_overlay() -> void:
 	_pause_backdrop.add_child(center)
 
 	_pause_panel = PanelContainer.new()
+	_pause_panel.name = "PausePanel"
 	_pause_panel.custom_minimum_size = Vector2(216, 238)
 	center.add_child(_pause_panel)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 4)
 	_pause_panel.add_child(vbox)
+	_pause_vbox = vbox
+	_pause_basic_controls.clear()
 
 	var title: Label = Label.new()
 	title.text = "暂 停 · 设 置"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 11)
 	vbox.add_child(title)
+
+	# V7.3 设置页签：基础设置 | 按键设置（LB/RB 切页签）
+	var tab_row: HBoxContainer = HBoxContainer.new()
+	tab_row.name = "PauseSettingsTabs"
+	tab_row.add_theme_constant_override("separation", 4)
+	vbox.add_child(tab_row)
+	_pause_tab_buttons.clear()
+	for pair in [["basic", "基础设置"], ["keybind", "按键设置"]]:
+		var tid: String = str(pair[0])
+		var tbtn: Button = Button.new()
+		tbtn.name = "PauseTab_%s" % tid
+		tbtn.text = str(pair[1])
+		tbtn.custom_minimum_size = Vector2(0.0, 16.0)
+		tbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tbtn.add_theme_font_size_override("font_size", 8)
+		tbtn.focus_mode = Control.FOCUS_ALL
+		var captured_tid: String = tid
+		tbtn.pressed.connect(func() -> void: _on_settings_tab_pressed(captured_tid))
+		tab_row.add_child(tbtn)
+		_pause_tab_buttons[tid] = tbtn
 
 	# 难度四档收进设置面板（战斗中尝试切换会被 GameState 拒绝并提示）
 	var diff_box: PanelContainer = PanelContainer.new()
@@ -389,6 +524,7 @@ func _build_pause_overlay() -> void:
 	dsb.content_margin_bottom = 3.0
 	diff_box.add_theme_stylebox_override("panel", dsb)
 	vbox.add_child(diff_box)
+	_pause_basic_controls.append(diff_box)
 	var dvc: VBoxContainer = VBoxContainer.new()
 	dvc.add_theme_constant_override("separation", 2)
 	diff_box.add_child(dvc)
@@ -410,6 +546,7 @@ func _build_pause_overlay() -> void:
 		dbtn.custom_minimum_size = Vector2(46.0, 17.0)
 		dbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		dbtn.add_theme_font_size_override("font_size", 7)
+		dbtn.focus_mode = Control.FOCUS_ALL
 		dbtn.tooltip_text = str(def.get("subtitle", ""))
 		dbtn.pressed.connect(func() -> void:
 			_on_pause_difficulty_pressed(did)
@@ -434,15 +571,23 @@ func _build_pause_overlay() -> void:
 	_master_slider = _add_slider_row(vbox, "总音量", AudioManager.master_volume)
 	_bgm_slider = _add_slider_row(vbox, "音 乐", AudioManager.bgm_volume)
 	_sfx_slider = _add_slider_row(vbox, "音 效", AudioManager.sfx_volume)
+	for sl in [_master_slider, _bgm_slider, _sfx_slider]:
+		if sl != null and sl.get_parent() is Control:
+			var row_c: Control = sl.get_parent() as Control
+			if not _pause_basic_controls.has(row_c):
+				_pause_basic_controls.append(row_c)
 
 	var btn_resume: Button = Button.new()
 	btn_resume.name = "BtnResume"
 	btn_resume.text = "继续修行"
+	btn_resume.focus_mode = Control.FOCUS_ALL
 	btn_resume.pressed.connect(toggle_pause)
 	vbox.add_child(btn_resume)
+	_pause_basic_controls.append(btn_resume)
 
 	var btn_hub: Button = Button.new()
 	btn_hub.text = "归返栖云观"
+	btn_hub.focus_mode = Control.FOCUS_ALL
 	btn_hub.pressed.connect(func() -> void:
 		if is_pause_open():
 			toggle_pause()
@@ -450,16 +595,38 @@ func _build_pause_overlay() -> void:
 			SceneRouter.go_to_hub("default")
 	)
 	vbox.add_child(btn_hub)
+	_pause_basic_controls.append(btn_hub)
 
 	var btn_title: Button = Button.new()
 	btn_title.text = "返回标题"
+	btn_title.focus_mode = Control.FOCUS_ALL
 	btn_title.pressed.connect(func() -> void:
 		if is_pause_open():
 			toggle_pause()
 		SceneRouter.go_to_title()
 	)
 	vbox.add_child(btn_title)
+	_pause_basic_controls.append(btn_title)
+
+	# 按键设置页签（与标题页设置共用同一组件）
+	_keybind_panel = KeybindSettingsPanel.new()
+	_keybind_panel.name = "PauseKeybindPanel"
+	_keybind_panel.visible = false
+	_keybind_panel.closed_requested.connect(func() -> void: set_settings_tab("basic"))
+	vbox.add_child(_keybind_panel)
+
 	_refresh_pause_difficulty()
+	set_settings_tab_silent("basic")
+
+
+func set_settings_tab_silent(tab: String) -> void:
+	_settings_tab = "basic" if tab != "keybind" else "keybind"
+	var show_basic: bool = (_settings_tab == "basic")
+	for c in _pause_basic_controls:
+		if c != null and is_instance_valid(c):
+			c.visible = show_basic
+	if _keybind_panel != null and is_instance_valid(_keybind_panel):
+		_keybind_panel.visible = not show_basic
 
 
 func _on_pause_difficulty_pressed(difficulty_id: String) -> void:
@@ -509,6 +676,7 @@ func _add_slider_row(parent: VBoxContainer, label_text: String, initial_val: flo
 	slider.step = 0.05
 	slider.value = initial_val
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.focus_mode = Control.FOCUS_ALL
 	slider.value_changed.connect(func(_v: float) -> void:
 		AudioManager.set_volumes(_master_slider.value, _bgm_slider.value, _sfx_slider.value)
 	)
@@ -569,7 +737,12 @@ func _on_skill_slots_changed(_slots: Array) -> void:
 func _refresh_skill_badges() -> void:
 	if _skill_badges.size() < 4:
 		return
-	var keys: Array[String] = ["1", "2", "3", "4"]
+	var keys: Array[String] = [
+		InputConfigSystem.get_action_short_name("active_skill_1"),
+		InputConfigSystem.get_action_short_name("active_skill_2"),
+		InputConfigSystem.get_action_short_name("active_skill_3"),
+		InputConfigSystem.get_action_short_name("active_skill_4"),
+	]
 	for i in range(4):
 		var sid: String = ActiveSkillSystem.get_slot_skill(i)
 		if sid.is_empty():
@@ -618,7 +791,7 @@ func _on_difficulty_changed(_difficulty_id: String) -> void:
 func _on_gourd_changed(charges: int, max_charges: int) -> void:
 	if _gourd_label == null:
 		return
-	_gourd_label.text = "葫芦 %d/%d [H]" % [charges, max_charges]
+	_gourd_label.text = "葫芦 %d/%d %s" % [charges, max_charges, InputConfigSystem.get_action_glyph("use_gourd")]
 	if _gourd_icon != null:
 		_gourd_icon.modulate = Color(1.0, 1.0, 1.0, 1.0) if charges > 0 else Color(0.42, 0.44, 0.46, 0.72)
 

@@ -65,6 +65,13 @@ var _afterimage_cd: float = 0.0
 var _is_floating: bool = false
 var _visual_height: float = 55.0
 
+# V7.3 受击顿帧微振（Per-Target Hit-Jitter）
+var hit_jitter: HitJitterState = HitJitterState.new()
+var hit_jitter_offset: Vector2 = Vector2.ZERO
+var hit_jitter_timer: float = 0.0
+var hit_jitter_total: float = 0.0
+var hit_jitter_phase: int = 0
+
 
 static func resolve_behavior(arch: String, enemy_arch: String) -> String:
 	var ea: String = enemy_arch if not enemy_arch.is_empty() else arch
@@ -235,7 +242,18 @@ func take_poise_damage(amount: float) -> void:
 		_state = AiState.POISE_BROKEN
 		_state_timer = 3.2
 		_is_red_glint_windup = false
-		AudioManager.play_sfx("hit_poise_break", 0.04, 1.0)
+		# V7.3 破韧：分层错峰（破韧金属 + 低频躯体闷响 + 尾音）+ BGM duck + 微推镜 + 双马达震动
+		AudioManager.play_layered_sfx([
+			{"pool": "hit_poise_break", "delay_ms": 0, "volume_db": 1.0},
+			{"pool": "hit_heavy_thud", "delay_ms": 8, "volume_db": -3.0},
+			{"pool": "hit_crit_metal", "delay_ms": 14, "volume_db": -4.0, "pitch_scale": 1.12},
+		])
+		AudioManager.duck_bgm()
+		GameState.trigger_micro_zoom(1.05)
+		var ic: Node = get_node_or_null("/root/InputConfigSystem")
+		if ic != null:
+			ic.call("vibrate", 0.5, 0.9, 0.18, "poise_break", 60)
+		start_hit_jitter(0.0, 2.5)
 		_play_anim("hurt", true)
 	queue_redraw()
 
@@ -274,6 +292,7 @@ func _spawn_afterimage(alpha: float = 0.42, tint: Color = Color(0.12, 0.18, 0.22
 
 
 func _physics_process(delta: float) -> void:
+	_tick_hit_jitter(delta)
 	_anim_clock += delta
 	if _jump_cd > 0.0:
 		_jump_cd = maxf(0.0, _jump_cd - delta)
@@ -511,11 +530,14 @@ func state_force_windup(extra_delay: float = 0.0) -> void:
 	velocity.x = 0.0
 	_play_anim("idle")
 	if _is_red_glint_windup:
-		AudioManager.play_sfx("swing_charge", 0.05, 0.5)
+		AudioManager.play_layered_sfx([
+			{"pool": "red_glint_warn", "delay_ms": 0, "volume_db": 0.5},
+			{"pool": "swing_charge", "delay_ms": 12, "volume_db": -1.5},
+		])
 		var p: Node2D = _find_player()
 		if p != null and p.has_method("show_micro_hint") and not GameState.seen_micro_hints.has("red_glint"):
 			GameState.seen_micro_hints["red_glint"] = true
-			p.call("show_micro_hint", "红光预警！[F]弹反 / [Shift]闪避", 2.0)
+			p.call("show_micro_hint", InputConfigSystem.glyphize("红光预警！{g:parry}弹反 / {g:dash}闪避"), 2.0)
 
 
 func _fire_ranged_bolt() -> void:
@@ -590,7 +612,7 @@ func _update_procedural_pose(delta: float) -> void:
 		AiState.DEAD:
 			sy = maxf(0.55, sy - delta * 1.2)
 	sprite.scale = Vector2(bx * sx, by * sy)
-	sprite.position = Vector2(sprite_offset_x, sprite_offset_y)
+	sprite.position = Vector2(sprite_offset_x, sprite_offset_y) + hit_jitter_offset
 	sprite.rotation = rot
 
 
@@ -605,6 +627,42 @@ func apply_poise_stagger(duration: float) -> void:
 	_state_timer = maxf(_state_timer, duration)
 	_play_anim("hurt", true)
 	queue_redraw()
+
+
+## V7.3 受击顿帧微振：命中瞬间启动，±2.5px 高频抖动，结束后严格归零（恢复原位并正常击退）
+func start_hit_jitter(duration_ms: float = 0.0, max_px: float = 2.5) -> void:
+	var ms: float = duration_ms
+	if ms <= 0.0:
+		ms = float(maxi(56, GameState.last_hitstop_duration_ms if GameState.last_hitstop_duration_ms > 0 else 60))
+	hit_jitter.start(ms, max_px, (get_instance_id() & 0xFFFF) + 7)
+	hit_jitter_timer = hit_jitter.timer
+	hit_jitter_total = hit_jitter.total
+	hit_jitter_offset = hit_jitter.offset
+	hit_jitter_phase = 0
+
+
+func _tick_hit_jitter(delta: float) -> void:
+	if not hit_jitter.active:
+		if hit_jitter_offset != Vector2.ZERO or hit_jitter_timer > 0.0:
+			hit_jitter.reset()
+			hit_jitter_offset = Vector2.ZERO
+			hit_jitter_timer = 0.0
+			hit_jitter_phase = 0
+		return
+	var ts: float = Engine.time_scale
+	var rdt: float = delta / maxf(0.05, ts) if ts < 0.95 else delta
+	hit_jitter.tick(rdt)
+	hit_jitter_timer = hit_jitter.timer
+	hit_jitter_offset = hit_jitter.offset
+	hit_jitter_phase = int(hit_jitter.elapsed / HitJitterState.PHASE_STEP)
+
+
+func is_hit_jitter_active() -> bool:
+	return hit_jitter.active
+
+
+func get_hit_jitter_offset() -> Vector2:
+	return hit_jitter_offset
 
 
 func take_hit(damage: int, knockback: Vector2, is_crit: bool, hit_dir: int) -> bool:
@@ -622,6 +680,7 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, hit_dir: int) -> b
 	if _flash_mat != null:
 		_flash_mat.set_shader_parameter("flash_amount", 1.0)
 	_flash_timer = 0.068 if is_crit else 0.052
+	start_hit_jitter(0.0, 2.5)
 
 	if current_hp <= 0:
 		_die()

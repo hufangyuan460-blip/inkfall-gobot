@@ -18,10 +18,13 @@ const COLOR_PAPER_WHITE: Color = Color(0.92, 0.89, 0.83, 1.0)
 const COLOR_AMBER: Color = Color(0.84, 0.63, 0.30, 1.0)
 const COLOR_VERMILION: Color = Color(0.86, 0.31, 0.23, 1.0)
 
+const TAB_ORDER: Array[String] = ["rest", "teleport", "passives", "keys", "forge"]
+
 var _backdrop: ColorRect
 var _current_tab: String = "rest"
 var _tab_buttons: Dictionary = {}
 var _tab_containers: Dictionary = {}
+var _btn_close: Button = null
 
 # Tab 1: Rest
 var _rest_info_label: Label
@@ -73,6 +76,33 @@ func open_menu(initial_tab: String = "rest") -> void:
 	AudioManager.play_sfx("ui_click", 0.04)
 	_refresh_all()
 	menu_opened.emit()
+	_focus_shrine_default.call_deferred()
+
+
+func _focus_shrine_default() -> void:
+	if not is_open():
+		return
+	var tb: Button = _tab_buttons.get(_current_tab, null) as Button
+	if tb != null:
+		tb.grab_focus()
+
+
+## LB/RB 切换 5 个页签
+func cycle_tab(dir: int) -> void:
+	if not is_open():
+		return
+	var cur: int = TAB_ORDER.find(_current_tab)
+	if cur < 0:
+		cur = 0
+	cur = posmod(cur + (1 if dir >= 0 else -1), TAB_ORDER.size())
+	_current_tab = TAB_ORDER[cur]
+	AudioManager.play_sfx("ui_click", 0.04)
+	_refresh_all()
+	_focus_shrine_default.call_deferred()
+
+
+func get_current_tab() -> String:
+	return _current_tab
 
 
 func close_menu() -> void:
@@ -82,6 +112,7 @@ func close_menu() -> void:
 	get_tree().paused = false
 	GameState.request_input_reset("shrine_menu_close")
 	AudioManager.play_sfx("ui_click", 0.04)
+	InputConfigSystem.release_focus()
 	menu_closed.emit()
 
 
@@ -135,11 +166,14 @@ func _build_ui() -> void:
 	header.add_child(title)
 
 	var btn_close: Button = Button.new()
+	btn_close.name = "ShrineCloseButton"
 	btn_close.text = "离开 [E / Esc]"
 	btn_close.custom_minimum_size = Vector2(66.0, 16.0)
 	btn_close.add_theme_font_size_override("font_size", 7)
+	btn_close.focus_mode = Control.FOCUS_ALL
 	btn_close.pressed.connect(close_menu)
 	header.add_child(btn_close)
+	_btn_close = btn_close
 
 	# 4 Mode Tabs
 	var tab_row: HBoxContainer = HBoxContainer.new()
@@ -156,10 +190,12 @@ func _build_ui() -> void:
 	for t in tabs:
 		var tid: String = str(t[0])
 		var btn: Button = Button.new()
+		btn.name = "ShrineTab_%s" % tid
 		btn.text = str(t[1])
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(0.0, 18.0)
 		btn.add_theme_font_size_override("font_size", 8)
+		btn.focus_mode = Control.FOCUS_ALL
 		btn.pressed.connect(func() -> void:
 			_current_tab = tid
 			AudioManager.play_sfx("ui_click", 0.04)

@@ -21,6 +21,7 @@ signal input_reset_requested(reason: String)
 signal toast_requested(message: String)
 signal hurt_vignette_requested(strength: float)
 signal screen_shake_requested(strength: float, direction: Vector2)
+signal micro_zoom_requested(amount: float)
 signal difficulty_changed(difficulty_id: String)
 signal gourd_changed(charges: int, max_charges: int)
 signal lore_collected(lore_id: String)
@@ -963,6 +964,18 @@ func request_input_reset(reason: String) -> void:
 
 func trigger_screen_shake(strength: float, direction: Vector2 = Vector2.RIGHT) -> void:
 	screen_shake_requested.emit(strength, direction)
+
+
+## V7.3 瞬时微推镜（重击终结 / 暴击 / 完美弹反 / 破韧）：amount 为目标 zoom 倍率（1.04~1.07），1.0 表示复位
+var last_micro_zoom_amount: float = 1.0
+var micro_zoom_count: int = 0
+
+
+func trigger_micro_zoom(amount: float = 1.05) -> void:
+	var a: float = clampf(amount, 1.0, 1.08)
+	last_micro_zoom_amount = a
+	micro_zoom_count += 1
+	micro_zoom_requested.emit(a)
 
 
 func trigger_hitstop(duration_ms: int) -> void:

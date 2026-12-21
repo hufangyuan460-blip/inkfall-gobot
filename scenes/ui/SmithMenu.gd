@@ -22,6 +22,7 @@ var _equip_vbox: VBoxContainer
 var _key_row: HBoxContainer
 var _status_label: Label
 var _selected_uid: String = ""
+var _btn_close: Button = null
 
 
 func _ready() -> void:
@@ -55,6 +56,34 @@ func open_menu() -> void:
 	AudioManager.play_sfx("ui_click", 0.04)
 	refresh()
 	menu_opened.emit()
+	_focus_smith_default.call_deferred()
+
+
+func _focus_smith_default() -> void:
+	if not is_open():
+		return
+	for c in _equip_vbox.get_children():
+		if c is Button and (c as Button).is_visible_in_tree() and not c.is_queued_for_deletion():
+			(c as Button).grab_focus()
+			return
+	if _btn_close != null:
+		_btn_close.grab_focus()
+
+
+## LB/RB：在墨晶淬兵列表按钮间循环焦点
+func cycle_tab(dir: int) -> void:
+	if not is_open():
+		return
+	var btns: Array[Button] = []
+	for c in _equip_vbox.get_children():
+		if c is Button and not c.is_queued_for_deletion():
+			btns.append(c as Button)
+	if btns.is_empty():
+		return
+	var cur: int = btns.find(get_viewport().gui_get_focus_owner() as Button)
+	cur = posmod(cur + (1 if dir >= 0 else -1), btns.size()) if cur >= 0 else 0
+	btns[cur].grab_focus()
+	AudioManager.play_sfx("ui_click", 0.04)
 
 
 func close_menu() -> void:
@@ -64,6 +93,7 @@ func close_menu() -> void:
 	get_tree().paused = false
 	GameState.request_input_reset("smith_menu_close")
 	AudioManager.play_sfx("ui_click", 0.04)
+	InputConfigSystem.release_focus()
 	menu_closed.emit()
 
 
@@ -124,11 +154,14 @@ func _build_ui() -> void:
 	_resource_label.add_theme_color_override("font_color", Color(0.78, 0.84, 0.84, 0.95))
 	header.add_child(_resource_label)
 	var btn_close: Button = Button.new()
+	btn_close.name = "SmithCloseButton"
 	btn_close.text = "离开 [Esc]"
 	btn_close.custom_minimum_size = Vector2(54.0, 16.0)
 	btn_close.add_theme_font_size_override("font_size", 7)
+	btn_close.focus_mode = Control.FOCUS_ALL
 	btn_close.pressed.connect(close_menu)
 	header.add_child(btn_close)
+	_btn_close = btn_close
 
 	var body: HBoxContainer = HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -221,6 +254,7 @@ func refresh() -> void:
 		int(InventorySystem.get_stack_count("ink_jade_shard")),
 		int(InventorySystem.get_stack_count("abyss_ink_core")),
 	]
+	var focus_was_in_list: bool = _equip_vbox.is_ancestor_of(get_viewport().gui_get_focus_owner()) if get_viewport().gui_get_focus_owner() != null else false
 	for c in _equip_vbox.get_children():
 		c.queue_free()
 	var uids: Array[String] = InventorySystem.get_all_equipment_uids()
@@ -276,6 +310,8 @@ func refresh() -> void:
 		b.pressed.connect(func() -> void: craft_key(from_k))
 		vb.add_child(b)
 		_key_row.add_child(vb)
+	if focus_was_in_list and is_open():
+		_focus_smith_default.call_deferred()
 
 
 func new_enhance_button(uid: String, lvl: int, max_lvl: int) -> Button:

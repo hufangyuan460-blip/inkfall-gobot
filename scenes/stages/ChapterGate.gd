@@ -64,6 +64,12 @@ func _ready() -> void:
 	lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.74, 1.0))
 	_hint.add_child(lbl)
 	add_child(_hint)
+	if not InputConfigSystem.input_device_changed.is_connected(_on_input_device_changed):
+		InputConfigSystem.input_device_changed.connect(_on_input_device_changed)
+	_sync_visual()
+
+
+func _on_input_device_changed(_device: String) -> void:
 	_sync_visual()
 
 
@@ -76,7 +82,8 @@ func _sync_visual() -> void:
 	if _hint != null:
 		var lbl: Label = _hint.get_node_or_null("HintLabel") as Label
 		if lbl != null:
-			lbl.text = "[E] 进入 · %s" % label if opened else "%s（封印未解）" % label
+			var glyph: String = InputConfigSystem.get_action_glyph("interact")
+			lbl.text = ("%s 进入 · %s" % [glyph, label]) if opened else ("%s（封印未解）" % label)
 
 
 func set_player_near(near: bool) -> void:

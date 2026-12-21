@@ -22,6 +22,8 @@ var _fragments: Array[String] = []
 var _fragment_cursor: int = 0
 var _last_dialogue_text: String = ""
 var _btn_lore: Button = null
+var _btn_next: Button = null
+var _btn_close: Button = null
 
 
 func _ready() -> void:
@@ -49,6 +51,22 @@ func open_dialog() -> void:
 	if _btn_lore != null:
 		_btn_lore.text = "回看残卷 (%d/%d)" % [GameState.get_collected_lore_count(), GameState.get_lore_total()]
 	dialog_opened.emit()
+	_focus_musician_default.call_deferred()
+
+
+func _focus_musician_default() -> void:
+	if not is_open():
+		return
+	if _btn_next != null:
+		_btn_next.grab_focus()
+
+
+## LB/RB：切上一段 / 下一段往事
+func cycle_tab(dir: int) -> void:
+	if not is_open() or _fragments.is_empty():
+		return
+	AudioManager.play_sfx("ui_click", 0.04)
+	_apply_fragment(_fragment_cursor + (1 if dir >= 0 else -1))
 
 
 func close_dialog() -> void:
@@ -58,6 +76,7 @@ func close_dialog() -> void:
 	get_tree().paused = false
 	GameState.request_input_reset("musician_close")
 	AudioManager.play_sfx("ui_click", 0.04)
+	InputConfigSystem.release_focus()
 	dialog_closed.emit()
 
 
@@ -109,11 +128,14 @@ func _build_ui() -> void:
 	title.add_theme_color_override("font_color", COLOR_AMBER)
 	header.add_child(title)
 	var btn_close: Button = Button.new()
+	btn_close.name = "MusicianCloseButton"
 	btn_close.text = "离开 [Esc]"
 	btn_close.custom_minimum_size = Vector2(54.0, 16.0)
 	btn_close.add_theme_font_size_override("font_size", 7)
+	btn_close.focus_mode = Control.FOCUS_ALL
 	btn_close.pressed.connect(close_dialog)
 	header.add_child(btn_close)
+	_btn_close = btn_close
 
 	_progress_label = Label.new()
 	_progress_label.add_theme_font_size_override("font_size", 8)
@@ -140,11 +162,14 @@ func _build_ui() -> void:
 	row.add_theme_constant_override("separation", 5)
 	root_v.add_child(row)
 	var btn_next: Button = Button.new()
+	btn_next.name = "BtnNextFragment"
 	btn_next.text = "拨弦 · 听下一段往事"
 	btn_next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_next.add_theme_font_size_override("font_size", 8)
+	btn_next.focus_mode = Control.FOCUS_ALL
 	btn_next.pressed.connect(func() -> void: next_fragment())
 	row.add_child(btn_next)
+	_btn_next = btn_next
 	var btn_lore: Button = Button.new()
 	_btn_lore = btn_lore
 	btn_lore.name = "BtnLoreReview"

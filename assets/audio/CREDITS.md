@@ -20,3 +20,27 @@
 ## 背景音乐（`public/assets/audio/bgm/*.ogg`）
 
 沿用项目既有古风氛围 BGM 资产（缺失时静默降级，绝不回退电子蜂鸣）。
+
+---
+
+## V7.3 新增 6 池战斗 / 反馈音效（`assets/audio/sfx/`，24 文件，全部真实 CC0 录音）
+
+> 更新：T-023 V7.3（2026-12）—— 从 OpenGameArt 公开 **CC0 1.0 Universal（Public Domain）** 真实录音包下载原始素材，
+> 使用 `artifacts/audio-v73/build_audio_v73.py`（ffmpeg 9.0.2）做截取 / 分层 / 0~22ms 错峰混音 / 频段塑形 / 响度统一（-14 LUFS）
+> 与 true-peak ≤ -1.0 dBTP 限幅母带，输出 48 kHz OGG Vorbis。逐变体来源层、增益、延迟、实测 LUFS / dBTP 见
+> `artifacts/audio-v73/audio_v73_manifest.json`。严禁程序合成，所有声音均源自下列真实录音。
+
+| 音频包名称 | 原作者 / 上传者 | 来源链接 | 协议 | 用途映射（V7.3 新池） |
+| --- | --- | --- | --- | --- |
+| 20 Sword Sound Effects (Attacks and Clashes) | StarNinjas / MedicineStorm | https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes | CC0 1.0 | `parry-clang-*`（`sword_clash.1/2/3/5/8.ogg` 清脆弹反金铁主层） |
+| Metal Impact Sounds | BMacZero | https://opengameart.org/content/metal-impact-sounds | CC0 1.0 | `parry-clang-*`（`clink1/2/3` `bing1` `bong1` 金属高频/钟形尾音）、`hit-heavy-thud-*` / `guard-block-*`（`thud2` `thud3` 低频闷响层） |
+| 100 CC0 SFX | rubberduck | https://opengameart.org/content/100-cc0-sfx | CC0 1.0 | `level-up-gong-*`（`gong_01/02` `bell_01/02/03` 升级钟震）、`red-glint-warn-*`（`bell_*` `metal_*` 危险前摇铃振/金属张力） |
+| Impact | qubodup | https://opengameart.org/content/impact | CC0 1.0 | `hit-heavy-thud-*`（`qubodupImpactMeat01/02` `Stone` `Wood` 重击躯体/落点主层）、`guard-block-*`（`Wood` `Meat01` `Stone` 沉闷碰撞） |
+| Punch | qubodup | https://opengameart.org/content/punch | CC0 1.0 | `hit-heavy-thud-*`（`qubodupPunch01` 拳拳到肉中低频层） |
+| 75 CC0 breaking / falling / hit sfx | rubberduck | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx | CC0 1.0 | `hit-heavy-thud-*`（`bfh1_hit_02/04` 打击质感层）、`guard-block-*`（`bfh1_hit_06` 挡格主层） |
+| Liquid Bottle Drink Set | qubodup | https://opengameart.org/content/liquid-bottle-drink-set | CC0 1.0 | `gourd-drink-*`（`swallow-01..04.flac` 吞咽主层、`bottle-open-01.flac` 开塞轻响） |
+| 202 More Sound Effects | OwlishMedia | https://opengameart.org/content/202-more-sound-effects | CC0 1.0 | `gourd-drink-*`（`Drink/Drink_01/02/03/05.wav` 饮液错峰叠层） |
+| RPG Sound Pack | artisticdude | https://opengameart.org/content/rpg-sound-pack | CC0 1.0 | `guard-block-*`（`inventory/metal-small1.wav` 闷金属边） |
+
+**新池 → 游戏事件挂点**：`parry_clang` 完美弹反；`guard_block` 普通格挡/弹反叠层；`hit_heavy_thud` 重击终结/暴击/破韧低频层；
+`gourd_drink` 饮灯油葫芦回血；`level_up_gong` 升级钟震；`red_glint_warn` 敌人红光危险前摇（含 520ms 冷却防刷屏）。

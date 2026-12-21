@@ -79,6 +79,12 @@ func _build_visuals() -> void:
 	lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.74, 1.0))
 	_hint.add_child(lbl)
 	add_child(_hint)
+	if not InputConfigSystem.input_device_changed.is_connected(_on_input_device_changed):
+		InputConfigSystem.input_device_changed.connect(_on_input_device_changed)
+
+
+func _on_input_device_changed(_device: String) -> void:
+	_sync_visual()
 
 
 func _sync_visual() -> void:
@@ -86,7 +92,8 @@ func _sync_visual() -> void:
 	if _hint != null:
 		var lbl: Label = _hint.get_node_or_null("HintLabel") as Label
 		if lbl != null:
-			lbl.text = ("[E] 重读 · %s" % title) if is_collected else ("[E] 读残碑/残卷 · %s" % title)
+			var glyph: String = InputConfigSystem.get_action_glyph("interact")
+			lbl.text = ("%s 重读 · %s" % [glyph, title]) if is_collected else ("%s 读残碑/残卷 · %s" % [glyph, title])
 	if _glow != null:
 		_glow.visible = not is_collected
 	if _sprite != null:

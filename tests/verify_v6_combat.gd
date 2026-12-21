@@ -326,6 +326,10 @@ func _run_all() -> void:
 	# -- 镇岳印 shockwave_slam 破盾高破韧 --
 	var shield_dummy: Node = _spawn_dummy(stage, {"id": "v6_shield_dummy", "name": "持盾试靶", "tier": "common", "archetype": "shield_guard", "max_hp": 400, "max_poise": 200, "xp_reward": 1})
 	shield_dummy.global_position = Vector2(236.0, 230.0)
+	# V7.3 适配：将此前残留试靶移出镇岳印 AoE 范围，避免其被误杀回墨（+14）导致墨意断言随机波动；核心断言不变
+	for _e in get_nodes_in_group("enemies"):
+		if _e != shield_dummy:
+			(_e as Node2D).global_position = Vector2(760.0, 230.0)
 	player.global_position = Vector2(204.0, 230.0)
 	player.call("set_facing", 1)
 	player.call("clear_all_inputs")

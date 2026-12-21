@@ -66,6 +66,19 @@ func _build_visuals() -> void:
 	_hint_label.add_theme_color_override("font_color", Color(0.96, 0.90, 0.74, 1.0))
 	_hint.add_child(_hint_label)
 	add_child(_hint)
+	if not InputConfigSystem.input_device_changed.is_connected(_on_input_device_changed):
+		InputConfigSystem.input_device_changed.connect(_on_input_device_changed)
+	_refresh_hint_text()
+
+
+func _on_input_device_changed(_device: String) -> void:
+	_refresh_hint_text()
+
+
+func _refresh_hint_text() -> void:
+	if _hint_label != null:
+		var cdef: Dictionary = DataLoader.get_chest_def(item_id)
+		_hint_label.text = "%s 开启%s" % [InputConfigSystem.get_action_glyph("interact"), str(cdef.get("name", "宝匣"))]
 
 
 func _sync_opened_visual() -> void:
@@ -81,9 +94,7 @@ func _sync_opened_visual() -> void:
 		_glow.visible = not is_opened
 	if _sprite != null:
 		_sprite.modulate = Color(0.52, 0.55, 0.58, 0.86) if is_opened else Color(1.0, 1.0, 1.0, 1.0)
-	if _hint_label != null:
-		var cdef: Dictionary = DataLoader.get_chest_def(item_id)
-		_hint_label.text = "[E] 开启%s" % str(cdef.get("name", "宝匣"))
+	_refresh_hint_text()
 	if is_opened and _hint != null:
 		_hint.visible = false
 

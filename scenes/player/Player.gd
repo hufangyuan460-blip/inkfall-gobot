@@ -39,6 +39,15 @@ const COMBO_RESET_TIME: float = 0.58
 const HURT_STAGGER_TIME: float = 0.24
 const INVULN_DURATION: float = 0.72
 const EXECUTE_RANGE: float = 68.0
+## V7.3 普攻 1→4 段音高递增（在 ±jitter 基础上叠加）与分级顿帧
+const COMBO_PITCH_STEPS: Dictionary = {
+	"light_1": 0.94, "light_2": 1.00, "light_3": 1.07, "light_4": 1.16,
+	"air_1": 0.96, "air_2": 1.08, "plunge": 1.12, "heavy": 1.08, "heavy_charged": 1.16,
+}
+const HITSTOP_LIGHT_MIN: int = 40
+const HITSTOP_LIGHT_MAX: int = 50
+const HITSTOP_HEAVY_MIN: int = 60
+const HITSTOP_HEAVY_MAX: int = 70
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var attack_hitbox: Area2D = $AttackHitbox
@@ -130,6 +139,10 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _micro_hint_panel: PanelContainer = null
 var _micro_hint_label: Label = null
 var _micro_hint_tween: Tween = null
+var _micro_hint_raw: String = ""
+var last_combo_pitch: float = 1.0
+var last_hit_sfx_layers: Array = []
+var last_hitstop_ms: int = 0
 
 
 func _ready() -> void:
@@ -144,6 +157,8 @@ func _ready() -> void:
 	attack_hitbox.monitorable = false
 	GameState.input_reset_requested.connect(_on_input_reset_requested)
 	GameState.leveled_up.connect(_on_leveled_up)
+	if not InputConfigSystem.input_device_changed.is_connected(_on_input_device_changed):
+		InputConfigSystem.input_device_changed.connect(_on_input_device_changed)
 	_build_micro_hint()
 	_play_anim("idle")
 
@@ -155,6 +170,8 @@ func _exit_tree() -> void:
 		GameState.input_reset_requested.disconnect(_on_input_reset_requested)
 	if GameState.leveled_up.is_connected(_on_leveled_up):
 		GameState.leveled_up.disconnect(_on_leveled_up)
+	if InputConfigSystem.input_device_changed.is_connected(_on_input_device_changed):
+		InputConfigSystem.input_device_changed.disconnect(_on_input_device_changed)
 
 
 func _build_parry_fx() -> void:
@@ -251,10 +268,19 @@ func _sync_lantern_light() -> void:
 		_lantern_halo.visible = lantern_aura_enabled
 
 
+func _on_input_device_changed(_device: String) -> void:
+	# 设备切换时，若角色旁微提示仍可见则即时重绘按键字形
+	if _micro_hint_panel != null and _micro_hint_panel.visible and not _micro_hint_raw.is_empty():
+		_micro_hint_label.text = InputConfigSystem.glyphize(_micro_hint_raw)
+		if _micro_hint_panel.has_method("reset_size"):
+			_micro_hint_panel.reset_size()
+
+
 func show_micro_hint(text: String, hold_sec: float = 2.0) -> void:
 	if _micro_hint_panel == null or text.is_empty():
 		return
-	_micro_hint_label.text = text
+	_micro_hint_raw = text
+	_micro_hint_label.text = InputConfigSystem.glyphize(text)
 	_micro_hint_panel.visible = true
 	_micro_hint_panel.modulate.a = 1.0
 	WorldHintClamp.apply(_micro_hint_panel, self, Vector2(-46.0, -76.0))
@@ -270,8 +296,14 @@ func show_micro_hint(text: String, hold_sec: float = 2.0) -> void:
 
 func _on_leveled_up(new_level: int, _pts: int) -> void:
 	_levelup_burst_timer = 0.65
-	AudioManager.play_sfx("hit_poise_break", 0.04, 0.5)
+	# V7.3 升级钟震：真实钟/锣录音分层 + 破韧尾音
+	AudioManager.play_layered_sfx([
+		{"pool": "level_up_gong", "delay_ms": 0, "volume_db": 1.0},
+		{"pool": "hit_poise_break", "delay_ms": 22, "volume_db": -6.0},
+	])
 	GameState.trigger_screen_shake(4.5, Vector2(0.0, -1.0))
+	GameState.trigger_micro_zoom(1.05)
+	InputConfigSystem.vibrate(0.3, 0.5, 0.16, "level_up", 80)
 	show_micro_hint("境破 Lv.%d · 潜能 +2" % new_level, 2.2)
 	queue_redraw()
 
@@ -351,6 +383,8 @@ func _sync_hitbox_transform() -> void:
 func _input(event: InputEvent) -> void:
 	if _is_dead or not controls_enabled or not combat_enabled or SceneRouter.is_transitioning or get_tree().paused:
 		return
+	if InputConfigSystem.is_listening():
+		return
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if not mb.pressed:
@@ -368,6 +402,8 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_dead or not controls_enabled or SceneRouter.is_transitioning:
+		return
+	if InputConfigSystem.is_listening():
 		return
 
 	if event.is_action_pressed("move_left") and not event.is_echo():
@@ -519,8 +555,12 @@ func try_use_gourd() -> int:
 		return 0
 	_gourd_flash_timer = 0.42
 	_play_anim("attack2", true)
-	AudioManager.play_sfx("ui_equip", 0.05, 0.7)
-	AudioManager.play_sfx("swing_charge", 0.04, 0.3)
+	# V7.3 饮灯油葫芦：真实吞咽/饮液录音 + 玉葫芦轻响尾音
+	AudioManager.play_layered_sfx([
+		{"pool": "gourd_drink", "delay_ms": 0, "volume_db": 1.2},
+		{"pool": "swing_charge", "delay_ms": 130, "volume_db": -8.0},
+		{"pool": "ui_equip", "delay_ms": 170, "volume_db": -6.0},
+	])
 	show_micro_hint("饮灯油葫芦 · 气血 +%d（余 %d/%d）" % [healed, GameState.gourd_charges, GameState.gourd_max_charges], 1.5)
 	var parent_node: Node = get_parent()
 	if parent_node != null:
@@ -602,6 +642,14 @@ func try_execute_nearby() -> bool:
 	execution_active = true
 	GameState.execution_active = true
 	velocity = Vector2.ZERO
+	# V7.3 一笔绝墨起手：BGM 瞬时压低 + 分层起势音 + 微推镜 + 长重震
+	AudioManager.duck_bgm(-6.0, 0.22)
+	AudioManager.play_layered_sfx([
+		{"pool": "execute_ink", "delay_ms": 0, "volume_db": 1.5},
+		{"pool": "hit_heavy_thud", "delay_ms": 10, "volume_db": -4.0},
+	])
+	GameState.trigger_micro_zoom(1.065)
+	InputConfigSystem.vibrate(0.35, 1.0, 0.35, "execute", 0)
 	if target.has_method("set_physics_process"):
 		target.set_physics_process(false)
 	_spawn_execution_dash_dust()
@@ -905,7 +953,8 @@ func _consume_buffered_attack() -> void:
 	var lunge: float = float(data.get("lunge_speed", 75.0))
 	if not _is_plunging:
 		velocity.x = facing * lunge
-	AudioManager.play_sfx(str(data.get("sfx_pool", "swing_light")), 0.07)
+	last_combo_pitch = float(COMBO_PITCH_STEPS.get(attack_key, 1.0))
+	AudioManager.play_sfx(str(data.get("sfx_pool", "swing_light")), 0.07, 0.0, last_combo_pitch)
 	_play_anim(str(data.get("animation", "attack1")), true)
 	attacked.emit(_attack_id, facing)
 
@@ -1479,13 +1528,49 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 	GameState.add_ink_intent(10.0 if is_heavy_atk else 7.0)
 	MasterySystem.add_mastery_to_equipped(1)
 
-	var is_heavy_hit: bool = (is_heavy_atk or _attack_id == "light_4" or _attack_id == "light_3" or is_crit or triggered_execute)
+	var finisher: bool = (is_heavy_atk or _attack_id == "light_4" or triggered_execute)
+	var is_heavy_hit: bool = (finisher or _attack_id == "light_3" or is_crit)
+	var combo_pitch: float = float(COMBO_PITCH_STEPS.get(_attack_id, 1.0))
+	# V7.3 连击音高递增 + 重击/暴击/终结分层错峰（瞬态金属 + 低频躯体闷响 + 尾音）
 	if triggered_execute:
-		AudioManager.play_sfx("execute_ink", 0.05)
+		last_hit_sfx_layers = [
+			{"pool": "execute_ink", "delay_ms": 0, "volume_db": 1.0},
+			{"pool": "hit_heavy_thud", "delay_ms": 8, "volume_db": -3.0},
+			{"pool": "hit_crit_metal", "delay_ms": 14, "volume_db": -4.0, "pitch_scale": 1.1},
+		]
+	elif finisher or is_crit:
+		last_hit_sfx_layers = [
+			{"pool": "hit_crit_metal" if is_crit else "hit_flesh", "delay_ms": 0, "volume_db": 0.6, "pitch_scale": combo_pitch},
+			{"pool": "hit_heavy_thud", "delay_ms": 7, "volume_db": -2.5 if finisher else -5.5},
+			{"pool": "hit_flesh" if is_crit else "hit_crit_metal", "delay_ms": 13, "volume_db": -6.0, "pitch_scale": combo_pitch * 1.05},
+		]
 	else:
-		AudioManager.play_sfx("hit_crit_metal" if is_crit else "hit_flesh", 0.06)
-	var hitstop_ms: int = clampi(int(_attack_data.get("hitstop_ms", 44)), 40, 72) if not is_heavy_hit else 68
+		last_hit_sfx_layers = [
+			{"pool": "hit_flesh", "delay_ms": 0, "volume_db": 0.0, "pitch_scale": combo_pitch},
+		]
+	if last_hit_sfx_layers.size() > 1:
+		AudioManager.play_layered_sfx(last_hit_sfx_layers)
+	else:
+		AudioManager.play_sfx("hit_flesh", 0.06, 0.0, combo_pitch)
+	# 分级顿帧：轻击 40~50ms；重击 / 终结 / 暴击 60~70ms；处决 70ms
+	var base_hs: int = clampi(int(_attack_data.get("hitstop_ms", 44)), HITSTOP_LIGHT_MIN, HITSTOP_LIGHT_MAX)
+	var hitstop_ms: int = base_hs
+	if finisher:
+		hitstop_ms = clampi(67, HITSTOP_HEAVY_MIN, HITSTOP_HEAVY_MAX)
+	elif is_crit:
+		hitstop_ms = clampi(62, HITSTOP_HEAVY_MIN, HITSTOP_HEAVY_MAX)
+	if triggered_execute:
+		hitstop_ms = HITSTOP_HEAVY_MAX
+	last_hitstop_ms = hitstop_ms
 	GameState.trigger_hitstop(hitstop_ms)
+	# 微推镜：重击终结 / 暴击 / 处决；普通轻击不推镜
+	if triggered_execute or finisher or is_crit:
+		GameState.trigger_micro_zoom(1.06 if is_crit else 1.05)
+	# 双马达震动：轻击微震、重击/暴击强震（带冷却防刷屏）
+	if finisher or is_crit:
+		InputConfigSystem.vibrate(0.45, 0.9, 0.14, "hit_heavy", 55)
+	else:
+		InputConfigSystem.vibrate(0.3, 0.35, 0.07, "hit_light", 45)
 	var shake_px: float = float(_attack_data.get("shake_px", 2.6)) * (1.35 if is_crit else 1.0)
 	GameState.trigger_screen_shake(shake_px, Vector2(facing, -0.25))
 
@@ -1531,7 +1616,12 @@ func take_hit(damage: int, from_x: float, attacker: Node = null, is_red_glint: b
 		_parry_raise_timer = 0.0
 		_parry_stance_timer = 0.0
 		parry_phase = "recover"
-		AudioManager.play_sfx("hit_crit_metal", 0.08, -2.5)
+		# V7.3 普通格挡：沉闷碰撞 + 低量金属尾音
+		AudioManager.play_layered_sfx([
+			{"pool": "guard_block", "delay_ms": 0, "volume_db": 0.5},
+			{"pool": "hit_crit_metal", "delay_ms": 7, "volume_db": -6.0, "pitch_scale": 0.92},
+		])
+		InputConfigSystem.vibrate(0.35, 0.55, 0.09, "guard_block", 40)
 		GameState.trigger_screen_shake(2.6, Vector2(1 if global_position.x >= from_x else -1, 0.0))
 		return true
 
@@ -1539,6 +1629,8 @@ func take_hit(damage: int, from_x: float, attacker: Node = null, is_red_glint: b
 	if GameState.shield_hp > 0 and GameState.shield_counter_poise > 0.0 and attacker != null and attacker.has_method("take_poise_damage"):
 		attacker.call("take_poise_damage", GameState.shield_counter_poise)
 		AudioManager.play_sfx("hit_poise_break", 0.05)
+		AudioManager.duck_bgm()
+		GameState.trigger_micro_zoom(1.045)
 		show_micro_hint("引魂障反震破韧！", 1.2)
 
 	# 玄墨霸体：重击/蓄力重斩期间不被打断、不踉跄，但仍承受伤害
@@ -1563,6 +1655,7 @@ func take_hit(damage: int, from_x: float, attacker: Node = null, is_red_glint: b
 	_hurt_timer = HURT_STAGGER_TIME
 	_invuln_timer = INVULN_DURATION
 	AudioManager.play_sfx("player_hurt", 0.06)
+	InputConfigSystem.vibrate(0.25, 0.6, 0.14, "player_hurt", 160)
 	GameState.trigger_screen_shake(4.5, Vector2(knock_dir, 0.0))
 	_trigger_white_flash(0.065)
 
@@ -1588,7 +1681,20 @@ func _trigger_perfect_deflect(kind: String, attacker: Node, poise_damage: float)
 	else:
 		GameState.trigger_slowmo(0.15, 0.24)
 		_parry_hitstop_ms = 0
-	AudioManager.play_sfx("hit_crit_metal", 0.03, 2.0)
+	# V7.3 完美弹反：清脆金铁鸣响 + 低频躯体闷响 + 金属尾音错峰叠层；BGM 动态压低 + 微推镜 + 双频震动
+	if kind == "parry":
+		AudioManager.play_layered_sfx([
+			{"pool": "parry_clang", "delay_ms": 0, "volume_db": 2.0},
+			{"pool": "guard_block", "delay_ms": 7, "volume_db": -4.0},
+			{"pool": "hit_heavy_thud", "delay_ms": 10, "volume_db": -6.0},
+			{"pool": "hit_crit_metal", "delay_ms": 16, "volume_db": -3.0, "pitch_scale": 1.12},
+		])
+		InputConfigSystem.vibrate(0.55, 0.9, 0.22, "parry", 0)
+	else:
+		AudioManager.play_sfx("hit_crit_metal", 0.03, 2.0)
+		InputConfigSystem.vibrate(0.35, 0.6, 0.12, "dodge", 0)
+	AudioManager.duck_bgm()
+	GameState.trigger_micro_zoom(1.06)
 	GameState.trigger_screen_shake(4.8, Vector2(facing, -0.2))
 	_parry_flash_timer = 0.24
 	_parry_raise_timer = 0.0

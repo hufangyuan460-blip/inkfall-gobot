@@ -15,6 +15,7 @@ var _hint: PanelContainer = null
 var _sprite: Sprite2D = null
 var _time: float = 0.0
 var _sprite_height: float = 44.0
+var _hint_label: Label = null
 
 
 func configure(cfg: Dictionary) -> void:
@@ -66,14 +67,26 @@ func _ready() -> void:
 	_hint.add_theme_stylebox_override("panel", sb)
 	var lbl: Label = Label.new()
 	lbl.name = "HintLabel"
-	lbl.text = "[E] 对话 · %s" % display_name
+	_hint_label = lbl
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_size_override("font_size", 8)
 	lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.74, 1.0))
 	_hint.add_child(lbl)
 	add_child(_hint)
+	if not InputConfigSystem.input_device_changed.is_connected(_on_input_device_changed):
+		InputConfigSystem.input_device_changed.connect(_on_input_device_changed)
+	_refresh_hint_text()
 	_clamp_hint()
+
+
+func _on_input_device_changed(_device: String) -> void:
+	_refresh_hint_text()
+
+
+func _refresh_hint_text() -> void:
+	if _hint_label != null:
+		_hint_label.text = "%s 对话 · %s" % [InputConfigSystem.get_action_glyph("interact"), display_name]
 
 
 func get_visual_sprite() -> Sprite2D:

@@ -49,8 +49,11 @@ class EquipSlotWidget extends PanelContainer:
 	var _label: Label
 	var _badge: Label
 	var _icon: TextureRect
+	var _last_inst: Dictionary = {}
+	var _last_unlocked: bool = true
 
 	func setup(p_key: String, p_title: String, p_click: Callable, p_hover: Callable, p_drop: Callable) -> void:
+		focus_mode = Control.FOCUS_ALL
 		slot_key = p_key
 		slot_title = p_title
 		on_clicked = p_click
@@ -91,11 +94,21 @@ class EquipSlotWidget extends PanelContainer:
 			if on_hovered.is_valid():
 				on_hovered.call(slot_key)
 		)
+		focus_entered.connect(func() -> void:
+			if on_hovered.is_valid():
+				on_hovered.call(slot_key)
+			refresh(_last_inst, _last_unlocked)
+		)
+		focus_exited.connect(func() -> void:
+			refresh(_last_inst, _last_unlocked)
+		)
 
 	func refresh(inst: Dictionary, is_unlocked: bool) -> void:
 		unlocked = is_unlocked
+		_last_inst = inst.duplicate(true)
+		_last_unlocked = is_unlocked
 		var sb: StyleBoxFlat = StyleBoxFlat.new()
-		sb.set_border_width_all(1)
+		sb.set_border_width_all(2 if has_focus() else 1)
 		sb.set_corner_radius_all(2)
 		sb.content_margin_left = 2.0
 		sb.content_margin_right = 2.0
@@ -136,10 +149,18 @@ class EquipSlotWidget extends PanelContainer:
 				_badge.text = "%s %d%%" % [slot_title, int(round(MasterySystem.get_mastery_ratio(iid) * 100.0))]
 				_badge.add_theme_color_override("font_color", Color(0.68, 0.76, 0.78, 0.90))
 			_label.add_theme_color_override("font_color", rcol)
+		if has_focus():
+			sb.border_color = Color(0.98, 0.86, 0.52, 1.0)
+			sb.bg_color = Color(0.14, 0.17, 0.20, 0.98)
 		add_theme_stylebox_override("panel", sb)
 
 	func _gui_input(event: InputEvent) -> void:
 		if not unlocked:
+			return
+		if event.is_action_pressed("ui_accept"):
+			accept_event()
+			if on_clicked.is_valid():
+				on_clicked.call(slot_key, MOUSE_BUTTON_LEFT)
 			return
 		if event is InputEventMouseButton:
 			var mb: InputEventMouseButton = event as InputEventMouseButton
@@ -181,6 +202,7 @@ class BagGridCell extends PanelContainer:
 		on_hover = p_hover
 		custom_minimum_size = Vector2(42.0, 22.0)
 		mouse_filter = Control.MOUSE_FILTER_STOP
+		focus_mode = Control.FOCUS_ALL
 
 		var overlay: Control = Control.new()
 		overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -224,6 +246,14 @@ class BagGridCell extends PanelContainer:
 			if not entry.is_empty() and on_hover.is_valid():
 				on_hover.call(entry)
 		)
+		focus_entered.connect(func() -> void:
+			set_entry(entry, is_selected)
+			if on_hover.is_valid():
+				on_hover.call(entry)
+		)
+		focus_exited.connect(func() -> void:
+			set_entry(entry, is_selected)
+		)
 
 	func set_entry(p_entry: Dictionary, selected: bool) -> void:
 		entry = p_entry
@@ -239,6 +269,10 @@ class BagGridCell extends PanelContainer:
 		if entry.is_empty():
 			sb.bg_color = Color(0.058, 0.072, 0.088, 0.78)
 			sb.border_color = Color(0.24, 0.31, 0.35, 0.55)
+			if has_focus():
+				sb.border_color = Color(0.98, 0.86, 0.52, 0.95)
+				sb.set_border_width_all(2)
+				sb.bg_color = Color(0.12, 0.15, 0.18, 0.95)
 			_main_label.text = ""
 			_corner_label.text = ""
 			_mastery_bar.visible = false
@@ -252,6 +286,10 @@ class BagGridCell extends PanelContainer:
 		var rcol: Color = InventorySystem.RARITY_COLORS.get(rarity, Color(0.84, 0.82, 0.77, 1.0)) as Color
 		sb.bg_color = Color(0.12, 0.15, 0.18, 0.96) if selected else Color(0.088, 0.108, 0.130, 0.92)
 		sb.border_color = Color(0.96, 0.85, 0.56, 1.0) if selected else rcol
+		if has_focus():
+			sb.border_color = Color(1.0, 0.90, 0.58, 1.0)
+			sb.set_border_width_all(2)
+			sb.bg_color = Color(0.16, 0.19, 0.22, 0.98)
 		add_theme_stylebox_override("panel", sb)
 
 		var glyph: String = str(def.get("icon_glyph", str(def.get("name", iid)).left(2)))
@@ -288,7 +326,14 @@ class BagGridCell extends PanelContainer:
 			_mastery_bar.visible = false
 
 	func _gui_input(event: InputEvent) -> void:
+		if event.is_action_pressed("ui_accept"):
+			accept_event()
+			if not entry.is_empty() and on_left_click.is_valid():
+				on_left_click.call(entry)
+			return
 		if entry.is_empty():
+			return
+		if event.is_action_pressed("ui_focus_next") or event.is_action_pressed("ui_cancel"):
 			return
 		if event is InputEventMouseButton:
 			var mb: InputEventMouseButton = event as InputEventMouseButton
@@ -362,6 +407,33 @@ func open_panel() -> void:
 	AudioManager.play_sfx("ui_click", 0.04)
 	_refresh_all()
 	panel_opened.emit()
+	_focus_inventory_default.call_deferred()
+
+
+func _focus_inventory_default() -> void:
+	if not is_open():
+		return
+	var first_tab: Button = _tab_buttons.get(_current_tab, null) as Button
+	if first_tab != null:
+		first_tab.grab_focus()
+	else:
+		InputConfigSystem.focus_first_in(_backdrop)
+
+
+func cycle_tab(dir: int) -> void:
+	if not is_open():
+		return
+	var ids: Array[String] = []
+	for t in [InventorySystem.TAB_EQUIPMENT, InventorySystem.TAB_CHEST_KEY, InventorySystem.TAB_MATERIAL, InventorySystem.TAB_BLUEPRINT]:
+		ids.append(str(t))
+	var cur: int = ids.find(_current_tab)
+	if cur < 0:
+		cur = 0
+	cur = posmod(cur + (1 if dir >= 0 else -1), ids.size())
+	_switch_tab(ids[cur])
+	var tb: Button = _tab_buttons.get(_current_tab, null) as Button
+	if tb != null:
+		tb.grab_focus()
 
 
 func close_panel() -> void:
@@ -371,6 +443,7 @@ func close_panel() -> void:
 	get_tree().paused = false
 	GameState.request_input_reset("inventory_close")
 	AudioManager.play_sfx("ui_click", 0.04)
+	InputConfigSystem.release_focus()
 	panel_closed.emit()
 
 

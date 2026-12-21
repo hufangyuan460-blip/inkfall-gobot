@@ -32,6 +32,7 @@ class StarBoardCanvas extends Control:
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
+		focus_mode = Control.FOCUS_ALL
 
 	func _get_center() -> Vector2:
 		return size * 0.5
@@ -141,6 +142,37 @@ class StarBoardCanvas extends Control:
 				draw_texture_rect(node_icon, Rect2(pos - Vector2(icon_half - 1.0, icon_half - 1.0), Vector2(icon_half * 2.0 - 2.0, icon_half * 2.0 - 2.0)), false, Color(1.0, 1.0, 1.0, 1.0 if (unlocked or is_focus) else 0.62))
 				draw_rect(Rect2(pos - Vector2(icon_half, icon_half), Vector2(icon_half * 2.0, icon_half * 2.0)), acol if (unlocked or is_focus) else Color(bcol.r, bcol.g, bcol.b, 0.62), false, 1.1)
 
+	func _find_node_in_dir(from_id: String, dx: float, dy: float) -> String:
+		_compute_positions()
+		var center: Vector2 = _get_center()
+		var cur: Vector2 = _node_screen_pos.get(from_id, center) as Vector2
+		var best_id: String = ""
+		var best_score: float = 1e12
+		for nid_v in _node_screen_pos.keys():
+			var nid: String = str(nid_v)
+			if nid == from_id:
+				continue
+			var p: Vector2 = _node_screen_pos[nid] as Vector2
+			var d: Vector2 = p - cur
+			var along: float = d.x * dx + d.y * dy
+			if along <= 1.0:
+				continue
+			var perp: float = absf(-d.x * dy + d.y * dx)
+			var score: float = along + perp * 2.2
+			if score < best_score:
+				best_score = score
+				best_id = nid
+		if best_id.is_empty():
+			# 退回顺序轮转，保证永远可导航
+			var all_ids: Array[String] = []
+			for nd in DataLoader.get_all_skill_nodes():
+				all_ids.append(str(nd.get("id", "")))
+			if not all_ids.is_empty():
+				var idx: int = all_ids.find(from_id)
+				idx = posmod(idx + (1 if (dx + dy) >= 0.0 else -1), all_ids.size())
+				best_id = all_ids[idx]
+		return best_id
+
 	func _find_node_at(local_pos: Vector2) -> String:
 		var best_id: String = ""
 		var best_dist: float = 13.0
@@ -152,6 +184,29 @@ class StarBoardCanvas extends Control:
 		return best_id
 
 	func _gui_input(event: InputEvent) -> void:
+		if event.is_action_pressed("ui_accept"):
+			accept_event()
+			if not selected_node_id.is_empty() and on_node_clicked.is_valid():
+				on_node_clicked.call(selected_node_id)
+			elif on_node_clicked.is_valid():
+				var nodes: Array[Dictionary] = DataLoader.get_all_skill_nodes()
+				if not nodes.is_empty():
+					selected_node_id = str(nodes[0].get("id", ""))
+					on_node_clicked.call(selected_node_id)
+			return
+		if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right") or event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down"):
+			accept_event()
+			if on_node_selected.is_valid():
+				var dx: float = -1.0 if event.is_action_pressed("ui_left") else (1.0 if event.is_action_pressed("ui_right") else 0.0)
+				var dy: float = -1.0 if event.is_action_pressed("ui_up") else (1.0 if event.is_action_pressed("ui_down") else 0.0)
+				var next_id: String = _find_node_in_dir(selected_node_id, dx, dy)
+				if not next_id.is_empty():
+					selected_node_id = next_id
+					on_node_selected.call(next_id)
+					if event is InputEventJoypadButton or event.is_action_pressed("ui_accept"):
+						pass
+				queue_redraw()
+			return
 		if event is InputEventMouseMotion:
 			var nid: String = _find_node_at((event as InputEventMouseMotion).position)
 			if nid != hovered_node_id:
@@ -219,6 +274,46 @@ func open_panel() -> void:
 			_selected_node_id = str(nodes[0].get("id", ""))
 	_refresh_all()
 	panel_opened.emit()
+	_focus_skillboard_default.call_deferred()
+
+
+func _focus_skillboard_default() -> void:
+	if not is_open():
+		return
+	if _canvas != null:
+		_canvas.grab_focus()
+
+
+## LB/RB：切换底部 3:1 墨能兑换目标分支（五墨灵盘无页签，改作分支切换）
+func cycle_tab(dir: int) -> void:
+	if not is_open():
+		return
+	var ids: Array[String] = []
+	for br in DataLoader.get_skill_branches():
+		ids.append(str(br.get("id", "")))
+	if ids.is_empty():
+		return
+	var cur: int = ids.find(_exchange_target)
+	if cur < 0:
+		cur = 0
+	cur = posmod(cur + (1 if dir >= 0 else -1), ids.size())
+	_exchange_target = ids[cur]
+	AudioManager.play_sfx("ui_click", 0.04)
+	_refresh_all()
+	if _canvas != null:
+		_canvas.grab_focus()
+
+
+func get_exchange_target() -> String:
+	return _exchange_target
+
+
+## 供手柄方向导航/单测使用：按方向切换当前选中节点
+func step_selected_node(dx: float, dy: float) -> String:
+	var next_id: String = _canvas._find_node_in_dir(_selected_node_id, dx, dy)
+	if not next_id.is_empty():
+		_on_node_selected(next_id)
+	return _selected_node_id
 
 
 func close_panel() -> void:
@@ -228,6 +323,7 @@ func close_panel() -> void:
 	get_tree().paused = false
 	GameState.request_input_reset("skill_board_close")
 	AudioManager.play_sfx("ui_click", 0.04)
+	InputConfigSystem.release_focus()
 	panel_closed.emit()
 
 

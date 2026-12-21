@@ -1,0 +1,864 @@
+{
+  "version": 1,
+  "sample_rate": 48000,
+  "format": "ogg_vorbis",
+  "target_lufs": -14.0,
+  "true_peak_limit_dbtp": -1.0,
+  "pools": {
+    "parry_clang": [
+      {
+        "file": "assets/audio/sfx/parry-clang-1.ogg",
+        "pool": "parry_clang",
+        "variant": 1,
+        "duration_sec": 0.72,
+        "integrated_lufs": -14.2,
+        "true_peak_dbtp": -2.2,
+        "layers": [
+          {
+            "source": "ex/sword_clash/sword_clash.1.ogg",
+            "start": 0.0,
+            "dur": 0.64,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.0,
+            "filt": ""
+          },
+          {
+            "source": "single/clink1_0.wav",
+            "start": 0.0,
+            "dur": 0.3,
+            "gain_db": -4.0,
+            "delay_ms": 6,
+            "pitch": 1.0,
+            "filt": "highpass=f=600"
+          },
+          {
+            "source": "single/bing1.wav",
+            "start": 0.0,
+            "dur": 0.5,
+            "gain_db": -8.0,
+            "delay_ms": 12,
+            "pitch": 1.0,
+            "filt": "highpass=f=900"
+          }
+        ]
+      },
+      {
+        "file": "assets/audio/sfx/parry-clang-2.ogg",
+        "pool": "parry_clang",
+        "variant": 2,
+        "duration_sec": 0.66,
+        "integrated_lufs": -14.4,
+        "true_peak_dbtp": -1.2,
+        "layers": [
+          {
+            "source": "ex/sword_clash/sword_clash.2.ogg",
+            "start": 0.0,
+            "dur": 0.58,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.0,
+            "filt": ""
+          },
+          {
+            "source": "single/clink2.wav",
+            "start": 0.0,
+            "dur": 0.3,
+            "gain_db": -3.5,
+            "delay_ms": 5,
+            "pitch": 1.0,
+            "filt": "highpass=f=700"
+          },
+          {
+            "source": "ex/cc0_100/bell_02.ogg",
+            "start": 0.0,
+            "dur": 0.45,
+            "gain_db": -12.0,
+            "delay_ms": 10,
+            "pitch": 1.35,
+            "filt": "highpass=f=900"
+          }
+        ]
+      },
+      {
+        "file": "assets/audio/sfx/parry-clang-3.ogg",
+        "pool": "parry_clang",
+        "variant": 3,
+        "duration_sec": 0.62,
+        "integrated_lufs": -14.5,
+        "true_peak_dbtp": -1.1,
+        "layers": [
+          {
+            "source": "ex/sword_clash/sword_clash.5.ogg",
+            "start": 0.0,
+            "dur": 0.54,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.0,
+            "filt": ""
+          },
+          {
+            "source": "single/clink1_0.wav",
+            "start": 0.0,
+            "dur": 0.3,
+            "gain_db": -4.0,
+            "delay_ms": 8,
+            "pitch": 1.08,
+            "filt": "highpass=f=650"
+          },
+          {
+            "source": "ex/sword_clash/sword_clash.3.ogg",
+            "start": 0.02,
+            "dur": 0.4,
+            "gain_db": -8.0,
+            "delay_ms": 18,
+            "pitch": 1.0,
+            "filt": ""
+          }
+        ]
+      },
+      {
+        "file": "assets/audio/sfx/parry-clang-4.ogg",
+        "pool": "parry_clang",
+        "variant": 4,
+        "duration_sec": 0.7,
+        "integrated_lufs": -14.2,
+        "true_peak_dbtp": -1.1,
+        "layers": [
+          {
+            "source": "ex/sword_clash/sword_clash.8.ogg",
+            "start": 0.0,
+            "dur": 0.62,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.0,
+            "filt": ""
+          },
+          {
+            "source": "single/clink3.wav",
+            "start": 0.0,
+            "dur": 0.28,
+            "gain_db": -4.0,
+            "delay_ms": 4,
+            "pitch": 1.0,
+            "filt": "highpass=f=750"
+          },
+          {
+            "source": "single/bong1.wav",
+            "start": 0.0,
+            "dur": 0.55,
+            "gain_db": -11.0,
+            "delay_ms": 9,
+            "pitch": 1.6,
+            "filt": "highpass=f=800"
+          }
+        ]
+      }
+    ],
+    "hit_heavy_thud": [
+      {
+        "file": "assets/audio/sfx/hit-heavy-thud-1.ogg",
+        "pool": "hit_heavy_thud",
+        "variant": 1,
+        "duration_sec": 0.5,
+        "integrated_lufs": -14.6,
+        "true_peak_dbtp": -1.2,
+        "layers": [
+          {
+            "source": "ex/qubodup_impact/qubodupImpact/qubodupImpactMeat01.flac",
+            "start": 0.0,
+            "dur": 0.44,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.0,
+            "filt": "bass=g=5:f=85:t=q:w=0.7"
+          },
+          {
+            "source": "single/thud2.wav",
+            "start": 0.0,
+            "dur": 0.44,
+            "gain_db": -1.5,
+            "delay_ms": 4,
+            "pitch": 1.0,
+            "filt": "lowpass=f=190"
+          },
+          {
+            "source": "ex/qubodup_punch/qubodupPunch/qubodupPunch01.flac",
+            "start": 0.0,
+            "dur": 0.38,
+            "gain_db": -3.0,
+            "delay_ms": 8,
+            "pitch": 1.0,
+            "filt": "lowpass=f=280"
+          }
+        ]
+      },
+      {
+        "file": "assets/audio/sfx/hit-heavy-thud-2.ogg",
+        "pool": "hit_heavy_thud",
+        "variant": 2,
+        "duration_sec": 0.5,
+        "integrated_lufs": -14.6,
+        "true_peak_dbtp": -1.3,
+        "layers": [
+          {
+            "source": "ex/qubodup_impact/qubodupImpact/qubodupImpactStone.flac",
+            "start": 0.0,
+            "dur": 0.44,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.0,
+            "filt": "bass=g=4:f=80:t=q:w=0.7"
+          },
+          {
+            "source": "single/thud3.wav",
+            "start": 0.0,
+            "dur": 0.4,
+            "gain_db": -1.5,
+            "delay_ms": 3,
+            "pitch": 1.0,
+            "filt": "lowpass=f=200"
+          },
+          {
+            "source": "ex/breakfall75/bfh1_hit_02.ogg",
+            "start": 0.0,
+            "dur": 0.34,
+            "gain_db": -7.0,
+            "delay_ms": 10,
+            "pitch": 1.0,
+            "filt": "lowpass=f=700"
+          }
+        ]
+      },
+      {
+        "file": "assets/audio/sfx/hit-heavy-thud-3.ogg",
+        "pool": "hit_heavy_thud",
+        "variant": 3,
+        "duration_sec": 0.52,
+        "integrated_lufs": -14.5,
+        "true_peak_dbtp": -1.4,
+        "layers": [
+          {
+            "source": "ex/qubodup_impact/qubodupImpact/qubodupImpactWood.flac",
+            "start": 0.0,
+            "dur": 0.46,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.0,
+            "filt": "bass=g=5:f=90:t=q:w=0.7"
+          },
+          {
+            "source": "single/thud2.wav",
+            "start": 0.0,
+            "dur": 0.44,
+            "gain_db": -1.0,
+            "delay_ms": 5,
+            "pitch": 1.0,
+            "filt": "lowpass=f=170"
+          },
+          {
+            "source": "ex/qubodup_punch/qubodupPunch/qubodupPunch01.flac",
+            "start": 0.0,
+            "dur": 0.36,
+            "gain_db": -4.0,
+            "delay_ms": 9,
+            "pitch": 0.92,
+            "filt": "lowpass=f=300"
+          }
+        ]
+      },
+      {
+        "file": "assets/audio/sfx/hit-heavy-thud-4.ogg",
+        "pool": "hit_heavy_thud",
+        "variant": 4,
+        "duration_sec": 0.5,
+        "integrated_lufs": -14.5,
+        "true_peak_dbtp": -1.2,
+        "layers": [
+          {
+            "source": "ex/qubodup_impact/qubodupImpact/qubodupImpactMeat02.flac",
+            "start": 0.0,
+            "dur": 0.44,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.0,
+            "filt": "bass=g=5:f=85:t=q:w=0.7"
+          },
+          {
+            "source": "single/thud3.wav",
+            "start": 0.0,
+            "dur": 0.4,
+            "gain_db": -1.0,
+            "delay_ms": 4,
+            "pitch": 1.0,
+            "filt": "lowpass=f=190"
+          },
+          {
+            "source": "ex/breakfall75/bfh1_hit_04.ogg",
+            "start": 0.0,
+            "dur": 0.32,
+            "gain_db": -8.0,
+            "delay_ms": 8,
+            "pitch": 1.0,
+            "filt": "lowpass=f=650"
+          }
+        ]
+      }
+    ],
+    "guard_block": [
+      {
+        "file": "assets/audio/sfx/guard-block-1.ogg",
+        "pool": "guard_block",
+        "variant": 1,
+        "duration_sec": 0.44,
+        "integrated_lufs": -14.4,
+        "true_peak_dbtp": -1.2,
+        "layers": [
+          {
+            "source": "single/thud2.wav",
+            "start": 0.0,
+            "dur": 0.34,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.0,
+            "filt": "lowpass=f=2400"
+          },
+          {
+            "source": "ex/qubodup_impact/qubodupImpact/qubodupImpactWood.flac",
+            "start": 0.0,
+            "dur": 0.32,
+            "gain_db": -3.0,
+            "delay_ms": 3,
+            "pitch": 1.0,
+            "filt": "lowpass=f=1500"
+          },
+          {
+            "source": "single/clink2.wav",
+            "start": 0.0,
+            "dur": 0.24,
+            "gain_db": -10.0,
+            "delay_ms": 5,
+            "pitch": 1.0,
+            "filt": "highpass=f=400,lowpass=f=1800"
+          }
+        ]
+      },
+      {
+        "file": "assets/audio/sfx/guard-block-2.ogg",
+        "pool": "guard_block",
+        "variant": 2,
+        "duration_sec": 0.42,
+        "integrated_lufs": -14.5,
+        "true_peak_dbtp": -1.3,
+        "layers": [
+          {
+            "source": "single/thud3.wav",
+            "start": 0.0,
+            "dur": 0.32,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.0,
+            "filt": "lowpass=f=2200"
+          },
+          {
+            "source": "ex/qubodup_impact/qubodupImpact/qubodupImpactStone.flac",
+            "start": 0.0,
+            "dur": 0.3,
+            "gain_db": -3.5,
+            "delay_ms": 2,
+            "pitch": 1.0,
+            "filt": "lowpass=f=1300"
+          },
+          {
+            "source": "single/clink3.wav",
+            "start": 0.0,
+            "dur": 0.22,
+            "gain_db": -11.0,
+            "delay_ms": 4,
+            "pitch": 1.0,
+            "filt": "highpass=f=400,lowpass=f=1700"
+          }
+        ]
+      },
+      {
+        "file": "assets/audio/sfx/guard-block-3.ogg",
+        "pool": "guard_block",
+        "variant": 3,
+        "duration_sec": 0.44,
+        "integrated_lufs": -14.3,
+        "true_peak_dbtp": -1.4,
+        "layers": [
+          {
+            "source": "ex/breakfall75/bfh1_hit_06.ogg",
+            "start": 0.0,
+            "dur": 0.34,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.0,
+            "filt": "lowpass=f=2000"
+          },
+          {
+            "source": "single/thud2.wav",
+            "start": 0.0,
+            "dur": 0.34,
+            "gain_db": -3.0,
+            "delay_ms": 4,
+            "pitch": 1.0,
+            "filt": "lowpass=f=200"
+          },
+          {
+            "source": "ex/rpg_sound_pack/RPG Sound Pack/inventory/metal-small1.wav",
+            "start": 0.0,
+            "dur": 0.24,
+            "gain_db": -12.0,
+            "delay_ms": 6,
+            "pitch": 1.0,
+            "filt": "lowpass=f=1900"
+          }
+        ]
+      },
+      {
+        "file": "assets/audio/sfx/guard-block-4.ogg",
+        "pool": "guard_block",
+        "variant": 4,
+        "duration_sec": 0.42,
+        "integrated_lufs": -14.5,
+        "true_peak_dbtp": -1.3,
+        "layers": [
+          {
+            "source": "ex/qubodup_impact/qubodupImpact/qubodupImpactMeat01.flac",
+            "start": 0.0,
+            "dur": 0.34,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.0,
+            "filt": "lowpass=f=1600"
+          },
+          {
+            "source": "single/thud3.wav",
+            "start": 0.0,
+            "dur": 0.32,
+            "gain_db": -2.5,
+            "delay_ms": 5,
+            "pitch": 1.0,
+            "filt": "lowpass=f=190"
+          },
+          {
+            "source": "single/clink1_0.wav",
+            "start": 0.0,
+            "dur": 0.22,
+            "gain_db": -11.0,
+            "delay_ms": 5,
+            "pitch": 0.9,
+            "filt": "lowpass=f=1600"
+          }
+        ]
+      }
+    ],
+    "gourd_drink": [
+      {
+        "file": "assets/audio/sfx/gourd-drink-1.ogg",
+        "pool": "gourd_drink",
+        "variant": 1,
+        "duration_sec": 0.52,
+        "integrated_lufs": -14.8,
+        "true_peak_dbtp": -1.4,
+        "layers": [
+          {
+            "source": "ex/qubodup_drink/qubodup-bottle-and-drink-sounds/swallow-01.flac",
+            "start": 0.0,
+            "dur": 0.33,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.0,
+            "filt": ""
+          },
+          {
+            "source": "ex/more_sounds/Drink/Drink_01.wav",
+            "start": 0.0,
+            "dur": 0.44,
+            "gain_db": -8.0,
+            "delay_ms": 20,
+            "pitch": 1.0,
+            "filt": ""
+          }
+        ]
+      },
+      {
+        "file": "assets/audio/sfx/gourd-drink-2.ogg",
+        "pool": "gourd_drink",
+        "variant": 2,
+        "duration_sec": 0.86,
+        "integrated_lufs": -15.2,
+        "true_peak_dbtp": -1.5,
+        "layers": [
+          {
+            "source": "ex/qubodup_drink/qubodup-bottle-and-drink-sounds/swallow-02.flac",
+            "start": 0.0,
+            "dur": 0.72,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.0,
+            "filt": ""
+          },
+          {
+            "source": "ex/more_sounds/Drink/Drink_02.wav",
+            "start": 0.0,
+            "dur": 0.42,
+            "gain_db": -9.0,
+            "delay_ms": 40,
+            "pitch": 1.0,
+            "filt": ""
+          }
+        ]
+      },
+      {
+        "file": "assets/audio/sfx/gourd-drink-3.ogg",
+        "pool": "gourd_drink",
+        "variant": 3,
+        "duration_sec": 0.66,
+        "integrated_lufs": -14.5,
+        "true_peak_dbtp": -1.7,
+        "layers": [
+          {
+            "source": "ex/qubodup_drink/qubodup-bottle-and-drink-sounds/swallow-03.flac",
+            "start": 0.0,
+            "dur": 0.45,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.0,
+            "filt": ""
+          },
+          {
+            "source": "ex/qubodup_drink/qubodup-bottle-and-drink-sounds/bottle-open-01.flac",
+            "start": 0.0,
+            "dur": 0.22,
+            "gain_db": -11.0,
+            "delay_ms": 0,
+            "pitch": 1.0,
+            "filt": ""
+          },
+          {
+            "source": "ex/more_sounds/Drink/Drink_03.wav",
+            "start": 0.0,
+            "dur": 0.42,
+            "gain_db": -8.5,
+            "delay_ms": 40,
+            "pitch": 1.0,
+            "filt": ""
+          }
+        ]
+      },
+      {
+        "file": "assets/audio/sfx/gourd-drink-4.ogg",
+        "pool": "gourd_drink",
+        "variant": 4,
+        "duration_sec": 0.92,
+        "integrated_lufs": -14.5,
+        "true_peak_dbtp": -1.2,
+        "layers": [
+          {
+            "source": "ex/qubodup_drink/qubodup-bottle-and-drink-sounds/swallow-04.flac",
+            "start": 0.0,
+            "dur": 0.47,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.0,
+            "filt": ""
+          },
+          {
+            "source": "ex/more_sounds/Drink/Drink_05.wav",
+            "start": 0.0,
+            "dur": 0.8,
+            "gain_db": -9.5,
+            "delay_ms": 60,
+            "pitch": 1.0,
+            "filt": ""
+          }
+        ]
+      }
+    ],
+    "level_up_gong": [
+      {
+        "file": "assets/audio/sfx/level-up-gong-1.ogg",
+        "pool": "level_up_gong",
+        "variant": 1,
+        "duration_sec": 1.8,
+        "integrated_lufs": -14.1,
+        "true_peak_dbtp": -1.4,
+        "layers": [
+          {
+            "source": "ex/cc0_100/gong_01.ogg",
+            "start": 0.0,
+            "dur": 1.7,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.0,
+            "filt": ""
+          },
+          {
+            "source": "ex/cc0_100/bell_02.ogg",
+            "start": 0.0,
+            "dur": 0.5,
+            "gain_db": -9.0,
+            "delay_ms": 35,
+            "pitch": 0.9,
+            "filt": ""
+          }
+        ]
+      },
+      {
+        "file": "assets/audio/sfx/level-up-gong-2.ogg",
+        "pool": "level_up_gong",
+        "variant": 2,
+        "duration_sec": 1.72,
+        "integrated_lufs": -14.5,
+        "true_peak_dbtp": -1.1,
+        "layers": [
+          {
+            "source": "ex/cc0_100/gong_02.ogg",
+            "start": 0.0,
+            "dur": 1.6,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.0,
+            "filt": ""
+          },
+          {
+            "source": "ex/cc0_100/bell_01.ogg",
+            "start": 0.0,
+            "dur": 0.85,
+            "gain_db": -10.0,
+            "delay_ms": 28,
+            "pitch": 1.0,
+            "filt": ""
+          }
+        ]
+      },
+      {
+        "file": "assets/audio/sfx/level-up-gong-3.ogg",
+        "pool": "level_up_gong",
+        "variant": 3,
+        "duration_sec": 2.0,
+        "integrated_lufs": -14.1,
+        "true_peak_dbtp": -1.5,
+        "layers": [
+          {
+            "source": "ex/cc0_100/gong_01.ogg",
+            "start": 0.0,
+            "dur": 1.7,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 0.92,
+            "filt": ""
+          },
+          {
+            "source": "ex/cc0_100/bell_03.ogg",
+            "start": 0.0,
+            "dur": 1.1,
+            "gain_db": -8.0,
+            "delay_ms": 24,
+            "pitch": 1.0,
+            "filt": ""
+          },
+          {
+            "source": "single/bong1.wav",
+            "start": 0.0,
+            "dur": 1.1,
+            "gain_db": -9.0,
+            "delay_ms": 12,
+            "pitch": 0.85,
+            "filt": ""
+          }
+        ]
+      },
+      {
+        "file": "assets/audio/sfx/level-up-gong-4.ogg",
+        "pool": "level_up_gong",
+        "variant": 4,
+        "duration_sec": 1.78,
+        "integrated_lufs": -14.6,
+        "true_peak_dbtp": -1.5,
+        "layers": [
+          {
+            "source": "ex/cc0_100/gong_02.ogg",
+            "start": 0.0,
+            "dur": 1.6,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.06,
+            "filt": ""
+          },
+          {
+            "source": "ex/cc0_100/bell_01.ogg",
+            "start": 0.0,
+            "dur": 0.9,
+            "gain_db": -9.0,
+            "delay_ms": 32,
+            "pitch": 0.94,
+            "filt": ""
+          },
+          {
+            "source": "ex/cc0_100/metal_04.ogg",
+            "start": 0.02,
+            "dur": 0.7,
+            "gain_db": -14.0,
+            "delay_ms": 16,
+            "pitch": 1.0,
+            "filt": "highpass=f=500"
+          }
+        ]
+      }
+    ],
+    "red_glint_warn": [
+      {
+        "file": "assets/audio/sfx/red-glint-warn-1.ogg",
+        "pool": "red_glint_warn",
+        "variant": 1,
+        "duration_sec": 0.58,
+        "integrated_lufs": -13.9,
+        "true_peak_dbtp": -5.6,
+        "layers": [
+          {
+            "source": "ex/cc0_100/bell_03.ogg",
+            "start": 0.0,
+            "dur": 0.5,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.32,
+            "filt": "highpass=f=700"
+          },
+          {
+            "source": "ex/cc0_100/metal_04.ogg",
+            "start": 0.0,
+            "dur": 0.46,
+            "gain_db": -7.0,
+            "delay_ms": 8,
+            "pitch": 1.0,
+            "filt": "highpass=f=900"
+          },
+          {
+            "source": "single/bong1.wav",
+            "start": 0.0,
+            "dur": 0.4,
+            "gain_db": -10.0,
+            "delay_ms": 4,
+            "pitch": 1.0,
+            "filt": "lowpass=f=260"
+          }
+        ]
+      },
+      {
+        "file": "assets/audio/sfx/red-glint-warn-2.ogg",
+        "pool": "red_glint_warn",
+        "variant": 2,
+        "duration_sec": 0.58,
+        "integrated_lufs": -14.5,
+        "true_peak_dbtp": -1.1,
+        "layers": [
+          {
+            "source": "ex/cc0_100/bell_02.ogg",
+            "start": 0.0,
+            "dur": 0.5,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.5,
+            "filt": "highpass=f=750"
+          },
+          {
+            "source": "ex/cc0_100/metal_07.ogg",
+            "start": 0.0,
+            "dur": 0.46,
+            "gain_db": -8.0,
+            "delay_ms": 6,
+            "pitch": 1.0,
+            "filt": "highpass=f=850"
+          },
+          {
+            "source": "single/thud3.wav",
+            "start": 0.0,
+            "dur": 0.32,
+            "gain_db": -9.0,
+            "delay_ms": 3,
+            "pitch": 1.0,
+            "filt": "lowpass=f=230"
+          }
+        ]
+      },
+      {
+        "file": "assets/audio/sfx/red-glint-warn-3.ogg",
+        "pool": "red_glint_warn",
+        "variant": 3,
+        "duration_sec": 0.6,
+        "integrated_lufs": -14.3,
+        "true_peak_dbtp": -1.3,
+        "layers": [
+          {
+            "source": "ex/cc0_100/bell_01.ogg",
+            "start": 0.0,
+            "dur": 0.52,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.28,
+            "filt": "highpass=f=650"
+          },
+          {
+            "source": "ex/cc0_100/metal_10.ogg",
+            "start": 0.0,
+            "dur": 0.46,
+            "gain_db": -7.5,
+            "delay_ms": 9,
+            "pitch": 1.0,
+            "filt": "highpass=f=800"
+          },
+          {
+            "source": "single/bong1.wav",
+            "start": 0.0,
+            "dur": 0.36,
+            "gain_db": -10.0,
+            "delay_ms": 5,
+            "pitch": 1.15,
+            "filt": "lowpass=f=280"
+          }
+        ]
+      },
+      {
+        "file": "assets/audio/sfx/red-glint-warn-4.ogg",
+        "pool": "red_glint_warn",
+        "variant": 4,
+        "duration_sec": 0.58,
+        "integrated_lufs": -13.9,
+        "true_peak_dbtp": -5.6,
+        "layers": [
+          {
+            "source": "ex/cc0_100/bell_03.ogg",
+            "start": 0.0,
+            "dur": 0.5,
+            "gain_db": 0.0,
+            "delay_ms": 0,
+            "pitch": 1.58,
+            "filt": "highpass=f=800"
+          },
+          {
+            "source": "ex/cc0_100/metal_02.ogg",
+            "start": 0.0,
+            "dur": 0.26,
+            "gain_db": -6.0,
+            "delay_ms": 7,
+            "pitch": 1.0,
+            "filt": "highpass=f=900"
+          },
+          {
+            "source": "single/thud2.wav",
+            "start": 0.0,
+            "dur": 0.34,
+            "gain_db": -10.0,
+            "delay_ms": 3,
+            "pitch": 1.0,
+            "filt": "lowpass=f=240"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -12,6 +12,12 @@ extends Control
 var _difficulty_btns: Dictionary = {}
 var _difficulty_desc: Label = null
 var _settings_vbox: VBoxContainer = null
+# V7.3 设置页签：基础设置 | 按键设置（标题与游戏内暂停共用 KeybindSettingsPanel）
+var _settings_tab: String = "basic"
+var _settings_tab_buttons: Dictionary = {}
+var _basic_controls: Array[Control] = []
+var _keybind_panel: KeybindSettingsPanel = null
+var _settings_panel_node: Control = null
 
 
 func _ready() -> void:
@@ -39,9 +45,102 @@ func _ready() -> void:
 	sfx_slider.value_changed.connect(_on_volume_changed)
 
 	_build_difficulty_selector()
+	_build_settings_tabs()
 	GameState.difficulty_changed.connect(_refresh_difficulty_selector)
 	_refresh_difficulty_selector(GameState.difficulty_id)
 	btn_start.grab_focus()
+
+
+func _build_settings_tabs() -> void:
+	if _settings_vbox == null:
+		return
+	_settings_panel_node = settings_backdrop.get_node_or_null("Center/Panel") as Control
+	_basic_controls.clear()
+	for c in _settings_vbox.get_children():
+		if c is Control and str(c.name) != "Header" and str(c.name) != "SettingsTabs":
+			_basic_controls.append(c as Control)
+	# 页签行（紧随标题）
+	var tab_row: HBoxContainer = HBoxContainer.new()
+	tab_row.name = "SettingsTabs"
+	tab_row.add_theme_constant_override("separation", 5)
+	_settings_vbox.add_child(tab_row)
+	_settings_vbox.move_child(tab_row, 1)
+	_settings_tab_buttons.clear()
+	for pair in [["basic", "基础设置"], ["keybind", "按键设置"]]:
+		var tid: String = str(pair[0])
+		var tbtn: Button = Button.new()
+		tbtn.name = "SettingsTab_%s" % tid
+		tbtn.text = str(pair[1])
+		tbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tbtn.custom_minimum_size = Vector2(0.0, 18.0)
+		tbtn.add_theme_font_size_override("font_size", 8)
+		tbtn.focus_mode = Control.FOCUS_ALL
+		var captured: String = tid
+		tbtn.pressed.connect(func() -> void:
+			AudioManager.play_sfx("ui_click", 0.04)
+			set_settings_tab(captured)
+		)
+		tab_row.add_child(tbtn)
+		_settings_tab_buttons[tid] = tbtn
+	# 按键设置组件（双列 17 项）
+	_keybind_panel = KeybindSettingsPanel.new()
+	_keybind_panel.name = "TitleKeybindPanel"
+	_keybind_panel.visible = false
+	_keybind_panel.closed_requested.connect(func() -> void: set_settings_tab("basic"))
+	_settings_vbox.add_child(_keybind_panel)
+	_apply_settings_tab()
+
+
+func get_settings_tab() -> String:
+	return _settings_tab
+
+
+func is_keybind_tab_active() -> bool:
+	return _settings_tab == "keybind"
+
+
+func get_keybind_panel() -> KeybindSettingsPanel:
+	return _keybind_panel
+
+
+func set_settings_tab(tab: String) -> void:
+	if tab != "keybind":
+		tab = "basic"
+	if InputConfigSystem.is_listening() and tab != _settings_tab:
+		InputConfigSystem.cancel_listen()
+	_settings_tab = tab
+	_apply_settings_tab()
+	if not settings_backdrop.visible:
+		return
+	if tab == "keybind" and _keybind_panel != null:
+		_keybind_panel.focus_first_binding.call_deferred()
+	else:
+		btn_close_settings.grab_focus.call_deferred()
+
+
+func cycle_settings_tab(dir: int) -> void:
+	if InputConfigSystem.is_listening():
+		return
+	AudioManager.play_sfx("ui_click", 0.04)
+	set_settings_tab("keybind" if _settings_tab == "basic" else "basic")
+
+
+func _apply_settings_tab() -> void:
+	var show_basic: bool = (_settings_tab == "basic")
+	for c in _basic_controls:
+		if c != null and is_instance_valid(c):
+			c.visible = show_basic
+	if _keybind_panel != null and is_instance_valid(_keybind_panel):
+		_keybind_panel.visible = not show_basic
+	if _settings_panel_node != null:
+		_settings_panel_node.custom_minimum_size = Vector2(228.0, 186.0) if show_basic else Vector2(466.0, 250.0)
+	for tid in _settings_tab_buttons.keys():
+		var btn: Button = _settings_tab_buttons[tid] as Button
+		if btn == null:
+			continue
+		var active: bool = str(tid) == _settings_tab
+		btn.add_theme_color_override("font_color", Color(0.96, 0.78, 0.42, 1.0) if active else Color(0.74, 0.78, 0.80, 0.92))
+		btn.modulate = Color(1.0, 1.0, 1.0, 1.0) if active else Color(0.86, 0.88, 0.90, 0.90)
 
 
 func _build_difficulty_selector() -> void:
@@ -115,7 +214,25 @@ func _refresh_difficulty_selector(_id: String) -> void:
 		_difficulty_desc.text = "%s · %s" % [str(def.get("title", def.get("name", ""))), str(def.get("subtitle", ""))]
 
 
+func _input(event: InputEvent) -> void:
+	if InputConfigSystem.is_listening():
+		return
+	if not settings_backdrop.visible:
+		return
+	if event is InputEventJoypadButton:
+		var jb: InputEventJoypadButton = event as InputEventJoypadButton
+		if jb.pressed and (int(jb.button_index) == JOY_BUTTON_LEFT_SHOULDER or int(jb.button_index) == JOY_BUTTON_RIGHT_SHOULDER):
+			cycle_settings_tab(-1 if int(jb.button_index) == JOY_BUTTON_LEFT_SHOULDER else 1)
+			get_viewport().set_input_as_handled()
+			return
+	if event.is_action_pressed("ui_cancel") and not event.is_echo():
+		_on_close_settings()
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if InputConfigSystem.is_listening():
+		return
 	if settings_backdrop.visible and event.is_action_pressed("pause"):
 		_on_close_settings()
 
@@ -157,17 +274,24 @@ func _on_continue_pressed() -> void:
 
 func _on_settings_pressed() -> void:
 	AudioManager.play_sfx("ui_click", 0.04)
+	if settings_backdrop.visible:
+		return
 	master_slider.value = AudioManager.master_volume
 	bgm_slider.value = AudioManager.bgm_volume
 	sfx_slider.value = AudioManager.sfx_volume
 	_refresh_difficulty_selector(GameState.difficulty_id)
+	_settings_tab = "basic"
+	_apply_settings_tab()
 	settings_backdrop.visible = true
 	btn_close_settings.grab_focus()
 
 
 func _on_close_settings() -> void:
+	if InputConfigSystem.is_listening():
+		InputConfigSystem.cancel_listen()
 	AudioManager.play_sfx("ui_click", 0.04)
 	settings_backdrop.visible = false
+	InputConfigSystem.release_focus()
 	btn_settings.grab_focus()
 
 

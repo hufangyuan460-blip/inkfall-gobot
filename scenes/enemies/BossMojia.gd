@@ -45,6 +45,13 @@ var _spd_mult: float = 1.0
 var _wave_cd: float = 1.8
 var _poise_immune_timer: float = 0.0
 
+# V7.3 受击顿帧微振（Per-Target Hit-Jitter）
+var hit_jitter: HitJitterState = HitJitterState.new()
+var hit_jitter_offset: Vector2 = Vector2.ZERO
+var hit_jitter_timer: float = 0.0
+var hit_jitter_total: float = 0.0
+var hit_jitter_phase: int = 0
+
 
 func configure(cfg: Dictionary) -> void:
 	boss_id = str(cfg.get("id", "ch1_boss_mojia"))
@@ -162,8 +169,19 @@ func take_poise_damage(amount: float) -> void:
 	var had_poise: bool = current_poise > 0.0
 	current_poise = maxf(0.0, current_poise - amount)
 	if had_poise and current_poise <= 0.0:
+		start_hit_jitter(0.0, 2.5)
 		apply_poise_stagger(2.8)
-		AudioManager.play_sfx("hit_poise_break", 0.04, 1.2)
+		# V7.3 破韧：分层错峰 + BGM duck + 微推镜 + 双马达震动
+		AudioManager.play_layered_sfx([
+			{"pool": "hit_poise_break", "delay_ms": 0, "volume_db": 1.2},
+			{"pool": "hit_heavy_thud", "delay_ms": 8, "volume_db": -3.0},
+			{"pool": "hit_crit_metal", "delay_ms": 14, "volume_db": -4.0, "pitch_scale": 1.1},
+		])
+		AudioManager.duck_bgm()
+		GameState.trigger_micro_zoom(1.06)
+		var ic: Node = get_node_or_null("/root/InputConfigSystem")
+		if ic != null:
+			ic.call("vibrate", 0.55, 0.95, 0.2, "poise_break", 60)
 
 
 func receive_execution(exec_dir: int) -> void:
@@ -207,6 +225,7 @@ func _fire_ink_wave(wide: bool = false) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_tick_hit_jitter(delta)
 	_anim_clock += delta
 	if _flash_timer > 0.0:
 		_flash_timer = maxf(0.0, _flash_timer - delta)
@@ -261,7 +280,10 @@ func _physics_process(delta: float) -> void:
 					_state_timer *= 0.8
 				velocity.x = 0.0
 				_sprite.frame = 1
-				AudioManager.play_sfx("swing_charge", 0.08, -1.0)
+				AudioManager.play_layered_sfx([
+					{"pool": "red_glint_warn", "delay_ms": 0, "volume_db": 0.6},
+					{"pool": "swing_charge", "delay_ms": 12, "volume_db": -1.0},
+				])
 
 		State.ROAR_TELEGRAPH:
 			_sprite.frame = 1
@@ -317,7 +339,10 @@ func _physics_process(delta: float) -> void:
 				_state = State.ROAR_TELEGRAPH
 				_state_timer = 0.32 / p2_speed
 				_sprite.frame = 1
-				AudioManager.play_sfx("swing_charge", 0.08, 0.8)
+				AudioManager.play_layered_sfx([
+					{"pool": "red_glint_warn", "delay_ms": 0, "volume_db": 0.8},
+					{"pool": "swing_charge", "delay_ms": 12, "volume_db": -0.5},
+				])
 
 	velocity.y += GRAVITY * delta
 	move_and_slide()
@@ -351,7 +376,44 @@ func _update_pose(_delta: float) -> void:
 	_sprite.scale = Vector2(sx, sy)
 	_sprite.offset = Vector2(0.0, -72.0 + off_y)
 	_sprite.rotation = rot
+	_sprite.position = hit_jitter_offset
 
+
+
+
+func start_hit_jitter(duration_ms: float = 0.0, max_px: float = 2.5) -> void:
+	var ms: float = duration_ms
+	if ms <= 0.0:
+		ms = float(maxi(56, GameState.last_hitstop_duration_ms if GameState.last_hitstop_duration_ms > 0 else 60))
+	hit_jitter.start(ms, max_px, (get_instance_id() & 0xFFFF) + 13)
+	hit_jitter_timer = hit_jitter.timer
+	hit_jitter_total = hit_jitter.total
+	hit_jitter_offset = hit_jitter.offset
+	hit_jitter_phase = 0
+
+
+func _tick_hit_jitter(delta: float) -> void:
+	if not hit_jitter.active:
+		if hit_jitter_offset != Vector2.ZERO or hit_jitter_timer > 0.0:
+			hit_jitter.reset()
+			hit_jitter_offset = Vector2.ZERO
+			hit_jitter_timer = 0.0
+			hit_jitter_phase = 0
+		return
+	var ts: float = Engine.time_scale
+	var rdt: float = delta / maxf(0.05, ts) if ts < 0.95 else delta
+	hit_jitter.tick(rdt)
+	hit_jitter_timer = hit_jitter.timer
+	hit_jitter_offset = hit_jitter.offset
+	hit_jitter_phase = int(hit_jitter.elapsed / HitJitterState.PHASE_STEP)
+
+
+func is_hit_jitter_active() -> bool:
+	return hit_jitter.active
+
+
+func get_hit_jitter_offset() -> Vector2:
+	return hit_jitter_offset
 
 func take_hit(damage: int, knockback: Vector2, is_crit: bool, _hit_dir: int) -> bool:
 	if _state == State.DEAD:
@@ -361,6 +423,7 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, _hit_dir: int) -> 
 	if _flash_mat != null:
 		_flash_mat.set_shader_parameter("flash_amount", 1.0)
 	_flash_timer = 0.072 if is_crit else 0.052
+	start_hit_jitter(0.0, 2.5)
 	hp_updated.emit(current_hp, max_hp, phase)
 
 	if current_hp <= 0:
@@ -375,6 +438,7 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, _hit_dir: int) -> 
 		_wave_cd = 0.8
 		AudioManager.play_sfx("hit_poise_break", 0.05, 1.0)
 		GameState.trigger_screen_shake(7.5, Vector2(0.0, 1.0))
+		GameState.trigger_micro_zoom(1.06)
 		phase_changed.emit(2)
 		hp_updated.emit(current_hp, max_hp, phase)
 	elif phase == 2 and get_hp_ratio() <= phase3_threshold:
@@ -385,6 +449,7 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, _hit_dir: int) -> 
 		_wave_cd = 0.3
 		AudioManager.play_sfx("hit_poise_break", 0.05, 1.3)
 		GameState.trigger_screen_shake(8.5, Vector2(0.0, -1.0))
+		GameState.trigger_micro_zoom(1.07)
 		phase_changed.emit(3)
 		hp_updated.emit(current_hp, max_hp, phase)
 	return true

@@ -103,7 +103,54 @@ const SFX_POOLS: Dictionary = {
 		"res://assets/audio/sfx/ui-unequip-3.ogg",
 		"res://assets/audio/sfx/ui-unequip-4.ogg",
 	],
+	# ---- V7.3 新增 6 池真实 CC0 录音（详见 assets/audio/CREDITS.md 与 artifacts/audio-v73/）----
+	"parry_clang": [
+		"res://assets/audio/sfx/parry-clang-1.ogg",
+		"res://assets/audio/sfx/parry-clang-2.ogg",
+		"res://assets/audio/sfx/parry-clang-3.ogg",
+		"res://assets/audio/sfx/parry-clang-4.ogg",
+	],
+	"hit_heavy_thud": [
+		"res://assets/audio/sfx/hit-heavy-thud-1.ogg",
+		"res://assets/audio/sfx/hit-heavy-thud-2.ogg",
+		"res://assets/audio/sfx/hit-heavy-thud-3.ogg",
+		"res://assets/audio/sfx/hit-heavy-thud-4.ogg",
+	],
+	"guard_block": [
+		"res://assets/audio/sfx/guard-block-1.ogg",
+		"res://assets/audio/sfx/guard-block-2.ogg",
+		"res://assets/audio/sfx/guard-block-3.ogg",
+		"res://assets/audio/sfx/guard-block-4.ogg",
+	],
+	"gourd_drink": [
+		"res://assets/audio/sfx/gourd-drink-1.ogg",
+		"res://assets/audio/sfx/gourd-drink-2.ogg",
+		"res://assets/audio/sfx/gourd-drink-3.ogg",
+		"res://assets/audio/sfx/gourd-drink-4.ogg",
+	],
+	"level_up_gong": [
+		"res://assets/audio/sfx/level-up-gong-1.ogg",
+		"res://assets/audio/sfx/level-up-gong-2.ogg",
+		"res://assets/audio/sfx/level-up-gong-3.ogg",
+		"res://assets/audio/sfx/level-up-gong-4.ogg",
+	],
+	"red_glint_warn": [
+		"res://assets/audio/sfx/red-glint-warn-1.ogg",
+		"res://assets/audio/sfx/red-glint-warn-2.ogg",
+		"res://assets/audio/sfx/red-glint-warn-3.ogg",
+		"res://assets/audio/sfx/red-glint-warn-4.ogg",
+	],
 }
+
+## 部分提示类音效冷却（毫秒），避免敌人连续前摇刷屏
+const POOL_COOLDOWNS: Dictionary = {
+	"red_glint_warn": 520,
+}
+const SFX_LOG_MAX: int = 128
+const BGM_DUCK_DEFAULT_DB: float = -5.5
+const BGM_DUCK_DEFAULT_RECOVER: float = 0.18
+const BGM_DUCK_ATTACK_DB_PER_SEC: float = 160.0
+const BGM_DUCK_RECOVER_DB_PER_SEC: float = 38.0
 
 var master_volume: float = 0.9
 var bgm_volume: float = 0.42
@@ -117,6 +164,19 @@ var _stream_cache: Dictionary = {}
 var _last_pool_idx: Dictionary = {}
 var _current_bgm_key: String = ""
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+# V7.3 动态混音 / 调试记录（dev 与单测可读）
+var sfx_log: Array = []
+var last_sfx_log: Dictionary = {}
+var _pool_last_ms: Dictionary = {}
+var _layered_count: int = 0
+var _limiter_added_count: int = 0
+var bgm_duck_current_db: float = 0.0
+var bgm_duck_target_db: float = 0.0
+var bgm_duck_hold_timer: float = 0.0
+var bgm_duck_recover_delay: float = BGM_DUCK_DEFAULT_RECOVER
+var bgm_duck_requested_db: float = BGM_DUCK_DEFAULT_DB
+var bgm_duck_total_count: int = 0
 
 
 func _ready() -> void:
@@ -137,6 +197,32 @@ func _ready() -> void:
 
 	_load_settings()
 	_apply_bus_volumes()
+
+
+func _process(delta: float) -> void:
+	# 动态 BGM Ducking：按真实时间（除以 time_scale）推进，顿帧/慢动作期间也保持 0.18s 回弹节奏
+	if bgm_duck_hold_timer <= 0.0 and is_equal_approx(bgm_duck_current_db, 0.0) and is_equal_approx(bgm_duck_target_db, 0.0):
+		return
+	var rdt: float = delta
+	var ts: float = Engine.time_scale
+	if ts > 0.001 and ts < 0.95:
+		rdt = delta / maxf(0.05, ts)
+	if bgm_duck_hold_timer > 0.0:
+		bgm_duck_hold_timer = maxf(0.0, bgm_duck_hold_timer - rdt)
+		bgm_duck_target_db = bgm_duck_requested_db
+	else:
+		bgm_duck_target_db = 0.0
+	var prev: float = bgm_duck_current_db
+	if bgm_duck_target_db < bgm_duck_current_db:
+		bgm_duck_current_db = move_toward(bgm_duck_current_db, bgm_duck_target_db, BGM_DUCK_ATTACK_DB_PER_SEC * rdt)
+	else:
+		bgm_duck_current_db = move_toward(bgm_duck_current_db, bgm_duck_target_db, BGM_DUCK_RECOVER_DB_PER_SEC * rdt)
+	if not is_equal_approx(prev, bgm_duck_current_db):
+		_apply_bus_volumes()
+	if bgm_duck_hold_timer <= 0.0 and absf(bgm_duck_current_db) < 0.01:
+		bgm_duck_current_db = 0.0
+		bgm_duck_target_db = 0.0
+		_apply_bus_volumes()
 
 
 func _exit_tree() -> void:
@@ -166,6 +252,39 @@ func _ensure_buses() -> void:
 		var idx2: int = AudioServer.bus_count - 1
 		AudioServer.set_bus_name(idx2, &"SFX")
 		AudioServer.set_bus_send(idx2, &"Master")
+	_ensure_sfx_limiter()
+
+
+## SFX 总线挂 Godot 原生 AudioEffectLimiter（幂等：不重复叠加）
+func _ensure_sfx_limiter() -> void:
+	var sfx_idx: int = AudioServer.get_bus_index(&"SFX")
+	if sfx_idx < 0:
+		return
+	for i in range(AudioServer.get_bus_effect_count(sfx_idx)):
+		if AudioServer.get_bus_effect(sfx_idx, i) is AudioEffectLimiter:
+			return
+	var limiter: AudioEffectLimiter = AudioEffectLimiter.new()
+	limiter.ceiling_db = -1.0
+	limiter.threshold_db = -3.5
+	limiter.soft_clip_db = 1.5
+	limiter.soft_clip_ratio = 8.0
+	AudioServer.add_bus_effect(sfx_idx, limiter)
+	_limiter_added_count += 1
+
+
+func has_sfx_limiter() -> bool:
+	return get_sfx_limiter() != null
+
+
+func get_sfx_limiter() -> AudioEffectLimiter:
+	var sfx_idx: int = AudioServer.get_bus_index(&"SFX")
+	if sfx_idx < 0:
+		return null
+	for i in range(AudioServer.get_bus_effect_count(sfx_idx)):
+		var eff: AudioEffect = AudioServer.get_bus_effect(sfx_idx, i)
+		if eff is AudioEffectLimiter:
+			return eff as AudioEffectLimiter
+	return null
 
 
 func _get_cached_stream(res_path: String) -> AudioStream:
@@ -203,28 +322,226 @@ func play_bgm(bgm_key: String) -> void:
 	tw.tween_property(_bgm_player, "volume_db", 0.0, 0.55)
 
 
-func play_sfx(pool: String, pitch_jitter: float = 0.06, volume_db: float = 0.0) -> void:
-	if muted or DisplayServer.get_name() == "headless":
-		return
+func play_sfx(pool: String, pitch_jitter: float = 0.06, volume_db: float = 0.0, pitch_scale: float = 1.0) -> void:
+	# 兼容旧签名：前 3 个参数保持不变；第 4 个可选 pitch_scale 供普攻连段音高递增等使用
 	if not SFX_POOLS.has(pool):
 		return
+	if _is_pool_on_cooldown(pool):
+		_record_sfx(pool, -1, "", pitch_scale, volume_db, pitch_jitter, false, 0, "cooldown_skip", pitch_scale)
+		return
+	var chosen_idx: int = _pick_variant_index(pool)
+	if chosen_idx < 0:
+		return
+	var player_pitch: float = clampf(pitch_scale + _rng.randf_range(-pitch_jitter, pitch_jitter), 0.72, 1.6)
+	_record_sfx(pool, chosen_idx, str((SFX_POOLS[pool] as Array)[chosen_idx]), player_pitch, volume_db, pitch_jitter, false, 0, "", pitch_scale)
+	_record_pool_ms(pool)
+	if muted or DisplayServer.get_name() == "headless":
+		return
+	_play_on_pool(pool, chosen_idx, player_pitch, volume_db)
+
+
+func _pick_variant_index(pool: String) -> int:
+	if not SFX_POOLS.has(pool):
+		return -1
 	var paths: Array = SFX_POOLS[pool]
 	if paths.is_empty():
-		return
+		return -1
 	var count: int = paths.size()
 	var chosen_idx: int = _rng.randi_range(0, count - 1)
 	if count > 1 and int(_last_pool_idx.get(pool, -1)) == chosen_idx:
 		chosen_idx = (chosen_idx + 1 + _rng.randi_range(0, count - 2)) % count
 	_last_pool_idx[pool] = chosen_idx
+	return chosen_idx
+
+
+func _acquire_sfx_player() -> AudioStreamPlayer:
+	# 池空闲优先（不打断正在播放的多轨/连击层），全忙时按游标轮转复用，永不越界（固定 12 路）
+	if _sfx_players.is_empty():
+		return null
+	for i in range(_sfx_players.size()):
+		var idx: int = (_sfx_cursor + i) % _sfx_players.size()
+		var p: AudioStreamPlayer = _sfx_players[idx]
+		if p != null and not p.playing:
+			_sfx_cursor = (idx + 1) % _sfx_players.size()
+			return p
+	var player: AudioStreamPlayer = _sfx_players[_sfx_cursor % _sfx_players.size()]
+	_sfx_cursor = (_sfx_cursor + 1) % _sfx_players.size()
+	return player
+
+
+func _play_on_pool(pool: String, chosen_idx: int, pitch_val: float, volume_db: float) -> bool:
+	if not SFX_POOLS.has(pool):
+		return false
+	var paths: Array = SFX_POOLS[pool]
+	if chosen_idx < 0 or chosen_idx >= paths.size():
+		return false
 	var stream: AudioStream = _get_cached_stream(str(paths[chosen_idx]))
 	if stream == null:
-		return
-	var player: AudioStreamPlayer = _sfx_players[_sfx_cursor]
-	_sfx_cursor = (_sfx_cursor + 1) % _sfx_players.size()
+		return false
+	var player: AudioStreamPlayer = _acquire_sfx_player()
+	if player == null:
+		return false
 	player.stream = stream
 	player.volume_db = volume_db
-	player.pitch_scale = clampf(1.0 + _rng.randf_range(-pitch_jitter, pitch_jitter), 0.72, 1.35)
+	player.pitch_scale = clampf(pitch_val, 0.6, 1.8)
 	player.play()
+	return true
+
+
+## 多轨错峰叠加播放（常用 0~22ms，允许 0~250ms）：
+## layers 每层：{pool, delay_ms, volume_db, pitch_scale, pitch_jitter}
+## 例：瞬态金属声 + 低频躯体闷响 + 尾音错峰叠加。返回是否有合法层。
+func play_layered_sfx(layers: Array) -> bool:
+	if layers.is_empty():
+		return false
+	var any_valid: bool = false
+	var entries: Array = []
+	for i in range(layers.size()):
+		var raw: Variant = layers[i]
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var layer: Dictionary = raw as Dictionary
+		var pool: String = str(layer.get("pool", ""))
+		if not SFX_POOLS.has(pool):
+			continue
+		any_valid = true
+		var delay_ms: int = clampi(int(layer.get("delay_ms", 0)), 0, 250)
+		if _is_pool_on_cooldown(pool):
+			_record_sfx(pool, -1, "", float(layer.get("pitch_scale", 1.0)), float(layer.get("volume_db", 0.0)), float(layer.get("pitch_jitter", 0.05)), true, delay_ms, "cooldown_skip", float(layer.get("pitch_scale", 1.0)))
+			continue
+		var chosen_idx: int = _pick_variant_index(pool)
+		if chosen_idx < 0:
+			continue
+		var jitter: float = clampf(float(layer.get("pitch_jitter", 0.05)), 0.0, 0.3)
+		var base_pitch: float = clampf(float(layer.get("pitch_scale", 1.0)), 0.5, 1.7)
+		var pitch_val: float = clampf(base_pitch + _rng.randf_range(-jitter, jitter), 0.72, 1.6)
+		var vol: float = float(layer.get("volume_db", 0.0))
+		_record_sfx(pool, chosen_idx, str((SFX_POOLS[pool] as Array)[chosen_idx]), pitch_val, vol, jitter, true, delay_ms, "", base_pitch)
+		_record_pool_ms(pool)
+		entries.append({"pool": pool, "idx": chosen_idx, "pitch": pitch_val, "vol": vol, "delay_ms": delay_ms})
+	_layered_count += 1
+	if entries.is_empty():
+		return false
+	if muted or DisplayServer.get_name() == "headless":
+		return any_valid
+	for e in entries:
+		var d_ms: int = int((e as Dictionary).get("delay_ms", 0))
+		var pool2: String = str((e as Dictionary)["pool"])
+		var idx2: int = int((e as Dictionary)["idx"])
+		var pitch2: float = float((e as Dictionary)["pitch"])
+		var vol2: float = float((e as Dictionary)["vol"])
+		if d_ms <= 0:
+			_play_on_pool(pool2, idx2, pitch2, vol2)
+		else:
+			var timer: SceneTreeTimer = get_tree().create_timer(float(d_ms) / 1000.0, true, false, true)
+			timer.timeout.connect(func() -> void:
+				if is_inside_tree():
+					_play_on_pool(pool2, idx2, pitch2, vol2)
+			)
+	return any_valid
+
+
+func _is_pool_on_cooldown(pool: String) -> bool:
+	if not POOL_COOLDOWNS.has(pool):
+		return false
+	var cd_ms: int = int(POOL_COOLDOWNS[pool])
+	if cd_ms <= 0:
+		return false
+	if _pool_last_ms.has(pool) and Time.get_ticks_msec() - int(_pool_last_ms[pool]) < cd_ms:
+		return true
+	return false
+
+
+func _record_pool_ms(pool: String) -> void:
+	if POOL_COOLDOWNS.has(pool):
+		_pool_last_ms[pool] = Time.get_ticks_msec()
+
+
+func _record_sfx(pool: String, variant: int, path: String, pitch_val: float, vol: float, jitter: float, layered: bool, delay_ms: int, note: String, pitch_base: float = 1.0) -> void:
+	var entry: Dictionary = {
+		"pool": pool,
+		"variant": variant,
+		"path": path,
+		"pitch_scale": pitch_val,
+		"pitch_base": pitch_base,
+		"volume_db": vol,
+		"pitch_jitter": jitter,
+		"layered": layered,
+		"delay_ms": delay_ms,
+		"note": note,
+		"time_ms": Time.get_ticks_msec(),
+	}
+	last_sfx_log = entry
+	sfx_log.append(entry)
+	if sfx_log.size() > SFX_LOG_MAX:
+		sfx_log = sfx_log.slice(sfx_log.size() - SFX_LOG_MAX)
+
+
+func get_last_sfx_log() -> Dictionary:
+	return last_sfx_log.duplicate(true)
+
+
+func get_sfx_log() -> Array:
+	return sfx_log.duplicate(true)
+
+
+func clear_sfx_log() -> void:
+	sfx_log.clear()
+	last_sfx_log = {}
+
+
+func get_sfx_logs_for_pool(pool: String) -> Array:
+	var out: Array = []
+	for e in sfx_log:
+		if str((e as Dictionary).get("pool", "")) == pool:
+			out.append((e as Dictionary).duplicate(true))
+	return out
+
+
+func get_sfx_player_count() -> int:
+	return _sfx_players.size()
+
+
+func get_layered_count() -> int:
+	return _layered_count
+
+
+## 动态 BGM Ducking：把 BGM 总线瞬时压低 duck_db，保持 recover_delay 后平滑回弹；
+## 不修改用户手动设置的 bgm_volume；无 BGM 播放时也安全（仅调整总线电平）。
+func duck_bgm(duck_db: float = BGM_DUCK_DEFAULT_DB, recover_delay: float = BGM_DUCK_DEFAULT_RECOVER) -> void:
+	bgm_duck_requested_db = clampf(duck_db, -18.0, 0.0)
+	bgm_duck_recover_delay = maxf(0.0, recover_delay)
+	bgm_duck_hold_timer = maxf(bgm_duck_hold_timer, bgm_duck_recover_delay)
+	bgm_duck_target_db = bgm_duck_requested_db
+	bgm_duck_current_db = minf(bgm_duck_current_db, bgm_duck_requested_db)
+	bgm_duck_total_count += 1
+	_apply_bus_volumes()
+
+
+func get_bgm_duck_state() -> Dictionary:
+	return {
+		"current_db": bgm_duck_current_db,
+		"target_db": bgm_duck_target_db,
+		"hold_timer": bgm_duck_hold_timer,
+		"requested_db": bgm_duck_requested_db,
+		"recover_delay": bgm_duck_recover_delay,
+		"count": bgm_duck_total_count,
+		"active": bgm_duck_hold_timer > 0.0 or absf(bgm_duck_current_db) > 0.05,
+	}
+
+
+func get_bgm_bus_volume_db() -> float:
+	var idx: int = AudioServer.get_bus_index(&"BGM")
+	if idx < 0:
+		return 0.0
+	return AudioServer.get_bus_volume_db(idx)
+
+
+func get_sfx_bus_volume_db() -> float:
+	var idx: int = AudioServer.get_bus_index(&"SFX")
+	if idx < 0:
+		return 0.0
+	return AudioServer.get_bus_volume_db(idx)
 
 
 func set_volumes(master_val: float, bgm_val: float, sfx_val: float) -> void:
@@ -250,8 +567,8 @@ func _apply_bus_volumes() -> void:
 		AudioServer.set_bus_mute(master_idx, muted)
 		AudioServer.set_bus_volume_db(master_idx, linear_to_db(maxf(0.0001, master_volume)))
 	if bgm_idx >= 0:
-		# BGM 默认再压低 -8dB 做阴暮氛围垫底，突出冷兵器 SFX 打击感
-		AudioServer.set_bus_volume_db(bgm_idx, linear_to_db(maxf(0.0001, bgm_volume)) - 8.0)
+		# BGM 默认再压低 -8dB 做阴暮氛围垫底，突出冷兵器 SFX 打击感；叠加动态 ducking 偏移（不改用户设定）
+		AudioServer.set_bus_volume_db(bgm_idx, linear_to_db(maxf(0.0001, bgm_volume)) - 8.0 + bgm_duck_current_db)
 	if sfx_idx >= 0:
 		AudioServer.set_bus_volume_db(sfx_idx, linear_to_db(maxf(0.0001, sfx_volume)))
 

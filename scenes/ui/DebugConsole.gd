@@ -52,6 +52,29 @@ func open_panel() -> void:
 	AudioManager.play_sfx("ui_click", 0.04)
 	_refresh_controls()
 	panel_opened.emit()
+	_focus_debug_default.call_deferred()
+
+
+func _focus_debug_default() -> void:
+	if not is_open():
+		return
+	InputConfigSystem.focus_first_in(_backdrop)
+
+
+## LB/RB：GM 面板无页签，循环焦点到首个可交互控件
+func cycle_tab(_dir: int) -> void:
+	if not is_open():
+		return
+	var focus_owner: Control = get_viewport().gui_get_focus_owner()
+	var btns: Array = []
+	for b in find_children("*", "Button", true, false):
+		if (b as Button).is_visible_in_tree() and not (b as Button).disabled:
+			btns.append(b)
+	if btns.is_empty():
+		return
+	var idx: int = btns.find(focus_owner)
+	idx = posmod(idx + (1 if _dir >= 0 else -1), btns.size()) if idx >= 0 else 0
+	(btns[idx] as Button).grab_focus()
 
 
 func close_panel() -> void:
@@ -61,6 +84,7 @@ func close_panel() -> void:
 	get_tree().paused = false
 	GameState.request_input_reset("debug_panel_close")
 	AudioManager.play_sfx("ui_click", 0.04)
+	InputConfigSystem.release_focus()
 	panel_closed.emit()
 
 
