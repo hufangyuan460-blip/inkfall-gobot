@@ -568,8 +568,8 @@ func _build_boss_hp_bar(boss_name: String, mx_hp: int) -> void:
 	root_c.add_child(_boss_hp_fill)
 
 	_boss_hp_label = Label.new()
-	_boss_hp_label.position = Vector2(120.0, 200.0)
-	_boss_hp_label.size = Vector2(240.0, 14.0)
+	_boss_hp_label.position = Vector2(40.0, 200.0)
+	_boss_hp_label.size = Vector2(400.0, 14.0)
 	_boss_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_boss_hp_label.add_theme_font_size_override("font_size", 8)
 	_boss_hp_label.add_theme_color_override("font_color", Color(0.95, 0.89, 0.80, 1.0))

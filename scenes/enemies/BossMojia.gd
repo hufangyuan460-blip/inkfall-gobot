@@ -43,6 +43,7 @@ var _ink_trail: CPUParticles2D
 var _anim_clock: float = 0.0
 var _spd_mult: float = 1.0
 var _wave_cd: float = 1.8
+var _poise_immune_timer: float = 0.0
 
 
 func configure(cfg: Dictionary) -> void:
@@ -60,6 +61,7 @@ func configure(cfg: Dictionary) -> void:
 	arena_left = float(cfg.get("arena_left", 30.0))
 	arena_right = float(cfg.get("arena_right", 930.0))
 	phase3_threshold = clampf(float(cfg.get("phase3_threshold", 0.18)), 0.05, 0.35)
+	_poise_immune_timer = 0.0
 	global_position = Vector2(float(cfg.get("x", 580.0)), float(cfg.get("y", 230.0)))
 
 
@@ -154,8 +156,12 @@ func is_executable() -> bool:
 func take_poise_damage(amount: float) -> void:
 	if _state == State.DEAD or amount <= 0.0:
 		return
+	# 硬直中/起身霸体免疫期不可再次触发破韧（防止持续攻击无限刷硬直）
+	if _state == State.STAGGER or _poise_immune_timer > 0.0:
+		return
+	var had_poise: bool = current_poise > 0.0
 	current_poise = maxf(0.0, current_poise - amount)
-	if current_poise <= 0.0:
+	if had_poise and current_poise <= 0.0:
 		apply_poise_stagger(2.8)
 		AudioManager.play_sfx("hit_poise_break", 0.04, 1.2)
 
@@ -173,10 +179,12 @@ func receive_execution(exec_dir: int) -> void:
 
 
 func apply_poise_stagger(duration: float) -> void:
-	if _state == State.DEAD:
+	if _state == State.DEAD or _state == State.STAGGER or _poise_immune_timer > 0.0:
 		return
 	_state = State.STAGGER
-	_state_timer = maxf(_state_timer, duration * 0.75)
+	_state_timer = maxf(0.4, duration * 0.75)
+	velocity.x = 0.0
+	_attack_dealt = false
 	_sprite.frame = 3
 
 
@@ -204,6 +212,8 @@ func _physics_process(delta: float) -> void:
 		_flash_timer = maxf(0.0, _flash_timer - delta)
 		if _flash_timer <= 0.0 and _flash_mat != null:
 			_flash_mat.set_shader_parameter("flash_amount", 0.0)
+	if _poise_immune_timer > 0.0:
+		_poise_immune_timer = maxf(0.0, _poise_immune_timer - delta)
 
 	if _state == State.DEAD:
 		velocity.x = move_toward(velocity.x, 0.0, 260.0 * delta)
@@ -298,9 +308,16 @@ func _physics_process(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, 0.0, 420.0 * delta)
 			_state_timer -= delta
 			if _state_timer <= 0.0:
-				current_poise = max_poise * 0.55
-				_state = State.IDLE_COIL
-				_state_timer = 0.42
+				# 起身：回满韧性 + 1.2s 起身霸体（免疫削韧），顺势进入反击起手
+				current_poise = max_poise
+				_poise_immune_timer = 1.2
+				if player != null:
+					_set_facing(dir_to_p)
+				_wave_cd = maxf(_wave_cd, 0.5)
+				_state = State.ROAR_TELEGRAPH
+				_state_timer = 0.32 / p2_speed
+				_sprite.frame = 1
+				AudioManager.play_sfx("swing_charge", 0.08, 0.8)
 
 	velocity.y += GRAVITY * delta
 	move_and_slide()
