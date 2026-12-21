@@ -40,9 +40,13 @@ func _ready() -> void:
 
 	_col = CollisionShape2D.new()
 	var rect: RectangleShape2D = RectangleShape2D.new()
-	rect.size = Vector2(22.0, 96.0)
+	var wall_h: float = 68.0
+	var cut0: Texture2D = IconLibrary.get_prop_texture("cracked_wall")
+	if cut0 != null:
+		wall_h = float(cut0.get_height())
+	rect.size = Vector2(24.0, wall_h)
 	_col.shape = rect
-	_col.position = Vector2(0.0, -48.0)
+	_col.position = Vector2(0.0, -wall_h * 0.5)
 	add_child(_col)
 
 	_build_wall_visual()
@@ -62,11 +66,10 @@ func _build_wall_visual() -> void:
 		sp_wall.name = "CrackedWallCutout"
 		sp_wall.texture = cut_tex
 		sp_wall.centered = false
-		var target_h: float = 64.0
-		var sc: float = target_h / float(maxi(1, cut_tex.get_height()))
-		sp_wall.scale = Vector2(sc, sc)
-		sp_wall.position = Vector2(-float(cut_tex.get_width()) * sc * 0.5, -target_h)
-		sp_wall.modulate = Color(0.92, 0.94, 0.92, 1.0)
+		var wall_h: float = float(cut_tex.get_height())
+		sp_wall.scale = Vector2.ONE
+		sp_wall.position = Vector2(-float(cut_tex.get_width()) * 0.5, -wall_h)
+		sp_wall.modulate = Color(0.88, 0.92, 0.92, 1.0)
 		_wall_visual.add_child(sp_wall)
 		return
 	var brick: Texture2D = null
@@ -109,7 +112,7 @@ func _build_hint() -> void:
 	_hint.visible = false
 	_hint.z_index = 24
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint.position = Vector2(-46.0, -118.0)
+	_hint.position = Vector2(-46.0, -86.0)
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = Color(0.055, 0.072, 0.088, 0.92)
 	sb.border_color = Color(0.92, 0.72, 0.38, 0.95)
@@ -134,6 +137,19 @@ func set_player_near(near: bool) -> void:
 	_player_near = near and not is_broken
 	if _hint != null:
 		_hint.visible = _player_near
+		if _player_near:
+			_clamp_hint()
+
+
+func _clamp_hint() -> void:
+	if _hint == null:
+		return
+	var sz: Vector2 = WorldHintClamp.measure(_hint)
+	var wall_h: float = 68.0
+	var cut_tex: Texture2D = IconLibrary.get_prop_texture("cracked_wall")
+	if cut_tex != null:
+		wall_h = float(cut_tex.get_height())
+	WorldHintClamp.apply(_hint, self, Vector2(-sz.x * 0.5, -wall_h - 18.0 + sin(_time * 3.6) * 1.5))
 
 
 func _process(delta: float) -> void:
@@ -141,7 +157,7 @@ func _process(delta: float) -> void:
 	if not is_broken:
 		queue_redraw()
 		if _hint != null and _hint.visible:
-			_hint.position.y = -118.0 + sin(_time * 3.6) * 1.5
+			_clamp_hint()
 
 
 func hit_by_player(hit_dir: int = 1, _is_heavy: bool = false) -> bool:

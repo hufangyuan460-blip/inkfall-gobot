@@ -419,15 +419,9 @@ static func _build_prop(parent: Node2D, cfg: Dictionary, ground_y: float) -> voi
 			ex_sp.name = "ExplorationProp_%s_%d" % [kind, int(px)]
 			ex_sp.texture = ex_tex
 			ex_sp.centered = false
-			var base_h: float = 52.0
-			if kind == "broken_notice":
-				base_h = 46.0
-			elif kind == "tattered_banner":
-				base_h = 58.0
-			var ex_sc: float = base_h / float(maxi(1, ex_tex.get_height()))
-			ex_sp.scale = Vector2(ex_sc, ex_sc)
-			ex_sp.position = Vector2(px - float(ex_tex.get_width()) * ex_sc * 0.5, py - base_h)
-			ex_sp.modulate = Color(0.94, 0.93, 0.90, 0.95)
+			ex_sp.scale = Vector2.ONE
+			ex_sp.position = Vector2(px - float(ex_tex.get_width()) * 0.5, py - float(ex_tex.get_height()))
+			ex_sp.modulate = Color(0.86, 0.90, 0.89, 0.95)
 			parent.add_child(ex_sp)
 		return
 
@@ -467,9 +461,8 @@ static func _build_prop(parent: Node2D, cfg: Dictionary, ground_y: float) -> voi
 			var sp_sw: Sprite2D = Sprite2D.new()
 			sp_sw.texture = sword_tex
 			sp_sw.centered = false
-			var sc: float = 38.0 / float(maxi(1, sword_tex.get_height()))
-			sp_sw.scale = Vector2(sc, sc)
-			sp_sw.position = Vector2(px - 14.0, py - 36.0)
+			sp_sw.scale = Vector2.ONE
+			sp_sw.position = Vector2(px - float(sword_tex.get_width()) * 0.5, py - float(sword_tex.get_height()))
 			sp_sw.modulate = Color(0.56, 0.66, 0.72, 0.82)
 			sp_sw.rotation = 0.18
 			parent.add_child(sp_sw)
@@ -501,16 +494,16 @@ static func _build_brazier(parent: Node2D, px: float, py: float) -> void:
 	holder.z_index = 2
 	parent.add_child(holder)
 
-	var target_h: float = 30.0
+	var target_h: float = 24.0
 	if tex != null:
+		target_h = float(tex.get_height())
 		var sp: Sprite2D = Sprite2D.new()
 		sp.name = "BrazierSprite"
 		sp.texture = tex
 		sp.centered = false
-		var sc: float = target_h / float(maxi(1, tex.get_height()))
-		sp.scale = Vector2(sc, sc)
-		sp.position = Vector2(-float(tex.get_width()) * sc * 0.5, -target_h)
-		sp.modulate = Color(0.98, 0.94, 0.86, 1.0)
+		sp.scale = Vector2.ONE
+		sp.position = Vector2(-float(tex.get_width()) * 0.5, -target_h)
+		sp.modulate = Color(0.92, 0.92, 0.88, 1.0)
 		holder.add_child(sp)
 
 	var light: WarmPointLight = WarmPointLight.new()

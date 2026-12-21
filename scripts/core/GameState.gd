@@ -69,7 +69,10 @@ var chapter2_seal_opened: bool = false
 var current_chapter_id: String = "ch1"
 var current_room_id: String = "camp_temple"
 var shrine_checkpoint_room_id: String = "camp_temple"
+var prologue_checkpoint_room_id: String = ""
 var pending_spawn_key: String = "default"
+var execution_active: bool = false
+var last_hitstop_duration_ms: int = 0
 var defeated_enemies: Dictionary = {}
 var defeated_permanent_enemies: Dictionary = {}
 var opened_chests: Dictionary = {}
@@ -185,7 +188,10 @@ func start_new_journey() -> void:
 	current_room_id = DataLoader.get_default_hub_id()
 	current_chapter_id = DataLoader.get_room_chapter_id(current_room_id)
 	shrine_checkpoint_room_id = current_room_id
+	prologue_checkpoint_room_id = ""
 	pending_spawn_key = "default"
+	execution_active = false
+	cancel_hitstop()
 	defeated_enemies.clear()
 	defeated_permanent_enemies.clear()
 	opened_chests.clear()
@@ -247,6 +253,9 @@ func set_current_room(room_id: String) -> void:
 	var rid: String = DataLoader.resolve_room_id(room_id)
 	current_room_id = rid
 	visited_rooms[rid] = true
+	# 序章检查点：进入任意 pro_01..pro_04 即记录为最近激活的序章检查点
+	if DataLoader.is_prologue_room(rid):
+		prologue_checkpoint_room_id = rid
 	var next_ch: String = DataLoader.get_room_chapter_id(rid)
 	if next_ch != current_chapter_id:
 		current_chapter_id = next_ch
@@ -276,6 +285,7 @@ func save_game(path: String = SAVE_PATH) -> bool:
 		"current_chapter_id": current_chapter_id,
 		"current_room_id": current_room_id,
 		"shrine_checkpoint_room_id": shrine_checkpoint_room_id,
+		"prologue_checkpoint_room_id": prologue_checkpoint_room_id,
 		"defeated_enemies": defeated_enemies,
 		"defeated_permanent_enemies": defeated_permanent_enemies,
 		"opened_chests": opened_chests,
@@ -322,7 +332,16 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	if DataLoader.get_room(saved_cp).is_empty():
 		saved_cp = DataLoader.get_default_hub_id()
 	shrine_checkpoint_room_id = saved_cp
+	# 旧档兼容：无 prologue_checkpoint_room_id 字段时不崩；若当前正在序章则回落到该房间
+	var saved_pro_cp: String = str(data.get("prologue_checkpoint_room_id", ""))
+	if not saved_pro_cp.is_empty() and DataLoader.is_prologue_room(saved_pro_cp) and not DataLoader.get_room(saved_pro_cp).is_empty():
+		prologue_checkpoint_room_id = DataLoader.resolve_room_id(saved_pro_cp)
+	elif DataLoader.is_prologue_room(current_room_id):
+		prologue_checkpoint_room_id = DataLoader.resolve_room_id(current_room_id)
+	else:
+		prologue_checkpoint_room_id = ""
 	pending_spawn_key = "default"
+	execution_active = false
 
 	defeated_enemies = (data.get("defeated_enemies", {}) as Dictionary).duplicate()
 	defeated_permanent_enemies = (data.get("defeated_permanent_enemies", {}) as Dictionary).duplicate()
@@ -417,8 +436,10 @@ func get_difficulty_mult(key: String, default_value: float = 1.0) -> float:
 
 
 func can_switch_difficulty(context: String = "") -> Dictionary:
+	# 标题页 / 引魂灯 / 营地 / GM 菜单等显式非战斗上下文允许（兼容旧 V7 契约）
 	if context in ["title", "shrine", "camp", "menu"]:
 		return {"ok": true, "reason": "可切换难度"}
+	# 战斗/暂停设置面板在 combat_active（Boss、敌人警戒/存活）时拒绝
 	if combat_active or context == "combat":
 		return {"ok": false, "reason": "战斗中不可切换难度"}
 	return {"ok": true, "reason": "可切换难度"}
@@ -430,6 +451,14 @@ func set_difficulty(id: String, context: String = "") -> bool:
 		return false
 	var check: Dictionary = can_switch_difficulty(context)
 	if not bool(check.get("ok", false)):
+		var reason: String = str(check.get("reason", "战斗中不可切换难度"))
+		toast_requested.emit(reason)
+		var st_block: Node = _get_story_toast()
+		if st_block != null:
+			st_block.call("show_notice", reason, Color(0.86, 0.40, 0.28, 1.0))
+		var am_block: Node = get_node_or_null("/root/AudioManager")
+		if am_block != null:
+			am_block.call("play_sfx", "ui_click", 0.04)
 		return false
 	if id == difficulty_id:
 		difficulty_changed.emit(difficulty_id)
@@ -893,13 +922,36 @@ func rest_at_shrine() -> void:
 
 
 func handle_player_death() -> void:
-	# 铁律：死亡保留全部战利品、墨能、灵盘与精通进度；回返引魂灯存档点并重置普通小怪
+	# 铁律：死亡保留全部战利品、墨能、灵盘与精通进度；重置普通小怪、满血并补满葫芦
 	current_hp = max_hp
 	defeated_enemies.clear()
+	refill_gourd()
+	execution_active = false
+	var in_prologue: bool = DataLoader.is_prologue_room(current_room_id) or current_chapter_id == "ch0_prologue"
+	if in_prologue:
+		# 序章铁律：绝不可跳到第一章营地 camp_temple；原地回最近激活的序章检查点（无则回 pro_01 起点）
+		var pro_cp: String = DataLoader.resolve_room_id(prologue_checkpoint_room_id)
+		if pro_cp.is_empty() or DataLoader.get_room(pro_cp).is_empty() or not DataLoader.is_prologue_room(pro_cp):
+			pro_cp = DataLoader.get_prologue_start_id()
+			if pro_cp.is_empty() or DataLoader.get_room(pro_cp).is_empty():
+				var pro_rooms: Array[String] = DataLoader.get_prologue_room_ids()
+				pro_cp = pro_rooms[0] if not pro_rooms.is_empty() else "pro_01"
+		current_room_id = DataLoader.resolve_room_id(pro_cp)
+		current_chapter_id = DataLoader.get_room_chapter_id(current_room_id)
+		prologue_checkpoint_room_id = current_room_id
+		pending_spawn_key = "default"
+		save_game()
+		hp_changed.emit(current_hp, max_hp)
+		var room_name: String = str(DataLoader.get_room(current_room_id).get("name", current_room_id)).split(" · ")[0]
+		toast_requested.emit("灯灭 · 序章残灯重燃于「%s」 · 战利品与精通尽数保留" % room_name)
+		var st_pro: Node = _get_story_toast()
+		if st_pro != null:
+			st_pro.call("show_notice", "灯灭 · 残灯未熄，重燃于「%s」" % room_name, Color(0.86, 0.78, 0.62, 1.0))
+		return
+	# 第一章及以后：回返引魂灯检查点（默认第一章营地 camp_temple）
 	current_room_id = shrine_checkpoint_room_id if not DataLoader.get_room(shrine_checkpoint_room_id).is_empty() else DataLoader.get_default_hub_id()
 	current_chapter_id = DataLoader.get_room_chapter_id(current_room_id)
 	pending_spawn_key = "default"
-	refill_gourd()
 	save_game()
 	hp_changed.emit(current_hp, max_hp)
 	toast_requested.emit("重伤归返引魂灯 · 战利品与精通尽数保留")
@@ -919,6 +971,7 @@ func trigger_hitstop(duration_ms: int) -> void:
 	_hitstop_token += 1
 	var my_token: int = _hitstop_token
 	_is_hitstop_active = true
+	last_hitstop_duration_ms = duration_ms
 	Engine.time_scale = 0.04
 	var timer: SceneTreeTimer = get_tree().create_timer(float(duration_ms) / 1000.0, true, false, true)
 	timer.timeout.connect(func() -> void:
@@ -928,8 +981,38 @@ func trigger_hitstop(duration_ms: int) -> void:
 	)
 
 
+func trigger_hitstop_then_slowmo(duration_ms: int, slowmo_sec: float = 0.15, slowmo_scale: float = 0.24) -> void:
+	# 完美弹反专属：0.12s 顿帧（time_scale≈0.04）结束后接 0.15s 慢动作，随后恢复 1.0
+	if duration_ms <= 0:
+		trigger_slowmo(slowmo_sec, slowmo_scale)
+		return
+	_slowmo_token += 1
+	var my_slow: int = _slowmo_token
+	_hitstop_token += 1
+	var my_hit: int = _hitstop_token
+	_is_hitstop_active = true
+	last_hitstop_duration_ms = duration_ms
+	Engine.time_scale = 0.04
+	var hit_timer: SceneTreeTimer = get_tree().create_timer(float(duration_ms) / 1000.0, true, false, true)
+	hit_timer.timeout.connect(func() -> void:
+		if _hitstop_token != my_hit:
+			return
+		_is_hitstop_active = false
+		if slowmo_sec <= 0.0:
+			Engine.time_scale = 1.0
+			return
+		Engine.time_scale = clampf(slowmo_scale, 0.08, 0.85)
+		var slow_timer: SceneTreeTimer = get_tree().create_timer(slowmo_sec, true, false, true)
+		slow_timer.timeout.connect(func() -> void:
+			if _slowmo_token == my_slow and not _is_hitstop_active:
+				Engine.time_scale = 1.0
+		)
+	)
+
+
 func cancel_hitstop() -> void:
 	_hitstop_token += 1
+	_slowmo_token += 1
 	Engine.time_scale = 1.0
 	_is_hitstop_active = false
 

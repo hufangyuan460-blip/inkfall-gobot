@@ -9,6 +9,9 @@ var _vel_y: float = -90.0
 var _base_y: float = 230.0
 var _landed: bool = false
 var _icon_tex: Texture2D = null
+var _delay_remaining: float = 0.0
+var _delayed: bool = false
+var _delay_origin: Vector2 = Vector2.ZERO
 
 
 func setup(p_item_id: String, spawn_pos: Vector2, ground_y: float) -> void:
@@ -31,7 +34,38 @@ func setup(p_item_id: String, spawn_pos: Vector2, ground_y: float) -> void:
 	queue_redraw()
 
 
+func arm_delayed_spawn(delay_sec: float, origin: Vector2) -> void:
+	# 处决双倍战利品：立即创建（旧测试同步可见节点）但视觉/拾取延迟 0.2s 随血墨喷泉弹出
+	_delayed = delay_sec > 0.0
+	_delay_remaining = delay_sec
+	_delay_origin = origin
+	if _delayed:
+		visible = false
+		monitoring = false
+		set_deferred("monitoring", false)
+		_landed = false
+		_vel_y = -165.0
+
+
+func reveal_now() -> void:
+	if not _delayed:
+		return
+	_delayed = false
+	_delay_remaining = 0.0
+	visible = true
+	monitoring = true
+	_landed = false
+	_vel_y = -175.0
+	global_position = _delay_origin + Vector2(0.0, -18.0)
+	queue_redraw()
+
+
 func _process(delta: float) -> void:
+	if _delayed:
+		_delay_remaining -= delta
+		if _delay_remaining > 0.0:
+			return
+		reveal_now()
 	_time += delta
 	if not _landed:
 		_vel_y += 380.0 * delta

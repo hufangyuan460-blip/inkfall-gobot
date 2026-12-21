@@ -41,6 +41,11 @@ var lore_tablets: Array[LoreTablet] = []
 var shortcut_gates: Array[ShortcutGate] = []
 var chapter_gate: ChapterGate = null
 var _enemy_alive_count: int = 0
+const EXEC_LOOT_FOUNTAIN_DELAY: float = 0.20
+var _last_exec_loot_ids: Array[String] = []
+var _pending_exec_pickups: Array[LootPickup] = []
+var _last_exec_burst_pos: Vector2 = Vector2.ZERO
+var execution_fountain_count: int = 0
 
 var _camera: Camera2D
 var _shake_strength: float = 0.0
@@ -625,11 +630,11 @@ func _on_boss_defeated(_boss_id: String, drop_pos: Vector2) -> void:
 	for g in (_boss_cfg.get("guaranteed_drops", ["chest_vermilion", "key_seal"]) as Array):
 		drops.append(str(g))
 	var spread: float = -12.0 * float(maxi(0, drops.size() - 1)) * 0.5
+	_last_exec_loot_ids.clear()
+	_pending_exec_pickups.clear()
 	for i in range(drops.size()):
-		var pickup: LootPickup = LootPickup.new()
-		pickup.z_index = 8
-		pickup.setup(drops[i], drop_pos + Vector2(spread + float(i) * 16.0, 0.0), ground_y)
-		add_child(pickup)
+		_last_exec_loot_ids.append(drops[i])
+		_spawn_loot_pickup(drops[i], drop_pos + Vector2(spread + float(i) * 16.0, 0.0), was_exec, drop_pos)
 
 	# 序章第 5 幕终幕：山门洞开 + 《墨劫》水墨巨型标题亮相并无缝切入第一章荒灯亭
 	var title_target: String = str(_boss_cfg.get("cinematic_title_into", ""))
@@ -709,16 +714,118 @@ func _on_enemy_defeated(enemy_id: String, drop_item_id: String, drop_pos: Vector
 			spawn_ids.append(drop_item_id)
 
 	var spread_offset: float = -10.0 * float(maxi(0, spawn_ids.size() - 1)) * 0.5
+	_last_exec_loot_ids.clear()
+	_pending_exec_pickups.clear()
 	for i in range(spawn_ids.size()):
-		var pickup: LootPickup = LootPickup.new()
-		pickup.z_index = 8
-		pickup.setup(spawn_ids[i], drop_pos + Vector2(spread_offset + float(i) * 12.0, 0.0), ground_y)
-		add_child(pickup)
+		_last_exec_loot_ids.append(spawn_ids[i])
+		_spawn_loot_pickup(spawn_ids[i], drop_pos + Vector2(spread_offset + float(i) * 12.0, 0.0), was_exec, drop_pos)
 
 	_enemy_alive_count = maxi(0, _enemy_alive_count - 1)
 	if not _right_lock_enemy_id.is_empty() and enemy_id == _right_lock_enemy_id:
 		_refresh_gate_locks()
 		StoryToast.show_lamp_tip("断碑执事伏诛 · 右端雾门已开，前路直通断桥")
+
+
+func _spawn_loot_pickup(drop_id: String, spawn_pos: Vector2, delayed: bool = false, origin: Vector2 = Vector2.INF) -> LootPickup:
+	var pickup: LootPickup = LootPickup.new()
+	pickup.z_index = 8
+	var use_origin: Vector2 = origin if origin != Vector2.INF else spawn_pos
+	pickup.setup(drop_id, spawn_pos, ground_y)
+	if delayed:
+		pickup.arm_delayed_spawn(EXEC_LOOT_FOUNTAIN_DELAY, use_origin)
+		_pending_exec_pickups.append(pickup)
+	add_child(pickup)
+	return pickup
+
+
+func on_execution_burst(target_pos: Vector2, exec_facing: int = 1, hint_ids: Array = []) -> void:
+	# 延迟 0.2s 后的双倍战利品喷泉（真实发光粒子 + 物品图标弹跳散开）并释放延迟掉落物
+	_last_exec_burst_pos = target_pos
+	execution_fountain_count += 1
+	for p in _pending_exec_pickups:
+		if p != null and is_instance_valid(p):
+			p.call("reveal_now")
+	_pending_exec_pickups.clear()
+	var ids: Array[String] = []
+	for s in _last_exec_loot_ids:
+		ids.append(str(s))
+	if ids.is_empty():
+		for s2 in hint_ids:
+			ids.append(str(s2))
+	_spawn_loot_fountain(target_pos, ids, exec_facing)
+
+
+func _spawn_loot_fountain(target_pos: Vector2, ids: Array[String], exec_facing: int = 1) -> void:
+	var fountain: Node2D = Node2D.new()
+	fountain.name = "ExecutionLootFountain"
+	fountain.global_position = target_pos + Vector2(0.0, -22.0)
+	fountain.z_index = 22
+	fountain.add_to_group("execution_loot_fountain")
+	fountain.set_meta("item_ids", ids)
+	add_child(fountain)
+
+	# 1. 暖金/冷白战利品光柱（柔和径向渐染纹理，非硬边矩形）
+	var pillar: Sprite2D = Sprite2D.new()
+	pillar.name = "FountainLightPillar"
+	pillar.texture = VfxTextures.get_radial_glow()
+	var pmat: CanvasItemMaterial = CanvasItemMaterial.new()
+	pmat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	pillar.material = pmat
+	pillar.position = Vector2(0.0, -28.0)
+	pillar.scale = Vector2(0.55, 1.85)
+	pillar.modulate = Color(0.92, 0.76, 0.44, 0.68)
+	fountain.add_child(pillar)
+	var ptw: Tween = pillar.create_tween()
+	ptw.set_parallel(true)
+	ptw.tween_property(pillar, "scale", Vector2(1.15, 2.5), 0.48).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	ptw.tween_property(pillar, "modulate:a", 0.0, 0.52).set_delay(0.10)
+
+	# 2. 向上喷涌的战利品光粒
+	var motes: CPUParticles2D = CPUParticles2D.new()
+	motes.name = "FountainLootParticles"
+	motes.texture = VfxTextures.get_spark_dot()
+	motes.amount = 30
+	motes.lifetime = 0.58
+	motes.one_shot = true
+	motes.explosiveness = 0.90
+	motes.spread = 60.0
+	motes.direction = Vector2(0.0, -1.0)
+	motes.gravity = Vector2(0.0, 230.0)
+	motes.initial_velocity_min = 95.0
+	motes.initial_velocity_max = 235.0
+	motes.scale_amount_min = 1.2
+	motes.scale_amount_max = 2.8
+	motes.color = Color(0.95, 0.80, 0.48, 0.95)
+	motes.position = Vector2(0.0, -4.0)
+	fountain.add_child(motes)
+	motes.emitting = true
+
+	# 3. 双倍掉落物品图标从敌人位置向上弹跳散开
+	var shown: int = mini(ids.size(), 8)
+	for i in range(shown):
+		var tex: Texture2D = IconLibrary.get_item_icon(ids[i])
+		if tex == null:
+			continue
+		var icon: Sprite2D = Sprite2D.new()
+		icon.name = "FountainItem_%d" % i
+		icon.texture = tex
+		var iw: float = maxf(1.0, float(tex.get_width()))
+		var sc: float = 18.0 / iw
+		icon.scale = Vector2(sc, sc)
+		var side: float = -1.0 if i % 2 == 0 else 1.0
+		var tx: float = side * (18.0 + float(i / 2) * 15.0) + float(exec_facing) * 6.0
+		var ty: float = -36.0 - float(i % 3) * 10.0
+		icon.position = Vector2(0.0, 0.0)
+		icon.modulate = Color(1.0, 0.96, 0.88, 1.0)
+		fountain.add_child(icon)
+		var itw: Tween = icon.create_tween()
+		itw.tween_property(icon, "position", Vector2(tx, ty), 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		itw.tween_property(icon, "position", Vector2(tx * 1.25, 8.0), 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		itw.parallel().tween_property(icon, "modulate:a", 0.0, 0.22).set_delay(0.26)
+		itw.tween_callback(icon.queue_free)
+
+	var cleanup: SceneTreeTimer = get_tree().create_timer(0.95, false)
+	cleanup.timeout.connect(Callable(fountain, "queue_free"), CONNECT_ONE_SHOT)
 
 
 func _is_right_gate_locked() -> bool:
@@ -781,6 +888,12 @@ func _build_hud_and_menus() -> void:
 		shrine_menu.rest_triggered.connect(func() -> void:
 			if shrine_lamp != null:
 				shrine_lamp.pulse_rest_glow()
+		)
+		shrine_menu.settings_requested.connect(func() -> void:
+			if shrine_menu != null and shrine_menu.is_open():
+				shrine_menu.close_menu()
+			if hud != null and not hud.is_pause_open():
+				hud.toggle_pause()
 		)
 		add_child(shrine_menu)
 

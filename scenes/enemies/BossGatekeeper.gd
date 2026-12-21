@@ -68,9 +68,9 @@ func _ready() -> void:
 
 	var col: CollisionShape2D = CollisionShape2D.new()
 	var rect: RectangleShape2D = RectangleShape2D.new()
-	rect.size = Vector2(40.0, 72.0)
+	rect.size = Vector2(36.0, 84.0)
 	col.shape = rect
-	col.position = Vector2(0.0, -36.0)
+	col.position = Vector2(0.0, -42.0)
 	add_child(col)
 
 	_sprite = AnimatedSprite2D.new()
@@ -82,21 +82,21 @@ func _ready() -> void:
 	_attack_area.collision_mask = 2
 	var acol: CollisionShape2D = CollisionShape2D.new()
 	var arect: RectangleShape2D = RectangleShape2D.new()
-	arect.size = Vector2(74.0, 66.0)
+	arect.size = Vector2(66.0, 76.0)
 	acol.shape = arect
 	_attack_area.add_child(acol)
-	_attack_area.position = Vector2(-36.0, -34.0)
+	_attack_area.position = Vector2(-36.0, -40.0)
 	add_child(_attack_area)
 
 	_embers = CPUParticles2D.new()
 	_embers.name = "Phase2EmberSparks"
-	_embers.position = Vector2(0.0, -54.0)
+	_embers.position = Vector2(0.0, -60.0)
 	_embers.emitting = false
 	_embers.amount = 22
 	_embers.lifetime = 1.05
 	_embers.preprocess = 0.4
 	_embers.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	_embers.emission_rect_extents = Vector2(34.0, 52.0)
+	_embers.emission_rect_extents = Vector2(28.0, 56.0)
 	_embers.direction = Vector2(0.0, -1.0)
 	_embers.spread = 48.0
 	_embers.gravity = Vector2(0.0, -34.0)
@@ -182,6 +182,13 @@ func _physics_process(delta: float) -> void:
 
 	if _state == State.DEAD:
 		velocity.x = move_toward(velocity.x, 0.0, 280.0 * delta)
+		velocity.y += GRAVITY * delta
+		move_and_slide()
+		_update_pose(delta)
+		return
+
+	if GameState.execution_active:
+		velocity.x = move_toward(velocity.x, 0.0, 480.0 * delta)
 		velocity.y += GRAVITY * delta
 		move_and_slide()
 		_update_pose(delta)
@@ -294,7 +301,7 @@ var _skin_base_scale_cache: Vector2 = Vector2.ZERO
 func _base_scale() -> Vector2:
 	if _skin_base_scale_cache == Vector2.ZERO:
 		var sk: Dictionary = DataLoader.get_skin("boss_gatekeeper")
-		var sc: float = float(sk.get("sprite_scale", 0.19))
+		var sc: float = float(sk.get("sprite_scale", 1.0))
 		_skin_base_scale_cache = Vector2(sc, sc)
 	return _skin_base_scale_cache
 
@@ -357,7 +364,7 @@ func _draw() -> void:
 	if _state == State.DEAD:
 		return
 	if _state == State.RED_WINDUP:
-		var gp: Vector2 = Vector2(float(_facing) * 16.0, -58.0)
+		var gp: Vector2 = Vector2(float(_facing) * 16.0, -72.0)
 		var sp: float = 17.0 + 5.5 * sin(_anim_clock * 22.0)
 		draw_circle(gp, sp * 1.25, Color(0.92, 0.16, 0.12, 0.14))
 		draw_arc(gp, sp * 1.08, 0.0, TAU, 24, Color(0.98, 0.26, 0.18, 0.58), 1.6)
@@ -375,15 +382,15 @@ func _draw() -> void:
 
 	if is_executable():
 		var ep: float = 0.75 + 0.25 * sin(_anim_clock * 11.0)
-		var sc: Vector2 = Vector2(0.0, -92.0)
+		var sc: Vector2 = Vector2(0.0, -114.0)
 		draw_circle(sc, 11.0 * ep, Color(0.88, 0.20, 0.16, 0.92))
 		draw_arc(sc, 14.0 * ep, 0.0, TAU, 24, Color(0.98, 0.90, 0.76, 0.96), 1.6)
 		draw_line(sc + Vector2(-5, 0), sc + Vector2(5, 0), Color(1.0, 0.95, 0.88, 0.96), 1.8)
 		draw_line(sc + Vector2(0, -5), sc + Vector2(0, 5), Color(1.0, 0.95, 0.88, 0.96), 1.8)
 
 	var p_ratio: float = clampf(current_poise / maxf(1.0, max_poise), 0.0, 1.0)
-	draw_rect(Rect2(-26, -84, 52, 4), Color(0.05, 0.06, 0.08, 0.90))
-	draw_rect(Rect2(-25, -83, 50.0 * p_ratio, 2), Color(0.92, 0.74, 0.36, 0.96))
+	draw_rect(Rect2(-26, -112, 52, 4), Color(0.05, 0.06, 0.08, 0.90))
+	draw_rect(Rect2(-25, -111, 50.0 * p_ratio, 2), Color(0.92, 0.74, 0.36, 0.96))
 
 
 func _play_anim(anim_name: String, restart: bool = false) -> void:

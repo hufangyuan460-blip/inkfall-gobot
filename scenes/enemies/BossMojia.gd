@@ -11,7 +11,7 @@ signal phase_changed(new_phase: int)
 signal boss_defeated(boss_id: String, drop_pos: Vector2)
 signal hp_updated(current_hp: int, max_hp: int, phase: int)
 
-const SHEET_PATH: String = "res://assets/sprites/boss/boss-mojia-sheet.png"
+const SHEET_PATH: String = "res://assets/sprites/boss/boss-mojia-pixel.png"
 const FLASH_SHADER_PATH: String = "res://shaders/hit_flash.gdshader"
 const GRAVITY: float = 820.0
 
@@ -76,9 +76,9 @@ func _ready() -> void:
 
 	_body_col = CollisionShape2D.new()
 	var rect: RectangleShape2D = RectangleShape2D.new()
-	rect.size = Vector2(78.0, 84.0)
+	rect.size = Vector2(78.0, 90.0)
 	_body_col.shape = rect
-	_body_col.position = Vector2(0.0, -44.0)
+	_body_col.position = Vector2(0.0, -45.0)
 	add_child(_body_col)
 
 	_sprite = Sprite2D.new()
@@ -87,9 +87,9 @@ func _ready() -> void:
 		_sprite.texture = load(SHEET_PATH)
 	_sprite.hframes = 4
 	_sprite.frame = 0
-	_sprite.scale = Vector2(0.82, 0.82)
+	_sprite.scale = Vector2(1.0, 1.0)
 	_sprite.centered = true
-	_sprite.offset = Vector2(0.0, -76.0)
+	_sprite.offset = Vector2(0.0, -72.0)
 	if ResourceLoader.exists(FLASH_SHADER_PATH):
 		_flash_mat = ShaderMaterial.new()
 		_flash_mat.shader = load(FLASH_SHADER_PATH)
@@ -102,14 +102,14 @@ func _ready() -> void:
 	_attack_area.collision_mask = 2
 	var a_col: CollisionShape2D = CollisionShape2D.new()
 	var a_rect: RectangleShape2D = RectangleShape2D.new()
-	a_rect.size = Vector2(96.0, 80.0)
+	a_rect.size = Vector2(96.0, 84.0)
 	a_col.shape = a_rect
 	_attack_area.add_child(a_col)
-	_attack_area.position = Vector2(-28.0, -38.0)
+	_attack_area.position = Vector2(-28.0, -42.0)
 	add_child(_attack_area)
 
 	_ink_trail = CPUParticles2D.new()
-	_ink_trail.position = Vector2(0.0, -42.0)
+	_ink_trail.position = Vector2(0.0, -48.0)
 	_ink_trail.z_index = -1
 	_ink_trail.amount = 24
 	_ink_trail.lifetime = 0.85
@@ -212,6 +212,13 @@ func _physics_process(delta: float) -> void:
 		_update_pose(delta)
 		return
 
+	if GameState.execution_active:
+		velocity.x = move_toward(velocity.x, 0.0, 460.0 * delta)
+		velocity.y += GRAVITY * delta
+		move_and_slide()
+		_update_pose(delta)
+		return
+
 	if _wave_cd > 0.0:
 		_wave_cd = maxf(0.0, _wave_cd - delta)
 	if _wave_cd <= 0.0 and _state != State.STAGGER:
@@ -306,8 +313,8 @@ func _update_pose(_delta: float) -> void:
 	if _sprite == null:
 		return
 	var bob: float = sin(_anim_clock * 3.4) * 0.022
-	var sx: float = 0.82 * (1.0 + bob * 0.5)
-	var sy: float = 0.82 * (1.0 + bob)
+	var sx: float = 1.0 * (1.0 + bob * 0.5)
+	var sy: float = 1.0 * (1.0 + bob)
 	var off_y: float = 0.0
 	var rot: float = 0.0
 	match _state:
@@ -325,7 +332,7 @@ func _update_pose(_delta: float) -> void:
 	if phase >= 3:
 		off_y += sin(_anim_clock * 13.0) * 1.2
 	_sprite.scale = Vector2(sx, sy)
-	_sprite.offset = Vector2(0.0, -76.0 + off_y)
+	_sprite.offset = Vector2(0.0, -72.0 + off_y)
 	_sprite.rotation = rot
 
 
@@ -402,9 +409,9 @@ func _draw() -> void:
 		draw_line(gp + Vector2(0, -22), gp + Vector2(0, 22), Color(0.98, 0.32, 0.22, 0.85), 2.6)
 	if is_executable():
 		var ep: float = 0.75 + 0.25 * sin(_anim_clock * 12.0)
-		var sc: Vector2 = Vector2(0.0, -112.0)
+		var sc: Vector2 = Vector2(0.0, -124.0)
 		draw_circle(sc, 12.0 * ep, Color(0.88, 0.20, 0.16, 0.92))
 		draw_arc(sc, 15.0 * ep, 0.0, TAU, 24, Color(0.98, 0.90, 0.76, 0.96), 1.6)
 	var p_ratio: float = clampf(current_poise / maxf(1.0, max_poise), 0.0, 1.0)
-	draw_rect(Rect2(-30, -100, 60, 4), Color(0.05, 0.06, 0.08, 0.90))
-	draw_rect(Rect2(-29, -99, 58.0 * p_ratio, 2), Color(0.92, 0.74, 0.36, 0.96))
+	draw_rect(Rect2(-30, -116, 60, 4), Color(0.05, 0.06, 0.08, 0.90))
+	draw_rect(Rect2(-29, -115, 58.0 * p_ratio, 2), Color(0.92, 0.74, 0.36, 0.96))

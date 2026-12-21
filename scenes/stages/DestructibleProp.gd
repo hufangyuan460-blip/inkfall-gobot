@@ -28,10 +28,16 @@ func _ready() -> void:
 
 	_col = CollisionShape2D.new()
 	var rect: RectangleShape2D = RectangleShape2D.new()
+	var tex_h: float = 36.0 if kind == "wood_fence" else 20.0
+	if _sprite != null and _sprite.texture != null:
+		tex_h = float(_sprite.texture.get_height())
+	var tex_w: float = 30.0 if kind == "wood_fence" else 16.0
+	if _sprite != null and _sprite.texture != null:
+		tex_w = float(_sprite.texture.get_width())
 	if kind == "wood_fence":
-		rect.size = Vector2(30.0, 44.0)
+		rect.size = Vector2(maxf(18.0, tex_w * 0.86), tex_h)
 	else:
-		rect.size = Vector2(20.0, 26.0)
+		rect.size = Vector2(maxf(12.0, tex_w * 0.88), tex_h)
 	_col.shape = rect
 	_col.position = Vector2(0.0, -rect.size.y * 0.5)
 	add_child(_col)
@@ -47,11 +53,9 @@ func _build_sprite() -> void:
 	_sprite.name = "PropSprite"
 	_sprite.texture = tex
 	_sprite.centered = false
-	var target_h: float = 46.0 if kind == "wood_fence" else 27.0
-	var sc: float = target_h / float(maxi(1, tex.get_height()))
-	_sprite.scale = Vector2(sc, sc)
-	_sprite.position = Vector2(-float(tex.get_width()) * sc * 0.5, -target_h)
-	_sprite.modulate = Color(0.95, 0.95, 0.93, 1.0) if kind == "wood_fence" else Color(0.90, 0.96, 0.92, 1.0)
+	_sprite.scale = Vector2.ONE
+	_sprite.position = Vector2(-float(tex.get_width()) * 0.5, -float(tex.get_height()))
+	_sprite.modulate = Color(0.88, 0.92, 0.91, 1.0)
 	add_child(_sprite)
 
 

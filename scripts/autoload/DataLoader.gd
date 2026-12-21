@@ -374,7 +374,33 @@ func get_room_chapter_id(room_id: String) -> String:
 		return str(_room_to_chapter[rid])
 	if _room_to_chapter.has(room_id):
 		return str(_room_to_chapter[room_id])
+	# 兼容旧别名/旧 ID 的房间定义自带 chapter_id 字段
+	var room: Dictionary = get_room(rid)
+	if not room.is_empty() and not str(room.get("chapter_id", "")).is_empty():
+		return str(room.get("chapter_id", ""))
 	return "ch1"
+
+
+func get_chapter_room_ids(chapter_id: String) -> Array[String]:
+	var out: Array[String] = []
+	if _chapters_by_id.has(chapter_id):
+		var rooms: Array = (_chapters_by_id[chapter_id] as Dictionary).get("rooms", []) as Array
+		for r in rooms:
+			out.append(resolve_room_id(str(r)))
+	return out
+
+
+func get_prologue_room_ids() -> Array[String]:
+	return get_chapter_room_ids("ch0_prologue")
+
+
+func is_prologue_room(room_id: String) -> bool:
+	if room_id.is_empty():
+		return false
+	var rid: String = resolve_room_id(room_id)
+	if get_room(rid).is_empty():
+		return false
+	return get_room_chapter_id(rid) == "ch0_prologue"
 
 
 # ---- Items ----

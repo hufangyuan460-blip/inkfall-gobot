@@ -38,10 +38,8 @@ func _ready() -> void:
 	var tex: Texture2D = IconLibrary.get_prop_texture("old_stele")
 	if tex != null:
 		_sprite.texture = tex
-		var target_h: float = 62.0
-		var sc: float = target_h / float(maxi(1, tex.get_height()))
-		_sprite.scale = Vector2(sc, sc)
-		_sprite.position = Vector2(-float(tex.get_width()) * sc * 0.5, -target_h)
+		_sprite.scale = Vector2.ONE
+		_sprite.position = Vector2(-float(tex.get_width()) * 0.5, -float(tex.get_height()))
 	add_child(_sprite)
 
 	_hint = PanelContainer.new()
@@ -85,6 +83,16 @@ func set_player_near(near: bool) -> void:
 	_player_near = near
 	if _hint != null:
 		_hint.visible = near
+		if near:
+			_clamp_hint()
+
+
+func _clamp_hint() -> void:
+	if _hint == null:
+		return
+	var sz: Vector2 = WorldHintClamp.measure(_hint)
+	var off: Vector2 = Vector2(-sz.x * 0.5, -78.0 + sin(_time * 3.2) * 1.3)
+	WorldHintClamp.apply(_hint, self, off)
 
 
 func try_interact() -> bool:
@@ -108,4 +116,4 @@ func try_interact() -> bool:
 func _process(delta: float) -> void:
 	_time += delta
 	if _hint != null and _hint.visible:
-		_hint.position.y = -86.0 + sin(_time * 3.2) * 1.3
+		_clamp_hint()

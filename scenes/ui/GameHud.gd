@@ -29,6 +29,9 @@ var _pause_panel: PanelContainer
 var _master_slider: HSlider
 var _bgm_slider: HSlider
 var _sfx_slider: HSlider
+var _pause_diff_buttons: Dictionary = {}
+var _pause_diff_desc: Label = null
+var _pause_diff_hint: Label = null
 var _is_hub: bool = false
 
 
@@ -107,6 +110,9 @@ func toggle_pause() -> void:
 		_master_slider.value = AudioManager.master_volume
 		_bgm_slider.value = AudioManager.bgm_volume
 		_sfx_slider.value = AudioManager.sfx_volume
+		_refresh_pause_difficulty()
+		if _pause_diff_hint != null:
+			_pause_diff_hint.text = ""
 
 
 func _process(_delta: float) -> void:
@@ -231,7 +237,6 @@ func _build_hud() -> void:
 	_difficulty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_difficulty_label.add_theme_font_size_override("font_size", 8)
 	root.add_child(_difficulty_label)
-
 	_lore_label = Label.new()
 	_lore_label.name = "LoreCounter"
 	_lore_label.position = Vector2(290, 7)
@@ -357,11 +362,11 @@ func _build_pause_overlay() -> void:
 	_pause_backdrop.add_child(center)
 
 	_pause_panel = PanelContainer.new()
-	_pause_panel.custom_minimum_size = Vector2(190, 148)
+	_pause_panel.custom_minimum_size = Vector2(216, 238)
 	center.add_child(_pause_panel)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 5)
+	vbox.add_theme_constant_override("separation", 4)
 	_pause_panel.add_child(vbox)
 
 	var title: Label = Label.new()
@@ -370,11 +375,68 @@ func _build_pause_overlay() -> void:
 	title.add_theme_font_size_override("font_size", 11)
 	vbox.add_child(title)
 
+	# 难度四档收进设置面板（战斗中尝试切换会被 GameState 拒绝并提示）
+	var diff_box: PanelContainer = PanelContainer.new()
+	diff_box.name = "PauseDifficultySection"
+	var dsb: StyleBoxFlat = StyleBoxFlat.new()
+	dsb.bg_color = Color(0.060, 0.076, 0.094, 0.92)
+	dsb.border_color = Color(0.44, 0.37, 0.27, 0.85)
+	dsb.set_border_width_all(1)
+	dsb.set_corner_radius_all(2)
+	dsb.content_margin_left = 5.0
+	dsb.content_margin_right = 5.0
+	dsb.content_margin_top = 3.0
+	dsb.content_margin_bottom = 3.0
+	diff_box.add_theme_stylebox_override("panel", dsb)
+	vbox.add_child(diff_box)
+	var dvc: VBoxContainer = VBoxContainer.new()
+	dvc.add_theme_constant_override("separation", 2)
+	diff_box.add_child(dvc)
+	var dlbl: Label = Label.new()
+	dlbl.text = "难度（四档 · 战斗中锁定）"
+	dlbl.add_theme_font_size_override("font_size", 7)
+	dlbl.add_theme_color_override("font_color", Color(0.84, 0.63, 0.30, 1.0))
+	dvc.add_child(dlbl)
+	var drow: HBoxContainer = HBoxContainer.new()
+	drow.name = "PauseDifficultyRow"
+	drow.add_theme_constant_override("separation", 3)
+	dvc.add_child(drow)
+	_pause_diff_buttons.clear()
+	for def in DataLoader.get_difficulty_defs():
+		var did: String = str(def.get("id", ""))
+		var dbtn: Button = Button.new()
+		dbtn.name = "PauseDiff_%s" % did
+		dbtn.text = str(def.get("name", did))
+		dbtn.custom_minimum_size = Vector2(46.0, 17.0)
+		dbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		dbtn.add_theme_font_size_override("font_size", 7)
+		dbtn.tooltip_text = str(def.get("subtitle", ""))
+		dbtn.pressed.connect(func() -> void:
+			_on_pause_difficulty_pressed(did)
+		)
+		drow.add_child(dbtn)
+		_pause_diff_buttons[did] = dbtn
+	_pause_diff_desc = Label.new()
+	_pause_diff_desc.name = "PauseDifficultyDesc"
+	_pause_diff_desc.add_theme_font_size_override("font_size", 7)
+	_pause_diff_desc.add_theme_color_override("font_color", Color(0.78, 0.84, 0.84, 0.92))
+	_pause_diff_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pause_diff_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dvc.add_child(_pause_diff_desc)
+	_pause_diff_hint = Label.new()
+	_pause_diff_hint.name = "PauseDifficultyHint"
+	_pause_diff_hint.add_theme_font_size_override("font_size", 7)
+	_pause_diff_hint.add_theme_color_override("font_color", Color(0.92, 0.42, 0.30, 0.96))
+	_pause_diff_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pause_diff_hint.text = ""
+	dvc.add_child(_pause_diff_hint)
+
 	_master_slider = _add_slider_row(vbox, "总音量", AudioManager.master_volume)
 	_bgm_slider = _add_slider_row(vbox, "音 乐", AudioManager.bgm_volume)
 	_sfx_slider = _add_slider_row(vbox, "音 效", AudioManager.sfx_volume)
 
 	var btn_resume: Button = Button.new()
+	btn_resume.name = "BtnResume"
 	btn_resume.text = "继续修行"
 	btn_resume.pressed.connect(toggle_pause)
 	vbox.add_child(btn_resume)
@@ -397,6 +459,39 @@ func _build_pause_overlay() -> void:
 		SceneRouter.go_to_title()
 	)
 	vbox.add_child(btn_title)
+	_refresh_pause_difficulty()
+
+
+func _on_pause_difficulty_pressed(difficulty_id: String) -> void:
+	var ok: bool = GameState.set_difficulty(difficulty_id, "pause")
+	if ok:
+		AudioManager.play_sfx("ui_equip", 0.04)
+		if _pause_diff_hint != null:
+			_pause_diff_hint.add_theme_color_override("font_color", Color(0.62, 0.84, 0.72, 0.96))
+			_pause_diff_hint.text = "已切换难度：%s" % str(GameState.get_difficulty_def().get("name", difficulty_id))
+	else:
+		AudioManager.play_sfx("ui_click", 0.04)
+		if _pause_diff_hint != null:
+			_pause_diff_hint.add_theme_color_override("font_color", Color(0.92, 0.42, 0.30, 0.96))
+			_pause_diff_hint.text = "战斗中不可切换难度"
+	_refresh_pause_difficulty()
+
+
+func _refresh_pause_difficulty() -> void:
+	if _pause_diff_desc != null:
+		var def: Dictionary = GameState.get_difficulty_def()
+		var crimson: String = str(def.get("crimson_title", ""))
+		_pause_diff_desc.text = "%s · %s%s" % [
+			str(def.get("title", def.get("name", ""))),
+			str(def.get("subtitle", "")),
+			(" · 「%s」" % crimson) if not crimson.is_empty() else "",
+		]
+	for did in _pause_diff_buttons.keys():
+		var btn: Button = _pause_diff_buttons[did] as Button
+		var active: bool = str(did) == GameState.difficulty_id
+		var d: Dictionary = DataLoader.get_difficulty(str(did))
+		btn.add_theme_color_override("font_color", Color.from_string(str(d.get("title_color", "#e6d7b8")), Color(0.9, 0.9, 0.9)) if active else Color(0.66, 0.72, 0.74, 0.88))
+		btn.modulate = Color(1.0, 1.0, 1.0, 1.0) if active else Color(0.82, 0.86, 0.88, 0.86)
 
 
 func _add_slider_row(parent: VBoxContainer, label_text: String, initial_val: float) -> HSlider:
@@ -513,9 +608,11 @@ func _on_difficulty_changed(_difficulty_id: String) -> void:
 	var def: Dictionary = GameState.get_difficulty_def()
 	var col: Color = Color.from_string(str(def.get("title_color", "#e6d7b8")), Color(0.90, 0.84, 0.72, 1.0))
 	var badge: String = str(def.get("badge", def.get("name", "寻常")))
-	var crimson: String = str(def.get("crimson_title", ""))
-	_difficulty_label.text = ("难度：%s · %s" % [badge, crimson]) if not crimson.is_empty() else ("难度：%s" % badge)
+	# 极简角标：仅显示两字档位（如 寻常 / 苦劫 / 无间），不拥挤
+	_difficulty_label.text = badge
 	_difficulty_label.add_theme_color_override("font_color", col)
+	if is_pause_open() or _pause_diff_desc != null:
+		_refresh_pause_difficulty()
 
 
 func _on_gourd_changed(charges: int, max_charges: int) -> void:

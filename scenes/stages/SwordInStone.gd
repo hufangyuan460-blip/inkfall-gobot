@@ -7,7 +7,7 @@ class_name SwordInStone
 signal sword_drawn(item_id: String)
 
 const INTERACT_RADIUS: float = 40.0
-const TARGET_HEIGHT: float = 58.0
+const TARGET_HEIGHT: float = 44.0
 
 var item_id: String = "wpn_ch1_nameless_sword"
 var trigger_key: String = "prologue_draw_sword"
@@ -17,6 +17,7 @@ var _player_near: bool = false
 var _time: float = 0.0
 var _sprite: Sprite2D = null
 var _glow: SoftGlowFlicker = null
+var _visual_height: float = 44.0
 
 
 func configure(cfg: Dictionary) -> void:
@@ -32,7 +33,7 @@ func _ready() -> void:
 	_hint.visible = false
 	_hint.z_index = 22
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint.position = Vector2(-28.0, -70.0)
+	_hint.position = Vector2(-28.0, -_visual_height - 20.0)
 	var lbl: Label = Label.new()
 	lbl.text = "[E] 拔剑"
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -49,8 +50,10 @@ func _ready() -> void:
 
 func _build_visuals() -> void:
 	var tex: Texture2D = IconLibrary.get_prop_texture("stone_sword")
+	if tex != null:
+		_visual_height = float(tex.get_height())
 	_glow = SoftGlowFlicker.new()
-	_glow.position = Vector2(0.0, -30.0)
+	_glow.position = Vector2(0.0, -_visual_height * 0.62)
 	_glow.configure_glow(0.30, VfxTextures.get_radial_glow(), Vector2(0.72, 0.82), Color(1.0, 0.80, 0.46, 1.0), 3.4, 0.20)
 	add_child(_glow)
 
@@ -59,10 +62,9 @@ func _build_visuals() -> void:
 	_sprite.texture = tex
 	_sprite.centered = false
 	if tex != null and tex.get_height() > 0:
-		var sc: float = TARGET_HEIGHT / float(tex.get_height())
-		_sprite.scale = Vector2(sc, sc)
-		_sprite.position = Vector2(-float(tex.get_width()) * sc * 0.5, -TARGET_HEIGHT)
-	_sprite.modulate = Color(0.96, 0.96, 0.94, 1.0)
+		_sprite.scale = Vector2.ONE
+		_sprite.position = Vector2(-float(tex.get_width()) * 0.5, -_visual_height)
+	_sprite.modulate = Color(0.90, 0.94, 0.94, 1.0)
 	add_child(_sprite)
 
 
@@ -74,6 +76,16 @@ func set_player_near(near: bool) -> void:
 	_player_near = near and not is_drawn
 	if _hint != null:
 		_hint.visible = _player_near
+		if _player_near:
+			_clamp_hint()
+
+
+func _clamp_hint() -> void:
+	if _hint == null:
+		return
+	var sz: Vector2 = WorldHintClamp.measure(_hint)
+	var off: Vector2 = Vector2(-sz.x * 0.5, -_visual_height - 18.0 + sin(_time * 3.4) * 1.4)
+	WorldHintClamp.apply(_hint, self, off)
 
 
 func try_draw() -> bool:
@@ -127,4 +139,4 @@ func try_draw() -> bool:
 func _process(delta: float) -> void:
 	_time += delta
 	if _hint != null and _hint.visible:
-		_hint.position.y = -70.0 + sin(_time * 3.4) * 1.4
+		_clamp_hint()

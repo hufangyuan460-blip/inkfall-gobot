@@ -93,6 +93,15 @@ func set_player_near(near: bool) -> void:
 	_player_near = near
 	if _hint_panel != null:
 		_hint_panel.visible = near
+		if near:
+			_clamp_hint()
+
+
+func _clamp_hint() -> void:
+	if _hint_panel == null:
+		return
+	var sz: Vector2 = WorldHintClamp.measure(_hint_panel)
+	WorldHintClamp.apply(_hint_panel, self, Vector2(-sz.x * 0.5, -66.0 + sin(_time * 3.4) * 1.4))
 
 
 func is_player_near() -> bool:
@@ -111,4 +120,4 @@ func _process(delta: float) -> void:
 	_glow_sprite.modulate.a = lerpf(0.32, 0.52, breath)
 	_glow_sprite.scale = Vector2.ONE * lerpf(0.95, 1.07, breath)
 	if _hint_panel.visible:
-		_hint_panel.position.y = -66.0 + sin(_time * 3.4) * 1.4
+		_clamp_hint()

@@ -8,6 +8,7 @@ signal menu_opened()
 signal menu_closed()
 signal rest_triggered()
 signal room_teleport_requested(room_id: String)
+signal settings_requested()
 
 const COLOR_BG_BACKDROP: Color = Color(0.025, 0.032, 0.042, 0.72)
 const COLOR_INK_BASE: Color = Color(0.062, 0.078, 0.096, 0.96)
@@ -190,37 +191,6 @@ func _build_ui() -> void:
 	_rest_info_label.add_theme_color_override("font_color", COLOR_PAPER_WHITE)
 	rest_box.add_child(_rest_info_label)
 
-	var diff_row: HBoxContainer = HBoxContainer.new()
-	diff_row.add_theme_constant_override("separation", 4)
-	rest_box.add_child(diff_row)
-	var diff_lbl: Label = Label.new()
-	diff_lbl.text = "难度"
-	diff_lbl.add_theme_font_size_override("font_size", 8)
-	diff_lbl.add_theme_color_override("font_color", COLOR_AMBER)
-	diff_row.add_child(diff_lbl)
-	for def in DataLoader.get_difficulty_defs():
-		var did: String = str(def.get("id", ""))
-		var dbtn: Button = Button.new()
-		dbtn.name = "LampDiff_%s" % did
-		dbtn.text = str(def.get("name", did))
-		dbtn.custom_minimum_size = Vector2(52.0, 18.0)
-		dbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		dbtn.add_theme_font_size_override("font_size", 8)
-		dbtn.tooltip_text = str(def.get("subtitle", ""))
-		dbtn.pressed.connect(func() -> void:
-			if GameState.set_difficulty(did, "shrine"):
-				AudioManager.play_sfx("ui_equip", 0.04)
-			_refresh_rest_tab()
-			_refresh_all()
-		)
-		diff_row.add_child(dbtn)
-		_difficulty_buttons[did] = dbtn
-	_difficulty_info = Label.new()
-	_difficulty_info.add_theme_font_size_override("font_size", 7)
-	_difficulty_info.add_theme_color_override("font_color", Color(0.78, 0.84, 0.84, 0.92))
-	_difficulty_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	rest_box.add_child(_difficulty_info)
-
 	var btn_rest: Button = Button.new()
 	btn_rest.text = "拨亮引魂灯 · 休整存盘（满血并刷新普通妖邪）"
 	btn_rest.custom_minimum_size = Vector2(0.0, 24.0)
@@ -232,6 +202,19 @@ func _build_ui() -> void:
 		close_menu()
 	)
 	rest_box.add_child(btn_rest)
+
+	# 难度四档已收进「设置」面板（不再在引魂灯一级面板平铺难度按钮）
+	var btn_settings: Button = Button.new()
+	btn_settings.name = "LampSettingsButton"
+	btn_settings.text = "设置（难度四档 / 音量）"
+	btn_settings.custom_minimum_size = Vector2(0.0, 20.0)
+	btn_settings.add_theme_font_size_override("font_size", 8)
+	btn_settings.tooltip_text = "难度与音量调整已整合进设置面板（暂停菜单 / 标题页共用同一套设置）"
+	btn_settings.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", 0.04)
+		settings_requested.emit()
+	)
+	rest_box.add_child(btn_settings)
 
 	# ---- Tab 2: Chapter Teleport ----
 	var tp_box: VBoxContainer = VBoxContainer.new()
@@ -370,10 +353,9 @@ func _refresh_all() -> void:
 func _refresh_rest_tab() -> void:
 	var room: Dictionary = DataLoader.get_room(GameState.current_room_id)
 	var rname: String = str(room.get("name", GameState.current_room_id))
-	var diff_def: Dictionary = GameState.get_difficulty_def()
 	_rest_info_label.text = "当前所在：%s
 气血：%d / %d · 灯油葫芦：%d / %d · 残卷：%d / %d
-难度：%s（%s）
+难度四档 / 音量已整合进「设置」面板（标题页或 [Esc] 暂停菜单进入；战斗中锁定）。
 铁律：重伤或休整均永久保留行囊战利品、五墨灵盘与装备精通。" % [
 		rname,
 		GameState.current_hp,
@@ -382,17 +364,7 @@ func _refresh_rest_tab() -> void:
 		GameState.gourd_max_charges,
 		GameState.get_collected_lore_count(),
 		GameState.get_lore_total(),
-		str(diff_def.get("title", diff_def.get("name", ""))),
-		str(diff_def.get("subtitle", "")),
 	]
-	if _difficulty_info != null:
-		var crimson: String = str(diff_def.get("crimson_title", ""))
-		_difficulty_info.text = ("当前难度：%s%s" % [str(diff_def.get("badge", "")), (" · 称号「%s」" % crimson) if not crimson.is_empty() else ""]) + "（仅标题页 / 引魂灯可切换，战斗中锁定）"
-	for did in _difficulty_buttons.keys():
-		var btn: Button = _difficulty_buttons[did] as Button
-		var active: bool = str(did) == GameState.difficulty_id
-		btn.add_theme_color_override("font_color", COLOR_AMBER if active else COLOR_PAPER_WHITE)
-		btn.modulate = Color(1, 1, 1, 1) if active else Color(0.8, 0.84, 0.86, 0.86)
 
 
 func _refresh_teleport_tab() -> void:

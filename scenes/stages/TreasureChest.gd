@@ -96,6 +96,15 @@ func set_player_near(near: bool) -> void:
 	_player_near = near and not is_opened
 	if _hint != null:
 		_hint.visible = _player_near
+		if _player_near:
+			_clamp_hint()
+
+
+func _clamp_hint() -> void:
+	if _hint == null:
+		return
+	var sz: Vector2 = WorldHintClamp.measure(_hint)
+	WorldHintClamp.apply(_hint, self, Vector2(-sz.x * 0.5, -42.0 + sin(_time * 3.6) * 1.3))
 
 
 func try_open() -> bool:
@@ -114,4 +123,4 @@ func try_open() -> bool:
 func _process(delta: float) -> void:
 	_time += delta
 	if _hint != null and _hint.visible:
-		_hint.position.y = -42.0 + sin(_time * 3.6) * 1.3
+		_clamp_hint()

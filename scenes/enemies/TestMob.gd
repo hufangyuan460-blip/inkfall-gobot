@@ -63,6 +63,7 @@ var _move_speed_cur: float = 0.0
 var _sprite_base_scale: Vector2 = Vector2.ONE
 var _afterimage_cd: float = 0.0
 var _is_floating: bool = false
+var _visual_height: float = 55.0
 
 
 static func resolve_behavior(arch: String, enemy_arch: String) -> String:
@@ -143,21 +144,51 @@ func _ready() -> void:
 		motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	_flash_mat = CharacterSkinLoader.apply_skin(sprite, skin_id)
 	_sprite_base_scale = sprite.scale
+	_measure_visual_height()
+	_sync_body_shape()
 	_build_ink_demon_trail()
 	_set_facing(-1)
 	_play_anim("idle")
 
 
+func _measure_visual_height() -> void:
+	_visual_height = 55.0
+	if sprite == null or sprite.sprite_frames == null:
+		return
+	var anims: PackedStringArray = sprite.sprite_frames.get_animation_names()
+	if anims.is_empty():
+		return
+	var tex: Texture2D = sprite.sprite_frames.get_frame_texture(anims[0], 0)
+	if tex != null:
+		_visual_height = maxf(24.0, float(tex.get_height()) * absf(_sprite_base_scale.y))
+
+
+func _sync_body_shape() -> void:
+	var col: CollisionShape2D = get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if col != null:
+		var rect: RectangleShape2D = RectangleShape2D.new()
+		rect.size = Vector2(clampf(_visual_height * 0.36, 14.0, 40.0), _visual_height * 0.78)
+		col.shape = rect
+		col.position = Vector2(0.0, -_visual_height * 0.39)
+	if attack_area != null:
+		var acol: CollisionShape2D = attack_area.get_node_or_null("CollisionShape2D") as CollisionShape2D
+		if acol != null:
+			var arect: RectangleShape2D = RectangleShape2D.new()
+			arect.size = Vector2(clampf(_visual_height * 0.78, 40.0, 84.0), clampf(_visual_height * 0.74, 40.0, 84.0))
+			acol.shape = arect
+		attack_area.position = Vector2(-float(_facing) * clampf(_visual_height * 0.42, 16.0, 38.0), -_visual_height * 0.40)
+
+
 func _build_ink_demon_trail() -> void:
 	_ink_trail = CPUParticles2D.new()
 	_ink_trail.name = "InkDemonMistTrail"
-	_ink_trail.position = Vector2(0.0, -24.0)
+	_ink_trail.position = Vector2(0.0, -_visual_height * 0.42)
 	_ink_trail.z_index = -1
 	_ink_trail.amount = 16
 	_ink_trail.lifetime = 0.72
 	_ink_trail.preprocess = 0.5
 	_ink_trail.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	_ink_trail.emission_rect_extents = Vector2(7.0, 16.0)
+	_ink_trail.emission_rect_extents = Vector2(7.0, _visual_height * 0.28)
 	_ink_trail.direction = Vector2(0.0, -1.0)
 	_ink_trail.spread = 38.0
 	_ink_trail.gravity = Vector2(0.0, -18.0)
@@ -172,7 +203,8 @@ func _build_ink_demon_trail() -> void:
 func _set_facing(dir: int) -> void:
 	_facing = 1 if dir >= 0 else -1
 	sprite.flip_h = (_facing > 0)
-	attack_area.position = Vector2(_facing * 24.0, -22.0)
+	if attack_area != null:
+		attack_area.position = Vector2(float(_facing) * clampf(_visual_height * 0.40, 18.0, 38.0), -_visual_height * 0.40)
 
 
 func _find_player() -> Node2D:
@@ -266,6 +298,16 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, 320.0 * delta)
 		move_and_slide()
 		_update_procedural_pose(delta)
+		return
+
+	if GameState.execution_active:
+		# 处决演出期间冻结其余普通敌人的行动
+		velocity.x = move_toward(velocity.x, 0.0, 520.0 * delta)
+		if not _is_floating:
+			velocity.y += GRAVITY * delta
+			move_and_slide()
+		_update_procedural_pose(delta)
+		queue_redraw()
 		return
 
 	var player: Node2D = _find_player()
@@ -621,16 +663,16 @@ func _draw() -> void:
 	if _state == AiState.DEAD:
 		return
 	var eye_pulse: float = 0.65 + 0.35 * sin(_anim_clock * 5.2)
-	var eye_pos: Vector2 = Vector2(float(_facing) * 3.5, -38.0)
+	var eye_pos: Vector2 = Vector2(float(_facing) * _visual_height * 0.07, -_visual_height * 0.68)
 	if _behavior == "wraith":
-		eye_pos = Vector2(float(_facing) * 8.0, -44.0 + sin(_anim_clock * 2.6) * 4.0)
+		eye_pos = Vector2(float(_facing) * 8.0, -_visual_height * 0.80 + sin(_anim_clock * 2.6) * 4.0)
 		draw_circle(eye_pos, 6.5 * eye_pulse, Color(0.94, 0.46, 0.22, 0.22))
 	draw_circle(eye_pos, 2.4, Color(0.88, 0.22, 0.18, 0.28 * eye_pulse))
 	draw_circle(eye_pos, 1.0, Color(0.98, 0.36, 0.28, 0.90 * eye_pulse))
 
 	# 极其清晰的红光博弈前摇（朱砂十字星芒 + 暗红蓄力气场）
 	if _state == AiState.WINDUP:
-		var gp: Vector2 = Vector2(float(_facing) * 8.0, -40.0)
+		var gp: Vector2 = Vector2(float(_facing) * 8.0, -_visual_height * 0.72)
 		if _is_red_glint_windup:
 			var sp: float = 13.0 + 4.8 * sin(_anim_clock * 22.0)
 			draw_circle(gp, sp * 1.35, Color(0.92, 0.16, 0.12, 0.13))
@@ -647,18 +689,18 @@ func _draw() -> void:
 	# 破韧可处决：头顶高对比朱砂「绝」印记脉冲
 	if _state == AiState.POISE_BROKEN:
 		var ep: float = 0.72 + 0.28 * sin(_anim_clock * 12.0)
-		var sc_pos: Vector2 = Vector2(0.0, -72.0)
+		var sc_pos: Vector2 = Vector2(0.0, -_visual_height - 17.0)
 		draw_circle(sc_pos, 9.0 * ep, Color(0.88, 0.20, 0.16, 0.88))
 		draw_arc(sc_pos, 11.5 * ep, 0.0, TAU, 20, Color(0.98, 0.90, 0.76, 0.95), 1.4)
 		draw_line(sc_pos + Vector2(-4.5, 0), sc_pos + Vector2(4.5, 0), Color(0.98, 0.94, 0.86, 0.96), 1.6)
 		draw_line(sc_pos + Vector2(0, -4.5), sc_pos + Vector2(0, 4.5), Color(0.98, 0.94, 0.86, 0.96), 1.6)
 
-	# 血条 + 细韧性条
+	# 血条 + 细韧性条（按统一像素化后实际身高定位）
 	if current_hp < max_hp or current_poise < max_poise or _alerted or enemy_tier == "elite":
 		var bar_w: float = 42.0 if enemy_tier == "elite" else 30.0
 		var bar_h: float = 4.0 if enemy_tier == "elite" else 3.0
 		var ratio: float = clampf(float(current_hp) / float(max_hp), 0.0, 1.0)
-		var pos: Vector2 = Vector2(-bar_w * 0.5, -58.0)
+		var pos: Vector2 = Vector2(-bar_w * 0.5, -_visual_height - 8.0)
 		draw_rect(Rect2(pos - Vector2(1, 1), Vector2(bar_w + 2, bar_h + 5)), Color(0.05, 0.06, 0.08, 0.88))
 		var bar_col: Color = Color(0.88, 0.42, 0.22, 0.96) if enemy_tier == "elite" else Color(0.78, 0.23, 0.21, 0.95)
 		draw_rect(Rect2(pos, Vector2(bar_w * ratio, bar_h)), bar_col)

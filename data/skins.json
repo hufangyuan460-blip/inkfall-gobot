@@ -235,11 +235,11 @@
     },
     "enemy_sweep_servant": {
       "display_name": "扫阶杂役",
-      "frame_width": 227,
-      "frame_height": 203,
-      "foot_offset_y": 0.75,
+      "frame_width": 62,
+      "frame_height": 55,
+      "foot_offset_y": -27.5,
       "native_facing": 1,
-      "sprite_scale": 0.2857,
+      "sprite_scale": 1.0,
       "shader": {
         "demon_mode": 0.8,
         "desaturate": 0.3,
@@ -309,11 +309,11 @@
     },
     "enemy_red_blade_soldier": {
       "display_name": "红光刀兵",
-      "frame_width": 221,
-      "frame_height": 215,
-      "foot_offset_y": 1.0,
+      "frame_width": 55,
+      "frame_height": 55,
+      "foot_offset_y": -27.5,
       "native_facing": 1,
-      "sprite_scale": 0.307,
+      "sprite_scale": 1.0,
       "shader": {
         "demon_mode": 0.8,
         "desaturate": 0.3,
@@ -383,11 +383,11 @@
     },
     "enemy_talisman_archer": {
       "display_name": "符弓手",
-      "frame_width": 217,
-      "frame_height": 266,
-      "foot_offset_y": 0.7,
+      "frame_width": 44,
+      "frame_height": 55,
+      "foot_offset_y": -27.5,
       "native_facing": 1,
-      "sprite_scale": 0.2632,
+      "sprite_scale": 1.0,
       "shader": {
         "demon_mode": 0.8,
         "desaturate": 0.3,
@@ -457,11 +457,11 @@
     },
     "enemy_tablet_shield_guard": {
       "display_name": "持碑盾卫",
-      "frame_width": 257,
-      "frame_height": 243,
-      "foot_offset_y": 0.9,
+      "frame_width": 72,
+      "frame_height": 68,
+      "foot_offset_y": -34.0,
       "native_facing": 1,
-      "sprite_scale": 0.321,
+      "sprite_scale": 1.0,
       "shader": {
         "demon_mode": 0.8,
         "desaturate": 0.3,
@@ -531,11 +531,11 @@
     },
     "enemy_eave_ink_shadow": {
       "display_name": "飞檐墨影",
-      "frame_width": 206,
-      "frame_height": 185,
-      "foot_offset_y": 1.0,
+      "frame_width": 61,
+      "frame_height": 55,
+      "foot_offset_y": -27.5,
       "native_facing": 1,
-      "sprite_scale": 0.3243,
+      "sprite_scale": 1.0,
       "shader": {
         "demon_mode": 0.8,
         "desaturate": 0.3,
@@ -605,11 +605,11 @@
     },
     "enemy_miasma_lantern_wraith": {
       "display_name": "瘴灯游魂",
-      "frame_width": 154,
-      "frame_height": 239,
-      "foot_offset_y": 1.0,
+      "frame_width": 36,
+      "frame_height": 55,
+      "foot_offset_y": -27.5,
       "native_facing": 1,
-      "sprite_scale": 0.3013,
+      "sprite_scale": 1.0,
       "shader": {
         "demon_mode": 0.8,
         "desaturate": 0.3,
@@ -679,11 +679,11 @@
     },
     "elite_duanbei_zhishi": {
       "display_name": "断碑执事·精英",
-      "frame_width": 313,
-      "frame_height": 503,
-      "foot_offset_y": 1.0,
+      "frame_width": 59,
+      "frame_height": 96,
+      "foot_offset_y": -48.0,
       "native_facing": 1,
-      "sprite_scale": 0.1909,
+      "sprite_scale": 1.0,
       "shader": {
         "demon_mode": 0.8,
         "desaturate": 0.3,
@@ -753,11 +753,11 @@
     },
     "boss_gatekeeper": {
       "display_name": "焚门守卫",
-      "frame_width": 347,
-      "frame_height": 621,
-      "foot_offset_y": 1.0,
+      "frame_width": 56,
+      "frame_height": 100,
+      "foot_offset_y": -50.0,
       "native_facing": 1,
-      "sprite_scale": 0.19,
+      "sprite_scale": 1.0,
       "shader": {
         "demon_mode": 0.8,
         "desaturate": 0.3,
@@ -827,11 +827,11 @@
     },
     "np_blacksmith": {
       "display_name": "失名铸匠",
-      "frame_width": 258,
-      "frame_height": 335,
-      "foot_offset_y": 0.0,
+      "frame_width": 33,
+      "frame_height": 44,
+      "foot_offset_y": -22.0,
       "native_facing": 1,
-      "sprite_scale": 0.2209,
+      "sprite_scale": 1.0,
       "shader": {
         "demon_mode": 0.8,
         "desaturate": 0.3,
@@ -901,11 +901,11 @@
     },
     "np_blind_musician": {
       "display_name": "断琴盲女",
-      "frame_width": 318,
-      "frame_height": 327,
-      "foot_offset_y": 0.0,
+      "frame_width": 43,
+      "frame_height": 44,
+      "foot_offset_y": -22.0,
       "native_facing": 1,
-      "sprite_scale": 0.2263,
+      "sprite_scale": 1.0,
       "shader": {
         "demon_mode": 0.8,
         "desaturate": 0.3,
@@ -977,9 +977,9 @@
       "display_name": "守桥人 · 墨蛟",
       "frame_width": 192,
       "frame_height": 160,
-      "foot_offset_y": -130.0,
+      "foot_offset_y": -72.0,
       "native_facing": -1,
-      "sprite_scale": 0.82,
+      "sprite_scale": 1.0,
       "shader": {
         "demon_mode": 1.0,
         "desaturate": 0.55,
@@ -1004,43 +1004,43 @@
       },
       "animations": {
         "idle": {
-          "path": "res://assets/sprites/boss/boss-mojia-sheet.png",
+          "path": "res://assets/sprites/boss/boss-mojia-pixel.png",
           "frames": 4,
           "fps": 6.0,
           "loop": true
         },
         "run": {
-          "path": "res://assets/sprites/boss/boss-mojia-sheet.png",
+          "path": "res://assets/sprites/boss/boss-mojia-pixel.png",
           "frames": 4,
           "fps": 8.0,
           "loop": true
         },
         "jump": {
-          "path": "res://assets/sprites/boss/boss-mojia-sheet.png",
+          "path": "res://assets/sprites/boss/boss-mojia-pixel.png",
           "frames": 4,
           "fps": 8.0,
           "loop": false
         },
         "fall": {
-          "path": "res://assets/sprites/boss/boss-mojia-sheet.png",
+          "path": "res://assets/sprites/boss/boss-mojia-pixel.png",
           "frames": 4,
           "fps": 8.0,
           "loop": true
         },
         "attack1": {
-          "path": "res://assets/sprites/boss/boss-mojia-sheet.png",
+          "path": "res://assets/sprites/boss/boss-mojia-pixel.png",
           "frames": 4,
           "fps": 9.0,
           "loop": false
         },
         "hurt": {
-          "path": "res://assets/sprites/boss/boss-mojia-sheet.png",
+          "path": "res://assets/sprites/boss/boss-mojia-pixel.png",
           "frames": 4,
           "fps": 9.0,
           "loop": false
         },
         "death": {
-          "path": "res://assets/sprites/boss/boss-mojia-sheet.png",
+          "path": "res://assets/sprites/boss/boss-mojia-pixel.png",
           "frames": 4,
           "fps": 8.0,
           "loop": false

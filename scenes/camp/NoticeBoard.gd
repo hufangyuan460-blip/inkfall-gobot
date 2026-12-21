@@ -45,11 +45,10 @@ func _build_cutout() -> void:
 	sp.name = "BrokenNoticeCutout"
 	sp.texture = tex
 	sp.centered = false
-	var target_h: float = 46.0
-	var sc: float = target_h / float(maxi(1, tex.get_height()))
-	sp.scale = Vector2(sc, sc)
-	sp.position = Vector2(-float(tex.get_width()) * sc * 0.5, -target_h)
-	sp.modulate = Color(0.96, 0.93, 0.88, 1.0)
+	var target_h: float = float(tex.get_height())
+	sp.scale = Vector2.ONE
+	sp.position = Vector2(-float(tex.get_width()) * 0.5, -target_h)
+	sp.modulate = Color(0.88, 0.91, 0.90, 1.0)
 	add_child(sp)
 
 
@@ -57,6 +56,16 @@ func set_player_near(near: bool) -> void:
 	_player_near = near
 	if _hint != null:
 		_hint.visible = near
+		if near:
+			_clamp_hint()
+
+
+func _clamp_hint() -> void:
+	if _hint == null:
+		return
+	var sz: Vector2 = WorldHintClamp.measure(_hint)
+	var off: Vector2 = Vector2(-sz.x * 0.5, -62.0 + sin(_time * 3.2) * 1.2)
+	WorldHintClamp.apply(_hint, self, off)
 
 
 func try_read() -> bool:
@@ -70,7 +79,7 @@ func try_read() -> bool:
 func _process(delta: float) -> void:
 	_time += delta
 	if _hint != null and _hint.visible:
-		_hint.position.y = -60.0 + sin(_time * 3.2) * 1.2
+		_clamp_hint()
 
 
 func _draw() -> void:

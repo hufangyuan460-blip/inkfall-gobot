@@ -20,8 +20,18 @@ const DASH_COOLDOWN: float = 0.36
 const DASH_STAMINA_COST: float = 20.0
 const PARRY_STAMINA_COST: float = 12.0
 const PARRY_WINDOW: float = 0.22
+const PARRY_RAISE_TIME: float = 0.08
 const PARRY_STANCE_TIME: float = 0.34
 const PARRY_RECOVER_TIME: float = 0.20
+const PARRY_HITSTOP_MS: int = 120
+const PARRY_FLASH_TIME: float = 0.06
+const EXEC_DASH_TIME: float = 0.14
+const EXEC_IAIDO_HOLD: float = 0.18
+const EXEC_BURST_DELAY: float = 0.20
+const EXEC_RECOVER_TIME: float = 0.28
+const EXEC_TOTAL_TIME: float = EXEC_DASH_TIME + EXEC_IAIDO_HOLD + EXEC_RECOVER_TIME
+const EXEC_AFTERIMAGE_COUNT: int = 3
+const EXEC_STANDOFF_DIST: float = 30.0
 const COYOTE_TIME: float = 0.11
 const JUMP_BUFFER_TIME: float = 0.12
 const ATTACK_BUFFER_TIME: float = 0.16
@@ -64,6 +74,32 @@ var _is_blocking: bool = false
 var _parry_flash_timer: float = 0.0
 var _parry_stance_timer: float = 0.0
 var _parry_recover_timer: float = 0.0
+# V7.1 格挡/弹反三段状态机（外部测试可读）
+var parry_phase: String = "none" # none / raise / hold / recover
+var _parry_raise_timer: float = 0.0
+var _parry_bounce_timer: float = 0.0
+var _parry_flash_count: int = 0
+var _parry_hitstop_ms: int = 0
+var _parry_blade_glint: Sprite2D = null
+var _parry_flash_layer: CanvasLayer = null
+var _parry_flash_rect: ColorRect = null
+var _parry_screen_flash_timer: float = 0.0
+var _parry_screen_flash_peak: float = 0.36
+var _sprite_base_scale: Vector2 = Vector2.ONE
+# V7.1 「一笔绝墨」三拍演出协调（外部测试可读）
+var execution_active: bool = false
+var execution_beat: int = 0 # 0 idle / 1 dash / 2 iaido / 3 slash
+var execution_timer: float = 0.0
+var execution_afterimages_spawned: int = 0
+var execution_target_pos: Vector2 = Vector2.ZERO
+var execution_start_pos: Vector2 = Vector2.ZERO
+var execution_goal_pos: Vector2 = Vector2.ZERO
+var execution_burst_fired: bool = false
+var execution_facing: int = 1
+var _exec_next_ghost: int = 0
+var _exec_target: Node2D = null
+var _exec_pose_anim: String = ""
+var _exec_pose_frame: int = -1
 var _levelup_burst_timer: float = 0.0
 var _gourd_flash_timer: float = 0.0
 var _sprite_base_pos: Vector2 = Vector2.ZERO
@@ -101,7 +137,9 @@ func _ready() -> void:
 	_rng.randomize()
 	_flash_mat = CharacterSkinLoader.apply_skin(sprite, DataLoader.get_active_hero_skin_id())
 	_sprite_base_pos = sprite.position
+	_sprite_base_scale = sprite.scale
 	_build_lantern_light()
+	_build_parry_fx()
 	attack_hitbox.monitoring = false
 	attack_hitbox.monitorable = false
 	GameState.input_reset_requested.connect(_on_input_reset_requested)
@@ -111,10 +149,55 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if execution_active or GameState.execution_active:
+		GameState.execution_active = false
 	if GameState.input_reset_requested.is_connected(_on_input_reset_requested):
 		GameState.input_reset_requested.disconnect(_on_input_reset_requested)
 	if GameState.leveled_up.is_connected(_on_leveled_up):
 		GameState.leveled_up.disconnect(_on_leveled_up)
+
+
+func _build_parry_fx() -> void:
+	# 完美弹反：极短冷白闪屏（CanvasLayer 全屏 ColorRect，0.06s 快闪，非刺眼纯白）
+	_parry_flash_layer = CanvasLayer.new()
+	_parry_flash_layer.name = "ParryColdFlashLayer"
+	_parry_flash_layer.layer = 56
+	add_child(_parry_flash_layer)
+	_parry_flash_rect = ColorRect.new()
+	_parry_flash_rect.name = "ParryColdFlashRect"
+	_parry_flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_parry_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_parry_flash_rect.color = Color(0.80, 0.92, 1.0, 0.0)
+	_parry_flash_rect.visible = false
+	_parry_flash_layer.add_child(_parry_flash_rect)
+
+	# 刀身斜横反光：真实柔和高光纹理 Sprite（非几何线）
+	_parry_blade_glint = Sprite2D.new()
+	_parry_blade_glint.name = "ParryBladeGlint"
+	_parry_blade_glint.texture = VfxTextures.get_blade_glint()
+	_parry_blade_glint.z_index = 3
+	var glint_mat: CanvasItemMaterial = CanvasItemMaterial.new()
+	glint_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_parry_blade_glint.material = glint_mat
+	_parry_blade_glint.modulate = Color(0.86, 0.95, 1.0, 0.0)
+	_parry_blade_glint.visible = false
+	add_child(_parry_blade_glint)
+
+
+func _real_delta(delta: float) -> float:
+	return delta / maxf(0.04, Engine.time_scale)
+
+
+func _process(delta: float) -> void:
+	var rdt: float = _real_delta(delta)
+	if _parry_screen_flash_timer > 0.0:
+		_parry_screen_flash_timer = maxf(0.0, _parry_screen_flash_timer - rdt)
+		if _parry_flash_rect != null:
+			var k: float = clampf(_parry_screen_flash_timer / PARRY_FLASH_TIME, 0.0, 1.0)
+			_parry_flash_rect.color = Color(0.80, 0.92, 1.0, _parry_screen_flash_peak * k)
+			_parry_flash_rect.visible = _parry_screen_flash_timer > 0.0
+	if _micro_hint_panel != null and _micro_hint_panel.visible:
+		WorldHintClamp.apply(_micro_hint_panel, self, Vector2(-46.0, -76.0))
 
 
 func _build_micro_hint() -> void:
@@ -174,6 +257,7 @@ func show_micro_hint(text: String, hold_sec: float = 2.0) -> void:
 	_micro_hint_label.text = text
 	_micro_hint_panel.visible = true
 	_micro_hint_panel.modulate.a = 1.0
+	WorldHintClamp.apply(_micro_hint_panel, self, Vector2(-46.0, -76.0))
 	if _micro_hint_tween != null and _micro_hint_tween.is_valid():
 		_micro_hint_tween.kill()
 	_micro_hint_tween = create_tween()
@@ -211,16 +295,42 @@ func clear_all_inputs() -> void:
 	_parry_window_timer = 0.0
 	_parry_stance_timer = 0.0
 	_parry_recover_timer = 0.0
+	_parry_raise_timer = 0.0
+	_parry_bounce_timer = 0.0
+	parry_phase = "none"
+	_parry_screen_flash_timer = 0.0
+	if _parry_flash_rect != null:
+		_parry_flash_rect.visible = false
+		_parry_flash_rect.color.a = 0.0
+	if _parry_blade_glint != null:
+		_parry_blade_glint.visible = false
+		_parry_blade_glint.modulate.a = 0.0
+	if execution_active:
+		_end_execution()
 	_is_plunging = false
 	if sprite != null:
 		sprite.position = _sprite_base_pos
 		sprite.rotation = 0.0
+		sprite.scale = _sprite_base_scale
 	if _is_attacking:
 		_finish_attack()
 	if _is_dashing:
 		_is_dashing = false
 		_dash_timer = 0.0
 	velocity.x = 0.0
+
+
+func _set_sprite_frame_hold(anim_name: String, frame_idx: int) -> void:
+	if sprite == null or sprite.sprite_frames == null:
+		return
+	if not sprite.sprite_frames.has_animation(anim_name):
+		return
+	var max_frames: int = sprite.sprite_frames.get_frame_count(anim_name)
+	var f: int = clampi(frame_idx, 0, maxi(0, max_frames - 1))
+	if sprite.animation != anim_name:
+		sprite.animation = anim_name
+	sprite.stop()
+	sprite.frame = f
 
 
 func set_facing(dir: int) -> void:
@@ -306,7 +416,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func start_parry() -> bool:
-	if _is_dead or not combat_enabled or _hurt_timer > 0.0:
+	if _is_dead or not combat_enabled or _hurt_timer > 0.0 or execution_active:
 		return false
 	if not GameState.consume_stamina(PARRY_STAMINA_COST):
 		show_micro_hint("体力不足 · 无法架刀", 1.0)
@@ -316,14 +426,85 @@ func start_parry() -> bool:
 	_parry_window_timer = PARRY_WINDOW * GameState.get_difficulty_mult("parry_window_mult", 1.0)
 	_is_blocking = true
 	_parry_flash_timer = 0.20
+	_parry_raise_timer = PARRY_RAISE_TIME
 	_parry_stance_timer = PARRY_STANCE_TIME
 	_parry_recover_timer = 0.0
-	# 架刀残影：身体微沉后倾 + 刀身横架张力（不是原地站桩）
-	_spawn_parry_ghost(Vector2(-facing * 5.0, 1.0), 0.32)
-	_spawn_parry_ghost(Vector2(-facing * 10.0, 2.2), 0.20)
+	_parry_bounce_timer = 0.0
+	parry_phase = "raise"
+	# 举刀起手：真实主角帧 + 残影/脚底微尘
+	_set_sprite_frame_hold("attack1", 0)
+	_sprite_base_scale = Vector2.ONE
+	_spawn_parry_ghost(Vector2(-float(facing) * 4.0, 1.0), 0.32)
+	_spawn_parry_ghost(Vector2(-float(facing) * 8.0, 2.0), 0.20)
+	_spawn_parry_foot_dust()
 	AudioManager.play_sfx("swing_light", 0.05, -3.0)
+	_update_parry_pose()
 	queue_redraw()
 	return true
+
+
+func _enter_parry_recover() -> void:
+	parry_phase = "recover"
+	_parry_recover_timer = PARRY_RECOVER_TIME
+	_parry_raise_timer = 0.0
+	_parry_stance_timer = 0.0
+
+
+func _tick_parry_phase(delta: float) -> void:
+	match parry_phase:
+		"raise":
+			_parry_raise_timer = maxf(0.0, _parry_raise_timer - delta)
+			if _parry_raise_timer <= 0.0:
+				if _parry_stance_timer > 0.0:
+					parry_phase = "hold"
+					# 维持架势：再抽 1 层衣摆残影 + 刀身反光
+					_spawn_parry_ghost(Vector2(-float(facing) * 6.0, 2.2), 0.22)
+					_spawn_parry_foot_dust()
+				else:
+					_enter_parry_recover()
+		"hold":
+			_parry_stance_timer = maxf(0.0, _parry_stance_timer - delta)
+			if _parry_stance_timer <= 0.0:
+				_enter_parry_recover()
+		"recover":
+			_parry_recover_timer = maxf(0.0, _parry_recover_timer - delta)
+			if _parry_recover_timer <= 0.0:
+				parry_phase = "none"
+		_:
+			if _parry_recover_timer > 0.0:
+				_parry_recover_timer = maxf(0.0, _parry_recover_timer - delta)
+	if _parry_bounce_timer > 0.0:
+		_parry_bounce_timer = maxf(0.0, _parry_bounce_timer - delta)
+
+
+func _spawn_parry_foot_dust() -> void:
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return
+	var dust: CPUParticles2D = CPUParticles2D.new()
+	dust.name = "ParryFootDust"
+	dust.global_position = global_position + Vector2(-float(facing) * 6.0, -2.0)
+	dust.z_index = 6
+	dust.texture = VfxTextures.get_dust_mote()
+	dust.amount = 10
+	dust.lifetime = 0.38
+	dust.one_shot = true
+	dust.explosiveness = 0.86
+	dust.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	dust.emission_rect_extents = Vector2(7.0, 1.5)
+	dust.direction = Vector2(-float(facing), -0.32)
+	dust.spread = 26.0
+	dust.gravity = Vector2(-float(facing) * 18.0, 42.0)
+	dust.initial_velocity_min = 14.0
+	dust.initial_velocity_max = 42.0
+	dust.scale_amount_min = 0.6
+	dust.scale_amount_max = 1.8
+	dust.color = Color(0.66, 0.72, 0.75, 0.58)
+	parent_node.add_child(dust)
+	dust.add_to_group("parry_dust")
+	dust.emitting = true
+	var tm: SceneTreeTimer = get_tree().create_timer(0.7, false)
+	tm.timeout.connect(Callable(dust, "queue_free"), CONNECT_ONE_SHOT)
 
 
 func try_use_gourd() -> int:
@@ -359,15 +540,18 @@ func _spawn_parry_ghost(offset: Vector2, alpha: float) -> void:
 	if tex == null:
 		return
 	var ghost: Sprite2D = Sprite2D.new()
+	ghost.name = "ParryRobeGhost"
 	ghost.texture = tex
 	ghost.global_position = sprite.global_position + offset
 	ghost.offset = sprite.offset
 	ghost.flip_h = sprite.flip_h
+	ghost.scale = sprite.scale
 	ghost.rotation = sprite.rotation + deg_to_rad(6.0 * float(facing) * (alpha / 0.32))
-	ghost.modulate = Color(0.92, 0.80, 0.52, alpha)
+	ghost.modulate = Color(0.62, 0.84, 0.90, alpha)
 	var mat: CanvasItemMaterial = CanvasItemMaterial.new()
 	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	ghost.material = mat
+	ghost.add_to_group("parry_ghosts")
 	parent_node.add_child(ghost)
 	var tw: Tween = ghost.create_tween()
 	tw.tween_property(ghost, "modulate:a", 0.0, 0.22)
@@ -389,7 +573,7 @@ func find_executable_enemy() -> Node2D:
 
 
 func try_execute_nearby() -> bool:
-	if _is_dead or not combat_enabled:
+	if _is_dead or not combat_enabled or execution_active:
 		return false
 	var target: Node2D = find_executable_enemy()
 	if target == null:
@@ -397,13 +581,32 @@ func try_execute_nearby() -> bool:
 	if _is_attacking:
 		_finish_attack()
 	set_facing(1 if target.global_position.x >= global_position.x else -1)
-	global_position.x = lerpf(global_position.x, target.global_position.x - float(facing) * 24.0, 0.65)
-	_play_anim("attack2", true)
+	execution_facing = facing
+	execution_start_pos = global_position
+	execution_target_pos = target.global_position
+	# Beat1 瞬步突进贴脸：目标身前 EXEC_STANDOFF_DIST 像素且不越过目标
+	var standoff: float = EXEC_STANDOFF_DIST
+	var dist_x: float = absf(target.global_position.x - execution_start_pos.x)
+	if dist_x < standoff + 4.0:
+		standoff = clampf(dist_x * 0.5, 10.0, EXEC_STANDOFF_DIST)
+	var goal: Vector2 = Vector2(target.global_position.x - float(facing) * standoff, target.global_position.y)
+	if (goal.x - execution_start_pos.x) * float(facing) < 0.0:
+		goal.x = execution_start_pos.x
+	execution_goal_pos = goal
+	execution_timer = 0.0
+	execution_beat = 1
+	execution_afterimages_spawned = 0
+	execution_burst_fired = false
+	_exec_next_ghost = 0
+	_exec_target = target
+	execution_active = true
+	GameState.execution_active = true
+	velocity = Vector2.ZERO
+	if target.has_method("set_physics_process"):
+		target.set_physics_process(false)
+	_spawn_execution_dash_dust()
 
-	# 触发全屏宣纸黑墨定格 + 巨型书法横斩 + 朱砂落款印章「一笔绝墨」
-	var overlay: Node = get_node_or_null("/root/InkExecutionOverlay")
-	if overlay != null:
-		overlay.call("play_execution_cinematic")
+	# 数据层立即结算（保持 V7 旧测试同步断言）：敌人就死、双倍掉落/经验立即入账
 	GameState.refill_stamina()
 	GameState.add_ink_intent(35.0)
 	if target.has_method("receive_execution"):
@@ -412,7 +615,197 @@ func try_execute_nearby() -> bool:
 		target.call("take_hit", 99999, Vector2(facing * 260.0, -80.0), true, facing)
 	MasterySystem.add_mastery_to_equipped(4)
 	executed_target.emit(target)
+
+	# 三拍全屏演出层：骤暗聚焦 → 居合定格 → 书法横斩/朱砂印章 → 延迟血墨
+	var focus_screen: Vector2 = target.global_position + Vector2(0.0, -30.0)
+	var vp: Viewport = get_viewport()
+	if vp != null:
+		focus_screen = vp.get_canvas_transform() * focus_screen
+	focus_screen.x = clampf(focus_screen.x, 40.0, 440.0)
+	focus_screen.y = clampf(focus_screen.y, 40.0, 230.0)
+	var overlay: Node = get_node_or_null("/root/InkExecutionOverlay")
+	if overlay != null:
+		overlay.call("play_execution_cinematic", facing, focus_screen)
+	_update_execution_pose()
 	return true
+
+
+func _spawn_execution_dash_dust() -> void:
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return
+	var dust: CPUParticles2D = CPUParticles2D.new()
+	dust.name = "ExecutionDashDust"
+	dust.global_position = global_position + Vector2(0.0, -2.0)
+	dust.z_index = 6
+	dust.texture = VfxTextures.get_dust_mote()
+	dust.amount = 16
+	dust.lifetime = 0.42
+	dust.one_shot = true
+	dust.explosiveness = 0.9
+	dust.spread = 34.0
+	dust.direction = Vector2(-float(facing), -0.3)
+	dust.gravity = Vector2(0.0, 46.0)
+	dust.initial_velocity_min = 18.0
+	dust.initial_velocity_max = 58.0
+	dust.scale_amount_min = 0.8
+	dust.scale_amount_max = 2.2
+	dust.color = Color(0.58, 0.64, 0.68, 0.55)
+	parent_node.add_child(dust)
+	dust.emitting = true
+	var tm: SceneTreeTimer = get_tree().create_timer(0.8, false)
+	tm.timeout.connect(Callable(dust, "queue_free"), CONNECT_ONE_SHOT)
+
+
+func _spawn_execution_afterimage(alpha: float = 0.60) -> void:
+	var parent_node: Node = get_parent()
+	if parent_node == null or sprite == null or sprite.sprite_frames == null:
+		return
+	var tex: Texture2D = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
+	if tex == null:
+		return
+	var ghost: Sprite2D = Sprite2D.new()
+	ghost.name = "ExecutionInkAfterimage"
+	ghost.texture = tex
+	ghost.global_position = sprite.global_position
+	ghost.offset = sprite.offset
+	ghost.flip_h = sprite.flip_h
+	ghost.rotation = sprite.rotation
+	ghost.scale = sprite.scale
+	ghost.modulate = Color(0.040, 0.050, 0.062, alpha)
+	ghost.z_index = 9
+	ghost.add_to_group("execution_afterimages")
+	parent_node.add_child(ghost)
+	var tw: Tween = ghost.create_tween()
+	tw.tween_property(ghost, "modulate:a", 0.0, 0.30)
+	tw.tween_callback(ghost.queue_free)
+
+
+func _tick_execution(delta: float) -> void:
+	var rdt: float = _real_delta(delta)
+	execution_timer += rdt
+	var slash_start: float = EXEC_DASH_TIME + EXEC_IAIDO_HOLD
+	var burst_time: float = slash_start + EXEC_BURST_DELAY
+	if execution_timer < EXEC_DASH_TIME:
+		execution_beat = 1
+		var p: float = clampf(execution_timer / EXEC_DASH_TIME, 0.0, 1.0)
+		var e: float = 1.0 - pow(1.0 - p, 2.2)
+		global_position = execution_start_pos.lerp(execution_goal_pos, e)
+		velocity = Vector2.ZERO
+		# 3 帧黑墨残影（间隔出现，使用真实主角帧染黑半透明）
+		var ghost_times: Array[float] = [0.022, 0.058, 0.094]
+		while execution_afterimages_spawned < EXEC_AFTERIMAGE_COUNT and execution_timer >= ghost_times[execution_afterimages_spawned]:
+			_spawn_execution_afterimage(0.62 - float(execution_afterimages_spawned) * 0.08)
+			execution_afterimages_spawned += 1
+		_update_execution_pose()
+	elif execution_timer < slash_start:
+		execution_beat = 2
+		global_position = execution_goal_pos
+		velocity = Vector2.ZERO
+		while execution_afterimages_spawned < EXEC_AFTERIMAGE_COUNT:
+			_spawn_execution_afterimage(0.42)
+			execution_afterimages_spawned += 1
+		_update_execution_pose()
+	else:
+		execution_beat = 3
+		global_position = execution_goal_pos
+		velocity = Vector2.ZERO
+		while execution_afterimages_spawned < EXEC_AFTERIMAGE_COUNT and execution_timer < slash_start + 0.05:
+			_spawn_execution_afterimage(0.38)
+			execution_afterimages_spawned += 1
+		if not execution_burst_fired and execution_timer >= burst_time:
+			execution_burst_fired = true
+			_spawn_execution_burst_and_loot()
+		_update_execution_pose()
+		if execution_timer >= EXEC_TOTAL_TIME:
+			if not execution_burst_fired:
+				execution_burst_fired = true
+				_spawn_execution_burst_and_loot()
+			_end_execution()
+
+
+func _update_execution_pose() -> void:
+	if sprite == null:
+		return
+	if execution_beat == 1:
+		# 瞬步前倾：真实奔跑帧交替 + 拉长前倾
+		_set_sprite_frame_hold("run", 1 + int(execution_timer * 24.0) % 2)
+		sprite.flip_h = (facing < 0)
+		sprite.position = _sprite_base_pos + Vector2(float(facing) * 2.0, -1.0)
+		sprite.rotation = deg_to_rad(9.0 * float(facing))
+		sprite.scale = Vector2(_sprite_base_scale.x * 1.10, _sprite_base_scale.y * 0.92)
+		if _parry_blade_glint != null:
+			_parry_blade_glint.visible = false
+	elif execution_beat == 2:
+		# 反手居合蓄势定格：Attack2 拔刀起手帧，压低重心后倾 + 冷白寒光
+		_set_sprite_frame_hold("attack2", 0)
+		sprite.flip_h = (facing < 0)
+		var k: float = clampf((execution_timer - EXEC_DASH_TIME) / EXEC_IAIDO_HOLD, 0.0, 1.0)
+		sprite.position = _sprite_base_pos + Vector2(-float(facing) * 2.0, 3.0)
+		sprite.rotation = deg_to_rad(-12.0 * float(facing))
+		sprite.scale = Vector2(_sprite_base_scale.x * (1.08 + 0.02 * sin(k * PI)), _sprite_base_scale.y * 0.86)
+		if _parry_blade_glint != null:
+			_parry_blade_glint.visible = true
+			_parry_blade_glint.position = Vector2(float(facing) * 14.0, -34.0)
+			_parry_blade_glint.rotation = deg_to_rad(-46.0 * float(facing))
+			_parry_blade_glint.modulate = Color(0.86, 0.95, 1.0, 0.55 + 0.35 * sin(k * PI))
+	else:
+		# 巨型横斩收势：Attack1 横斩帧
+		_set_sprite_frame_hold("attack1", 1)
+		sprite.flip_h = (facing < 0)
+		sprite.position = _sprite_base_pos + Vector2(float(facing) * 3.0, 1.0)
+		sprite.rotation = deg_to_rad(8.0 * float(facing))
+		sprite.scale = Vector2(_sprite_base_scale.x * 1.14, _sprite_base_scale.y * 0.88)
+		if _parry_blade_glint != null:
+			_parry_blade_glint.visible = true
+			_parry_blade_glint.position = Vector2(float(facing) * 20.0, -26.0)
+			_parry_blade_glint.rotation = deg_to_rad(-24.0 * float(facing))
+			_parry_blade_glint.modulate = Color(0.92, 0.97, 1.0, 0.78)
+
+
+func _spawn_execution_burst_and_loot() -> void:
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return
+	var burst: ExecutionBurstVfx = ExecutionBurstVfx.new()
+	burst.name = "ExecutionBurstVfx"
+	burst.global_position = execution_target_pos + Vector2(0.0, -24.0)
+	parent_node.add_child(burst)
+	if parent_node.has_method("on_execution_burst"):
+		parent_node.call("on_execution_burst", execution_target_pos, execution_facing, _exec_loot_ids_hint())
+
+
+func _exec_loot_ids_hint() -> Array[String]:
+	var out: Array[String] = []
+	if _exec_target != null and is_instance_valid(_exec_target):
+		for g in (as_array(_exec_target.get("guaranteed_drops"))):
+			out.append(str(g))
+	return out
+
+
+func as_array(v: Variant) -> Array:
+	if typeof(v) == TYPE_ARRAY:
+		return v as Array
+	return []
+
+
+func _end_execution() -> void:
+	if not execution_active:
+		return
+	execution_active = false
+	execution_beat = 0
+	_exec_target = null
+	GameState.execution_active = false
+	if sprite != null:
+		sprite.position = _sprite_base_pos
+		sprite.rotation = 0.0
+		sprite.scale = _sprite_base_scale
+		sprite.flip_h = (facing < 0)
+	if _parry_blade_glint != null:
+		_parry_blade_glint.visible = false
+		_parry_blade_glint.modulate.a = 0.0
+	_play_anim("idle", false)
+	_update_locomotion_animation()
 
 
 func _push_move(dir: int) -> void:
@@ -569,6 +962,11 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
+	if execution_active:
+		_tick_execution(delta)
+		queue_redraw()
+		return
+
 	if _dash_cooldown_timer > 0.0:
 		_dash_cooldown_timer = maxf(0.0, _dash_cooldown_timer - delta)
 	if _dash_crit_timer > 0.0:
@@ -577,10 +975,7 @@ func _physics_process(delta: float) -> void:
 		_parry_window_timer = maxf(0.0, _parry_window_timer - delta)
 	if _parry_flash_timer > 0.0:
 		_parry_flash_timer = maxf(0.0, _parry_flash_timer - delta)
-	if _parry_stance_timer > 0.0:
-		_parry_stance_timer = maxf(0.0, _parry_stance_timer - delta)
-	if _parry_recover_timer > 0.0:
-		_parry_recover_timer = maxf(0.0, _parry_recover_timer - delta)
+	_tick_parry_phase(delta)
 	_update_parry_pose()
 	if _levelup_burst_timer > 0.0:
 		_levelup_burst_timer = maxf(0.0, _levelup_burst_timer - delta)
@@ -699,21 +1094,83 @@ func _physics_process(delta: float) -> void:
 		_consume_buffered_attack()
 
 
+func _set_blade_glint(alpha: float, local_pos: Vector2, rot_deg: float, tint: Color = Color(0.86, 0.95, 1.0)) -> void:
+	if _parry_blade_glint == null:
+		return
+	if alpha <= 0.01:
+		_parry_blade_glint.visible = false
+		return
+	_parry_blade_glint.visible = true
+	_parry_blade_glint.position = local_pos
+	_parry_blade_glint.rotation = deg_to_rad(rot_deg)
+	_parry_blade_glint.modulate = Color(tint.r, tint.g, tint.b, clampf(alpha, 0.0, 1.0))
+	_parry_blade_glint.scale = Vector2(0.95, 1.0)
+
+
 func _update_parry_pose() -> void:
 	if sprite == null:
 		return
-	if _parry_stance_timer > 0.0:
-		var k: float = sin(clampf(_parry_stance_timer / PARRY_STANCE_TIME, 0.0, 1.0) * PI)
-		# 身体微沉 + 后倾蓄张力 + 刀身横架反光
-		sprite.position = _sprite_base_pos + Vector2(-float(facing) * 2.0 * k, 2.4 * k)
-		sprite.rotation = deg_to_rad(-8.0 * k * float(facing))
-	elif _parry_recover_timer > 0.0:
-		var r: float = clampf(_parry_recover_timer / PARRY_RECOVER_TIME, 0.0, 1.0)
-		sprite.position = _sprite_base_pos + Vector2(float(facing) * 1.5 * r, 1.2 * r)
-		sprite.rotation = deg_to_rad(4.0 * r * float(facing))
-	else:
-		sprite.position = _sprite_base_pos
-		sprite.rotation = 0.0
+	if execution_active:
+		return
+	var pos: Vector2 = _sprite_base_pos
+	var rot: float = 0.0
+	var sx: float = _sprite_base_scale.x
+	var sy: float = _sprite_base_scale.y
+	var now: float = float(Time.get_ticks_msec()) * 0.001
+	match parry_phase:
+		"raise":
+			# 举刀架挡 0.08s：起手轻微拉伸 → 下沉挤压
+			var p: float = 1.0 - clampf(_parry_raise_timer / PARRY_RAISE_TIME, 0.0, 1.0)
+			_set_sprite_frame_hold("attack1", 0)
+			var stretch: float = sin(p * PI)
+			sx = _sprite_base_scale.x * (1.0 - 0.035 * stretch + 0.12 * p)
+			sy = _sprite_base_scale.y * (1.0 + 0.065 * stretch - 0.12 * p)
+			pos = _sprite_base_pos + Vector2(-float(facing) * 2.2 * p, 1.5 * p)
+			rot = deg_to_rad(-5.0 * float(facing) * p)
+			_set_blade_glint(0.25 + 0.38 * p, Vector2(float(facing) * 8.0, -24.0), -30.0 * float(facing))
+		"hold":
+			# 维持微沉架势：身体后倾下沉 + 刀身斜横胸前反光 + 呼吸微颤
+			_set_sprite_frame_hold("attack1", 2)
+			var k: float = clampf(_parry_stance_timer / PARRY_STANCE_TIME, 0.0, 1.0)
+			var pulse: float = sin(now * 11.0) * 0.012
+			var entry: float = clampf((1.0 - k) / 0.22, 0.0, 1.0) if k > 0.78 else 1.0
+			sx = _sprite_base_scale.x * (1.02 + 0.07 * entry + pulse)
+			sy = _sprite_base_scale.y * (0.98 - 0.11 * entry + pulse * 0.5)
+			pos = _sprite_base_pos + Vector2(-float(facing) * 2.8 * entry, 2.8 * entry + sin(now * 5.2) * 0.45)
+			rot = deg_to_rad(-9.0 * float(facing) * entry)
+			_set_blade_glint(0.55 + 0.34 * absf(sin(now * 9.0)), Vector2(float(facing) * 10.0, -26.0), -38.0 * float(facing))
+		"recover":
+			# 收刀回稳：先轻微过冲拉伸再回落站姿
+			_set_sprite_frame_hold("attack1", 0)
+			var r: float = clampf(_parry_recover_timer / PARRY_RECOVER_TIME, 0.0, 1.0)
+			var beat: float = sin((1.0 - r) * PI)
+			sx = _sprite_base_scale.x * (1.0 - 0.045 * beat)
+			sy = _sprite_base_scale.y * (1.0 + 0.065 * beat)
+			pos = _sprite_base_pos + Vector2(float(facing) * 2.0 * r, -1.2 * beat)
+			rot = deg_to_rad(4.5 * float(facing) * r)
+			_set_blade_glint(0.24 * r, Vector2(float(facing) * 8.0, -24.0), -28.0 * float(facing))
+		_:
+			# 站姿回稳（若处于普通格挡后摇或弹反反弹动画则叠加弹性）
+			if _parry_recover_timer <= 0.0 and _parry_bounce_timer <= 0.0:
+				sprite.position = _sprite_base_pos
+				sprite.rotation = 0.0
+				sprite.scale = _sprite_base_scale
+				if _parry_blade_glint != null:
+					_parry_blade_glint.visible = false
+				return
+			if _parry_blade_glint != null:
+				_parry_blade_glint.visible = false
+	if _parry_bounce_timer > 0.0:
+		# 完美弹反成功：小幅振臂反弹
+		var bt: float = clampf(_parry_bounce_timer / 0.18, 0.0, 1.0)
+		var bounce: float = sin(bt * PI) * (0.45 + 0.55 * bt)
+		pos += Vector2(-float(facing) * 5.0 * bounce, -2.5 * bounce)
+		rot += deg_to_rad(-7.5 * float(facing) * bounce)
+		sx *= 1.0 + 0.055 * bounce
+		sy *= 1.0 - 0.035 * bounce
+	sprite.position = pos
+	sprite.rotation = rot
+	sprite.scale = Vector2(sx, sy)
 
 
 func _draw() -> void:
@@ -722,34 +1179,6 @@ func _draw() -> void:
 		var pulse: float = 0.65 + 0.35 * sin(float(Time.get_ticks_msec()) * 0.006)
 		draw_arc(Vector2(0.0, -24.0), 19.0, 0.0, TAU, 28, Color(0.94, 0.74, 0.38, 0.65 * pulse), 1.6)
 		draw_circle(Vector2(0.0, -24.0), 18.0, Color(0.84, 0.63, 0.30, 0.11 * pulse))
-
-	# 格挡 / 弹反：横向架刀刀身反光 + 张力弧盾 + 残影闪光
-	if _parry_window_timer > 0.0 or _is_blocking or _parry_flash_timer > 0.0 or _parry_stance_timer > 0.0:
-		var stance_k: float = clampf(_parry_stance_timer / PARRY_STANCE_TIME, 0.0, 1.0)
-		if _parry_stance_timer > 0.0:
-			stance_k = sin(stance_k * PI)
-		var pcol: Color = Color(0.98, 0.86, 0.52, 0.90) if _parry_window_timer > 0.0 else Color(0.70, 0.82, 0.86, 0.78)
-		var f: float = float(facing)
-		var lift: float = 4.0 * stance_k
-		var hilt: Vector2 = Vector2(f * 6.0, -20.0 - lift + 2.0 * stance_k)
-		var tip: Vector2 = Vector2(f * 34.0, -30.0 - lift)
-		# 横架刀身（冷钢亮面 + 宣纸高光刃线）
-		draw_line(hilt, tip, Color(0.14, 0.17, 0.20, 0.96), 4.2)
-		draw_line(hilt + Vector2(0.0, -1.0), tip + Vector2(0.0, -1.0), Color(0.90, 0.94, 0.95, 0.96), 1.8)
-		draw_line(hilt.lerp(tip, 0.28), tip, Color(pcol.r, pcol.g, pcol.b, 0.95), 1.2)
-		# 护手
-		draw_line(Vector2(f * 7.0, -26.0 - lift), Vector2(f * 7.0, -15.0 - lift), Color(0.88, 0.68, 0.34, 0.96), 2.0)
-		# 刀尖星芒反光
-		if _parry_stance_timer > 0.0 or _parry_flash_timer > 0.0:
-			var gs: float = 7.0 * (0.65 + 0.35 * sin(float(Time.get_ticks_msec()) * 0.03))
-			draw_line(tip + Vector2(-gs, 0.0), tip + Vector2(gs, 0.0), Color(1.0, 0.95, 0.78, 0.96), 1.6)
-			draw_line(tip + Vector2(0.0, -gs), tip + Vector2(0.0, gs), Color(1.0, 0.95, 0.78, 0.96), 1.6)
-		draw_circle(tip, 3.4, Color(1.0, 0.92, 0.72, 0.55 * maxf(0.4, stance_k + _parry_flash_timer * 4.0)))
-
-		var arc_center: Vector2 = Vector2(float(facing) * 14.0, -24.0)
-		var start_a: float = -PI * 0.42 if facing > 0 else PI * 0.58
-		var end_a: float = PI * 0.42 if facing > 0 else PI * 1.42
-		draw_arc(arc_center, 18.0, start_a, end_a, 18, pcol, 2.4 if _parry_window_timer > 0.0 else 1.5)
 
 	# 饮灯油葫芦：暖琥珀生命回复环
 	if _gourd_flash_timer > 0.0:
@@ -1075,8 +1504,10 @@ func take_hit(damage: int, from_x: float, attacker: Node = null, is_red_glint: b
 		return false
 	if _is_dead:
 		return false
+	if execution_active:
+		return false
 
-	# 1. 完美弹反（F/C 弹反窗口内命中）：回满体力 + 0.15s 慢动作 + 金属鸣响 + 猛涨墨意 + 高额破韧
+	# 1. 完美弹反（F/C 弹反窗口内命中）：回满体力 + 0.12s 顿帧 + 0.15s 慢动作 + 冷白闪屏 + 金属火花/墨环 + 猛涨墨意 + 高额破韧
 	if _parry_window_timer > 0.0:
 		_trigger_perfect_deflect("parry", attacker, 180.0 if is_red_glint else 150.0)
 		return false
@@ -1097,6 +1528,9 @@ func take_hit(damage: int, from_x: float, attacker: Node = null, is_red_glint: b
 		GameState.damage_player(chip)
 		_is_blocking = false
 		_parry_recover_timer = PARRY_RECOVER_TIME
+		_parry_raise_timer = 0.0
+		_parry_stance_timer = 0.0
+		parry_phase = "recover"
 		AudioManager.play_sfx("hit_crit_metal", 0.08, -2.5)
 		GameState.trigger_screen_shake(2.6, Vector2(1 if global_position.x >= from_x else -1, 0.0))
 		return true
@@ -1146,19 +1580,39 @@ func _trigger_perfect_deflect(kind: String, attacker: Node, poise_damage: float)
 	GameState.refill_stamina()
 	var ink_gain: float = 70.0 if GameState.has_mechanic("parry_double_ink") else 35.0
 	GameState.add_ink_intent(ink_gain)
-	GameState.trigger_slowmo(0.15, 0.24)
+	# 0.12s 顿帧后无缝接 0.15s 慢动作，随后恢复 1.0，互不干扰
+	if kind == "parry":
+		GameState.trigger_hitstop_then_slowmo(PARRY_HITSTOP_MS, 0.15, 0.24)
+		_parry_hitstop_ms = PARRY_HITSTOP_MS
+		_trigger_parry_cold_flash()
+	else:
+		GameState.trigger_slowmo(0.15, 0.24)
+		_parry_hitstop_ms = 0
 	AudioManager.play_sfx("hit_crit_metal", 0.03, 2.0)
 	GameState.trigger_screen_shake(4.8, Vector2(facing, -0.2))
 	_parry_flash_timer = 0.24
+	_parry_raise_timer = 0.0
 	_parry_stance_timer = maxf(_parry_stance_timer, 0.22)
 	_parry_recover_timer = 0.0
+	if parry_phase != "none":
+		parry_phase = "hold"
+	_parry_bounce_timer = 0.18
 	_spawn_parry_deflect_vfx(kind)
+	_spawn_parry_foot_dust()
 	if attacker != null and attacker.has_method("take_poise_damage"):
 		attacker.call("take_poise_damage", poise_damage)
 	if attacker != null and attacker.has_method("apply_poise_stagger"):
 		attacker.call("apply_poise_stagger", 0.45)
 	show_micro_hint(("完美弹反！+%d墨意" if kind == "parry" else "完美闪避！+%d墨意") % int(ink_gain), 1.3)
 	perfect_deflect_triggered.emit(kind, attacker)
+
+
+func _trigger_parry_cold_flash() -> void:
+	_parry_flash_count += 1
+	_parry_screen_flash_timer = PARRY_FLASH_TIME
+	if _parry_flash_rect != null:
+		_parry_flash_rect.visible = true
+		_parry_flash_rect.color = Color(0.80, 0.92, 1.0, _parry_screen_flash_peak)
 
 
 func _spawn_parry_deflect_vfx(kind: String) -> void:
@@ -1187,15 +1641,24 @@ func _die() -> void:
 	_is_dead = true
 	controls_enabled = false
 	clear_all_inputs()
+	if execution_active:
+		_end_execution()
 	_play_anim("death", true)
 	var timer: SceneTreeTimer = get_tree().create_timer(0.85, false)
 	timer.timeout.connect(func() -> void:
 		GameState.handle_player_death()
-		SceneRouter.go_to_hub("default")
+		var target_room: String = GameState.current_room_id
+		var spawn_key: String = GameState.pending_spawn_key if not GameState.pending_spawn_key.is_empty() else "default"
+		if target_room.is_empty() or DataLoader.get_room(target_room).is_empty():
+			SceneRouter.go_to_hub("default")
+		else:
+			SceneRouter.go_to_room(target_room, spawn_key)
 	)
 
 
 func _update_locomotion_animation() -> void:
+	if parry_phase != "none" or execution_active:
+		return
 	if not is_on_floor():
 		if velocity.y < 0.0:
 			_play_anim("jump")

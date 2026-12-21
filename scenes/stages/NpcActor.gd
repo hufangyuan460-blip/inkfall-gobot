@@ -1,10 +1,12 @@
 extends Node2D
 class_name NpcActor
-## 营地 NPC 交互点（失名铸匠 / 断琴盲女）：真实切图立绘 + 柔和暖光 + [E] 交互提示。
+## 营地 NPC 交互点（失名铸匠 / 断琴盲女）：统一像素化 44px 坐姿立绘 + 柔和暖光 + [E] 交互提示。
+## V7.1：像素高度严格 44px（明显矮于 56px 站立主角），提示框经 WorldHintClamp 限在 480×270 视口内不裁切。
 
 signal npc_interacted(npc_id: String)
 
 const INTERACT_RADIUS: float = 42.0
+const HINT_MARGIN: float = 4.0
 
 var npc_id: String = "npc_blacksmith"
 var display_name: String = "失名铸匠"
@@ -12,6 +14,7 @@ var _player_near: bool = false
 var _hint: PanelContainer = null
 var _sprite: Sprite2D = null
 var _time: float = 0.0
+var _sprite_height: float = 44.0
 
 
 func configure(cfg: Dictionary) -> void:
@@ -30,26 +33,27 @@ func _ready() -> void:
 		tex = load(sp_path) as Texture2D
 	if tex == null:
 		return
+	# 运行期贴图已由 tools/normalize_pixel_art.py 统一到 44px（Nearest 1:1，不再二次缩放 blur）
+	_sprite_height = float(tex.get_height())
 	_sprite = Sprite2D.new()
 	_sprite.name = "NpcSprite"
 	_sprite.texture = tex
 	_sprite.centered = false
-	var target_h: float = 72.0
-	var sc: float = target_h / float(maxi(1, tex.get_height()))
-	_sprite.scale = Vector2(sc, sc)
-	_sprite.position = Vector2(-float(tex.get_width()) * sc * 0.5, -target_h)
-	_sprite.modulate = Color(0.96, 0.94, 0.90, 1.0)
+	_sprite.scale = Vector2.ONE
+	_sprite.position = Vector2(-float(tex.get_width()) * 0.5, -_sprite_height)
+	_sprite.modulate = Color(0.90, 0.93, 0.92, 1.0)
 	add_child(_sprite)
 
 	var glow: SoftGlowFlicker = SoftGlowFlicker.new()
-	glow.position = Vector2(0.0, -30.0)
+	glow.position = Vector2(0.0, -_sprite_height * 0.62)
 	glow.configure_glow(0.24, VfxTextures.get_radial_glow(), Vector2(0.76, 0.86), Color(1.0, 0.78, 0.44, 1.0), 2.6, 0.14)
 	add_child(glow)
 
 	_hint = PanelContainer.new()
+	_hint.name = "NpcHint"
 	_hint.visible = false
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint.position = Vector2(-52.0, -84.0)
+	_hint.position = Vector2(-52.0, -_sprite_height - 22.0)
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = Color(0.055, 0.070, 0.086, 0.92)
 	sb.border_color = Color(0.84, 0.63, 0.30, 0.90)
@@ -61,6 +65,7 @@ func _ready() -> void:
 	sb.content_margin_bottom = 2.0
 	_hint.add_theme_stylebox_override("panel", sb)
 	var lbl: Label = Label.new()
+	lbl.name = "HintLabel"
 	lbl.text = "[E] 对话 · %s" % display_name
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -68,16 +73,44 @@ func _ready() -> void:
 	lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.74, 1.0))
 	_hint.add_child(lbl)
 	add_child(_hint)
+	_clamp_hint()
 
 
 func get_visual_sprite() -> Sprite2D:
 	return _sprite
 
 
+func get_visual_height() -> float:
+	return _sprite_height
+
+
+func get_hint_panel() -> PanelContainer:
+	return _hint
+
+
+func _hint_base_offset() -> Vector2:
+	var w: float = 104.0
+	if _hint != null:
+		var sz: Vector2 = WorldHintClamp.measure(_hint)
+		if sz.x > 1.0:
+			w = sz.x
+	return Vector2(-w * 0.5, -_sprite_height - 20.0)
+
+
+func _clamp_hint() -> void:
+	if _hint == null:
+		return
+	var off: Vector2 = _hint_base_offset()
+	off.y += sin(_time * 3.2) * 1.3
+	WorldHintClamp.apply(_hint, self, off, HINT_MARGIN)
+
+
 func set_player_near(near: bool) -> void:
 	_player_near = near
 	if _hint != null:
 		_hint.visible = near
+		if near:
+			_clamp_hint()
 
 
 func try_interact() -> bool:
@@ -91,6 +124,6 @@ func try_interact() -> bool:
 func _process(delta: float) -> void:
 	_time += delta
 	if _hint != null and _hint.visible:
-		_hint.position.y = -84.0 + sin(_time * 3.2) * 1.3
+		_clamp_hint()
 	if _sprite != null:
-		_sprite.position.y = -72.0 + sin(_time * 1.8) * 0.8
+		_sprite.position.y = -_sprite_height + sin(_time * 1.8) * 0.8

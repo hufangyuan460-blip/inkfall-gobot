@@ -1,16 +1,19 @@
 extends Node2D
 class_name ParryDeflectVfx
-## 完美弹反/完美闪避爆发特效：
-## - 十字金属火花（高亮暖白/琥珀十字星芒 + 飞溅火星）；
-## - 墨色涟漪（两圈扩散墨环 + 黑墨飞溅）；
-## - 0.15s 慢动作由 GameState 触发，本节点仅负责视觉表现。
+## 完美弹反/完美闪避爆发特效（全纹理 Sprite + 粒子，无几何占位线）：
+## - 刀刃交击十字金属火花（程序纹理十字星芒 Sprite + 金属火星粒子喷射）；
+## - 墨色冲击波环（程序纹理枯笔墨环 Sprite 扩散）；
+## - 墨滴飞溅粒子 + 0.15s 慢动作由 GameState 触发，本节点仅负责视觉表现。
 
 var _kind: String = "parry"
 var _facing: int = 1
 var _elapsed: float = 0.0
-var _duration: float = 0.42
-var _sparks: Array[Dictionary] = []
-var _drops: Array[Dictionary] = []
+var _duration: float = 0.46
+var _cross: Sprite2D = null
+var _ring: Sprite2D = null
+var _ring2: Sprite2D = null
+var spark_particles: CPUParticles2D = null
+var ink_particles: CPUParticles2D = null
 
 
 func setup(kind: String, facing: int) -> void:
@@ -18,26 +21,83 @@ func setup(kind: String, facing: int) -> void:
 	_facing = 1 if facing >= 0 else -1
 	z_index = 20
 	add_to_group("parry_vfx")
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.randomize()
-	var spark_n: int = 20 if kind == "parry" else 12
-	for i in range(spark_n):
-		var ang: float = rng.randf_range(0.0, TAU)
-		var spd: float = rng.randf_range(70.0, 210.0 if kind == "parry" else 150.0)
-		_sparks.append({
-			"pos": Vector2.ZERO,
-			"vel": Vector2(cos(ang), sin(ang)) * spd,
-			"len": rng.randf_range(4.0, 12.0),
-			"life": rng.randf_range(0.6, 1.0),
-		})
-	for i in range(12):
-		var ang2: float = rng.randf_range(0.0, TAU)
-		var spd2: float = rng.randf_range(30.0, 120.0)
-		_drops.append({
-			"pos": Vector2.ZERO,
-			"vel": Vector2(cos(ang2), sin(ang2) * 0.72 - 0.25) * spd2,
-			"size": rng.randf_range(1.6, 3.8),
-		})
+	var is_parry: bool = (_kind == "parry")
+
+	# 1. 墨色冲击波环（双层枯笔墨环 Sprite）
+	_ring = Sprite2D.new()
+	_ring.name = "InkShockRing"
+	_ring.texture = VfxTextures.get_ink_ring()
+	_ring.modulate = Color(0.055, 0.075, 0.095, 0.94) if is_parry else Color(0.32, 0.50, 0.54, 0.88)
+	_ring.scale = Vector2(0.40, 0.40)
+	_ring.z_index = 18
+	add_child(_ring)
+
+	_ring2 = Sprite2D.new()
+	_ring2.name = "InkShockRingEcho"
+	_ring2.texture = VfxTextures.get_ink_ring()
+	_ring2.modulate = Color(0.84, 0.76, 0.58, 0.50) if is_parry else Color(0.70, 0.86, 0.88, 0.45)
+	_ring2.scale = Vector2(0.24, 0.24)
+	_ring2.rotation = 0.5
+	_ring2.z_index = 17
+	add_child(_ring2)
+
+	# 2. 刀刃交击十字金属火花（程序纹理星芒，非几何线）
+	_cross = Sprite2D.new()
+	_cross.name = "MetalSparkCross"
+	_cross.texture = VfxTextures.get_spark_cross()
+	var add_mat: CanvasItemMaterial = CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_cross.material = add_mat
+	_cross.modulate = Color(1.0, 0.90, 0.62, 0.98) if is_parry else Color(0.76, 0.94, 0.96, 0.94)
+	_cross.scale = Vector2(0.85, 0.85)
+	_cross.rotation = deg_to_rad(8.0 * float(_facing))
+	_cross.z_index = 22
+	add_child(_cross)
+
+	# 3. 金属火星粒子（细碎暖白/琥珀喷射）
+	spark_particles = CPUParticles2D.new()
+	spark_particles.name = "SparkParticles"
+	spark_particles.position = Vector2(float(_facing) * 12.0, -24.0)
+	spark_particles.z_index = 21
+	spark_particles.texture = VfxTextures.get_spark_dot()
+	spark_particles.amount = 28 if is_parry else 16
+	spark_particles.lifetime = 0.36
+	spark_particles.one_shot = true
+	spark_particles.explosiveness = 0.96
+	spark_particles.spread = 180.0
+	spark_particles.direction = Vector2(float(_facing), -0.15)
+	spark_particles.gravity = Vector2(0.0, 190.0)
+	spark_particles.initial_velocity_min = 85.0
+	spark_particles.initial_velocity_max = 235.0 if is_parry else 170.0
+	spark_particles.scale_amount_min = 1.2
+	spark_particles.scale_amount_max = 3.0
+	spark_particles.color = Color(1.0, 0.88, 0.58, 0.98) if is_parry else Color(0.76, 0.94, 0.96, 0.92)
+	add_child(spark_particles)
+	spark_particles.emitting = true
+	spark_particles.add_to_group("parry_spark_particles")
+
+	# 4. 墨滴/朱砂点飞溅粒子
+	ink_particles = CPUParticles2D.new()
+	ink_particles.name = "InkDropletParticles"
+	ink_particles.position = Vector2(float(_facing) * 10.0, -22.0)
+	ink_particles.z_index = 19
+	ink_particles.texture = VfxTextures.get_ink_droplet()
+	ink_particles.amount = 18 if is_parry else 12
+	ink_particles.lifetime = 0.44
+	ink_particles.one_shot = true
+	ink_particles.explosiveness = 0.92
+	ink_particles.spread = 180.0
+	ink_particles.direction = Vector2(float(_facing), -0.35)
+	ink_particles.gravity = Vector2(0.0, 230.0)
+	ink_particles.initial_velocity_min = 48.0
+	ink_particles.initial_velocity_max = 165.0
+	ink_particles.scale_amount_min = 1.0
+	ink_particles.scale_amount_max = 2.8
+	ink_particles.color = Color(0.055, 0.072, 0.090, 0.94) if is_parry else Color(0.30, 0.48, 0.52, 0.86)
+	add_child(ink_particles)
+	ink_particles.emitting = true
+	ink_particles.add_to_group("parry_ink_particles")
+
 	queue_redraw()
 
 
@@ -46,58 +106,29 @@ func _process(delta: float) -> void:
 	if _elapsed >= _duration:
 		queue_free()
 		return
-	for s in _sparks:
-		var vel: Vector2 = s["vel"] as Vector2
-		s["pos"] = (s["pos"] as Vector2) + vel * delta
-		s["vel"] = vel * 0.88 + Vector2(0.0, 110.0 * delta)
-	for d in _drops:
-		var vel2: Vector2 = d["vel"] as Vector2
-		d["pos"] = (d["pos"] as Vector2) + vel2 * delta
-		d["vel"] = vel2 * 0.90 + Vector2(0.0, 130.0 * delta)
-	queue_redraw()
+	var t: float = clampf(_elapsed / _duration, 0.0, 1.0)
+	var fade: float = 1.0 - pow(t, 1.25)
+	var ease_out: float = 1.0 - pow(1.0 - t, 2.4)
+
+	if _ring != null:
+		var rs: float = lerpf(0.40, 1.24, ease_out)
+		_ring.scale = Vector2(rs, rs)
+		_ring.rotation += delta * (0.9 if _kind == "parry" else 1.6)
+		_ring.modulate.a = fade * 0.94
+	if _ring2 != null:
+		var rs2: float = lerpf(0.24, 0.92, ease_out)
+		_ring2.scale = Vector2(rs2, rs2)
+		_ring2.rotation -= delta * 1.1
+		_ring2.modulate.a = fade * 0.48
+	if _cross != null:
+		# 火花星芒先炸开再收束
+		var pop: float = clampf(_elapsed / 0.055, 0.0, 1.0)
+		var cs: float = lerpf(0.75, 1.35 if _kind == "parry" else 1.0, pop) * (1.0 - t * 0.35)
+		_cross.scale = Vector2(cs, cs)
+		_cross.rotation = deg_to_rad(8.0 * float(_facing)) + sin(_elapsed * 40.0) * 0.04 * fade
+		_cross.modulate.a = fade
 
 
 func _draw() -> void:
-	var t: float = clampf(_elapsed / _duration, 0.0, 1.0)
-	var fade: float = 1.0 - pow(t, 1.3)
-	var burst: float = clampf(1.0 - t * 2.8, 0.0, 1.0)
-
-	# 1. 墨色涟漪（双环扩散）
-	var ring_r: float = lerpf(6.0, 46.0, pow(t, 0.55))
-	draw_arc(Vector2.ZERO, ring_r, 0.0, TAU, 34, Color(0.05, 0.06, 0.08, 0.82 * fade), 3.2)
-	draw_arc(Vector2.ZERO, ring_r * 0.72, 0.0, TAU, 28, Color(0.38, 0.56, 0.60, 0.62 * fade), 1.4)
-	draw_arc(Vector2.ZERO, ring_r * 1.12, 0.0, TAU, 28, Color(0.92, 0.88, 0.80, 0.42 * fade), 1.0)
-
-	# 2. 十字金属火花（弹反：巨型十字星芒；闪避：冷青斜十字）
-	var cross_reach: float = lerpf(10.0, 42.0 if _kind == "parry" else 26.0, pow(minf(1.0, t * 3.2), 0.6)) * (1.0 - t * 0.55)
-	var main_col: Color = Color(1.0, 0.94, 0.74, 0.98 * maxf(burst, fade * 0.35)) if _kind == "parry" else Color(0.80, 0.94, 0.94, 0.92 * maxf(burst, fade * 0.35))
-	var core_col: Color = Color(1.0, 1.0, 0.94, 0.98 * fade)
-	if _kind == "parry":
-		draw_line(Vector2(-cross_reach, 0.0), Vector2(cross_reach, 0.0), main_col, 3.2)
-		draw_line(Vector2(0.0, -cross_reach * 1.18), Vector2(0.0, cross_reach * 1.18), main_col, 3.2)
-		draw_line(Vector2(-cross_reach * 0.55, -cross_reach * 0.55), Vector2(cross_reach * 0.55, cross_reach * 0.55), main_col, 1.4)
-		draw_line(Vector2(-cross_reach * 0.45, cross_reach * 0.45), Vector2(cross_reach * 0.45, -cross_reach * 0.45), main_col, 1.4)
-		draw_circle(Vector2.ZERO, 5.0 * maxf(0.4, fade), Color(1.0, 0.98, 0.90, 0.92 * fade))
-	else:
-		draw_line(Vector2(-cross_reach, -cross_reach * 0.6), Vector2(cross_reach, cross_reach * 0.6), main_col, 2.4)
-		draw_line(Vector2(-cross_reach * 0.6, cross_reach), Vector2(cross_reach * 0.6, -cross_reach), main_col, 2.4)
-		draw_circle(Vector2.ZERO, 4.0 * fade, Color(0.86, 0.96, 0.94, 0.88 * fade))
-		draw_circle(Vector2.ZERO, 2.0 * fade, core_col)
-
-	# 3. 飞溅金属火星
-	for s in _sparks:
-		var pos: Vector2 = s["pos"] as Vector2
-		var sl: float = float(s["len"]) * fade
-		var vel: Vector2 = s["vel"] as Vector2
-		var tail: Vector2 = pos - vel.normalized() * sl
-		var scol: Color = Color(1.0, 0.88, 0.56, 0.94 * fade) if _kind == "parry" else Color(0.74, 0.90, 0.92, 0.84 * fade)
-		draw_line(tail, pos, scol, 1.6)
-		draw_circle(pos, 1.2, Color(1.0, 0.98, 0.88, 0.95 * fade))
-
-	# 4. 墨滴飞溅
-	for d in _drops:
-		var pos2: Vector2 = d["pos"] as Vector2
-		var sz: float = float(d["size"]) * (1.0 - t * 0.45)
-		draw_circle(pos2, maxf(0.8, sz), Color(0.05, 0.06, 0.08, 0.88 * fade))
-		if _kind == "parry":
-			draw_circle(pos2 + Vector2(0.8, -0.8), maxf(0.5, sz * 0.35), Color(0.86, 0.30, 0.24, 0.70 * fade))
+	# 纯纹理/粒子演出：不绘制任何占位几何线
+	pass
