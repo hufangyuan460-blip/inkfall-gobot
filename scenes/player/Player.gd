@@ -100,6 +100,7 @@ var _sprite_base_scale: Vector2 = Vector2.ONE
 var execution_active: bool = false
 var execution_beat: int = 0 # 0 idle / 1 dash / 2 iaido / 3 slash
 var execution_timer: float = 0.0
+var _execution_wall_timer: float = 0.0
 var execution_afterimages_spawned: int = 0
 var execution_target_pos: Vector2 = Vector2.ZERO
 var execution_start_pos: Vector2 = Vector2.ZERO
@@ -721,6 +722,7 @@ func try_execute_nearby() -> bool:
 	execution_goal_pos = goal
 	execution_timer = 0.0
 	execution_beat = 1
+	_execution_wall_timer = 0.0
 	execution_afterimages_spawned = 0
 	execution_burst_fired = false
 	_exec_next_ghost = 0
@@ -736,8 +738,9 @@ func try_execute_nearby() -> bool:
 	])
 	GameState.trigger_micro_zoom(1.065)
 	InputConfigSystem.vibrate(0.35, 1.0, 0.35, "execute", 0)
+	# V8.1 根治白闪罚站：不再冻结目标物理帧（否则受击白闪倒计时与 AI 永远停摆）
 	if target.has_method("set_physics_process"):
-		target.set_physics_process(false)
+		target.set_physics_process(true)
 	_spawn_execution_dash_dust()
 
 	# 数据层立即结算（保持 V7 旧测试同步断言）：敌人就死、双倍掉落/经验立即入账
@@ -747,6 +750,18 @@ func try_execute_nearby() -> bool:
 		target.call("receive_execution", facing)
 	elif target.has_method("take_hit"):
 		target.call("take_hit", 99999, Vector2(facing * 260.0, -80.0), true, facing)
+	# 非致死处决：若目标仍存活，立刻解除冻结/复位白闪/恢复可行动 AI
+	if target != null and is_instance_valid(target):
+		var still_alive: bool = true
+		if target.has_method("is_dead_state"):
+			still_alive = not bool(target.call("is_dead_state"))
+		else:
+			still_alive = target.get("current_hp") != null and int(target.get("current_hp")) > 0
+		if still_alive:
+			if target.has_method("force_recover_after_execution"):
+				target.call("force_recover_after_execution")
+			if target.has_method("set_physics_process"):
+				target.set_physics_process(true)
 	MasterySystem.add_mastery_to_equipped(4)
 	executed_target.emit(target)
 
@@ -928,6 +943,13 @@ func _end_execution() -> void:
 		return
 	execution_active = false
 	execution_beat = 0
+	# 目标善后：强制恢复物理帧与颜色/AI，绝不停在白闪罚站
+	if _exec_target != null and is_instance_valid(_exec_target):
+		if _exec_target.has_method("is_dead_state") and not bool(_exec_target.call("is_dead_state")):
+			if _exec_target.has_method("force_recover_after_execution"):
+				_exec_target.call("force_recover_after_execution")
+		if _exec_target.has_method("set_physics_process"):
+			_exec_target.set_physics_process(true)
 	_exec_target = null
 	GameState.execution_active = false
 	if sprite != null:
@@ -1093,6 +1115,15 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if execution_active:
+		# V8.1 演出硬保底：异常情况下也必在硬超时内收尾
+		_execution_wall_timer += _real_delta(delta)
+		if _execution_wall_timer >= EXEC_TOTAL_TIME + 0.85:
+			if not execution_burst_fired:
+				execution_burst_fired = true
+				_spawn_execution_burst_and_loot()
+			_end_execution()
+			queue_redraw()
+			return
 		_tick_execution(delta)
 		queue_redraw()
 		return

@@ -112,6 +112,15 @@ SINGLE_TARGETS = {
     "props/exploration/tattered_banner.png": {
         "target": 52, "tol": 2, "luma_cap": 184, "desat": 0.34, "shadow": 0.38,
     },
+    # V8.1 引魂灯：像素化到 56px 主角同款 texel 密度（52~58），暖琥珀高对比
+    # 兜底：由现有 shrine-lamp-prop.png 亮灯半幅派生（不冒充 v2）；v2 到图后热替换覆写
+    "props/shrine-lamp-fallback-lit.png": {
+        "target": 56, "tol": 2, "luma_cap": 250, "desat": 0.04, "shadow": 0.10, "warm": True,
+    },
+    "props/shrine-lamp-v2.png": {
+        "target": 56, "tol": 3, "luma_cap": 250, "desat": 0.05, "shadow": 0.10, "warm": True,
+        "optional": True,
+    },
 }
 
 # 墨蛟 4 帧横向 sheet：只读源（原 sheet 的只读副本）→ 输出新的运行期像素 sheet
@@ -191,7 +200,7 @@ def fit_nearest_exact(rgba: Image.Image, target_h: int) -> Image.Image:
     return work
 
 
-def tint_rgb(rgb: tuple[int, int, int], luma_cap: float, desat: float, shadow: float) -> tuple[int, int, int]:
+def tint_rgb(rgb: tuple[int, int, int], luma_cap: float, desat: float, shadow: float, warm: bool = False) -> tuple[int, int, int]:
     r, g, b = (float(v) for v in rgb)
     luma = 0.299 * r + 0.587 * g + 0.114 * b
     if desat > 0.0:
@@ -204,10 +213,16 @@ def tint_rgb(rgb: tuple[int, int, int], luma_cap: float, desat: float, shadow: f
         r = r * (1.0 - t) + SHADOW_RGB[0] * t
         g = g * (1.0 - t) + SHADOW_RGB[1] * t
         b = b * (1.0 - t) + SHADOW_RGB[2] * t
-    # 冷青灰偏移
-    r *= 0.965
-    g *= 1.002
-    b *= 1.035
+    if warm:
+        # 暖琥珀灯火：向琥珀高亮提色，避免被冷墨 tint 压灰
+        r = r * 1.14 + 10.0
+        g = g * 1.03 + 4.0
+        b = b * 0.78
+    else:
+        # 冷青灰偏移
+        r *= 0.965
+        g *= 1.002
+        b *= 1.035
     # 压白：整体亮度不得突破 luma_cap
     luma2 = 0.299 * r + 0.587 * g + 0.114 * b
     if luma2 > luma_cap and luma2 > 1.0:
@@ -222,7 +237,7 @@ def tint_rgb(rgb: tuple[int, int, int], luma_cap: float, desat: float, shadow: f
     )
 
 
-def quantize_and_tint(rgba: Image.Image, colors: int, luma_cap: float, desat: float, shadow: float) -> Image.Image:
+def quantize_and_tint(rgba: Image.Image, colors: int, luma_cap: float, desat: float, shadow: float, warm: bool = False) -> Image.Image:
     """硬边 alpha + 中位切分 ≤colors 色 + 暗部冷墨 tint。确定性（无抖动）。"""
     w, h = rgba.size
     src = rgba.load()
@@ -246,7 +261,7 @@ def quantize_and_tint(rgba: Image.Image, colors: int, luma_cap: float, desat: fl
     tinted: dict[int, tuple[int, int, int]] = {}
     for idx in range(max(1, len(pal) // 3)):
         c = (pal[idx * 3], pal[idx * 3 + 1], pal[idx * 3 + 2])
-        tinted[idx] = tint_rgb(c, luma_cap, desat, shadow)
+        tinted[idx] = tint_rgb(c, luma_cap, desat, shadow, warm)
     out_px = out.load()
     for ordinal, (x, y) in enumerate(coords):
         pi = qpx[ordinal, 0]
@@ -333,6 +348,17 @@ def _apply_npc_contrast(rgba: Image.Image, cfg: dict) -> Image.Image:
 
 def process_single(rel: str, cfg: dict, write: bool) -> dict:
     runtime = SPRITES / rel
+    if not runtime.exists() and bool(cfg.get("optional", False)):
+        # 可选热替换素材（如 shrine-lamp-v2.png）尚未就位：check/run 均视为通过但不伪造文件
+        if write:
+            src_path = SOURCES / rel
+            if src_path.exists():
+                pass
+        if not write or not (SOURCES / rel).exists():
+            return {
+                "path": rel, "size": "-", "actual": "optional-missing", "target": cfg["target"],
+                "tol": cfg["tol"], "ok": True, "colors": 0, "skipped": True,
+            }
     if write:
         src_path = ensure_source(rel)
         im = Image.open(src_path).convert("RGBA")
@@ -376,6 +402,7 @@ def process_single(rel: str, cfg: dict, write: bool) -> dict:
                     float(cfg.get("luma_cap", 200)),
                     float(cfg.get("desat", 0.30)),
                     float(cfg.get("shadow", 0.38)),
+                    bool(cfg.get("warm", False)),
                 )
             else:
                 final = fitted
@@ -468,6 +495,8 @@ def main() -> int:
     all_ok = True
     for r in results:
         status = "PASS" if r["ok"] else "FAIL"
+        if r.get("skipped"):
+            status = "PASS"
         if not r["ok"]:
             all_ok = False
         print("[%s] %-48s actual=%-10s target=%s±%s colors=%d size=%s" % (

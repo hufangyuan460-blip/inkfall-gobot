@@ -150,13 +150,13 @@ func _build_ui() -> void:
 
 	var frame: PanelContainer = PanelContainer.new()
 	frame.name = "ShrineFrame"
-	frame.position = Vector2(30.0, 18.0)
-	frame.size = Vector2(420.0, 234.0)
-	frame.add_theme_stylebox_override("panel", _make_box_style(COLOR_INK_BASE, COLOR_BORDER_COOL, 6.0))
+	frame.position = Vector2(30.0, 12.0)
+	frame.size = Vector2(420.0, 246.0)
+	UiThemeFactory.apply_panel(frame, "panel")
 	_backdrop.add_child(frame)
 
 	var root_v: VBoxContainer = VBoxContainer.new()
-	root_v.add_theme_constant_override("separation", 5)
+	root_v.add_theme_constant_override("separation", 4)
 	frame.add_child(root_v)
 
 	# Header
@@ -213,18 +213,19 @@ func _build_ui() -> void:
 
 	var content_panel: PanelContainer = PanelContainer.new()
 	content_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content_panel.add_theme_stylebox_override("panel", _make_box_style(COLOR_INK_CARD, Color(0.32, 0.42, 0.46, 0.75), 6.0))
+	UiThemeFactory.apply_panel(content_panel, "inset")
 	root_v.add_child(content_panel)
 
 	var stack: Control = Control.new()
 	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stack.clip_contents = true
 	content_panel.add_child(stack)
 
 	# ---- Tab 1: Rest & Save ----
 	var rest_box: VBoxContainer = VBoxContainer.new()
 	rest_box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rest_box.add_theme_constant_override("separation", 8)
+	rest_box.add_theme_constant_override("separation", 5)
 	stack.add_child(rest_box)
 	_tab_containers["rest"] = rest_box
 
@@ -387,6 +388,7 @@ func _build_ui() -> void:
 	_reforge_vbox = VBoxContainer.new()
 	_reforge_vbox.add_theme_constant_override("separation", 3)
 	forge_root.add_child(_reforge_vbox)
+	UiThemeFactory.apply_buttons_recursive(_backdrop, "tab")
 
 
 func _refresh_all() -> void:
@@ -408,6 +410,7 @@ func _refresh_all() -> void:
 		_refresh_keys_tab()
 	elif _current_tab == "forge":
 		_refresh_forge_tab()
+	UiThemeFactory.apply_buttons_recursive(_backdrop, "tab")
 
 
 func _refresh_rest_tab() -> void:
@@ -433,12 +436,39 @@ func _refresh_teleport_tab() -> void:
 	for c in _room_grid.get_children():
 		c.queue_free()
 
+	# V8.1 传送严格解锁制：只列出实际到达并点亮/激活过的引魂灯节点
+	var unlocked_by_chapter: Dictionary = {}
+	var has_any_unlocked: bool = false
+	for ch in DataLoader.get_chapters():
+		var cid_chk: String = str(ch.get("id", ""))
+		var ids_chk: Array = ch.get("rooms", []) as Array
+		for rid_chk_v in ids_chk:
+			var rid_chk: String = str(rid_chk_v)
+			if GameState.is_teleport_unlocked(rid_chk):
+				if not unlocked_by_chapter.has(cid_chk):
+					unlocked_by_chapter[cid_chk] = []
+				(unlocked_by_chapter[cid_chk] as Array).append(rid_chk)
+				has_any_unlocked = true
+	if not has_any_unlocked:
+		var none_lbl: Label = Label.new()
+		none_lbl.name = "TeleportNoUnlockedHint"
+		none_lbl.text = "尚未点亮任何引魂灯。\n抵达并点亮灯室（休整/交互激活）后，此处才会出现可传送的灯眼。"
+		none_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		none_lbl.add_theme_font_size_override("font_size", 8)
+		none_lbl.add_theme_color_override("font_color", Color(0.78, 0.80, 0.76, 0.92))
+		_room_grid.columns = 1
+		_room_grid.add_child(none_lbl)
+		return
+	_room_grid.columns = 2
+	if not unlocked_by_chapter.has(_selected_chapter_id):
+		_selected_chapter_id = str((unlocked_by_chapter.keys())[0])
 	for ch in DataLoader.get_chapters():
 		var cid: String = str(ch.get("id", ""))
-		var unlocked: bool = str(ch.get("status", "unlocked")) == "unlocked"
+		if not unlocked_by_chapter.has(cid):
+			continue
 		var btn: Button = Button.new()
 		btn.text = str(ch.get("name", cid))
-		btn.disabled = not unlocked
+		btn.disabled = false
 		btn.custom_minimum_size = Vector2(0.0, 17.0)
 		btn.add_theme_font_size_override("font_size", 7)
 		btn.focus_mode = Control.FOCUS_ALL
@@ -451,24 +481,32 @@ func _refresh_teleport_tab() -> void:
 		)
 		_chapter_row.add_child(btn)
 
-	var sel_ch: Dictionary = DataLoader.get_chapter(_selected_chapter_id)
-	var room_ids: Array = sel_ch.get("rooms", []) as Array
-	for rid_v in room_ids:
+	var unlocked_rooms: Array = unlocked_by_chapter.get(_selected_chapter_id, []) as Array
+	for rid_v in unlocked_rooms:
 		var rid: String = str(rid_v)
+		if not GameState.is_teleport_unlocked(rid):
+			continue
 		var r: Dictionary = DataLoader.get_room(rid)
 		if r.is_empty():
 			continue
 		var rname: String = str(r.get("name", rid)).split(" · ")[0]
 		var rbtn: Button = Button.new()
+		rbtn.name = "TeleportRoom_%s" % rid
+		rbtn.set_meta("teleport_room_id", rid)
 		rbtn.text = ("◈ " + rname) if rid == GameState.current_room_id else rname
 		rbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rbtn.custom_minimum_size = Vector2(0.0, 18.0)
 		rbtn.add_theme_font_size_override("font_size", 7)
 		rbtn.focus_mode = Control.FOCUS_ALL
 		rbtn.pressed.connect(func() -> void:
+			var was_here: bool = rid == GameState.current_room_id
+			if not GameState.request_teleport(rid):
+				StoryToast.show_lamp_tip(GameState.last_teleport_blocked_reason if not GameState.last_teleport_blocked_reason.is_empty() else "灯未点亮")
+				_refresh_teleport_tab()
+				return
 			AudioManager.play_sfx("ui_equip", 0.04)
 			close_menu()
-			if rid == GameState.current_room_id:
+			if was_here:
 				StoryToast.show_lamp_tip("当前已在「%s」" % rname)
 			else:
 				room_teleport_requested.emit(rid)

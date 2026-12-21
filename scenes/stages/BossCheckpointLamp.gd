@@ -15,6 +15,8 @@ var _hint: PanelContainer = null
 var _hint_label: Label = null
 var _sprite: Sprite2D = null
 var _glow: SoftGlowFlicker = null
+var _point_light: WarmPointLight = null
+var _embers: CPUParticles2D = null
 var _time: float = 0.0
 var _last_state: String = "idle"
 
@@ -26,24 +28,57 @@ func configure(cfg: Dictionary) -> void:
 
 func _ready() -> void:
 	add_to_group("boss_checkpoint")
+	var lamp_tex: Texture2D = UiThemeFactory.get_lamp_texture()
+	var lamp_h: float = float(lamp_tex.get_height()) if lamp_tex != null else 56.0
+	var use_v2: bool = UiThemeFactory.get_lamp_texture_path() == UiThemeFactory.LAMP_V2_PATH
 	_glow = SoftGlowFlicker.new()
 	_glow.name = "CheckpointGlow"
-	_glow.position = Vector2(0.0, -26.0)
-	_glow.configure_glow(0.38, VfxTextures.get_radial_glow(), Vector2(0.86, 1.0), Color(1.0, 0.78, 0.42, 1.0), 2.8, 0.18)
+	_glow.position = Vector2(0.0, -lamp_h * 0.52)
+	_glow.configure_glow(0.56, VfxTextures.get_radial_glow(), Vector2(1.25, 1.42), Color(1.0, 0.74, 0.34, 1.0), 2.5, 0.18)
 	add_child(_glow)
+
+	_point_light = WarmPointLight.new()
+	_point_light.name = "CheckpointPointLight"
+	_point_light.position = Vector2(0.0, -lamp_h * 0.52)
+	_point_light.configure_light(1.15, VfxTextures.get_radial_glow(), 1.55, Color(1.0, 0.74, 0.36, 1.0), 2.4, 0.16)
+	_point_light.visible = true
+	add_child(_point_light)
 
 	_sprite = Sprite2D.new()
 	_sprite.name = "CheckpointLampSprite"
-	if ResourceLoader.exists(PROP_TEXTURE_PATH):
-		_sprite.texture = load(PROP_TEXTURE_PATH)
-		_sprite.region_enabled = true
-		_sprite.region_rect = Rect2(0, 0, 32, 48)
+	if lamp_tex != null:
+		_sprite.texture = lamp_tex
+		_sprite.centered = true
+		_sprite.offset = Vector2(0.0, -lamp_h * 0.5)
+		_sprite.modulate = Color(1.0, 0.96, 0.88, 1.0) if use_v2 else Color(1.10, 1.02, 0.88, 1.0)
+		_sprite.set_meta("lamp_visual_height", lamp_h)
+		_sprite.set_meta("lamp_uses_v2", use_v2)
 	else:
 		_sprite.texture = VfxTextures.get_radial_glow()
 		_sprite.scale = Vector2(0.5, 0.7)
-	_sprite.centered = true
-	_sprite.offset = Vector2(0.0, -24.0)
+		_sprite.centered = true
+		_sprite.offset = Vector2(0.0, -24.0)
 	add_child(_sprite)
+
+	_embers = CPUParticles2D.new()
+	_embers.name = "CheckpointEmbers"
+	_embers.texture = VfxTextures.get_spark_dot()
+	_embers.position = Vector2(0.0, -lamp_h * 0.55)
+	_embers.amount = 16
+	_embers.lifetime = 1.9
+	_embers.preprocess = 1.0
+	_embers.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_embers.emission_rect_extents = Vector2(7.0, 4.0)
+	_embers.direction = Vector2(0.0, -1.0)
+	_embers.spread = 24.0
+	_embers.gravity = Vector2(0.0, -12.0)
+	_embers.initial_velocity_min = 7.0
+	_embers.initial_velocity_max = 18.0
+	_embers.scale_amount_min = 1.3
+	_embers.scale_amount_max = 2.4
+	_embers.color = Color(1.0, 0.76, 0.34, 0.9)
+	_embers.emitting = true
+	add_child(_embers)
 
 	_hint = PanelContainer.new()
 	_hint.name = "CheckpointHint"
@@ -51,16 +86,7 @@ func _ready() -> void:
 	_hint.z_index = 24
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.position = Vector2(-58.0, -76.0)
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = Color(0.055, 0.070, 0.086, 0.92)
-	sb.border_color = Color(0.84, 0.63, 0.30, 0.92)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(2)
-	sb.content_margin_left = 5.0
-	sb.content_margin_right = 5.0
-	sb.content_margin_top = 2.0
-	sb.content_margin_bottom = 2.0
-	_hint.add_theme_stylebox_override("panel", sb)
+	UiThemeFactory.apply_panel(_hint, "hint")
 	_hint_label = Label.new()
 	_hint_label.name = "HintLabel"
 	_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -128,6 +154,7 @@ func try_interact() -> bool:
 		StoryToast.show_notice(GameState.SAVE_BLOCKED_BOSS_REASON, Color(0.92, 0.42, 0.30, 1.0))
 		return false
 	_last_state = "interacted"
+	GameState.unlock_teleport(GameState.current_room_id)
 	AudioManager.play_sfx("ui_click", 0.04)
 	lamp_interacted.emit()
 	return true
@@ -135,6 +162,20 @@ func try_interact() -> bool:
 
 func get_last_state() -> String:
 	return _last_state
+
+
+func get_point_light() -> PointLight2D:
+	return _point_light
+
+
+func get_ember_particles() -> CPUParticles2D:
+	return _embers
+
+
+func get_lamp_sprite_effective_height() -> float:
+	if _sprite == null or _sprite.texture == null:
+		return 0.0
+	return float(_sprite.texture.get_height()) * absf(_sprite.scale.y)
 
 
 func _process(delta: float) -> void:

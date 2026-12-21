@@ -998,6 +998,23 @@ func _test_hitstop_and_vibration() -> void:
 
 
 # ==================== 5. 手柄映射 + 设备识别 + 动态 glyph ====================
+func _hud_has_persistent_key_hint(hud: Node) -> bool:
+	if hud == null:
+		return false
+	if hud.get("_keys_hint_label") != null:
+		return true
+	if hud.find_child("DeviceKeysHint", true, false) != null:
+		return true
+	for l in hud.find_children("*", "Label", true, false):
+		var lbl: Label = l as Label
+		if lbl == null or not lbl.visible:
+			continue
+		var tx: String = lbl.text
+		if tx.contains("A/D移") or tx.contains("Space跳") or tx.contains("摇杆移 · A跳") or tx.contains("Q+方向 墨技"):
+			return true
+	return false
+
+
 func _test_gamepad_mapping_and_device_glyph() -> void:
 	print("--- 5. 手柄零冲突默认映射 / 设备识别 / HUD 与世界提示动态 glyph ---")
 	_remove_bindings_file()
@@ -1098,7 +1115,7 @@ func _test_gamepad_mapping_and_device_glyph() -> void:
 	var lamp: Node = room.get("shrine_lamp") as Node
 	await _frames(2)
 	var keys_hint: Label = hud.get("_keys_hint_label") as Label
-	_check(keys_hint != null and keys_hint.text.contains("A/D移") and keys_hint.text.contains("Space跳") and keys_hint.text.contains("F弹") and keys_hint.text.contains("Q+方向") and not keys_hint.text.contains("1-4") and not keys_hint.text.contains("重击"), "键盘模式 HUD 底部提示为 V8 组合键新文案（A/D移 · Space跳 · F弹 · Q+方向 墨技，无 1-4/重击）")
+	_check(keys_hint == null and not _hud_has_persistent_key_hint(hud), "V8.1 键盘模式 HUD 已彻底移除底部常驻键位提示栏（无 DeviceKeysHint / A/D移 / Space跳 常驻文本）")
 	var bs_lbl: Label = null
 	if blacksmith != null:
 		var bh: Control = blacksmith.call("get_hint_panel") as Control
@@ -1122,11 +1139,13 @@ func _test_gamepad_mapping_and_device_glyph() -> void:
 	ics.handle_input_event(_joy_button_event(JOY_BUTTON_A, true))
 	await _frames(2)
 	_check(str(ics.last_input_device) == GP, "设备切换至 gamepad")
-	_check(keys_hint != null and keys_hint.text.contains("摇杆移") and keys_hint.text.contains("A跳") and keys_hint.text.contains("LT弹") and keys_hint.text.contains("RT+方向") and keys_hint.text.contains("Start暂停") and not keys_hint.text.contains("A/D移") and not keys_hint.text.contains("LB弹"),
-		"手柄模式 HUD 底部提示即时切换（摇杆移 · A跳 · B闪 · LT弹 · RT+方向 墨技 · RB绝墨 …）")
-	var hint_font: Font = keys_hint.get_theme_font("font")
-	var hint_w: float = hint_font.get_string_size(keys_hint.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x if hint_font != null else 0.0
-	_check(hint_w <= 460.0, "手柄 HUD 提示宽度精简不溢出 480 宽（%.1fpx ≤ 460px，%d 字符）" % [hint_w, keys_hint.text.length()])
+	_check(keys_hint == null and not _hud_has_persistent_key_hint(hud), "V8.1 手柄模式同样不再常驻底部键位栏（摇杆移/A跳/RT+方向 等不铺底边）")
+	var hint_line_gp: String = str(ics.get_hud_hint_line())
+	var gourd_lbl_ref: Label = hud.get("_gourd_label") as Label
+	var hint_font: Font = gourd_lbl_ref.get_theme_font("font") if gourd_lbl_ref != null else ThemeDB.fallback_font
+	var hint_w: float = hint_font.get_string_size(hint_line_gp, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x if hint_font != null else 0.0
+	_check(hint_line_gp.contains("摇杆移") and hint_line_gp.contains("A跳") and hint_line_gp.contains("LT弹") and hint_line_gp.contains("RT+方向") and hint_w <= 460.0,
+		"手柄提示文案 API 仍保持 V8 组合键精简不溢出（%.1fpx ≤ 460px），仅不再常驻 HUD 底边" % hint_w)
 	_check(bs_lbl != null and bs_lbl.text == "[D-Up] 对话 · 失名铸匠", "手柄模式 NPC 提示即时更新：「[D-Up] 对话 · 失名铸匠」")
 	_check(notice_lbl != null and notice_lbl.text.begins_with("[D-Up] ") and not notice_lbl.text.contains("[E]"), "手柄模式告示牌提示即时更新为 [D-Up]")
 	_check(lamp_lbl != null and lamp_lbl.text == "[D-Up] 休整/启程", "手柄模式引魂灯提示即时更新为 [D-Up] 休整/启程")
@@ -1140,8 +1159,8 @@ func _test_gamepad_mapping_and_device_glyph() -> void:
 	# 切回键鼠
 	ics.handle_input_event(_key_event(KEY_F, true))
 	await _frames(2)
-	_check(keys_hint.text.contains("A/D移") and bs_lbl.text == "[E] 对话 · 失名铸匠" and micro_lbl.text == "[J/左键] 挥剑劈木碎陶" and skill_labels[0] != null and (skill_labels[0] as Label).text.contains("Q+W"),
-		"切回键鼠后 HUD/世界提示/主角微提示/角标全部恢复键盘字形")
+	_check(keys_hint == null and not _hud_has_persistent_key_hint(hud) and bs_lbl.text == "[E] 对话 · 失名铸匠" and micro_lbl.text == "[J/左键] 挥剑劈木碎陶" and skill_labels[0] != null and (skill_labels[0] as Label).text.contains("Q+W"),
+		"切回键鼠后仍无底部常驻键位栏，世界提示/主角微提示/角标全部恢复键盘字形")
 	_check(ics.glyphize("红光预警！{g:parry}弹反 / {g:dash}闪避") == "红光预警！[F]弹反 / [Shift]闪避", "glyphize 模板（键盘）：红光预警！[F]弹反 / [Shift]闪避")
 	ics.handle_input_event(_joy_button_event(JOY_BUTTON_X, true))
 	_check(ics.glyphize("红光预警！{g:parry}弹反 / {g:dash}闪避") == "红光预警！[LT]弹反 / [B]闪避", "glyphize 模板（手柄）：红光预警！[LT]弹反 / [B]闪避")

@@ -360,7 +360,7 @@ func _build_ui() -> void:
 	frame.name = "SkillBoardFrame"
 	frame.position = Vector2(10.0, 8.0)
 	frame.size = Vector2(460.0, 254.0)
-	frame.add_theme_stylebox_override("panel", _make_box_style(COLOR_INK_BASE, COLOR_BORDER_COOL, 6.0))
+	UiThemeFactory.apply_panel(frame, "panel")
 	_backdrop.add_child(frame)
 
 	var root_v: VBoxContainer = VBoxContainer.new()
@@ -408,7 +408,7 @@ func _build_ui() -> void:
 
 	var canvas_frame: PanelContainer = PanelContainer.new()
 	canvas_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	canvas_frame.add_theme_stylebox_override("panel", _make_box_style(Color(0.045, 0.058, 0.072, 0.96), Color(0.32, 0.42, 0.46, 0.75), 2.0))
+	UiThemeFactory.apply_panel(canvas_frame, "inset")
 	body.add_child(canvas_frame)
 
 	_canvas = StarBoardCanvas.new()
@@ -421,7 +421,7 @@ func _build_ui() -> void:
 	# 右侧节点预览卡
 	var right_panel: PanelContainer = PanelContainer.new()
 	right_panel.custom_minimum_size = Vector2(154.0, 0.0)
-	right_panel.add_theme_stylebox_override("panel", _make_box_style(COLOR_INK_CARD, Color(0.36, 0.46, 0.50, 0.80), 5.0))
+	UiThemeFactory.apply_panel(right_panel, "inset")
 	body.add_child(right_panel)
 
 	var rvbox: VBoxContainer = VBoxContainer.new()
@@ -494,7 +494,7 @@ func _build_ui() -> void:
 
 	# 底部 3:1 跨色墨能兑换条
 	var ex_panel: PanelContainer = PanelContainer.new()
-	ex_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.055, 0.068, 0.084, 0.95), Color(0.45, 0.54, 0.57, 0.72), 4.0))
+	UiThemeFactory.apply_panel(ex_panel, "inset")
 	root_v.add_child(ex_panel)
 
 	var ex_row: HBoxContainer = HBoxContainer.new()
@@ -535,6 +535,7 @@ func _build_ui() -> void:
 	_btn_exchange.focus_mode = Control.FOCUS_ALL
 	_btn_exchange.pressed.connect(_on_exchange_pressed)
 	ex_row.add_child(_btn_exchange)
+	UiThemeFactory.apply_buttons_recursive(_backdrop, "tab")
 
 
 func _on_energies_changed(_energies: Dictionary) -> void:

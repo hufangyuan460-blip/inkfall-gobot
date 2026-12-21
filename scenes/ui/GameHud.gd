@@ -34,13 +34,19 @@ var _pause_diff_desc: Label = null
 var _pause_diff_hint: Label = null
 var _is_hub: bool = false
 
-# V7.3：HUD 动态设备提示 + 设置页签（基础设置 | 按键设置）+ 手柄焦点导航
-var _keys_hint_label: Label = null
+# V7.3：设置页签（基础设置 | 按键设置）+ 手柄焦点导航
 var _pause_vbox: VBoxContainer = null
+var _pause_scroll: ScrollContainer = null
 var _pause_basic_controls: Array[Control] = []
 var _pause_tab_buttons: Dictionary = {}
 var _keybind_panel: KeybindSettingsPanel = null
 var _settings_tab: String = "basic"
+# V8.1 序章事件微引导（非序章不显示）
+var _prologue_guide_panel: PanelContainer = null
+var _prologue_guide_label: Label = null
+var _prologue_guide_tween: Tween = null
+var _prologue_guide_raw: String = ""
+var _prologue_guide_visible_flag: bool = false
 # V8 完整存档菜单 + Boss 战禁存提示
 var _save_menu: SaveMenuPanel = null
 var _btn_pause_save: Button = null
@@ -49,7 +55,7 @@ var _pause_boss_save_hint: Label = null
 
 
 func _ready() -> void:
-	layer = 40
+	layer = 52
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_hud()
 	_build_pause_overlay()
@@ -63,6 +69,8 @@ func _ready() -> void:
 	GameState.difficulty_changed.connect(_on_difficulty_changed)
 	GameState.gourd_changed.connect(_on_gourd_changed)
 	GameState.lore_collected.connect(_on_lore_changed)
+	if not GameState.prologue_guide_requested.is_connected(_on_prologue_guide_requested):
+		GameState.prologue_guide_requested.connect(_on_prologue_guide_requested)
 	ActiveSkillSystem.slots_changed.connect(_on_skill_slots_changed)
 	_on_hp_changed(GameState.current_hp, GameState.max_hp)
 	_on_shield_changed(GameState.shield_hp, GameState.max_shield_hp)
@@ -102,6 +110,8 @@ func _exit_tree() -> void:
 		GameState.gourd_changed.disconnect(_on_gourd_changed)
 	if GameState.lore_collected.is_connected(_on_lore_changed):
 		GameState.lore_collected.disconnect(_on_lore_changed)
+	if GameState.prologue_guide_requested.is_connected(_on_prologue_guide_requested):
+		GameState.prologue_guide_requested.disconnect(_on_prologue_guide_requested)
 	if ActiveSkillSystem.slots_changed.is_connected(_on_skill_slots_changed):
 		ActiveSkillSystem.slots_changed.disconnect(_on_skill_slots_changed)
 	if InputConfigSystem.input_device_changed.is_connected(_on_input_device_changed):
@@ -114,6 +124,8 @@ func set_room_info(room_name: String, is_hub: bool) -> void:
 	_is_hub = is_hub
 	if _room_label != null:
 		_room_label.text = room_name
+	if not DataLoader.is_prologue_room(GameState.current_room_id):
+		_hide_prologue_guide()
 
 
 func is_pause_open() -> bool:
@@ -139,6 +151,7 @@ func toggle_pause() -> void:
 		if _pause_diff_hint != null:
 			_pause_diff_hint.text = ""
 		set_settings_tab("basic")
+		_fit_pause_panel_to_viewport()
 		_focus_pause_default.call_deferred()
 	else:
 		InputConfigSystem.release_focus()
@@ -186,7 +199,8 @@ func set_settings_tab(tab: String) -> void:
 	if _keybind_panel != null and is_instance_valid(_keybind_panel):
 		_keybind_panel.visible = not show_basic
 	if _pause_panel != null:
-		_pause_panel.custom_minimum_size = Vector2(216.0, 252.0) if show_basic else Vector2(458.0, 250.0)
+		_fit_pause_panel_to_viewport()
+	_ui_style_pause_buttons()
 	for tid in _pause_tab_buttons.keys():
 		var btn: Button = _pause_tab_buttons[tid] as Button
 		if btn == null:
@@ -194,6 +208,8 @@ func set_settings_tab(tab: String) -> void:
 		var active: bool = str(tid) == tab
 		btn.add_theme_color_override("font_color", Color(0.96, 0.78, 0.42, 1.0) if active else Color(0.72, 0.76, 0.78, 0.92))
 		btn.modulate = Color(1.0, 1.0, 1.0, 1.0) if active else Color(0.86, 0.88, 0.90, 0.90)
+	if not show_basic and _keybind_panel != null:
+		_ui_style_keybind_buttons()
 	if _pause_backdrop != null and _pause_backdrop.visible:
 		_focus_pause_default.call_deferred()
 
@@ -231,10 +247,10 @@ func _on_input_bindings_changed() -> void:
 
 
 func _refresh_device_hints() -> void:
-	if _keys_hint_label != null:
-		_keys_hint_label.text = InputConfigSystem.get_hud_hint_line()
 	if _gourd_label != null:
 		_gourd_label.text = "葫芦 %d/%d %s" % [GameState.gourd_charges, GameState.gourd_max_charges, InputConfigSystem.get_action_glyph("use_gourd")]
+	if _prologue_guide_panel != null and _prologue_guide_panel.visible and not _prologue_guide_raw.is_empty():
+		_prologue_guide_label.text = InputConfigSystem.glyphize(_prologue_guide_raw)
 
 
 func _build_hud() -> void:
@@ -362,17 +378,7 @@ func _build_hud() -> void:
 	_lore_label.add_theme_color_override("font_color", Color(0.82, 0.76, 0.58, 0.95))
 	root.add_child(_lore_label)
 
-	# 左下极简操作角标（随键鼠/手柄设备切换即时刷新）
-	var keys_hint: Label = Label.new()
-	keys_hint.name = "DeviceKeysHint"
-	keys_hint.text = InputConfigSystem.get_hud_hint_line()
-	keys_hint.position = Vector2(10, 254)
-	keys_hint.size = Vector2(460, 12)
-	keys_hint.clip_text = true
-	keys_hint.add_theme_font_size_override("font_size", 7)
-	keys_hint.add_theme_color_override("font_color", Color(0.76, 0.80, 0.82, 0.70))
-	root.add_child(keys_hint)
-	_keys_hint_label = keys_hint
+	# V8.1 彻底移除底部常驻键位提示栏（改为仅序章事件驱动微引导）
 
 	# 左下灯油葫芦次数（H / 5 饮用回血；新切图图标）
 	var gourd_panel: PanelContainer = PanelContainer.new()
@@ -465,12 +471,30 @@ func _build_hud() -> void:
 	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast_panel.position = Vector2(115, 224)
 	_toast_panel.custom_minimum_size = Vector2(250, 20)
+	UiThemeFactory.apply_panel(_toast_panel, "hint")
 	_toast_label = Label.new()
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast_label.add_theme_font_size_override("font_size", 8)
 	_toast_label.add_theme_color_override("font_color", Color(0.95, 0.91, 0.82, 1.0))
 	_toast_panel.add_child(_toast_label)
 	root.add_child(_toast_panel)
+
+	# V8.1 序章事件微引导（仅 pro_01..pro_04 显示，非阻塞可淡出；不遮挡 HUD/技能栏）
+	_prologue_guide_panel = PanelContainer.new()
+	_prologue_guide_panel.name = "PrologueGuide"
+	_prologue_guide_panel.visible = false
+	_prologue_guide_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prologue_guide_panel.position = Vector2(128.0, 201.0)
+	_prologue_guide_panel.custom_minimum_size = Vector2(224.0, 17.0)
+	UiThemeFactory.apply_panel(_prologue_guide_panel, "hint")
+	_prologue_guide_label = Label.new()
+	_prologue_guide_label.name = "PrologueGuideLabel"
+	_prologue_guide_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prologue_guide_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prologue_guide_label.add_theme_font_size_override("font_size", 8)
+	_prologue_guide_label.add_theme_color_override("font_color", Color(1.0, 0.90, 0.66, 1.0))
+	_prologue_guide_panel.add_child(_prologue_guide_label)
+	root.add_child(_prologue_guide_panel)
 
 
 func _build_pause_overlay() -> void:
@@ -488,11 +512,25 @@ func _build_pause_overlay() -> void:
 	_pause_panel = PanelContainer.new()
 	_pause_panel.name = "PausePanel"
 	_pause_panel.custom_minimum_size = Vector2(216, 252)
+	_pause_panel.clip_contents = true
+	UiThemeFactory.apply_panel(_pause_panel, "panel")
 	center.add_child(_pause_panel)
 
+	# V8.1 自适应视口高度滚动容器：最低端按钮始终可滚动到达/完整可见
+	_pause_scroll = ScrollContainer.new()
+	_pause_scroll.name = "PauseScroll"
+	_pause_scroll.custom_minimum_size = Vector2(0.0, 232.0)
+	_pause_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pause_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_pause_scroll.focus_mode = Control.FOCUS_NONE
+	UiThemeFactory.apply_scroll(_pause_scroll)
+	_pause_panel.add_child(_pause_scroll)
+
 	var vbox: VBoxContainer = VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 4)
-	_pause_panel.add_child(vbox)
+	vbox.name = "PauseVBox"
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.add_theme_constant_override("separation", 3)
+	_pause_scroll.add_child(vbox)
 	_pause_vbox = vbox
 	_pause_basic_controls.clear()
 
@@ -525,16 +563,7 @@ func _build_pause_overlay() -> void:
 	# 难度四档收进设置面板（战斗中尝试切换会被 GameState 拒绝并提示）
 	var diff_box: PanelContainer = PanelContainer.new()
 	diff_box.name = "PauseDifficultySection"
-	var dsb: StyleBoxFlat = StyleBoxFlat.new()
-	dsb.bg_color = Color(0.060, 0.076, 0.094, 0.92)
-	dsb.border_color = Color(0.44, 0.37, 0.27, 0.85)
-	dsb.set_border_width_all(1)
-	dsb.set_corner_radius_all(2)
-	dsb.content_margin_left = 5.0
-	dsb.content_margin_right = 5.0
-	dsb.content_margin_top = 3.0
-	dsb.content_margin_bottom = 3.0
-	diff_box.add_theme_stylebox_override("panel", dsb)
+	UiThemeFactory.apply_panel(diff_box, "inset")
 	vbox.add_child(diff_box)
 	_pause_basic_controls.append(diff_box)
 	var dvc: VBoxContainer = VBoxContainer.new()
@@ -654,6 +683,62 @@ func _build_pause_overlay() -> void:
 
 	_refresh_pause_difficulty()
 	set_settings_tab_silent("basic")
+	_fit_pause_panel_to_viewport()
+	_ui_style_pause_buttons()
+
+
+func _fit_pause_panel_to_viewport() -> void:
+	if _pause_panel == null:
+		return
+	var vp: Viewport = get_viewport()
+	var vp_size: Vector2 = Vector2(480.0, 270.0)
+	if vp != null:
+		vp_size = vp.get_visible_rect().size
+	var show_basic: bool = (_settings_tab != "keybind")
+	var max_h: float = maxf(120.0, vp_size.y - 12.0)
+	var max_w: float = maxf(200.0, vp_size.x - 16.0)
+	var want_w: float = 228.0 if show_basic else 460.0
+	var want_h: float = 242.0 if show_basic else 248.0
+	var w: float = minf(want_w, max_w)
+	var h: float = minf(want_h, max_h)
+	_pause_panel.custom_minimum_size = Vector2(w, h)
+	if _pause_scroll != null:
+		_pause_scroll.custom_minimum_size = Vector2(0.0, maxf(60.0, h - 24.0))
+		_pause_scroll.size = Vector2(maxf(40.0, w - 16.0), maxf(60.0, h - 12.0))
+
+
+func _ui_style_pause_buttons() -> void:
+	if _pause_vbox != null:
+		UiThemeFactory.apply_buttons_recursive(_pause_vbox, "normal")
+	for tid in _pause_tab_buttons.keys():
+		var tbtn: Button = _pause_tab_buttons[tid] as Button
+		if tbtn != null:
+			UiThemeFactory.apply_button(tbtn, "tab")
+
+
+func _ui_style_keybind_buttons() -> void:
+	if _keybind_panel != null:
+		UiThemeFactory.apply_buttons_recursive(_keybind_panel, "tab")
+
+
+func get_pause_scroll() -> ScrollContainer:
+	return _pause_scroll
+
+
+func get_pause_panel() -> PanelContainer:
+	return _pause_panel
+
+
+func get_pause_bottom_buttons() -> Array[Button]:
+	var out: Array[Button] = []
+	for n in [_btn_pause_quick_save, _btn_pause_save]:
+		if n is Button:
+			out.append(n as Button)
+	if _pause_vbox != null:
+		for c in _pause_vbox.get_children():
+			if c is Button and not out.has(c as Button):
+				out.append(c as Button)
+	return out
 
 
 func set_settings_tab_silent(tab: String) -> void:
@@ -664,6 +749,7 @@ func set_settings_tab_silent(tab: String) -> void:
 			c.visible = show_basic
 	if _keybind_panel != null and is_instance_valid(_keybind_panel):
 		_keybind_panel.visible = not show_basic
+	_fit_pause_panel_to_viewport()
 
 
 func set_save_menu(menu: SaveMenuPanel) -> void:
@@ -680,7 +766,7 @@ func _on_pause_save_menu_pressed() -> void:
 
 
 func _on_pause_quick_save_pressed() -> void:
-	if GameState.is_boss_fight_active():
+	if not bool(GameState.can_save_now().get("ok", false)):
 		_refresh_pause_save_state()
 		return
 	var ok: bool = GameState.save_to_slot(GameState.active_save_slot)
@@ -695,15 +781,18 @@ func _on_pause_quick_save_pressed() -> void:
 
 
 func _refresh_pause_save_state() -> void:
-	var blocked: bool = GameState.is_boss_fight_active()
+	var check: Dictionary = GameState.can_save_now()
+	var blocked: bool = not bool(check.get("ok", true))
+	var reason: String = str(check.get("reason", ""))
 	if _btn_pause_quick_save != null:
 		_btn_pause_quick_save.disabled = blocked
 		_btn_pause_quick_save.add_theme_color_override("font_color", Color(0.52, 0.58, 0.60, 0.62) if blocked else Color(0.92, 0.89, 0.83, 1.0))
 	if _pause_boss_save_hint != null:
 		_pause_boss_save_hint.visible = blocked
-		_pause_boss_save_hint.text = GameState.SAVE_BLOCKED_BOSS_REASON if blocked else ""
+		_pause_boss_save_hint.text = reason if blocked else ""
 	if _btn_pause_save != null:
-		_btn_pause_save.text = "存档 / 读档（战中禁存）" if blocked else "存档 / 读档"
+		var combat_block: bool = blocked and reason == GameState.SAVE_BLOCKED_COMBAT_REASON
+		_btn_pause_save.text = ("存档 / 读档（战中禁存）" if GameState.is_boss_fight_active() else ("存档 / 读档（激战中禁存）" if combat_block else "存档 / 读档"))
 
 
 func _on_pause_difficulty_pressed(difficulty_id: String) -> void:
@@ -898,3 +987,53 @@ func show_toast(message: String) -> void:
 	_toast_tween.tween_callback(func() -> void:
 		_toast_panel.visible = false
 	)
+
+
+# ==================== V8.1 序章事件驱动微引导 ====================
+
+func _on_prologue_guide_requested(key: String, text: String, duration: float) -> void:
+	show_prologue_guide(key, text, duration)
+
+
+func show_prologue_guide(key: String, text: String, duration: float = 2.8) -> bool:
+	if not DataLoader.is_prologue_room(GameState.current_room_id):
+		return false
+	if _prologue_guide_panel == null or text.is_empty():
+		return false
+	_prologue_guide_raw = text
+	_prologue_guide_label.text = InputConfigSystem.glyphize(text)
+	_prologue_guide_visible_flag = true
+	_prologue_guide_panel.visible = true
+	_prologue_guide_panel.modulate.a = 1.0
+	_prologue_guide_panel.set_meta("guide_key", key)
+	if _prologue_guide_tween != null and _prologue_guide_tween.is_valid():
+		_prologue_guide_tween.kill()
+	_prologue_guide_tween = create_tween()
+	_prologue_guide_tween.tween_interval(maxf(0.05, duration))
+	_prologue_guide_tween.tween_property(_prologue_guide_panel, "modulate:a", 0.0, 0.32)
+	_prologue_guide_tween.tween_callback(func() -> void:
+		if _prologue_guide_panel != null:
+			_prologue_guide_panel.visible = false
+		_prologue_guide_visible_flag = false
+	)
+	return true
+
+
+func _hide_prologue_guide() -> void:
+	if _prologue_guide_tween != null and _prologue_guide_tween.is_valid():
+		_prologue_guide_tween.kill()
+	if _prologue_guide_panel != null:
+		_prologue_guide_panel.visible = false
+	_prologue_guide_visible_flag = false
+
+
+func is_prologue_guide_visible() -> bool:
+	return _prologue_guide_panel != null and _prologue_guide_panel.visible
+
+
+func get_prologue_guide_text() -> String:
+	return _prologue_guide_label.text if _prologue_guide_label != null else ""
+
+
+func get_prologue_guide_alpha() -> float:
+	return _prologue_guide_panel.modulate.a if _prologue_guide_panel != null else 0.0

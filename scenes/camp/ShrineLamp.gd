@@ -1,12 +1,16 @@
 extends Node2D
 class_name ShrineLamp
-## 唯一清晰点亮的栖云观引魂灯：shrine-lamp-prop.png 亮灯半幅 + 柔和径向呼吸暖光 + 飘升微尘 + [E] 休整/启程 提示。
+## 《墨劫》V8.1 高亮引魂灯（复活点 + 传送眼）：
+## - 优先加载经 normalize_pixel_art.py 像素化到 56px（52~58）的 shrine-lamp-v2.png；
+##   素材缺失时使用同规格暖琥珀提亮的 shrine-lamp-fallback-lit.png 兜底（热替换路径保留）；
+## - 叠加柔和呼吸 PointLight2D + Additive 径向辉光 + 上升余烬粒子（实际启用可见），
+##   暖琥珀高对比突出于暗墨背景；[E] 休整/启程 提示。
 
-const PROP_TEXTURE_PATH: String = "res://assets/sprites/props/shrine-lamp-prop.png"
 const INTERACT_RADIUS: float = 42.0
 
 var _lamp_sprite: Sprite2D
 var _glow_sprite: Sprite2D
+var _point_light: WarmPointLight
 var _motes: CPUParticles2D
 var _hint_panel: PanelContainer
 var _hint_label: Label = null
@@ -19,45 +23,62 @@ func _ready() -> void:
 
 
 func _build_visuals() -> void:
+	var tex: Texture2D = UiThemeFactory.get_lamp_texture()
+	var use_v2: bool = UiThemeFactory.get_lamp_texture_path() == UiThemeFactory.LAMP_V2_PATH
+	var lamp_h: float = float(tex.get_height()) if tex != null else 56.0
+	var lamp_w: float = float(tex.get_width()) if tex != null else 28.0
+
 	# 1. 柔和径向暖光（Additive 混合，平滑衰减，彻底杜绝方形色块假火）
 	_glow_sprite = Sprite2D.new()
 	_glow_sprite.name = "WarmBreathGlow"
-	_glow_sprite.texture = _create_radial_glow_texture(96)
-	_glow_sprite.position = Vector2(0.0, -28.0)
+	_glow_sprite.texture = _create_radial_glow_texture(112)
+	_glow_sprite.position = Vector2(0.0, -lamp_h * 0.50)
 	var glow_mat: CanvasItemMaterial = CanvasItemMaterial.new()
 	glow_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_glow_sprite.material = glow_mat
-	_glow_sprite.modulate = Color(1.0, 0.78, 0.44, 0.42)
+	_glow_sprite.modulate = Color(1.0, 0.72, 0.34, 0.58)
+	_glow_sprite.scale = Vector2(1.36, 1.36)
 	add_child(_glow_sprite)
 
-	# 2. 引魂灯实体（取 64×48 图右半幅 32×48 暖亮点亮态，脚底精确落于 y=0）
+	# 2. 引魂灯实体：像素化 56px 亮灯贴图（暖琥珀高对比，脚底精确落于 y=0）
 	_lamp_sprite = Sprite2D.new()
 	_lamp_sprite.name = "ShrineLampSprite"
-	if ResourceLoader.exists(PROP_TEXTURE_PATH):
-		_lamp_sprite.texture = load(PROP_TEXTURE_PATH)
-	_lamp_sprite.region_enabled = true
-	_lamp_sprite.region_rect = Rect2(32, 0, 32, 48)
+	_lamp_sprite.texture = tex
 	_lamp_sprite.centered = true
-	_lamp_sprite.offset = Vector2(0.0, -24.0)
+	_lamp_sprite.offset = Vector2(0.0, -lamp_h * 0.5)
+	_lamp_sprite.modulate = Color(1.0, 0.96, 0.88, 1.0) if use_v2 else Color(1.10, 1.02, 0.88, 1.0)
+	_lamp_sprite.set_meta("lamp_visual_height", lamp_h)
+	_lamp_sprite.set_meta("lamp_visual_width", lamp_w)
+	_lamp_sprite.set_meta("lamp_uses_v2", use_v2)
 	add_child(_lamp_sprite)
 
-	# 3. 飘升暖金微尘粒子
+	# 2b. 真实 PointLight2D 呼吸暖琥珀光（照亮地面与近景）
+	_point_light = WarmPointLight.new()
+	_point_light.name = "ShrineLampPointLight"
+	_point_light.position = Vector2(0.0, -lamp_h * 0.52)
+	_point_light.configure_light(1.18, VfxTextures.get_radial_glow(), 1.72, Color(1.0, 0.74, 0.36, 1.0), 2.35, 0.16)
+	_point_light.visible = true
+	add_child(_point_light)
+
+	# 3. 飘升暖金余烬粒子（真实启用可见）
 	_motes = CPUParticles2D.new()
 	_motes.name = "WarmEmberMotes"
-	_motes.position = Vector2(0.0, -30.0)
-	_motes.amount = 14
-	_motes.lifetime = 2.0
-	_motes.preprocess = 1.0
+	_motes.texture = VfxTextures.get_spark_dot()
+	_motes.position = Vector2(0.0, -lamp_h * 0.55)
+	_motes.amount = 20
+	_motes.lifetime = 2.1
+	_motes.preprocess = 1.1
 	_motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	_motes.emission_rect_extents = Vector2(8.0, 3.0)
+	_motes.emission_rect_extents = Vector2(9.0, 5.0)
 	_motes.direction = Vector2(0.0, -1.0)
-	_motes.spread = 22.0
-	_motes.gravity = Vector2(0.0, -6.0)
-	_motes.initial_velocity_min = 6.0
-	_motes.initial_velocity_max = 15.0
-	_motes.scale_amount_min = 1.0
-	_motes.scale_amount_max = 1.8
-	_motes.color = Color(0.98, 0.82, 0.48, 0.72)
+	_motes.spread = 26.0
+	_motes.gravity = Vector2(0.0, -12.0)
+	_motes.initial_velocity_min = 8.0
+	_motes.initial_velocity_max = 20.0
+	_motes.scale_amount_min = 1.4
+	_motes.scale_amount_max = 2.6
+	_motes.color = Color(1.0, 0.76, 0.34, 0.92)
+	_motes.emitting = true
 	add_child(_motes)
 
 	# 4. 靠近提示：[E] 休整/启程（MOUSE_FILTER_IGNORE 绝不阻挡鼠标挥砍）
@@ -66,13 +87,14 @@ func _build_visuals() -> void:
 	_hint_panel.visible = false
 	_hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint_panel.position = Vector2(-38.0, -66.0)
+	UiThemeFactory.apply_panel(_hint_panel, "hint")
 	var lbl: Label = Label.new()
 	lbl.name = "HintLabel"
 	_hint_label = lbl
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_size_override("font_size", 8)
-	lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.76, 1.0))
+	lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.72, 1.0))
 	_hint_panel.add_child(lbl)
 	add_child(_hint_panel)
 	if not InputConfigSystem.input_device_changed.is_connected(_on_input_device_changed):
@@ -98,8 +120,8 @@ func _create_radial_glow_texture(size_px: int) -> ImageTexture:
 			var dy: float = (float(y) + 0.5 - half) / half
 			var d: float = sqrt(dx * dx + dy * dy)
 			var falloff: float = clampf(1.0 - d, 0.0, 1.0)
-			var alpha: float = pow(falloff, 2.3)
-			img.set_pixel(x, y, Color(1.0, 0.84, 0.52, alpha))
+			var alpha: float = pow(falloff, 2.15)
+			img.set_pixel(x, y, Color(1.0, 0.80, 0.44, alpha))
 	return ImageTexture.create_from_image(img)
 
 
@@ -123,15 +145,39 @@ func is_player_near() -> bool:
 
 
 func pulse_rest_glow() -> void:
-	var tw: Tween = create_tween()
-	tw.tween_property(_glow_sprite, "scale", Vector2(1.45, 1.45), 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_glow_sprite, "scale", Vector2(1.0, 1.0), 0.42).set_trans(Tween.TRANS_SINE)
+	if _glow_sprite != null:
+		var tw: Tween = create_tween()
+		tw.tween_property(_glow_sprite, "scale", Vector2(1.90, 1.90), 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_glow_sprite, "scale", Vector2(1.36, 1.36), 0.42).set_trans(Tween.TRANS_SINE)
+	if _point_light != null:
+		var pl_tw: Tween = create_tween()
+		pl_tw.tween_property(_point_light, "base_energy", 1.65, 0.16)
+		pl_tw.tween_property(_point_light, "base_energy", 1.18, 0.44)
+
+
+func get_point_light() -> PointLight2D:
+	return _point_light
+
+
+func get_ember_particles() -> CPUParticles2D:
+	return _motes
+
+
+func get_lamp_sprite_effective_height() -> float:
+	if _lamp_sprite == null or _lamp_sprite.texture == null:
+		return 0.0
+	return float(_lamp_sprite.texture.get_height()) * absf(_lamp_sprite.scale.y)
+
+
+func get_lamp_sprite() -> Sprite2D:
+	return _lamp_sprite
 
 
 func _process(delta: float) -> void:
 	_time += delta
 	var breath: float = 0.5 + 0.5 * sin(_time * 2.4)
-	_glow_sprite.modulate.a = lerpf(0.32, 0.52, breath)
-	_glow_sprite.scale = Vector2.ONE * lerpf(0.95, 1.07, breath)
-	if _hint_panel.visible:
+	if _glow_sprite != null:
+		_glow_sprite.modulate.a = lerpf(0.46, 0.70, breath)
+		_glow_sprite.scale = Vector2.ONE * lerpf(1.28, 1.46, breath)
+	if _hint_panel != null and _hint_panel.visible:
 		_clamp_hint()

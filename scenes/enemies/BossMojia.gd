@@ -39,6 +39,7 @@ var _body_col: CollisionShape2D
 var _attack_area: Area2D
 var _flash_mat: ShaderMaterial = null
 var _flash_timer: float = 0.0
+var flash_amount: float = 0.0
 var _state: State = State.IDLE_COIL
 var _state_timer: float = 0.75
 var _facing: int = -1
@@ -222,7 +223,60 @@ func get_hp_ratio() -> float:
 	return clampf(float(current_hp) / float(maxi(1, max_hp)), 0.0, 1.0)
 
 
+func is_dead_state() -> bool:
+	return _state == State.DEAD
+
+
+func is_in_active_combat() -> bool:
+	return _state != State.DEAD and awake
+
+
+func _set_flash_amount(v: float) -> void:
+	flash_amount = clampf(v, 0.0, 1.0)
+	if _flash_mat != null:
+		_flash_mat.set_shader_parameter("flash_amount", flash_amount)
+
+
+func _reset_flash_state() -> void:
+	_flash_timer = 0.0
+	_set_flash_amount(0.0)
+	if _sprite != null:
+		_sprite.modulate = Color.WHITE
+		_sprite.self_modulate = Color.WHITE
+
+
+func get_flash_amount() -> float:
+	return flash_amount
+
+
+func get_flash_shader_amount() -> float:
+	if _flash_mat != null:
+		return float(_flash_mat.get_shader_parameter("flash_amount"))
+	return 0.0
+
+
+func force_recover_after_execution() -> void:
+	if _state == State.DEAD:
+		return
+	set_physics_process(true)
+	_reset_flash_state()
+	if _state == State.STAGGER:
+		_submerged = false
+		_ripple_warning_active = false
+		current_poise = max_poise
+		_poise_immune_timer = stagger_immune_duration
+		_stagger_hits = 0
+		_stagger_damage_taken = 0.0
+		_stagger_forced_reason = ""
+		_state = State.RECOVER
+		_state_timer = 0.36 / _spd_mult
+	if _state_timer <= 0.0 or is_nan(_state_timer):
+		_state_timer = 0.4
+
+
 func is_executable() -> bool:
+	if _poise_immune_timer > 0.0:
+		return false
 	return _state != State.DEAD and (current_poise <= 0.0 or get_hp_ratio() <= 0.14)
 
 
@@ -313,8 +367,7 @@ func receive_execution(exec_dir: int) -> void:
 	last_execute_damage = dmg
 	current_hp = maxi(0, current_hp - dmg)
 	_flash_timer = 0.08
-	if _flash_mat != null:
-		_flash_mat.set_shader_parameter("flash_amount", 1.0)
+	_set_flash_amount(1.0)
 	start_hit_jitter(0.0, 3.0)
 	velocity = Vector2(float(exec_dir) * 150.0, -35.0)
 	_play_slot("stagger")
@@ -322,15 +375,19 @@ func receive_execution(exec_dir: int) -> void:
 	if current_hp <= 0:
 		_die()
 		return
-	# 未秒杀：强制脱离硬直并进入霸体保护窗，随后反击
+	# 未秒杀：强制退出硬直、复位白闪、回满韧性 + 1.5s 霸体保护窗，随后恢复正常 AI
+	_reset_flash_state()
 	_submerged = false
 	_ripple_warning_active = false
 	current_poise = max_poise
 	_poise_immune_timer = stagger_immune_duration
 	_stagger_hits = 0
 	_stagger_damage_taken = 0.0
+	_stagger_forced_reason = ""
 	_state = State.RECOVER
-	_state_timer = 0.42 / _spd_mult
+	_state_timer = 0.36 / _spd_mult
+	_attack_dealt = false
+	set_physics_process(true)
 	if _sprite != null:
 		_sprite.frame = 3
 
@@ -338,6 +395,7 @@ func receive_execution(exec_dir: int) -> void:
 func apply_poise_stagger(duration: float) -> void:
 	if _state == State.DEAD or _state == State.STAGGER or _poise_immune_timer > 0.0:
 		return
+	_reset_flash_state()
 	_state = State.STAGGER
 	_state_timer = clampf(duration * 0.75, 0.4, stagger_max_duration)
 	_stagger_hits = 0
@@ -354,6 +412,7 @@ func apply_poise_stagger(duration: float) -> void:
 func _force_stagger_break(reason: String) -> void:
 	if _state != State.STAGGER:
 		return
+	_reset_flash_state()
 	_stagger_forced_breaks += 1
 	_stagger_forced_reason = reason
 	# ① 强制脱离硬直 ② 回满韧性 ③ 1.5s 霸体免疫 ④ 震退主角并进入反击起手
@@ -396,6 +455,7 @@ func _fire_ink_wave(wide: bool = false, count_override: int = 0) -> void:
 
 
 func _trigger_phase_roar(new_phase: int) -> void:
+	_reset_flash_state()
 	phase_roar_count += 1
 	_state = State.PHASE_ROAR
 	_state_timer = 0.62 / _spd_mult
@@ -487,8 +547,8 @@ func _physics_process(delta: float) -> void:
 	_anim_clock += delta
 	if _flash_timer > 0.0:
 		_flash_timer = maxf(0.0, _flash_timer - delta)
-		if _flash_timer <= 0.0 and _flash_mat != null:
-			_flash_mat.set_shader_parameter("flash_amount", 0.0)
+		if _flash_timer <= 0.0:
+			_set_flash_amount(0.0)
 	if _poise_immune_timer > 0.0:
 		_poise_immune_timer = maxf(0.0, _poise_immune_timer - delta)
 
@@ -749,8 +809,7 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, _hit_dir: int) -> 
 	wake_up()
 	current_hp = maxi(0, current_hp - damage)
 	velocity.x += knockback.x * 0.28
-	if _flash_mat != null:
-		_flash_mat.set_shader_parameter("flash_amount", 1.0)
+	_set_flash_amount(1.0)
 	_flash_timer = 0.072 if is_crit else 0.052
 	start_hit_jitter(0.0, 2.5)
 	hp_updated.emit(current_hp, max_hp, phase)
@@ -786,6 +845,7 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, _hit_dir: int) -> 
 
 
 func _die() -> void:
+	_reset_flash_state()
 	_state = State.DEAD
 	awake = false
 	collision_layer = 0

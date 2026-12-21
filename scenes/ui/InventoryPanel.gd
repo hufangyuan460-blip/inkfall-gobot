@@ -107,22 +107,15 @@ class EquipSlotWidget extends PanelContainer:
 		unlocked = is_unlocked
 		_last_inst = inst.duplicate(true)
 		_last_unlocked = is_unlocked
-		var sb: StyleBoxFlat = StyleBoxFlat.new()
-		sb.set_border_width_all(2 if has_focus() else 1)
-		sb.set_corner_radius_all(2)
-		sb.content_margin_left = 2.0
-		sb.content_margin_right = 2.0
-		sb.content_margin_top = 1.0
-		sb.content_margin_bottom = 1.0
+		var sb: StyleBox = UiThemeFactory.make_cell_style(has_focus(), unlocked and not inst.is_empty())
+		set_meta("ink_ui_skin", UiThemeFactory.SKIN_ID)
 		if not unlocked:
-			sb.bg_color = Color(0.045, 0.055, 0.068, 0.75)
-			sb.border_color = Color(0.24, 0.30, 0.34, 0.55)
+			sb.modulate_color = Color(0.62, 0.68, 0.72, 0.74)
 			_label.text = "灵盘解锁"
 			_label.add_theme_color_override("font_color", Color(0.42, 0.48, 0.52, 0.80))
 			if _icon != null: _icon.visible = false
 		elif inst.is_empty():
-			sb.bg_color = Color(0.082, 0.102, 0.122, 0.90)
-			sb.border_color = Color(0.38, 0.48, 0.52, 0.72)
+			sb.modulate_color = Color(0.80, 0.86, 0.90, 0.82)
 			_label.text = "空"
 			_label.add_theme_color_override("font_color", Color(0.55, 0.62, 0.66, 0.85))
 			if _icon != null: _icon.visible = false
@@ -131,8 +124,10 @@ class EquipSlotWidget extends PanelContainer:
 			var def: Dictionary = DataLoader.get_item(iid)
 			var rarity: String = str(def.get("rarity", "common"))
 			var rcol: Color = InventorySystem.RARITY_COLORS.get(rarity, Color(0.84, 0.82, 0.77, 1.0)) as Color
-			sb.bg_color = Color(0.11, 0.135, 0.16, 0.96)
-			sb.border_color = rcol
+			if has_focus():
+				sb.modulate_color = Color(1.45, 1.26, 0.86, 1.0)
+			else:
+				sb.modulate_color = Color(rcol.r * 0.9 + 0.35, rcol.g * 0.9 + 0.33, rcol.b * 0.9 + 0.28, 1.0)
 			var mastered: bool = MasterySystem.is_item_mastered(iid)
 			var short_name: String = str(def.get("name", iid)).left(4)
 			var enh_lvl: int = int(inst.get("enhance_level", 0))
@@ -149,9 +144,6 @@ class EquipSlotWidget extends PanelContainer:
 				_badge.text = "%s %d%%" % [slot_title, int(round(MasterySystem.get_mastery_ratio(iid) * 100.0))]
 				_badge.add_theme_color_override("font_color", Color(0.68, 0.76, 0.78, 0.90))
 			_label.add_theme_color_override("font_color", rcol)
-		if has_focus():
-			sb.border_color = Color(0.98, 0.86, 0.52, 1.0)
-			sb.bg_color = Color(0.14, 0.17, 0.20, 0.98)
 		add_theme_stylebox_override("panel", sb)
 
 	func _gui_input(event: InputEvent) -> void:
@@ -258,21 +250,10 @@ class BagGridCell extends PanelContainer:
 	func set_entry(p_entry: Dictionary, selected: bool) -> void:
 		entry = p_entry
 		is_selected = selected
-		var sb: StyleBoxFlat = StyleBoxFlat.new()
-		sb.set_border_width_all(1)
-		sb.set_corner_radius_all(2)
-		sb.content_margin_left = 1.0
-		sb.content_margin_right = 1.0
-		sb.content_margin_top = 1.0
-		sb.content_margin_bottom = 1.0
+		var sb: StyleBox = UiThemeFactory.make_cell_style(has_focus() or selected, not entry.is_empty())
+		set_meta("ink_ui_skin", UiThemeFactory.SKIN_ID)
 
 		if entry.is_empty():
-			sb.bg_color = Color(0.058, 0.072, 0.088, 0.78)
-			sb.border_color = Color(0.24, 0.31, 0.35, 0.55)
-			if has_focus():
-				sb.border_color = Color(0.98, 0.86, 0.52, 0.95)
-				sb.set_border_width_all(2)
-				sb.bg_color = Color(0.12, 0.15, 0.18, 0.95)
 			_main_label.text = ""
 			_corner_label.text = ""
 			_mastery_bar.visible = false
@@ -284,12 +265,10 @@ class BagGridCell extends PanelContainer:
 		var iid: String = str(entry.get("item_id", ""))
 		var rarity: String = str(def.get("rarity", "common"))
 		var rcol: Color = InventorySystem.RARITY_COLORS.get(rarity, Color(0.84, 0.82, 0.77, 1.0)) as Color
-		sb.bg_color = Color(0.12, 0.15, 0.18, 0.96) if selected else Color(0.088, 0.108, 0.130, 0.92)
-		sb.border_color = Color(0.96, 0.85, 0.56, 1.0) if selected else rcol
-		if has_focus():
-			sb.border_color = Color(1.0, 0.90, 0.58, 1.0)
-			sb.set_border_width_all(2)
-			sb.bg_color = Color(0.16, 0.19, 0.22, 0.98)
+		if has_focus() or selected:
+			sb.modulate_color = Color(1.48, 1.28, 0.86, 1.0)
+		else:
+			sb.modulate_color = Color(rcol.r * 0.82 + 0.28, rcol.g * 0.82 + 0.28, rcol.b * 0.82 + 0.26, 1.0)
 		add_theme_stylebox_override("panel", sb)
 
 		var glyph: String = str(def.get("icon_glyph", str(def.get("name", iid)).left(2)))
@@ -480,6 +459,7 @@ func _build_ui() -> void:
 	frame.position = Vector2(10.0, 8.0)
 	frame.size = Vector2(460.0, 254.0)
 	frame.add_theme_stylebox_override("panel", _make_box_style(COLOR_INK_BASE, COLOR_BORDER_COOL, 6.0))
+	UiThemeFactory.apply_panel(frame, "panel")
 	_backdrop.add_child(frame)
 
 	var root_vbox: VBoxContainer = VBoxContainer.new()
@@ -542,7 +522,7 @@ func _build_ui() -> void:
 	# ---- 左栏：纸娃娃 + 装备槽 + 核心 4 属性 ----
 	var left_panel: PanelContainer = PanelContainer.new()
 	left_panel.custom_minimum_size = Vector2(158.0, 0.0)
-	left_panel.add_theme_stylebox_override("panel", _make_box_style(COLOR_INK_CARD, Color(0.32, 0.41, 0.45, 0.78), 4.0))
+	UiThemeFactory.apply_panel(left_panel, "inset")
 	body.add_child(left_panel)
 
 	var lvbox: VBoxContainer = VBoxContainer.new()
@@ -573,7 +553,7 @@ func _build_ui() -> void:
 	var doll_frame: PanelContainer = PanelContainer.new()
 	doll_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	doll_frame.custom_minimum_size = Vector2(82.0, 68.0)
-	doll_frame.add_theme_stylebox_override("panel", _make_box_style(Color(0.115, 0.145, 0.172, 0.96), Color(0.48, 0.58, 0.62, 0.78), 2.0))
+	UiThemeFactory.apply_panel(doll_frame, "inset")
 	doll_row.add_child(doll_frame)
 
 	_doll_tex = TextureRect.new()
@@ -606,7 +586,7 @@ func _build_ui() -> void:
 	# 4 项核心属性 + 独立等级四维潜能点（力/敏/体/墨）
 	var stat_box: PanelContainer = PanelContainer.new()
 	stat_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	stat_box.add_theme_stylebox_override("panel", _make_box_style(Color(0.055, 0.070, 0.086, 0.95), Color(0.32, 0.42, 0.46, 0.68), 3.0))
+	UiThemeFactory.apply_panel(stat_box, "inset")
 	lvbox.add_child(stat_box)
 
 	var stat_v: VBoxContainer = VBoxContainer.new()
@@ -671,7 +651,7 @@ func _build_ui() -> void:
 
 	# 6×5 网格
 	var grid_panel: PanelContainer = PanelContainer.new()
-	grid_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.050, 0.064, 0.078, 0.95), Color(0.32, 0.41, 0.45, 0.75), 4.0))
+	UiThemeFactory.apply_panel(grid_panel, "inset")
 	right_v.add_child(grid_panel)
 
 	var grid: GridContainer = GridContainer.new()
@@ -691,7 +671,7 @@ func _build_ui() -> void:
 	var insp_panel: PanelContainer = PanelContainer.new()
 	insp_panel.custom_minimum_size = Vector2(0.0, 48.0)
 	insp_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	insp_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.055, 0.070, 0.086, 0.95), Color(0.42, 0.52, 0.56, 0.72), 4.0))
+	UiThemeFactory.apply_panel(insp_panel, "inset")
 	right_v.add_child(insp_panel)
 
 	_inspector_rtl = RichTextLabel.new()
@@ -742,6 +722,7 @@ func _build_ui() -> void:
 	_btn_primary.focus_mode = Control.FOCUS_ALL
 	_btn_primary.pressed.connect(_on_primary_action_pressed)
 	actions.add_child(_btn_primary)
+	UiThemeFactory.apply_buttons_recursive(_backdrop, "tab")
 
 
 func _load_hero_preview_texture() -> Texture2D:

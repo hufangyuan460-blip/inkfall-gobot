@@ -31,6 +31,9 @@ signal skill_iframe_changed(active: bool)
 signal world_object_consumed(world_id: String)
 signal save_blocked(reason: String)
 signal save_slots_changed()
+signal prologue_guide_requested(key: String, text: String, duration: float)
+signal teleport_unlocked(room_id: String)
+signal execution_force_reset(reason: String)
 
 ## V8: 3 独立存档槽位（旧 user://inkfall_save.json 自动无损迁移至 slot_1）
 const LEGACY_SAVE_PATH: String = "user://inkfall_save.json"
@@ -43,6 +46,8 @@ const SAVE_SLOT_COUNT: int = 3
 const SAVE_PATH: String = "user://inkfall_save_slot_1.json"
 const SAVE_VERSION: int = 5
 const SAVE_BLOCKED_BOSS_REASON: String = "劫战未歇，不可落灯"
+const SAVE_BLOCKED_COMBAT_REASON: String = "激战正酣，不可落灯"
+const EXECUTION_GUARD_TIMEOUT_MS: int = 3000
 const EXECUTE_CONFIG_DEFAULTS: Dictionary = {
 	"execute_boss_pct": 0.15,
 	"execute_mob_kill": false,
@@ -78,6 +83,11 @@ var potential_stats: Dictionary = {"str": 0, "agi": 0, "vit": 0, "ink": 0}
 var prologue_sword_drawn: bool = false
 var prologue_cleared: bool = false
 var seen_micro_hints: Dictionary = {}
+## V8.1 序章事件微引导（仅 pro_01..pro_04 有效；离开序章永不显示）
+var prologue_guides_seen: Dictionary = {}
+## V8.1 传送严格解锁制：仅记录实际到达/点亮/激活过的引魂灯房间 id
+var unlocked_teleport_ids: Dictionary = {}
+var last_teleport_blocked_reason: String = ""
 
 # V7 系统状态
 var difficulty_id: String = "normal"
@@ -161,6 +171,8 @@ var computed_stats: Dictionary = {
 var _hitstop_token: int = 0
 var _is_hitstop_active: bool = false
 var _slowmo_token: int = 0
+var _exec_guard_active: bool = false
+var _exec_guard_started_ms: int = 0
 
 
 func _ready() -> void:
@@ -174,6 +186,16 @@ func _process(delta: float) -> void:
 			set_skill_wheel_active(false)
 		else:
 			Engine.time_scale = 0.04
+	# V8.1 GameState.execution_active 硬保底超时：即便演出被异常中断也强制复位
+	if execution_active:
+		var now_ms: int = Time.get_ticks_msec()
+		if not _exec_guard_active:
+			_exec_guard_active = true
+			_exec_guard_started_ms = now_ms
+		elif now_ms - _exec_guard_started_ms >= EXECUTION_GUARD_TIMEOUT_MS:
+			force_abort_execution("timeout")
+	else:
+		_exec_guard_active = false
 	if get_tree().paused:
 		return
 	if current_hp > 0 and not boss_fight_active:
@@ -262,6 +284,7 @@ func start_new_journey(start_room_id: String = "") -> void:
 	set_skill_wheel_active(false)
 	inventory.clear()
 	visited_rooms = {current_room_id: true}
+	_unlock_teleport_for_room(current_room_id)
 	_reset_energies()
 	unlocked_mechanics.clear()
 	unlocked_skills.clear()
@@ -279,6 +302,11 @@ func start_new_journey(start_room_id: String = "") -> void:
 	prologue_sword_drawn = false
 	prologue_cleared = false
 	seen_micro_hints.clear()
+	prologue_guides_seen.clear()
+	unlocked_teleport_ids.clear()
+	last_teleport_blocked_reason = ""
+	execution_active = false
+	_exec_guard_active = false
 	collected_lore_ids.clear()
 	unlocked_shortcuts.clear()
 	chapter2_seal_opened = false
@@ -318,6 +346,7 @@ func set_current_room(room_id: String) -> void:
 	var rid: String = DataLoader.resolve_room_id(room_id)
 	current_room_id = rid
 	visited_rooms[rid] = true
+	_unlock_teleport_for_room(rid)
 	# 序章检查点：进入任意 pro_01..pro_04 即记录为最近激活的序章检查点
 	if DataLoader.is_prologue_room(rid):
 		prologue_checkpoint_room_id = rid
@@ -373,14 +402,17 @@ func consume_pending_restore_position(room_id: String) -> Variant:
 	return pending_restore_pos
 
 
-func save_game(path: String = "") -> bool:
+func save_game(path: String = "", ignore_combat_guard: bool = false) -> bool:
 	if path.is_empty():
 		path = get_active_save_path()
-	if boss_fight_active:
-		last_save_blocked_reason = SAVE_BLOCKED_BOSS_REASON
-		save_blocked.emit(SAVE_BLOCKED_BOSS_REASON)
-		toast_requested.emit(SAVE_BLOCKED_BOSS_REASON)
-		return false
+	if not ignore_combat_guard:
+		var save_check: Dictionary = can_save_now()
+		if not bool(save_check.get("ok", false)):
+			var reason: String = str(save_check.get("reason", SAVE_BLOCKED_COMBAT_REASON))
+			last_save_blocked_reason = reason
+			save_blocked.emit(reason)
+			toast_requested.emit(reason)
+			return false
 	last_save_blocked_reason = ""
 	var sb: Node = _get_skill_board_system()
 	var inv: Node = _get_inventory_system()
@@ -427,6 +459,8 @@ func save_game(path: String = "") -> bool:
 		"prologue_sword_drawn": prologue_sword_drawn,
 		"prologue_cleared": prologue_cleared,
 		"seen_micro_hints": seen_micro_hints,
+		"prologue_guides_seen": prologue_guides_seen,
+		"unlocked_teleport_ids": unlocked_teleport_ids,
 		"unlocked_mechanics": unlocked_mechanics,
 		"unlocked_skills": unlocked_skills,
 		"unlocked_blueprints": unlocked_blueprints,
@@ -508,6 +542,19 @@ func load_game(path: String = "") -> bool:
 	defeated_permanent_enemies = (data.get("defeated_permanent_enemies", {}) as Dictionary).duplicate()
 	opened_chests = (data.get("opened_chests", {}) as Dictionary).duplicate()
 	visited_rooms = (data.get("visited_rooms", {current_room_id: true}) as Dictionary).duplicate()
+	prologue_guides_seen = (data.get("prologue_guides_seen", {}) as Dictionary).duplicate()
+	unlocked_teleport_ids.clear()
+	var saved_tp: Variant = data.get("unlocked_teleport_ids", null)
+	if typeof(saved_tp) == TYPE_DICTIONARY:
+		for tid in (saved_tp as Dictionary).keys():
+			if bool((saved_tp as Dictionary)[tid]):
+				unlocked_teleport_ids[str(tid)] = true
+	elif typeof(saved_tp) == TYPE_ARRAY:
+		for tid2 in (saved_tp as Array):
+			unlocked_teleport_ids[str(tid2)] = true
+	else:
+		# 旧档兼容：仅迁移已到达过且本就有引魂灯/前哨灯台的房间，绝不凭空解锁未去地点
+		_migrate_teleport_unlocks_from_visited()
 	# 一次性世界物件状态 + 旧 opened_chests 迁移
 	consumed_world_ids.clear()
 	var saved_consumed: Variant = data.get("consumed_world_ids", {})
@@ -770,7 +817,136 @@ func is_boss_fight_active() -> bool:
 func can_save_now() -> Dictionary:
 	if boss_fight_active:
 		return {"ok": false, "reason": SAVE_BLOCKED_BOSS_REASON}
+	if is_in_active_combat():
+		return {"ok": false, "reason": SAVE_BLOCKED_COMBAT_REASON}
 	return {"ok": true, "reason": ""}
+
+
+## V8.1 非战斗随时可存：Boss 战或存在已警觉/追击/交战的敌怪时视为战斗中
+func is_in_active_combat() -> bool:
+	if boss_fight_active:
+		return true
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return false
+	for node in tree.get_nodes_in_group("enemies"):
+		if not is_instance_valid(node):
+			continue
+		if node is Node2D and (node as Node2D).is_queued_for_deletion():
+			continue
+		if node.has_method("is_dead_state") and bool(node.call("is_dead_state")):
+			continue
+		if node.has_method("is_in_active_combat") and bool(node.call("is_in_active_combat")):
+			return true
+		var alert_v: Variant = node.get("_alerted")
+		if alert_v != null and bool(alert_v):
+			return true
+		if node.is_in_group("bosses") and node.get("awake") != null and bool(node.get("awake")):
+			return true
+	return false
+
+
+## V8.1 传送解锁制 API
+func _room_has_teleport_lamp(room_id: String) -> bool:
+	var rid: String = DataLoader.resolve_room_id(room_id)
+	var r: Dictionary = DataLoader.get_room(rid)
+	if r.is_empty():
+		return false
+	if bool(r.get("has_shrine_lamp", false)):
+		return true
+	var bc: Variant = r.get("boss_checkpoint", null)
+	return typeof(bc) == TYPE_DICTIONARY and not (bc as Dictionary).is_empty()
+
+
+func _unlock_teleport_for_room(room_id: String) -> bool:
+	var rid: String = DataLoader.resolve_room_id(room_id)
+	if not _room_has_teleport_lamp(rid):
+		return false
+	return unlock_teleport(rid, false)
+
+
+func _migrate_teleport_unlocks_from_visited() -> void:
+	for rid_v in visited_rooms.keys():
+		var rid: String = str(rid_v)
+		if bool(visited_rooms[rid_v]) and _room_has_teleport_lamp(rid):
+			unlocked_teleport_ids[DataLoader.resolve_room_id(rid)] = true
+
+
+func unlock_teleport(room_id: String, save_now: bool = false) -> bool:
+	if room_id.is_empty():
+		return false
+	var rid: String = DataLoader.resolve_room_id(room_id)
+	if DataLoader.get_room(rid).is_empty():
+		return false
+	if bool(unlocked_teleport_ids.get(rid, false)):
+		return false
+	unlocked_teleport_ids[rid] = true
+	teleport_unlocked.emit(rid)
+	if save_now:
+		save_game()
+	return true
+
+
+func is_teleport_unlocked(room_id: String) -> bool:
+	var rid: String = DataLoader.resolve_room_id(room_id)
+	return bool(unlocked_teleport_ids.get(rid, false))
+
+
+func get_unlocked_teleport_ids() -> Array[String]:
+	var out: Array[String] = []
+	for rid_v in unlocked_teleport_ids.keys():
+		if bool(unlocked_teleport_ids[rid_v]):
+			out.append(str(rid_v))
+	return out
+
+
+func request_teleport(room_id: String) -> bool:
+	var rid: String = DataLoader.resolve_room_id(room_id)
+	if DataLoader.get_room(rid).is_empty():
+		last_teleport_blocked_reason = "未知的引魂灯"
+		return false
+	if boss_fight_active:
+		last_teleport_blocked_reason = SAVE_BLOCKED_BOSS_REASON
+		toast_requested.emit(SAVE_BLOCKED_BOSS_REASON)
+		return false
+	if not is_teleport_unlocked(rid):
+		last_teleport_blocked_reason = "灯未点亮"
+		toast_requested.emit("灯未点亮 · 尚不可传送")
+		return false
+	last_teleport_blocked_reason = ""
+	current_room_id = rid
+	visited_rooms[rid] = true
+	pending_spawn_key = "default"
+	var ch_id: String = DataLoader.get_room_chapter_id(rid)
+	if not ch_id.is_empty() and ch_id != current_chapter_id:
+		current_chapter_id = ch_id
+		chapter_changed.emit(current_chapter_id)
+	return true
+
+
+## V8.1 序章事件驱动微引导：只在序章房间显示，首次触发后记录，离开序章不再显示
+func request_prologue_guide(key: String, text: String, duration: float = 2.8) -> bool:
+	if key.is_empty() or text.is_empty():
+		return false
+	if not DataLoader.is_prologue_room(current_room_id):
+		return false
+	if bool(prologue_guides_seen.get(key, false)):
+		return false
+	prologue_guides_seen[key] = true
+	prologue_guide_requested.emit(key, text, duration)
+	return true
+
+
+func has_seen_prologue_guide(key: String) -> bool:
+	return bool(prologue_guides_seen.get(key, false))
+
+
+func force_abort_execution(reason: String = "timeout") -> void:
+	execution_active = false
+	_exec_guard_active = false
+	execution_force_reset.emit(reason)
+	if not skill_wheel_active and not _is_hitstop_active:
+		Engine.time_scale = 1.0
 
 
 func can_load_now() -> Dictionary:
@@ -1324,6 +1500,7 @@ func get_total_item_count() -> int:
 func rest_at_shrine(checkpoint_stay: bool = false) -> void:
 	if not checkpoint_stay:
 		shrine_checkpoint_room_id = current_room_id
+	_unlock_teleport_for_room(current_room_id)
 	current_hp = max_hp
 	defeated_enemies.clear()
 	refill_gourd()
@@ -1362,7 +1539,7 @@ func handle_player_death() -> void:
 		current_chapter_id = DataLoader.get_room_chapter_id(current_room_id)
 		prologue_checkpoint_room_id = current_room_id
 		pending_spawn_key = "default"
-		save_game()
+		save_game("", true)
 		hp_changed.emit(current_hp, max_hp)
 		var room_name: String = str(DataLoader.get_room(current_room_id).get("name", current_room_id)).split(" · ")[0]
 		toast_requested.emit("灯灭 · 序章残灯重燃于「%s」 · 战利品与精通尽数保留" % room_name)
@@ -1374,7 +1551,8 @@ func handle_player_death() -> void:
 	current_room_id = shrine_checkpoint_room_id if not DataLoader.get_room(shrine_checkpoint_room_id).is_empty() else DataLoader.get_default_hub_id()
 	current_chapter_id = DataLoader.get_room_chapter_id(current_room_id)
 	pending_spawn_key = "default"
-	save_game()
+	_exec_guard_active = false
+	save_game("", true)
 	hp_changed.emit(current_hp, max_hp)
 	toast_requested.emit("重伤归返引魂灯 · 战利品与精通尽数保留")
 

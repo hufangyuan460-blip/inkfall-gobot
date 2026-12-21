@@ -106,6 +106,7 @@ func _ready() -> void:
 	var panel_node: Control = settings_backdrop.get_node("Center/Panel") as Control
 	if panel_node != null:
 		panel_node.custom_minimum_size = Vector2(228.0, 186.0)
+		UiThemeFactory.apply_panel(panel_node as Control, "panel")
 
 	var atmo: TitleAtmosphere = TitleAtmosphere.new()
 	atmo.name = "TitleAtmosphere"
@@ -135,6 +136,8 @@ func _ready() -> void:
 	_build_difficulty_selector()
 	_build_settings_tabs()
 	_build_save_slots_page()
+	UiThemeFactory.apply_buttons_recursive(settings_backdrop, "tab")
+	UiThemeFactory.apply_buttons_recursive(_slots_page, "normal")
 	GameState.difficulty_changed.connect(_refresh_difficulty_selector)
 	if not GameState.save_slots_changed.is_connected(_on_save_slots_changed):
 		GameState.save_slots_changed.connect(_on_save_slots_changed)
@@ -144,6 +147,7 @@ func _ready() -> void:
 
 
 func _style_title() -> void:
+	UiThemeFactory.apply_title(title_label)
 	if title_label != null:
 		title_label.add_theme_color_override("font_color", Color(0.93, 0.87, 0.70, 1.0))
 		title_label.add_theme_color_override("font_outline_color", Color(0.035, 0.045, 0.055, 0.32))
@@ -169,25 +173,8 @@ func _make_ink_brush_style(bg: Color, border: Color, border_w: int) -> StyleBoxF
 func _style_ink_button(btn: Button) -> void:
 	if btn == null:
 		return
-	btn.focus_mode = Control.FOCUS_ALL
-	btn.add_theme_stylebox_override("normal", _make_ink_brush_style(Color(0.055, 0.070, 0.086, 0.42), Color(0.36, 0.42, 0.44, 0.22), 1))
-	btn.add_theme_stylebox_override("hover", _make_ink_brush_style(Color(0.075, 0.092, 0.108, 0.62), Color(0.72, 0.62, 0.42, 0.70), 1))
-	btn.add_theme_stylebox_override("pressed", _make_ink_brush_style(Color(0.045, 0.060, 0.074, 0.78), Color(0.92, 0.84, 0.64, 0.90), 1))
-	var focus_sb: StyleBoxFlat = StyleBoxFlat.new()
-	focus_sb.bg_color = Color(0.11, 0.13, 0.15, 0.72)
-	focus_sb.border_color = Color(0.96, 0.88, 0.66, 0.95)
-	focus_sb.set_border_width_all(1)
-	focus_sb.set_corner_radius_all(2)
-	focus_sb.content_margin_left = 12.0
-	focus_sb.content_margin_right = 12.0
-	focus_sb.content_margin_top = 4.0
-	focus_sb.content_margin_bottom = 4.0
-	btn.add_theme_stylebox_override("focus", focus_sb)
+	UiThemeFactory.apply_button(btn, "title")
 	btn.add_theme_font_size_override("font_size", 11)
-	btn.add_theme_color_override("font_color", Color(0.90, 0.87, 0.78, 0.96))
-	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.95, 0.82, 1.0))
-	btn.add_theme_color_override("font_pressed_color", Color(0.98, 0.90, 0.70, 1.0))
-	btn.add_theme_color_override("font_focus_color", Color(1.0, 0.94, 0.76, 1.0))
 	# 选中时两侧细小飞白金边 / 暖琥珀微光
 	var left_edge: ColorRect = ColorRect.new()
 	left_edge.name = "FocusEdgeLeft"
@@ -294,6 +281,7 @@ func set_settings_tab(tab: String) -> void:
 	if not settings_backdrop.visible:
 		return
 	if tab == "keybind" and _keybind_panel != null:
+		UiThemeFactory.apply_buttons_recursive(_keybind_panel, "tab")
 		_keybind_panel.focus_first_binding.call_deferred()
 	else:
 		btn_close_settings.grab_focus.call_deferred()
@@ -527,16 +515,7 @@ func _build_save_slots_page() -> void:
 	_confirm_overlay.add_child(cc)
 	var cp: PanelContainer = PanelContainer.new()
 	cp.custom_minimum_size = Vector2(248.0, 96.0)
-	var csb: StyleBoxFlat = StyleBoxFlat.new()
-	csb.bg_color = Color(0.070, 0.086, 0.102, 0.98)
-	csb.border_color = Color(0.86, 0.34, 0.26, 0.92)
-	csb.set_border_width_all(1)
-	csb.set_corner_radius_all(2)
-	csb.content_margin_left = 8.0
-	csb.content_margin_right = 8.0
-	csb.content_margin_top = 6.0
-	csb.content_margin_bottom = 6.0
-	cp.add_theme_stylebox_override("panel", csb)
+	UiThemeFactory.apply_panel(cp, "confirm")
 	cc.add_child(cp)
 	var cv: VBoxContainer = VBoxContainer.new()
 	cv.add_theme_constant_override("separation", 6)
@@ -568,32 +547,39 @@ func _build_save_slots_page() -> void:
 	_btn_confirm_yes.focus_mode = Control.FOCUS_ALL
 	_btn_confirm_yes.pressed.connect(_execute_delete)
 	ch.add_child(_btn_confirm_yes)
+	UiThemeFactory.apply_button(_btn_confirm_no, "normal")
+	UiThemeFactory.apply_button(_btn_confirm_yes, "normal")
+	_confirm_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_btn_confirm_no.focus_neighbor_left = _btn_confirm_no.get_path_to(_btn_confirm_yes)
+	_btn_confirm_no.focus_neighbor_right = _btn_confirm_no.get_path_to(_btn_confirm_yes)
+	_btn_confirm_no.focus_neighbor_top = _btn_confirm_no.get_path_to(_btn_confirm_yes)
+	_btn_confirm_no.focus_neighbor_bottom = _btn_confirm_no.get_path_to(_btn_confirm_yes)
+	_btn_confirm_no.focus_next = _btn_confirm_no.get_path_to(_btn_confirm_yes)
+	_btn_confirm_no.focus_previous = _btn_confirm_no.get_path_to(_btn_confirm_yes)
+	_btn_confirm_yes.focus_neighbor_left = _btn_confirm_yes.get_path_to(_btn_confirm_no)
+	_btn_confirm_yes.focus_neighbor_right = _btn_confirm_yes.get_path_to(_btn_confirm_no)
+	_btn_confirm_yes.focus_neighbor_top = _btn_confirm_yes.get_path_to(_btn_confirm_no)
+	_btn_confirm_yes.focus_neighbor_bottom = _btn_confirm_yes.get_path_to(_btn_confirm_no)
+	_btn_confirm_yes.focus_next = _btn_confirm_yes.get_path_to(_btn_confirm_no)
+	_btn_confirm_yes.focus_previous = _btn_confirm_yes.get_path_to(_btn_confirm_no)
+
+
+func _set_slot_cards_focus_enabled(enabled: bool) -> void:
+	for c in _slot_cards:
+		if c != null:
+			c.focus_mode = Control.FOCUS_ALL if enabled else Control.FOCUS_NONE
 
 
 func _style_slot_card(card: Button, occupied: bool, focused: bool) -> void:
 	if card == null:
 		return
-	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	if occupied:
-		sb.bg_color = Color(0.12, 0.14, 0.15, 0.96) if focused else Color(0.092, 0.110, 0.124, 0.94)
-		sb.border_color = Color(0.94, 0.80, 0.48, 0.98) if focused else Color(0.50, 0.60, 0.62, 0.85)
-		sb.set_border_width_all(2 if focused else 1)
-	else:
-		sb.bg_color = Color(0.070, 0.086, 0.096, 0.80) if focused else Color(0.052, 0.064, 0.074, 0.68)
-		sb.border_color = Color(0.92, 0.82, 0.58, 0.92) if focused else Color(0.42, 0.50, 0.52, 0.45)
-		sb.set_border_width_all(1)
-	sb.set_corner_radius_all(2)
-	sb.content_margin_left = 5.0
-	sb.content_margin_right = 5.0
-	sb.content_margin_top = 5.0
-	sb.content_margin_bottom = 5.0
+	var sb: StyleBox = UiThemeFactory.make_slot_style(focused, occupied)
 	card.add_theme_stylebox_override("normal", sb)
 	card.add_theme_stylebox_override("hover", sb)
 	card.add_theme_stylebox_override("pressed", sb)
 	card.add_theme_stylebox_override("focus", sb)
-	# 选中时暖琥珀微光侧边
-	var glow_mat: CanvasItemMaterial = CanvasItemMaterial.new()
-	glow_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	card.add_theme_stylebox_override("disabled", UiThemeFactory.make_slot_style(false, occupied))
+	card.set_meta("ink_ui_skin", UiThemeFactory.SKIN_ID)
 	card.modulate = Color(1.04, 1.03, 0.98, 1.0) if focused else Color(1.0, 1.0, 1.0, 1.0)
 
 
@@ -803,9 +789,11 @@ func request_delete_slot(slot: int = -1) -> bool:
 	if _confirm_label != null:
 		var room_short: String = str(info.get("room_name", "")).split(" · ")[-1]
 		_confirm_label.text = "确认删除「存档 %d · %s」？\n（此举不可复原：A 确认删除 / B 取消）" % [slot, room_short]
+	_set_slot_cards_focus_enabled(false)
 	if _confirm_overlay != null:
 		_confirm_overlay.visible = true
 	if _btn_confirm_no != null:
+		_btn_confirm_no.grab_focus()
 		_btn_confirm_no.grab_focus.call_deferred()
 	AudioManager.play_sfx("ui_click", 0.04)
 	return true
@@ -815,11 +803,13 @@ func _cancel_delete() -> void:
 	if _confirm_overlay != null:
 		_confirm_overlay.visible = false
 	_pending_delete_slot = 0
+	_set_slot_cards_focus_enabled(true)
 	if _slots_status != null:
 		_slots_status.text = "已取消删除"
 	AudioManager.play_sfx("ui_click", 0.04)
 	var card: Button = get_slot_card(_focused_slot)
 	if card != null and _slot_page_open:
+		card.grab_focus()
 		card.grab_focus.call_deferred()
 
 
@@ -828,6 +818,7 @@ func _execute_delete() -> void:
 	if _confirm_overlay != null:
 		_confirm_overlay.visible = false
 	_pending_delete_slot = 0
+	_set_slot_cards_focus_enabled(true)
 	if slot < 1 or slot > 3:
 		return
 	var ok: bool = GameState.delete_save_slot(slot)
@@ -837,6 +828,7 @@ func _execute_delete() -> void:
 	_refresh_save_slots()
 	var card: Button = get_slot_card(_focused_slot)
 	if card != null and _slot_page_open:
+		card.grab_focus()
 		card.grab_focus.call_deferred()
 
 
@@ -862,11 +854,22 @@ func has_continue_button() -> bool:
 func _input(event: InputEvent) -> void:
 	if InputConfigSystem.is_listening():
 		return
-	# 删除二次确认弹窗：B/Esc 取消（A 由焦点按钮处理）
+	# 删除二次确认弹窗：手柄 A 确认 / B 取消，阻断父级槽位卡片吞输入
 	if is_delete_confirm_open():
-		if event.is_action_pressed("ui_cancel") and not event.is_echo():
+		var is_cancel: bool = event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and int((event as InputEventJoypadButton).button_index) == JOY_BUTTON_B)
+		var is_accept: bool = (event.is_action_pressed("ui_accept") and not event.is_echo()) or (event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and int((event as InputEventJoypadButton).button_index) == JOY_BUTTON_A)
+		if is_cancel:
 			_cancel_delete()
 			get_viewport().set_input_as_handled()
+			return
+		if is_accept:
+			var f: Control = get_viewport().gui_get_focus_owner()
+			if f == _btn_confirm_yes:
+				_execute_delete()
+			else:
+				_cancel_delete()
+			get_viewport().set_input_as_handled()
+			return
 		return
 	if settings_backdrop.visible:
 		if event is InputEventJoypadButton:
@@ -875,12 +878,14 @@ func _input(event: InputEvent) -> void:
 				cycle_settings_tab(-1 if int(jb.button_index) == JOY_BUTTON_LEFT_SHOULDER else 1)
 				get_viewport().set_input_as_handled()
 				return
-		if event.is_action_pressed("ui_cancel") and not event.is_echo():
+		var settings_cancel: bool = event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and int((event as InputEventJoypadButton).button_index) == JOY_BUTTON_B)
+		if settings_cancel and not event.is_echo():
 			_on_close_settings()
 			get_viewport().set_input_as_handled()
 		return
 	if _slot_page_open:
-		if event.is_action_pressed("ui_cancel") and not event.is_echo():
+		var slot_cancel: bool = event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and int((event as InputEventJoypadButton).button_index) == JOY_BUTTON_B)
+		if slot_cancel and not event.is_echo():
 			close_save_slots()
 			get_viewport().set_input_as_handled()
 			return

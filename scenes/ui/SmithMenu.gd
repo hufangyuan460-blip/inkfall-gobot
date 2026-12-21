@@ -131,7 +131,7 @@ func _build_ui() -> void:
 	frame.name = "SmithFrame"
 	frame.position = Vector2(18.0, 12.0)
 	frame.size = Vector2(444.0, 246.0)
-	frame.add_theme_stylebox_override("panel", _style(COLOR_INK_BASE, Color(0.72, 0.50, 0.28, 0.92), 6.0))
+	UiThemeFactory.apply_panel(frame, "panel")
 	_backdrop.add_child(frame)
 
 	var root_v: VBoxContainer = VBoxContainer.new()
@@ -171,7 +171,7 @@ func _build_ui() -> void:
 	# 左栏：强化列表
 	var left_panel: PanelContainer = PanelContainer.new()
 	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_panel.add_theme_stylebox_override("panel", _style(COLOR_INK_CARD, COLOR_BORDER_COOL, 4.0))
+	UiThemeFactory.apply_panel(left_panel, "inset")
 	body.add_child(left_panel)
 	var left_v: VBoxContainer = VBoxContainer.new()
 	left_v.add_theme_constant_override("separation", 3)
@@ -193,7 +193,7 @@ func _build_ui() -> void:
 	# 右栏：钥匙合炼 + 分解 + 状态
 	var right_panel: PanelContainer = PanelContainer.new()
 	right_panel.custom_minimum_size = Vector2(168.0, 0.0)
-	right_panel.add_theme_stylebox_override("panel", _style(COLOR_INK_CARD, COLOR_BORDER_COOL, 4.0))
+	UiThemeFactory.apply_panel(right_panel, "inset")
 	body.add_child(right_panel)
 	var right_v: VBoxContainer = VBoxContainer.new()
 	right_v.add_theme_constant_override("separation", 4)
@@ -240,6 +240,7 @@ func _build_ui() -> void:
 	_status_label.add_theme_font_size_override("font_size", 7)
 	_status_label.add_theme_color_override("font_color", Color(0.92, 0.82, 0.58, 0.95))
 	right_v.add_child(_status_label)
+	UiThemeFactory.apply_buttons_recursive(_backdrop, "tab")
 
 
 func _set_status(txt: String) -> void:
@@ -309,6 +310,7 @@ func refresh() -> void:
 		b.custom_minimum_size = Vector2(0.0, 15.0)
 		b.add_theme_font_size_override("font_size", 6)
 		b.focus_mode = Control.FOCUS_ALL
+		UiThemeFactory.apply_button(b, "tab")
 		b.pressed.connect(func() -> void: craft_key(from_k))
 		vb.add_child(b)
 		_key_row.add_child(vb)
@@ -324,6 +326,7 @@ func new_enhance_button(uid: String, lvl: int, max_lvl: int) -> Button:
 	btn.custom_minimum_size = Vector2(48.0, 15.0)
 	btn.add_theme_font_size_override("font_size", 7)
 	btn.focus_mode = Control.FOCUS_ALL
+	UiThemeFactory.apply_button(btn, "tab")
 	btn.pressed.connect(func() -> void: enhance_uid(uid))
 	return btn
 

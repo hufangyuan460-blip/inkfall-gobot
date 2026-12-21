@@ -1328,6 +1328,7 @@ func handle_modal_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 		if shrine_lamp != null and shrine_lamp.is_player_near() and shrine_menu != null:
+			GameState.unlock_teleport(GameState.current_room_id)
 			shrine_menu.open_menu("rest")
 			get_viewport().set_input_as_handled()
 			return

@@ -34,6 +34,7 @@ var awake: bool = true
 var _sprite: AnimatedSprite2D
 var _flash_mat: ShaderMaterial = null
 var _flash_timer: float = 0.0
+var flash_amount: float = 0.0
 var _attack_area: Area2D
 var _state: State = State.STALK
 var _state_timer: float = 0.70
@@ -192,7 +193,59 @@ func get_hp_ratio() -> float:
 	return clampf(float(current_hp) / float(maxi(1, max_hp)), 0.0, 1.0)
 
 
+func is_dead_state() -> bool:
+	return _state == State.DEAD
+
+
+func is_in_active_combat() -> bool:
+	return _state != State.DEAD and awake
+
+
+func _set_flash_amount(v: float) -> void:
+	flash_amount = clampf(v, 0.0, 1.0)
+	if _flash_mat != null:
+		_flash_mat.set_shader_parameter("flash_amount", flash_amount)
+
+
+func _reset_flash_state() -> void:
+	_flash_timer = 0.0
+	_set_flash_amount(0.0)
+	if _sprite != null:
+		_sprite.modulate = Color.WHITE
+		_sprite.self_modulate = Color.WHITE
+
+
+func get_flash_amount() -> float:
+	return flash_amount
+
+
+func get_flash_shader_amount() -> float:
+	if _flash_mat != null:
+		return float(_flash_mat.get_shader_parameter("flash_amount"))
+	return 0.0
+
+
+func force_recover_after_execution() -> void:
+	if _state == State.DEAD:
+		return
+	set_physics_process(true)
+	_reset_flash_state()
+	if _state == State.KNEEL_EXECUTABLE or _state == State.RECOVER:
+		current_poise = max_poise
+		_poise_immune_timer = stagger_immune_duration
+		_stagger_hits = 0
+		_stagger_damage_taken = 0.0
+		_stagger_forced_reason = ""
+		_state = State.PHASE_ROAR
+		_state_timer = 0.36 / _spd_mult
+		_play_anim("idle")
+	if _state_timer <= 0.0 or is_nan(_state_timer):
+		_state_timer = 0.4
+
+
 func is_executable() -> bool:
+	if _poise_immune_timer > 0.0:
+		return false
 	return _state == State.KNEEL_EXECUTABLE or (_state != State.DEAD and (current_poise <= 0.0 or get_hp_ratio() <= 0.18))
 
 
@@ -247,6 +300,7 @@ func take_poise_damage(amount: float) -> void:
 
 
 func _enter_kneel_executable() -> void:
+	_reset_flash_state()
 	_state = State.KNEEL_EXECUTABLE
 	_state_timer = 2.0  # ≤2.2s 硬直上限
 	_stagger_hits = 0
@@ -263,11 +317,13 @@ func _enter_kneel_executable() -> void:
 	var p: Node2D = _find_player()
 	if p != null and p.has_method("show_micro_hint"):
 		p.call("show_micro_hint", InputConfigSystem.glyphize("破韧！按 {gc:execute} 施展一笔绝墨处决！"), 2.4)
+	GameState.request_prologue_guide("execute", "破韧！按 {gc:execute} 施展一笔绝墨处决！", 2.8)
 
 
 func apply_poise_stagger(duration: float) -> void:
 	if _state == State.DEAD or _state == State.KNEEL_EXECUTABLE or _poise_immune_timer > 0.0:
 		return
+	_reset_flash_state()
 	_state = State.RECOVER
 	_state_timer = clampf(maxf(_state_timer, duration), 0.2, stagger_max_duration)
 	_play_anim("hurt", true)
@@ -276,6 +332,7 @@ func apply_poise_stagger(duration: float) -> void:
 func _force_stagger_break(reason: String) -> void:
 	if _state != State.KNEEL_EXECUTABLE:
 		return
+	_reset_flash_state()
 	_stagger_forced_breaks += 1
 	_stagger_forced_reason = reason
 	current_poise = max_poise
@@ -304,8 +361,7 @@ func receive_execution(_exec_dir: int) -> void:
 	last_execute_damage = dmg
 	current_hp = maxi(0, current_hp - dmg)
 	_flash_timer = 0.08
-	if _flash_mat != null:
-		_flash_mat.set_shader_parameter("flash_amount", 1.0)
+	_set_flash_amount(1.0)
 	start_hit_jitter(0.0, 3.0)
 	velocity = Vector2(_facing * 120.0, -35.0)
 	_play_slot("stagger")
@@ -313,13 +369,17 @@ func receive_execution(_exec_dir: int) -> void:
 	if current_hp <= 0:
 		_die()
 		return
-	# 未秒杀：回满韧性 + 1.5s 霸体窗 + 转反击
+	# 未秒杀：强制退出跪地/破韧态、复位白闪、回满韧性 + 1.5s 霸体窗 + 切回可行动 AI
+	_reset_flash_state()
 	current_poise = max_poise
 	_poise_immune_timer = stagger_immune_duration
 	_stagger_hits = 0
 	_stagger_damage_taken = 0.0
+	_stagger_forced_reason = ""
 	_state = State.PHASE_ROAR
 	_state_timer = 0.42 / _spd_mult
+	_attack_dealt = false
+	set_physics_process(true)
 	_play_anim("idle")
 
 
@@ -345,6 +405,7 @@ func _fire_ember_wave(count: int = 3) -> void:
 func start_sweep_wave() -> void:
 	if _state == State.DEAD:
 		return
+	_reset_flash_state()
 	wake_up()
 	sweep_wave_count += 1
 	_state = State.SWEEP_WAVE
@@ -359,6 +420,7 @@ func start_sweep_wave() -> void:
 
 ## 阶段转场吼叫震退
 func trigger_phase_roar() -> void:
+	_reset_flash_state()
 	phase_roar_count += 1
 	_state = State.PHASE_ROAR
 	_state_timer = 0.58 / _spd_mult
@@ -378,6 +440,7 @@ func trigger_phase_roar() -> void:
 func start_red_parry_lunge() -> void:
 	if _state == State.DEAD:
 		return
+	_reset_flash_state()
 	wake_up()
 	_state = State.RED_WINDUP
 	_state_timer = 0.42 / _spd_mult
@@ -391,8 +454,8 @@ func _physics_process(delta: float) -> void:
 	_anim_clock += delta
 	if _flash_timer > 0.0:
 		_flash_timer = maxf(0.0, _flash_timer - delta)
-		if _flash_timer <= 0.0 and _flash_mat != null:
-			_flash_mat.set_shader_parameter("flash_amount", 0.0)
+		if _flash_timer <= 0.0:
+			_set_flash_amount(0.0)
 	if _poise_immune_timer > 0.0:
 		_poise_immune_timer = maxf(0.0, _poise_immune_timer - delta)
 
@@ -616,8 +679,7 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, _hit_dir: int) -> 
 
 	current_hp = maxi(0, next_hp)
 	velocity.x += knockback.x * 0.35
-	if _flash_mat != null:
-		_flash_mat.set_shader_parameter("flash_amount", 1.0)
+	_set_flash_amount(1.0)
 	_flash_timer = 0.070 if is_crit else 0.050
 	start_hit_jitter(0.0, 2.5)
 	hp_updated.emit(current_hp, max_hp, phase)
@@ -647,6 +709,7 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, _hit_dir: int) -> 
 
 
 func _die() -> void:
+	_reset_flash_state()
 	_state = State.DEAD
 	awake = false
 	collision_layer = 0

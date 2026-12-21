@@ -465,6 +465,11 @@ func _run_all() -> void:
 	await _frames(2)
 
 	# ==================== 9. 存档保留等级/四维/主动技 ====================
+	# V8.1 存档规则：战斗中有激活敌怪时禁存；本段只验证存档字段完整，先清理试靶回非战斗态
+	for _en in get_nodes_in_group("enemies"):
+		if _en is Node and is_instance_valid(_en):
+			(_en as Node).queue_free()
+	await _frames(3)
 	gs.set("current_room_id", "prologue_act2")
 	gs.set("current_chapter_id", "ch0_prologue")
 	gs.call("add_ink_energy", "feibai", 3)

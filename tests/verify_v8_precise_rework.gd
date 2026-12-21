@@ -537,8 +537,7 @@ func _test_1_no_heavy_core_loop() -> void:
 	gs.set("current_hp", int(gs.get("max_hp")))
 	gs.call("cancel_hitstop")
 	Engine.time_scale = 1.0
-	_check((room.get("hud") as Node).get("_keys_hint_label") is Label and not ((room.get("hud") as Node).get("_keys_hint_label") as Label).text.contains("1-4") and not ((room.get("hud") as Node).get("_keys_hint_label") as Label).text.contains("重击"),
-		"HUD 底部提示无 1-4 单键墨技与重击文案")
+	_check(not _hud_has_persistent_key_hint(room.get("hud") as Node), "V8.1 HUD 已移除底部常驻键位栏且无 1-4 单键墨技/重击文案")
 	await _close_room(room)
 
 
@@ -742,6 +741,7 @@ func _test_3_consumed_world_ids() -> void:
 		_check(bool(gs.call("is_world_consumed", "unique_drop:ch1_01:wpn_ch1_bridge_remnant")), "独一掉落地拾取后写入 consumed_world_ids")
 	var pu2: Variant = room_ch.call("_spawn_loot_pickup", "wpn_ch1_bridge_remnant", Vector2(360.0, 230.0))
 	_check(pu2 == null, "同一独一掉落消耗后不再刷新")
+	await _calm_combat_for_save()
 	_check(bool(gs.call("save_game", TMP_SAVE)), "残卷/卷轴/独一掉落状态存盘")
 	await _close_room(room_ch)
 	gs.call("start_new_journey")
@@ -806,6 +806,7 @@ func _test_4_save_slots_checkpoint_boss_lock() -> void:
 	gs.call("recalculate_player_stats")
 	var saved_stats: Dictionary = (gs.get("computed_stats") as Dictionary).duplicate(true)
 	var slot_weapon_before: String = str((ask.get("equipped_slots") as Array)[0])
+	await _calm_combat_for_save()
 	_check(bool(gs.call("save_game", TMP_SAVE)), "完整状态写入测试存档")
 	await _close_room(room)
 	# 全部扰动
@@ -1322,7 +1323,8 @@ func _test_7_shortcut_bidirectional() -> void:
 			await physics_frame
 		Input.action_release("move_left")
 		_check((player as Node2D).global_position.x < (gate as Node2D).global_position.x - 4.0, "%s 实机物理可从右向左自由穿过开启的铁门" % rid)
-		# 持久化
+		# 持久化（V8.1：清除非战斗态试靶后再存盘）
+		await _calm_combat_for_save()
 		_check(bool(gs.call("save_game", TMP_SAVE)), "%s 捷径状态存盘" % rid)
 		await _close_room(room)
 		gs.call("start_new_journey")
@@ -1569,8 +1571,8 @@ func _test_8_keys_skill_wheel_iframes_categories() -> void:
 	var hud: Node = room.get("hud") as Node
 	var labels: Array = hud.get("_skill_labels") as Array
 	_check(str((labels[0] as Label).text).contains("Q+W") and str((labels[3] as Label).text).contains("Q+A"), "HUD 技能槽显示组合键 Q+W/Q+A（键盘模式）")
-	_check(not str((labels[0] as Label).text).contains("[1]") and not (hud.get("_keys_hint_label") as Label).text.contains("1-4"),
-		"HUD 无 1-4 单键/重击残留")
+	_check(not str((labels[0] as Label).text).contains("[1]") and not _hud_has_persistent_key_hint(hud) and not str((labels[0] as Label).text).contains("重击"),
+		"HUD 无 1-4 单键/重击残留且无底部常驻键位栏")
 	ics.handle_input_event(_joy_button_event(JOY_BUTTON_X, true))
 	await _frames(2)
 	_check(str((labels[0] as Label).text).contains("RT+↑") and str((labels[3] as Label).text).contains("RT+←"), "HUD 技能槽手柄模式切为 RT+↑/RT+←")
@@ -1634,7 +1636,7 @@ func _test_9_npc_contrast() -> void:
 	var out_txt: String = ""
 	for s_v in out_arr:
 		out_txt += str(s_v)
-	_check(rc == 0 and out_txt.contains("SUMMARY: 21 items, ALL PASS"), "normalize_pixel_art.py --check 幂等校验全部 21 项 PASS（rc=%d）" % rc)
+	_check(rc == 0 and out_txt.contains("SUMMARY: 23 items, ALL PASS"), "normalize_pixel_art.py --check 幂等校验全部 23 项 PASS（含 V8.1 引魂灯，rc=%d）" % rc)
 	for rel in ["assets/sprites/bosses_npcs/npc_blacksmith.png", "assets/sprites/bosses_npcs/npc_blind_musician.png"]:
 		var img: Image = Image.load_from_file(ProjectSettings.globalize_path("res://" + rel))
 		_check(img != null and img.get_height() == 44 and img.get_width() >= 30, "%s 像素硬标尺 44px（%dx%d）" % [rel.get_file(), img.get_width() if img != null else 0, img.get_height() if img != null else 0])
@@ -1851,7 +1853,9 @@ func _test_12_title_and_gamepad_ui() -> void:
 	_check(tlabel.get_theme_constant("outline_size") <= 2, "标题去除厚重黑体白字描边（outline=%d）" % tlabel.get_theme_constant("outline_size"))
 	var bstart: Button = title.get_node("CenterMenu/VBox/BtnStart") as Button
 	_check(bstart.has_theme_stylebox_override("focus") and bstart.has_theme_stylebox_override("normal"), "主菜单按钮使用半透明水墨笔刷样式与选中金边 stylebox")
-	_check(bstart.get_theme_stylebox("normal").bg_color.a < 0.75, "按钮移除厚重灰矩形底板（normal alpha=%.2f）" % bstart.get_theme_stylebox("normal").bg_color.a)
+	var bstart_normal: StyleBox = bstart.get_theme_stylebox("normal")
+	_check(bstart_normal is StyleBoxTexture and (bstart_normal as StyleBoxTexture).texture != null and (bstart_normal as StyleBoxTexture).texture_margin_left > 0.0 and bstart.has_meta("ink_ui_skin"),
+		"主菜单按钮使用统一暗墨古铜 NinePatch 样式（StyleBoxTexture + 九宫格边距，非默认灰框）")
 	_check(title.get_viewport().gui_get_focus_owner() == bstart, "标题页初始焦点在开始按钮")
 	# 手柄 A：开始 → 3 槽位存档选择页淡入
 	await _push_joy_tap(JOY_BUTTON_A)
@@ -2273,6 +2277,31 @@ func _collect_files_recursive(root: String, ext: String, out: Array[String]) -> 
 		if d.begins_with("."):
 			continue
 		_collect_files_recursive(root.path_join(d), ext, out)
+
+
+func _hud_has_persistent_key_hint(hud: Node) -> bool:
+	if hud == null:
+		return false
+	if hud.get("_keys_hint_label") != null:
+		return true
+	if hud.find_child("DeviceKeysHint", true, false) != null:
+		return true
+	for l in hud.find_children("*", "Label", true, false):
+		var lbl: Label = l as Label
+		if lbl == null or not lbl.visible:
+			continue
+		var tx: String = lbl.text
+		if tx.contains("A/D移") or tx.contains("Space跳") or tx.contains("摇杆移 · A跳") or tx.contains("Q+方向 墨技"):
+			return true
+	return false
+
+
+func _calm_combat_for_save() -> void:
+	# V8.1 非战斗才可存：清理测试房中仍存活的普通敌怪（Boss 房另有禁存断言，不在此清理 Boss）
+	for en in get_nodes_in_group("enemies"):
+		if en is Node and is_instance_valid(en) and not (en as Node).is_in_group("bosses"):
+			(en as Node).queue_free()
+	await _frames(3)
 
 
 func and_owner_focus(ctrl: Control, main_root: Window) -> bool:

@@ -72,7 +72,7 @@ func get_block_hint_text() -> String:
 
 
 func is_save_blocked_ui() -> bool:
-	return GameState.is_boss_fight_active()
+	return not bool(GameState.can_save_now().get("ok", true))
 
 
 func _style(bg: Color, border: Color, pad: float = 4.0) -> StyleBoxFlat:
@@ -100,7 +100,7 @@ func _build_ui() -> void:
 	_frame.name = "SaveMenuFrame"
 	_frame.position = Vector2(20.0, 10.0)
 	_frame.size = Vector2(440.0, 250.0)
-	_frame.add_theme_stylebox_override("panel", _style(COLOR_INK_BASE, COLOR_BORDER_COOL, 6.0))
+	UiThemeFactory.apply_panel(_frame, "panel")
 	_backdrop.add_child(_frame)
 
 	var root_v: VBoxContainer = VBoxContainer.new()
@@ -137,7 +137,7 @@ func _build_ui() -> void:
 		var card: PanelContainer = PanelContainer.new()
 		card.name = "SaveSlotCard_%d" % slot
 		card.custom_minimum_size = Vector2(0.0, 36.0)
-		card.add_theme_stylebox_override("panel", _style(COLOR_INK_CARD, Color(0.36, 0.46, 0.50, 0.78), 3.0))
+		UiThemeFactory.apply_panel(card, "inset")
 		root_v.add_child(card)
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_theme_constant_override("separation", 4)
@@ -213,6 +213,7 @@ func _build_ui() -> void:
 	footer.add_theme_font_size_override("font_size", 6)
 	footer.add_theme_color_override("font_color", Color(0.66, 0.74, 0.77, 0.92))
 	root_v.add_child(footer)
+	UiThemeFactory.apply_buttons_recursive(_frame, "tab")
 
 
 func open_menu(context: String = "pause", initial_slot: int = -1) -> void:
@@ -278,7 +279,9 @@ func _format_playtime(sec: float) -> String:
 func refresh() -> void:
 	if _backdrop == null:
 		return
-	var blocked: bool = GameState.is_boss_fight_active()
+	var save_check: Dictionary = GameState.can_save_now()
+	var blocked: bool = not bool(save_check.get("ok", true))
+	var block_reason: String = str(save_check.get("reason", ""))
 	if _title_label != null:
 		_title_label.text = "存 档 · 落 灯（前哨灯台）" if _context == "checkpoint" else "存 档 · 落 灯"
 	if _btn_rest != null:
@@ -286,7 +289,7 @@ func refresh() -> void:
 		_btn_rest.disabled = blocked
 	if _hint_label != null:
 		if blocked:
-			_hint_label.text = GameState.SAVE_BLOCKED_BOSS_REASON
+			_hint_label.text = block_reason
 			_hint_label.add_theme_color_override("font_color", Color(0.92, 0.34, 0.24, 0.98))
 		else:
 			_hint_label.text = "落灯存盘 · 3 个独立槽位随时可存/可读（当前槽位 %d）" % GameState.active_save_slot
@@ -334,8 +337,9 @@ func refresh() -> void:
 
 func _on_save_pressed(slot: int) -> void:
 	_selected_slot = slot
-	if GameState.is_boss_fight_active():
-		_last_status = GameState.SAVE_BLOCKED_BOSS_REASON
+	var save_check: Dictionary = GameState.can_save_now()
+	if not bool(save_check.get("ok", true)):
+		_last_status = str(save_check.get("reason", GameState.SAVE_BLOCKED_BOSS_REASON))
 		_status_label.text = _last_status
 		refresh()
 		return
@@ -389,8 +393,9 @@ func _on_delete_pressed(slot: int) -> void:
 
 
 func _on_rest_pressed() -> void:
-	if GameState.is_boss_fight_active():
-		_last_status = GameState.SAVE_BLOCKED_BOSS_REASON
+	var save_check: Dictionary = GameState.can_save_now()
+	if not bool(save_check.get("ok", true)):
+		_last_status = str(save_check.get("reason", GameState.SAVE_BLOCKED_BOSS_REASON))
 		if _status_label != null:
 			_status_label.text = _last_status
 		return
@@ -427,7 +432,7 @@ func get_status_text() -> String:
 
 func try_save_slot(slot: int) -> bool:
 	_on_save_pressed(slot)
-	return GameState.get_save_slot_summary(slot).get("exists", false) == true and not GameState.is_boss_fight_active()
+	return GameState.get_save_slot_summary(slot).get("exists", false) == true and bool(GameState.can_save_now().get("ok", false))
 
 
 func try_load_slot(slot: int) -> bool:

@@ -50,6 +50,7 @@ var _is_red_glint_windup: bool = false
 var _alerted: bool = false
 var _flash_mat: ShaderMaterial = null
 var _flash_timer: float = 0.0
+var flash_amount: float = 0.0
 var _ink_trail: CPUParticles2D = null
 var _anim_clock: float = 0.0
 var _jump_cd: float = 0.0
@@ -71,6 +72,7 @@ const ELITE_STAGGER_HIT_BREAK: int = 3
 const ELITE_POISE_IMMUNE_SEC: float = 1.5
 var _poise_immune_timer: float = 0.0
 var _stagger_hits: int = 0
+var _stagger_damage_taken: float = 0.0
 var _stagger_forced_breaks: int = 0
 var _stagger_forced_reason: String = ""
 var _last_boss_audio_slot: String = ""
@@ -232,6 +234,8 @@ func _find_player() -> Node2D:
 
 
 func is_executable() -> bool:
+	if _poise_immune_timer > 0.0:
+		return false
 	if current_hp <= 0:
 		return false
 	if _state == AiState.POISE_BROKEN:
@@ -312,17 +316,18 @@ func _elite_force_stagger_break(reason: String) -> void:
 func take_poise_damage(amount: float) -> void:
 	if _state == AiState.DEAD or amount <= 0.0:
 		return
-	if _is_elite_boss() and (_state == AiState.POISE_BROKEN or _poise_immune_timer > 0.0):
+	if _state == AiState.POISE_BROKEN or _poise_immune_timer > 0.0:
 		return
 	current_poise = maxf(0.0, current_poise - amount)
 	_poise_regen_delay = 2.6
 	if current_poise <= 0.0 and _state != AiState.POISE_BROKEN:
+		_reset_flash_state()
 		_state = AiState.POISE_BROKEN
-		_state_timer = minf(2.2, 3.2) if _is_elite_boss() else 3.2
-		if _is_elite_boss():
-			_state_timer = 2.0
+		_state_timer = 2.0 if _is_elite_boss() else 2.6
 		_stagger_hits = 0
+		_stagger_damage_taken = 0.0
 		_is_red_glint_windup = false
+		_alerted = true
 		_play_mob_audio("stagger")
 		AudioManager.duck_bgm()
 		GameState.trigger_micro_zoom(1.05)
@@ -331,6 +336,7 @@ func take_poise_damage(amount: float) -> void:
 			ic.call("vibrate", 0.5, 0.9, 0.18, "poise_break", 60)
 		start_hit_jitter(0.0, 2.5)
 		_play_anim("hurt", true)
+		GameState.request_prologue_guide("execute", "破韧！按 {gc:execute} 施展一笔绝墨处决", 2.8)
 	queue_redraw()
 
 
@@ -355,11 +361,18 @@ func receive_execution(exec_dir: int) -> void:
 	if current_hp <= 1:
 		current_hp = maxi(1, floor_hp)
 	velocity = Vector2(float(exec_dir) * 170.0, -65.0)
+	# V8.1 非秒杀处决结束：强制退出破缩/白闪、回满韧性 + 1.5s 霸体，恢复正常 AI
+	_reset_flash_state()
+	current_poise = max_poise
+	_poise_immune_timer = ELITE_POISE_IMMUNE_SEC
+	_stagger_hits = 0
+	_stagger_damage_taken = 0.0
+	_stagger_forced_reason = ""
+	_is_red_glint_windup = false
+	_alerted = true
 	_state = AiState.HURT
-	_state_timer = 0.32
-	if _flash_mat != null:
-		_flash_mat.set_shader_parameter("flash_amount", 1.0)
-		_flash_timer = 0.06
+	_state_timer = 0.30
+	set_physics_process(true)
 	start_hit_jitter(0.0, 2.5)
 	queue_redraw()
 
@@ -401,8 +414,8 @@ func _physics_process(delta: float) -> void:
 		_afterimage_cd = maxf(0.0, _afterimage_cd - delta)
 	if _flash_timer > 0.0:
 		_flash_timer = maxf(0.0, _flash_timer - delta)
-		if _flash_timer <= 0.0 and _flash_mat != null:
-			_flash_mat.set_shader_parameter("flash_amount", 0.0)
+		if _flash_timer <= 0.0:
+			_set_flash_amount(0.0)
 	if _poise_immune_timer > 0.0:
 		_poise_immune_timer = maxf(0.0, _poise_immune_timer - delta)
 	if _poise_regen_delay > 0.0:
@@ -462,6 +475,7 @@ func _physics_process(delta: float) -> void:
 			if dist_x <= detect_range and absf(dy) <= 145.0:
 				_alerted = true
 				_state = AiState.CHASE
+				GameState.request_prologue_guide("attack", "遇敌！{gc:light_attack} 挥剑斩击 · 破敌势", 2.8)
 
 		AiState.CHASE:
 			_set_facing(dir_to_player)
@@ -613,7 +627,8 @@ func _physics_process(delta: float) -> void:
 					_state_timer = 0.24
 					_play_mob_audio("roar")
 				else:
-					current_poise = max_poise * 0.55
+					current_poise = max_poise
+					_poise_immune_timer = ELITE_POISE_IMMUNE_SEC
 					_state = AiState.CHASE
 
 	if not _is_floating:
@@ -645,6 +660,7 @@ func state_force_windup(extra_delay: float = 0.0) -> void:
 		if p != null and p.has_method("show_micro_hint") and not GameState.seen_micro_hints.has("red_glint"):
 			GameState.seen_micro_hints["red_glint"] = true
 			p.call("show_micro_hint", InputConfigSystem.glyphize("红光预警！{g:parry}弹反 / {g:dash}闪避"), 2.0)
+		GameState.request_prologue_guide("parry", "红光预警！{g:parry} 格挡弹反 / {g:dash} 闪避", 2.8)
 
 
 func _fire_ranged_bolt() -> void:
@@ -727,9 +743,63 @@ func get_hp_ratio() -> float:
 	return clampf(float(current_hp) / float(maxi(1, max_hp)), 0.0, 1.0)
 
 
+func is_dead_state() -> bool:
+	return _state == AiState.DEAD
+
+
+func is_in_active_combat() -> bool:
+	if _state == AiState.DEAD:
+		return false
+	if _alerted:
+		return true
+	return _state == AiState.CHASE or _state == AiState.WINDUP or _state == AiState.ATTACK or _state == AiState.RECOVER or _state == AiState.HURT or _state == AiState.POISE_BROKEN
+
+
+func _set_flash_amount(v: float) -> void:
+	flash_amount = clampf(v, 0.0, 1.0)
+	if _flash_mat != null:
+		_flash_mat.set_shader_parameter("flash_amount", flash_amount)
+
+
+func _reset_flash_state() -> void:
+	_flash_timer = 0.0
+	_set_flash_amount(0.0)
+	if sprite != null:
+		sprite.modulate = Color.WHITE
+		sprite.self_modulate = Color.WHITE
+
+
+func get_flash_amount() -> float:
+	return flash_amount
+
+
+func get_flash_shader_amount() -> float:
+	if _flash_mat != null:
+		return float(_flash_mat.get_shader_parameter("flash_amount"))
+	return 0.0
+
+
+func force_recover_after_execution() -> void:
+	if _state == AiState.DEAD:
+		return
+	set_physics_process(true)
+	_reset_flash_state()
+	if _state == AiState.POISE_BROKEN or _state == AiState.HURT:
+		current_poise = max_poise
+		_poise_immune_timer = ELITE_POISE_IMMUNE_SEC
+		_stagger_hits = 0
+		_is_red_glint_windup = false
+		_state = AiState.CHASE
+		_state_timer = 0.2
+		_alerted = true
+	if _state_timer <= 0.0 or is_nan(_state_timer):
+		_state_timer = 0.24
+
+
 func apply_poise_stagger(duration: float) -> void:
 	if _state == AiState.DEAD or _state == AiState.POISE_BROKEN:
 		return
+	_reset_flash_state()
 	_state = AiState.HURT
 	_state_timer = maxf(_state_timer, duration)
 	_play_anim("hurt", true)
@@ -784,8 +854,7 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, hit_dir: int) -> b
 	_alerted = true
 	_set_facing(-hit_dir)
 	velocity = knockback * (0.45 if _shield_intact else 1.0)
-	if _flash_mat != null:
-		_flash_mat.set_shader_parameter("flash_amount", 1.0)
+	_set_flash_amount(1.0)
 	_flash_timer = 0.068 if is_crit else 0.052
 	start_hit_jitter(0.0, 2.5)
 
@@ -806,6 +875,7 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, hit_dir: int) -> b
 
 
 func _die() -> void:
+	_reset_flash_state()
 	_state = AiState.DEAD
 	_is_red_glint_windup = false
 	collision_layer = 0
