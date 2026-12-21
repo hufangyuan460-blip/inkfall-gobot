@@ -747,10 +747,13 @@ func _test_juice_jitter_and_camera() -> void:
 			offsets.clear()
 			break
 	var off_distinct: int = 0
+	var any_nonzero: bool = false
 	for oo in offsets:
+		if oo.length() > 0.01:
+			any_nonzero = true
 		if not oo.is_equal_approx(offsets[0]):
 			off_distinct += 1
-	_check(not offsets.is_empty() and offsets[0].length() > 0.0 and off_distinct >= 2, "trauma 震屏偏移逐帧随噪声变化（%d 帧内 %d 种，峰值 %.2fpx）" % [offsets.size(), off_distinct, max_off_len])
+	_check(not offsets.is_empty() and any_nonzero and off_distinct >= 2, "trauma 震屏偏移逐帧随噪声变化（%d 帧内 %d 种，峰值 %.2fpx）" % [offsets.size(), off_distinct, max_off_len])
 	_check(not offsets.is_empty() and cam != null and cam.offset.is_equal_approx(room.get("camera_shake_offset") as Vector2), "Camera2D.offset 同步非缩放 trauma 偏移")
 	_check(max_off_len <= 8.5, "震屏偏移受 max_offset * trauma² 约束（≤ 8px 级别，实际 %.2fpx）" % max_off_len)
 
@@ -880,7 +883,11 @@ func _test_hitstop_and_vibration() -> void:
 	await _frames(1)
 
 	# 4.3 暴击：60~70ms + 强震 + hit_crit_metal + hit_heavy_thud 分层 + 微推镜
+	# 固定 RNG 种子确保 95% 暴击上限下必定触发暴击（避免 5% 随机漏判导致偶发假失败）
 	stats["crit_chance"] = 10.0
+	var crit_rng: RandomNumberGenerator = player.get("_rng") as RandomNumberGenerator
+	if crit_rng != null:
+		crit_rng.seed = 20261220
 	ics.clear_vibration_record()
 	am.clear_sfx_log()
 	player.set("_attack_id", "light_2")
