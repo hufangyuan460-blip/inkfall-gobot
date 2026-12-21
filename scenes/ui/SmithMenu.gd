@@ -218,6 +218,7 @@ func _build_ui() -> void:
 	btn_dismantle.text = "一键分解凡品（未锁定）"
 	btn_dismantle.custom_minimum_size = Vector2(0.0, 18.0)
 	btn_dismantle.add_theme_font_size_override("font_size", 7)
+	btn_dismantle.focus_mode = Control.FOCUS_ALL
 	btn_dismantle.pressed.connect(func() -> void:
 		var res: Dictionary = InventorySystem.dismantle_common_equipment()
 		var cnt: int = int(res.get("dismantled_count", 0))
@@ -307,6 +308,7 @@ func refresh() -> void:
 		b.text = "%d合1" % int(rec.get("from_count", 3))
 		b.custom_minimum_size = Vector2(0.0, 15.0)
 		b.add_theme_font_size_override("font_size", 6)
+		b.focus_mode = Control.FOCUS_ALL
 		b.pressed.connect(func() -> void: craft_key(from_k))
 		vb.add_child(b)
 		_key_row.add_child(vb)
@@ -321,6 +323,7 @@ func new_enhance_button(uid: String, lvl: int, max_lvl: int) -> Button:
 	btn.disabled = lvl >= max_lvl
 	btn.custom_minimum_size = Vector2(48.0, 15.0)
 	btn.add_theme_font_size_override("font_size", 7)
+	btn.focus_mode = Control.FOCUS_ALL
 	btn.pressed.connect(func() -> void: enhance_uid(uid))
 	return btn
 

@@ -1,0 +1,276 @@
+{
+  "version": 1,
+  "schema": "boss_audio_v1",
+  "required_slots": [
+    "telegraph",
+    "roar",
+    "sweep",
+    "slam",
+    "dive",
+    "ink_wave",
+    "stagger",
+    "death"
+  ],
+  "default_bus": "SFX",
+  "default_pitch_jitter": 0.06,
+  "missing_policy": "静默降级：槽位 paths 为空或文件缺失时不播放、不合成、不报错",
+  "notes": "全部为真实 CC0 录音文件（assets/audio/sfx），严禁金属刀剑池与程序合成波；缺真实龙吟/重击录音的槽位 paths 留空并标 TODO。",
+  "bosses": {
+    "pro_boss_gatekeeper": {
+      "display_name": "焚门守卫",
+      "slots": {
+        "telegraph": {
+          "paths": [
+            "res://assets/audio/sfx/enemy-iron-golem-telegraph.ogg",
+            "res://assets/audio/sfx/hit-heavy-thud-1.ogg"
+          ],
+          "pitch_min": 0.58,
+          "pitch_max": 0.72,
+          "volume_db": -1.0,
+          "bus": "SFX"
+        },
+        "roar": {
+          "paths": [
+            "res://assets/audio/sfx/enemy-iron-golem-telegraph.ogg",
+            "res://assets/audio/sfx/hit-heavy-thud-2.ogg"
+          ],
+          "pitch_min": 0.55,
+          "pitch_max": 0.68,
+          "volume_db": 0.5,
+          "bus": "SFX"
+        },
+        "sweep": {
+          "paths": [
+            "res://assets/audio/sfx/enemy-bamboo-thorn-attack.ogg",
+            "res://assets/audio/sfx/dash-whoosh-1.ogg"
+          ],
+          "pitch_min": 0.58,
+          "pitch_max": 0.74,
+          "volume_db": 0.0,
+          "bus": "SFX"
+        },
+        "slam": {
+          "paths": [
+            "res://assets/audio/sfx/hit-heavy-thud-1.ogg",
+            "res://assets/audio/sfx/land-stone-1.ogg",
+            "res://assets/audio/sfx/enemy-iron-golem-attack.ogg"
+          ],
+          "pitch_min": 0.55,
+          "pitch_max": 0.72,
+          "volume_db": 1.0,
+          "bus": "SFX"
+        },
+        "dive": {
+          "paths": [
+            "res://assets/audio/sfx/dash-whoosh-2.ogg",
+            "res://assets/audio/sfx/enemy-iron-golem-attack.ogg"
+          ],
+          "pitch_min": 0.6,
+          "pitch_max": 0.75,
+          "volume_db": -0.5,
+          "bus": "SFX"
+        },
+        "ink_wave": {
+          "paths": [
+            "res://assets/audio/sfx/enemy-ink-wraith-telegraph.ogg",
+            "res://assets/audio/sfx/enemy-ink-wraith-attack.ogg"
+          ],
+          "pitch_min": 0.58,
+          "pitch_max": 0.72,
+          "volume_db": -0.5,
+          "bus": "SFX"
+        },
+        "stagger": {
+          "paths": [
+            "res://assets/audio/sfx/hit-poise-break-1.ogg",
+            "res://assets/audio/sfx/hit-heavy-thud-3.ogg"
+          ],
+          "pitch_min": 0.58,
+          "pitch_max": 0.72,
+          "volume_db": 0.6,
+          "bus": "SFX"
+        },
+        "death": {
+          "paths": [
+            "res://assets/audio/sfx/enemy-iron-golem-death.ogg",
+            "res://assets/audio/sfx/hit-heavy-thud-4.ogg"
+          ],
+          "pitch_min": 0.55,
+          "pitch_max": 0.7,
+          "volume_db": 1.0,
+          "bus": "SFX"
+        }
+      }
+    },
+    "ch1_elite_stele_warden": {
+      "display_name": "断碑执事（baseline 实际 id: ch1_elite_stele_warden）",
+      "slots": {
+        "telegraph": {
+          "paths": [
+            "res://assets/audio/sfx/enemy-iron-golem-telegraph.ogg",
+            "res://assets/audio/sfx/hit-heavy-thud-2.ogg"
+          ],
+          "pitch_min": 0.6,
+          "pitch_max": 0.74,
+          "volume_db": -1.0,
+          "bus": "SFX"
+        },
+        "roar": {
+          "paths": [
+            "res://assets/audio/sfx/enemy-iron-golem-telegraph.ogg",
+            "res://assets/audio/sfx/enemy-bamboo-thorn-telegraph.ogg"
+          ],
+          "pitch_min": 0.58,
+          "pitch_max": 0.7,
+          "volume_db": 0.2,
+          "bus": "SFX"
+        },
+        "sweep": {
+          "paths": [
+            "res://assets/audio/sfx/enemy-bamboo-thorn-attack.ogg",
+            "res://assets/audio/sfx/dash-whoosh-2.ogg"
+          ],
+          "pitch_min": 0.6,
+          "pitch_max": 0.75,
+          "volume_db": 0.0,
+          "bus": "SFX"
+        },
+        "slam": {
+          "paths": [
+            "res://assets/audio/sfx/hit-heavy-thud-2.ogg",
+            "res://assets/audio/sfx/land-stone-2.ogg"
+          ],
+          "pitch_min": 0.58,
+          "pitch_max": 0.73,
+          "volume_db": 0.8,
+          "bus": "SFX"
+        },
+        "dive": {
+          "paths": [
+            "res://assets/audio/sfx/dash-whoosh-3.ogg",
+            "res://assets/audio/sfx/enemy-bamboo-thorn-attack.ogg"
+          ],
+          "pitch_min": 0.62,
+          "pitch_max": 0.75,
+          "volume_db": -0.5,
+          "bus": "SFX"
+        },
+        "ink_wave": {
+          "paths": [
+            "res://assets/audio/sfx/enemy-ink-wraith-attack.ogg",
+            "res://assets/audio/sfx/enemy-ink-wraith-telegraph.ogg"
+          ],
+          "pitch_min": 0.6,
+          "pitch_max": 0.74,
+          "volume_db": -0.5,
+          "bus": "SFX"
+        },
+        "stagger": {
+          "paths": [
+            "res://assets/audio/sfx/hit-poise-break-2.ogg",
+            "res://assets/audio/sfx/hit-heavy-thud-1.ogg"
+          ],
+          "pitch_min": 0.6,
+          "pitch_max": 0.74,
+          "volume_db": 0.5,
+          "bus": "SFX"
+        },
+        "death": {
+          "paths": [
+            "res://assets/audio/sfx/enemy-iron-golem-death.ogg",
+            "res://assets/audio/sfx/enemy-ink-wraith-death.ogg"
+          ],
+          "pitch_min": 0.58,
+          "pitch_max": 0.72,
+          "volume_db": 0.9,
+          "bus": "SFX"
+        }
+      }
+    },
+    "ch1_boss_mojia": {
+      "display_name": "守桥人 · 墨蛟",
+      "slots": {
+        "telegraph": {
+          "paths": [
+            "res://assets/audio/sfx/enemy-ink-wraith-telegraph.ogg",
+            "res://assets/audio/sfx/enemy-iron-golem-telegraph.ogg"
+          ],
+          "pitch_min": 0.55,
+          "pitch_max": 0.68,
+          "volume_db": -1.0,
+          "bus": "SFX"
+        },
+        "roar": {
+          "paths": [],
+          "pitch_min": 0.55,
+          "pitch_max": 0.75,
+          "volume_db": 0.8,
+          "bus": "SFX",
+          "todo": "TODO 真实龙吟/蛟吼录音缺失，待主人亲手替换 paths"
+        },
+        "sweep": {
+          "paths": [
+            "res://assets/audio/sfx/dash-whoosh-1.ogg",
+            "res://assets/audio/sfx/enemy-bamboo-thorn-attack.ogg"
+          ],
+          "pitch_min": 0.58,
+          "pitch_max": 0.74,
+          "volume_db": 0.0,
+          "bus": "SFX"
+        },
+        "slam": {
+          "paths": [
+            "res://assets/audio/sfx/hit-heavy-thud-1.ogg",
+            "res://assets/audio/sfx/land-stone-2.ogg",
+            "res://assets/audio/sfx/enemy-iron-golem-attack.ogg"
+          ],
+          "pitch_min": 0.55,
+          "pitch_max": 0.72,
+          "volume_db": 1.0,
+          "bus": "SFX"
+        },
+        "dive": {
+          "paths": [
+            "res://assets/audio/sfx/dash-whoosh-3.ogg",
+            "res://assets/audio/sfx/enemy-ink-wraith-attack.ogg"
+          ],
+          "pitch_min": 0.58,
+          "pitch_max": 0.75,
+          "volume_db": -0.4,
+          "bus": "SFX"
+        },
+        "ink_wave": {
+          "paths": [
+            "res://assets/audio/sfx/enemy-ink-wraith-attack.ogg",
+            "res://assets/audio/sfx/enemy-ink-wraith-telegraph.ogg"
+          ],
+          "pitch_min": 0.58,
+          "pitch_max": 0.74,
+          "volume_db": -0.4,
+          "bus": "SFX"
+        },
+        "stagger": {
+          "paths": [
+            "res://assets/audio/sfx/hit-poise-break-2.ogg",
+            "res://assets/audio/sfx/hit-heavy-thud-2.ogg"
+          ],
+          "pitch_min": 0.55,
+          "pitch_max": 0.72,
+          "volume_db": 0.6,
+          "bus": "SFX"
+        },
+        "death": {
+          "paths": [
+            "res://assets/audio/sfx/enemy-ink-wraith-death.ogg",
+            "res://assets/audio/sfx/enemy-iron-golem-death.ogg",
+            "res://assets/audio/sfx/hit-heavy-thud-4.ogg"
+          ],
+          "pitch_min": 0.55,
+          "pitch_max": 0.7,
+          "volume_db": 1.0,
+          "bus": "SFX"
+        }
+      }
+    }
+  }
+}

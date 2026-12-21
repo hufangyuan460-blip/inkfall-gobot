@@ -41,7 +41,7 @@ func _run_checks() -> void:
 			_failures.append("Missing room bg: %s" % bg)
 	_check(all_bgs_exist, "All 10 room background JPGs exist and are importable")
 
-	for atk_key in ["light_1", "light_2", "light_3", "heavy"]:
+	for atk_key in ["light_1", "light_2", "light_3", "light_4", "plunge"]:
 		var atk: Dictionary = dl.call("get_attack", atk_key)
 		_check(not atk.is_empty(), "skills.json contains %s" % atk_key)
 
@@ -59,7 +59,7 @@ func _run_checks() -> void:
 	var title_inst: Node = title_packed.instantiate()
 	root.add_child(title_inst)
 	await process_frame
-	_check(title_inst.get_node_or_null("CenterMenu/VBox/BtnStart") != null, "TitleScene has Start/Continue/Settings buttons")
+	_check(title_inst.get_node_or_null("CenterMenu/VBox/BtnStart") != null and title_inst.get_node_or_null("CenterMenu/VBox/BtnSettings") != null and title_inst.get_node_or_null("CenterMenu/VBox/BtnQuit") != null and title_inst.get_node_or_null("CenterMenu/VBox/BtnContinue") == null, "TitleScene has 3 buttons Start/Settings/Quit (no Continue)")
 	title_inst.queue_free()
 	await process_frame
 
@@ -124,13 +124,13 @@ func _run_checks() -> void:
 		mb_right.pressed = true
 		mb_right.position = Vector2(300.0, 200.0)
 		st_player.call("_input", mb_right)
-		_check(bool(st_player.get("_is_attacking")) and str(st_player.get("_attack_id")) == "heavy", "Right mouse click triggers Player heavy attack on large map")
+		_check(not bool(st_player.get("_is_attacking")) and str(st_player.get("_attack_id")) != "heavy", "V8 right mouse click no longer triggers heavy attack (removed)")
 		st_player.call("clear_all_inputs")
 
 	# 8. Vertical combat hitbox reach + Enemy stair-climbing jump AI
-	var heavy_atk: Dictionary = dl.call("get_attack", "heavy")
-	var heavy_sz: Array = heavy_atk.get("hitbox_size", [0.0, 0.0]) as Array
-	_check(heavy_sz.size() >= 2 and float(heavy_sz[1]) >= 48.0, "Heavy attack vertical hitbox reaches across terrace/stair edges")
+	var finisher_atk: Dictionary = dl.call("get_attack", "light_4")
+	var fin_sz: Array = finisher_atk.get("hitbox_size", [0.0, 0.0]) as Array
+	_check(fin_sz.size() >= 2 and float(fin_sz[1]) >= 48.0 and (dl.call("get_attack", "heavy") as Dictionary).is_empty(), "V8 light_4 finisher vertical hitbox reaches across terrace/stair edges (heavy removed)")
 	if not large_mobs.is_empty():
 		var mob: Node = large_mobs[0]
 		var m_sprite: AnimatedSprite2D = mob.get_node("AnimatedSprite2D") as AnimatedSprite2D

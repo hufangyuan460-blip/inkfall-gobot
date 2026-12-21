@@ -58,23 +58,27 @@ func _run_all() -> void:
 	var am: Node = root.get_node("AudioManager")
 
 	# ==================== 1. 键位、数据与动作集 ====================
-	_check(_action_has_key("light_attack", KEY_J) and _action_has_key("heavy_attack", KEY_L), "普攻 J / 重击 L 键位就绪")
+	_check(_action_has_key("light_attack", KEY_J) and not InputMap.has_action("heavy_attack") and not _action_has_key("light_attack", KEY_L), "V8 普攻 J 就绪且重击 L 已移除")
 	_check(_action_has_key("parry", KEY_F) and _action_has_key("execute", KEY_V) and _action_has_key("interact", KEY_E),
 		"弹反 F / 处决 V / 交互 E 键位就绪")
 	_check(_action_has_key("open_inventory", KEY_TAB) and _action_has_key("open_inventory", KEY_I) and _action_has_key("open_inventory", KEY_B),
 		"背包 Tab / I / B 键位就绪")
 	_check(_action_has_key("open_skill_board", KEY_K), "五墨灵盘 K 键位就绪")
-	_check(_action_has_key("active_skill_1", KEY_1) and _action_has_key("active_skill_2", KEY_2)
-		and _action_has_key("active_skill_3", KEY_3) and _action_has_key("active_skill_4", KEY_4),
-		"4 主动墨技独立快捷键 1 / 2 / 3 / 4 就绪")
-	_check(_action_has_key("active_skill_1", KEY_Q) and _action_has_key("active_skill_2", KEY_R),
-		"1/2 槽额外兼容 Q / R，且不与 F/J/K/I/B/E/V/Tab 冲突")
-	_check(not _action_has_key("active_skill_1", KEY_I) and not _action_has_key("active_skill_2", KEY_K),
-		"主动墨技快捷键不与背包 I / 灵盘 K 冲突")
-	for atk_key in ["light_1", "light_2", "light_3", "light_4", "air_1", "air_2", "plunge", "heavy", "heavy_charged"]:
+	_check(not InputMap.has_action("active_skill_1") and not InputMap.has_action("active_skill_2")
+		and not InputMap.has_action("active_skill_3") and not InputMap.has_action("active_skill_4")
+		and _action_has_key("skill_wheel", KEY_Q) and _action_has_joy_axis_value("skill_wheel", JOY_AXIS_TRIGGER_RIGHT, 1.0),
+		"V8 技能仅组合键触发：无 1/2/3/4 单键动作，skill_wheel = Q / RT")
+	_check(_action_has_key("skill_wheel", KEY_Q) and _action_has_key("parry", KEY_F)
+		and _action_has_joy_axis_value("parry", JOY_AXIS_TRIGGER_LEFT, 1.0) and _action_has_key("execute", KEY_V),
+		"V8 组合键轮盘 Q / 弹反 F·LT / 处决 V·RB 就绪，无 1/2/3/4/R 单键冲突")
+	_check(not _action_has_key("skill_wheel", KEY_I) and not _action_has_key("skill_wheel", KEY_K),
+		"技能轮盘快捷键不与背包 I / 灵盘 K 冲突")
+	for atk_key in ["light_1", "light_2", "light_3", "light_4", "air_1", "air_2", "plunge"]:
 		var atk: Dictionary = dl.call("get_attack", atk_key) as Dictionary
 		_check(not atk.is_empty() and float(atk.get("poise_damage", 0.0)) > 0.0 and int(atk.get("hitstop_ms", 0)) >= 40 and int(atk.get("hitstop_ms", 0)) <= 72,
 			"skills.json 动作 %s 含破韧与 40~72ms hitstop" % atk_key)
+	_check((dl.call("get_attack", "heavy") as Dictionary).is_empty() and (dl.call("get_attack", "heavy_charged") as Dictionary).is_empty(),
+		"skills.json 已移除玩家 heavy / heavy_charged 重击数据")
 	_check(am.SFX_POOLS.has("hit_crit_metal") and am.SFX_POOLS.has("swing_charge") and am.SFX_POOLS.has("execute_ink"),
 		"弹反金属鸣响 / 红光前摇 / 处决均复用既有 AudioManager 实录音效挂点")
 
@@ -127,19 +131,16 @@ func _run_all() -> void:
 	player.global_position = Vector2(200.0, 230.0)
 	player.velocity = Vector2.ZERO
 	await _physics(8)
-	# 蓄力重击消耗体力并升级为 heavy_charged
+	# V8 重击已移除：任何 heavy 队列请求回落轻击连段且不消耗体力、不进入 heavy_charged
 	gs.set("stamina", 100.0)
-	Input.action_press("heavy_attack")
+	player.set("_combo_step", 0)
+	player.call("_finish_attack")
 	player.call("_queue_attack", "heavy", 0)
-	var heavy_seen: String = ""
-	for _i in range(12):
-		await physics_frame
-		heavy_seen = str(player.get("_attack_id"))
-		if heavy_seen == "heavy_charged":
-			break
-	Input.action_release("heavy_attack")
-	_check(heavy_seen == "heavy_charged", "长按重击进入蓄力重斩 heavy_charged（%s）" % heavy_seen)
-	_check(float(gs.get("stamina")) < 100.0, "重击消耗体力（剩余 %.1f）" % float(gs.get("stamina")))
+	await _physics(3)
+	var fallback_seen: String = str(player.get("_attack_id"))
+	_check(fallback_seen.begins_with("light_") and fallback_seen != "heavy" and fallback_seen != "heavy_charged",
+		"V8 重击移除后非法 heavy 请求回落轻击连段（%s）" % fallback_seen)
+	_check(is_equal_approx(float(gs.get("stamina")), 100.0), "V8 轻击回落不消耗体力（剩余 %.1f）" % float(gs.get("stamina")))
 	await _physics(24)
 	player.call("_finish_attack")
 	# 输入缓冲：攻击中追加按键 -> 结束后自动接下一段
@@ -350,7 +351,11 @@ func _run_all() -> void:
 	_check(cast3 and is_equal_approx(float(gs.get("ink_intent")), 70.0) and int(gs.get("shield_hp")) > 0 and float(gs.get("shield_counter_poise")) > 0.0,
 		"「引魂障」任意武器可放，消耗 30 墨意生成瞬盾与反震破韧")
 	_check(int(gs.get("current_hp")) > hp_ward_before, "「引魂障」同时回复气血")
-	# 受击反震触发
+	# 受击反震触发（V8 技能全程无敌帧：等待收招恢复可受击后再验证反震）
+	for _wc in range(40):
+		await physics_frame
+		if not bool(player.call("is_skill_casting")):
+			break
 	var ward_dummy: Node = _spawn_dummy(stage, {"id": "v6_ward_dummy", "name": "反震试靶", "tier": "common", "max_hp": 400, "max_poise": 100, "xp_reward": 1})
 	ward_dummy.global_position = Vector2(230.0, 230.0)
 	var ward_poise_before: float = float(ward_dummy.get("current_poise"))
@@ -395,6 +400,8 @@ func _run_all() -> void:
 	_check(skill_labels.size() == 4 and str((skill_labels[0] as Label).text).contains("s"), "HUD 技能槽显示冷却倒计时（%s）" % (str((skill_labels[0] as Label).text) if skill_labels.size() > 0 else ""))
 
 	# ==================== 7. 韧性 / 一笔绝墨处决 / 双倍掉落 + 爆经验 ====================
+	gs.call("set_difficulty", "story", "title")
+	gs.set("difficulty_id", "story")
 	player.global_position = Vector2(200.0, 230.0)
 	player.call("set_facing", 1)
 	player.call("clear_all_inputs")
@@ -486,3 +493,14 @@ func _run_all() -> void:
 		for f in _failures:
 			printerr("  - ", f)
 		quit(1)
+
+
+func _action_has_joy_axis_value(action: String, axis: int, val: float) -> bool:
+	if not InputMap.has_action(action):
+		return false
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventJoypadMotion:
+			var jm: InputEventJoypadMotion = ev as InputEventJoypadMotion
+			if int(jm.axis) == axis and absf(jm.axis_value - val) <= 0.01:
+				return true
+	return false

@@ -15,7 +15,11 @@ var spawn_key: String = "default"
 var label: String = "回灯捷径铁门"
 var requires_enemy: String = ""
 var unlocked: bool = false
+var bidirectional: bool = true
 var _player_near: bool = false
+var _last_approach_side: int = 0
+var _last_use_side: int = 0
+var _last_input_side: int = 0
 var _hint: PanelContainer = null
 var _sprite: Sprite2D = null
 var _glow: SoftGlowFlicker = null
@@ -29,6 +33,7 @@ func configure(cfg: Dictionary) -> void:
 	label = str(cfg.get("label", "回灯捷径铁门"))
 	requires_enemy = str(cfg.get("requires_enemy", ""))
 	global_position = Vector2(float(cfg.get("x", 1400.0)), float(cfg.get("y", 230.0)))
+	bidirectional = bool(cfg.get("bidirectional", true))
 	unlocked = GameState.is_shortcut_unlocked(gate_id)
 
 
@@ -98,12 +103,35 @@ func _sync_visual() -> void:
 				lbl.text = "%s 开启铁门 · %s" % [glyph, label]
 
 
-func set_player_near(near: bool) -> void:
+func set_player_near(near: bool, approach_x: float = INF) -> void:
 	_player_near = near
+	if near and approach_x != INF:
+		_last_approach_side = 1 if approach_x >= global_position.x else -1
 	if _hint != null:
 		_hint.visible = near
 		if near:
+			_sync_visual()
 			_clamp_hint()
+
+
+func get_last_approach_side() -> int:
+	return _last_approach_side
+
+
+func get_last_use_side() -> int:
+	return _last_use_side
+
+
+func is_passable_from_side(side: int) -> bool:
+	if not bidirectional:
+		return unlocked
+	return unlocked and (side < 0 or side > 0)
+
+
+## 从指定一侧通过（-1=左侧 / +1=右侧）：读取侧向触发并保证双向互通
+func try_interact_from_side(side: int) -> bool:
+	_last_input_side = 1 if side >= 0 else -1
+	return try_interact()
 
 
 func _clamp_hint() -> void:
@@ -140,6 +168,7 @@ func try_interact() -> bool:
 			return true
 		return false
 	AudioManager.play_sfx("ui_equip", 0.05)
+	_last_use_side = _last_input_side if _last_input_side != 0 else _last_approach_side
 	gate_used.emit(gate_id, target_room)
 	SceneRouter.go_to_room(target_room, spawn_key)
 	return true

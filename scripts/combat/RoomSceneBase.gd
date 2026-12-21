@@ -40,6 +40,16 @@ var npcs: Array[NpcActor] = []
 var lore_tablets: Array[LoreTablet] = []
 var shortcut_gates: Array[ShortcutGate] = []
 var chapter_gate: ChapterGate = null
+var boss_checkpoint_lamp: BossCheckpointLamp = null
+var save_menu: SaveMenuPanel = null
+var skill_wheel_overlay: SkillWheelOverlay = null
+var _boss_engaged: bool = false
+var _boss_engage_x: float = 9999.0
+var _bridge_rails_shattered: bool = false
+var _bridge_rail_debris_count: int = 0
+var _elite_boss_fight_active: bool = false
+var _boss_engaged_once_announced: bool = false
+var bridge_rails: Array[Node2D] = []
 var _enemy_alive_count: int = 0
 const EXEC_LOOT_FOUNTAIN_DELAY: float = 0.20
 var _last_exec_loot_ids: Array[String] = []
@@ -120,11 +130,14 @@ func _ready() -> void:
 	_spawn_player()
 	_build_prologue_elements()
 	_build_v7_room_elements()
+	_build_boss_checkpoint_if_needed()
 	_snap_camera_to_player()
 	_spawn_enemies()
 	_spawn_boss_if_needed()
 	_build_mist_gates()
 	_build_hud_and_menus()
+	_build_save_menu()
+	_build_skill_wheel_overlay()
 
 	var bridge: ModalHotkeyBridge = ModalHotkeyBridge.new()
 	bridge.name = "ModalHotkeyBridge"
@@ -152,6 +165,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if active_boss != null or _boss_fight_active or _elite_boss_fight_active:
+		GameState.set_boss_fight_active(false)
+	GameState.set_skill_wheel_active(false)
 	if GameState.screen_shake_requested.is_connected(_on_screen_shake_requested):
 		GameState.screen_shake_requested.disconnect(_on_screen_shake_requested)
 	if GameState.micro_zoom_requested.is_connected(_on_micro_zoom_requested):
@@ -306,6 +322,9 @@ func _build_chests() -> void:
 	for entry in list:
 		if typeof(entry) != TYPE_DICTIONARY:
 			continue
+		var cid_chk: String = str((entry as Dictionary).get("id", "chest"))
+		if GameState.is_chest_opened(cid_chk, GameState.current_room_id) or GameState.is_world_object_consumed("chest", cid_chk, GameState.current_room_id):
+			continue
 		var chest: TreasureChest = TreasureChest.new()
 		chest.name = "Chest_%s" % str((entry as Dictionary).get("id", "chest"))
 		chest.z_index = 5
@@ -324,6 +343,11 @@ func _spawn_player() -> void:
 	var sy: float = float(spawn_ys.get(GameState.pending_spawn_key, spawn_ys.get("default", ground_y)))
 	player.position = Vector2(spawn_x, sy)
 	add_child(player)
+	var restored: Variant = GameState.consume_pending_restore_position(GameState.current_room_id)
+	if typeof(restored) == TYPE_VECTOR2:
+		var rp: Vector2 = restored as Vector2
+		player.global_position = Vector2(clampf(rp.x, 20.0, maxf(40.0, room_width - 20.0)), clampf(rp.y, 40.0, ground_y + 40.0))
+		player.velocity = Vector2.ZERO
 	if GameState.pending_spawn_key == "from_right":
 		player.set_facing(-1)
 	else:
@@ -339,12 +363,15 @@ func _build_prologue_elements() -> void:
 	# 1. 序章第 1 幕：石中剑 + 漆黑墨雾与腰间残灯
 	var sis_cfg: Variant = room_data.get("sword_in_stone", {})
 	if typeof(sis_cfg) == TYPE_DICTIONARY and not (sis_cfg as Dictionary).is_empty():
-		sword_in_stone = SwordInStone.new()
-		sword_in_stone.name = "SwordInStone"
-		sword_in_stone.z_index = 6
-		sword_in_stone.configure(sis_cfg as Dictionary)
-		sword_in_stone.sword_drawn.connect(_on_prologue_sword_drawn)
-		add_child(sword_in_stone)
+		var sword_wid: String = GameState.make_world_id("sword", str((sis_cfg as Dictionary).get("trigger", "prologue_draw_sword")), GameState.current_room_id)
+		if not GameState.is_world_consumed(sword_wid) and not GameState.prologue_sword_drawn:
+			sword_in_stone = SwordInStone.new()
+			sword_in_stone.name = "SwordInStone"
+			sword_in_stone.z_index = 6
+			sword_in_stone.configure(sis_cfg as Dictionary)
+			sword_in_stone.set("world_id", sword_wid)
+			sword_in_stone.sword_drawn.connect(_on_prologue_sword_drawn)
+			add_child(sword_in_stone)
 
 	if bool(room_data.get("darkness_fog", false)) and not GameState.prologue_sword_drawn:
 		_dark_fog_layer = CanvasLayer.new()
@@ -367,10 +394,15 @@ func _build_prologue_elements() -> void:
 		var entry: Variant = d_list[i]
 		if typeof(entry) != TYPE_DICTIONARY:
 			continue
+		var d_kind: String = str((entry as Dictionary).get("kind", "prop"))
+		var d_wid: String = GameState.make_world_id("destructible", d_kind, GameState.current_room_id, i)
+		if GameState.is_world_consumed(d_wid):
+			continue
 		var prop: DestructibleProp = DestructibleProp.new()
 		prop.name = "Destructible_%d" % i
 		prop.z_index = 7
 		prop.configure(entry as Dictionary)
+		prop.set("world_id", d_wid)
 		add_child(prop)
 		destructibles.append(prop)
 
@@ -379,8 +411,11 @@ func _build_prologue_elements() -> void:
 	for entry in w_list:
 		if typeof(entry) != TYPE_DICTIONARY:
 			continue
+		var wall_id_chk: String = str((entry as Dictionary).get("id", "wall"))
+		if GameState.is_world_object_consumed("wall", wall_id_chk, GameState.current_room_id):
+			continue
 		var wall: BreakableWall = BreakableWall.new()
-		wall.name = "BreakableWall_%s" % str((entry as Dictionary).get("id", "wall"))
+		wall.name = "BreakableWall_%s" % wall_id_chk
 		wall.z_index = 8
 		wall.configure(entry as Dictionary)
 		add_child(wall)
@@ -391,8 +426,11 @@ func _build_prologue_elements() -> void:
 	for entry in s_list:
 		if typeof(entry) != TYPE_DICTIONARY:
 			continue
+		var sc_id_chk: String = str((entry as Dictionary).get("id", "scroll"))
+		if GameState.is_world_object_consumed("scroll", sc_id_chk, GameState.current_room_id):
+			continue
 		var sc: SkillScrollProp = SkillScrollProp.new()
-		sc.name = "SkillScroll_%s" % str((entry as Dictionary).get("id", "scroll"))
+		sc.name = "SkillScroll_%s" % sc_id_chk
 		sc.z_index = 7
 		sc.configure(entry as Dictionary)
 		add_child(sc)
@@ -435,8 +473,11 @@ func _build_v7_room_elements() -> void:
 	for entry in (room_data.get("lore_tablets", []) as Array):
 		if typeof(entry) != TYPE_DICTIONARY:
 			continue
+		var tab_id_chk: String = str((entry as Dictionary).get("id", "lore"))
+		if GameState.is_world_object_consumed("lore_tablet", tab_id_chk, GameState.current_room_id) or GameState.is_lore_collected(tab_id_chk):
+			continue
 		var tab: LoreTablet = LoreTablet.new()
-		tab.name = "LoreTablet_%s" % str((entry as Dictionary).get("id", "lore"))
+		tab.name = "LoreTablet_%s" % tab_id_chk
 		tab.z_index = 5
 		tab.configure(entry as Dictionary)
 		add_child(tab)
@@ -459,6 +500,13 @@ func _build_v7_room_elements() -> void:
 		chapter_gate.z_index = 8
 		chapter_gate.configure(c2 as Dictionary)
 		add_child(chapter_gate)
+
+
+func get_shortcut_gate(gate_id: String) -> ShortcutGate:
+	for g in shortcut_gates:
+		if g != null and is_instance_valid(g) and g.gate_id == gate_id:
+			return g
+	return null
 
 
 func _on_npc_interacted(npc_id: String) -> void:
@@ -506,6 +554,26 @@ func _spawn_enemies() -> void:
 	_enemy_alive_count = _enemy_nodes_by_id.size()
 
 
+func _build_boss_checkpoint_if_needed() -> void:
+	boss_checkpoint_lamp = null
+	var bc: Variant = room_data.get("boss_checkpoint", {})
+	if typeof(bc) != TYPE_DICTIONARY or (bc as Dictionary).is_empty():
+		return
+	boss_checkpoint_lamp = BossCheckpointLamp.new()
+	boss_checkpoint_lamp.name = "BossCheckpointLamp"
+	boss_checkpoint_lamp.z_index = 7
+	boss_checkpoint_lamp.configure(bc as Dictionary)
+	boss_checkpoint_lamp.lamp_interacted.connect(_on_boss_checkpoint_interacted)
+	add_child(boss_checkpoint_lamp)
+
+
+func _on_boss_checkpoint_interacted() -> void:
+	if save_menu == null:
+		return
+	_close_all_modals()
+	save_menu.open_menu("checkpoint", GameState.active_save_slot)
+
+
 func _spawn_boss_if_needed() -> void:
 	var bcfg: Variant = room_data.get("boss", {})
 	if typeof(bcfg) != TYPE_DICTIONARY or (bcfg as Dictionary).is_empty():
@@ -516,6 +584,9 @@ func _spawn_boss_if_needed() -> void:
 		return
 
 	_boss_fight_active = true
+	_bridge_rails_shattered = false
+	_bridge_rail_debris_count = 0
+	_boss_engaged = (boss_checkpoint_lamp == null)
 	var boss_kind: String = str(_boss_cfg.get("boss_kind", "mojia"))
 	if boss_kind == "gatekeeper":
 		active_boss = BOSS_GATEKEEPER_SCENE.instantiate() as BossGatekeeper
@@ -524,14 +595,130 @@ func _spawn_boss_if_needed() -> void:
 	active_boss.name = "Boss_%s" % bid
 	active_boss.z_index = 9
 	active_boss.call("configure", _boss_cfg)
+	# Boss 门前存档点：Boss 初始沉睡，开战前允许落灯存盘；踏入战区/受击即唤醒并禁存
+	if boss_checkpoint_lamp != null:
+		active_boss.call("set_awake", false)
+		var bc_x: float = boss_checkpoint_lamp.global_position.x
+		var bx: float = float(_boss_cfg.get("x", 580.0))
+		_boss_engage_x = clampf(bx - 320.0, bc_x + 90.0, bx - 80.0)
+		GameState.set_boss_fight_active(false)
+	else:
+		_boss_engage_x = 0.0
+		GameState.set_boss_fight_active(true)
 	active_boss.connect("phase_changed", _on_boss_phase_changed)
 	active_boss.connect("boss_defeated", _on_boss_defeated)
 	active_boss.connect("hp_updated", _on_boss_hp_updated)
 	add_child(active_boss)
 
 	# 进场雾封退路（防战中退房）
-	_rebuild_boss_barriers(float(_boss_cfg.get("arena_left", 24.0)), float(_boss_cfg.get("arena_right", 546.0)), false)
+	var al: float = float(_boss_cfg.get("arena_left", 24.0))
+	var ar: float = float(_boss_cfg.get("arena_right", 546.0))
+	_rebuild_boss_barriers(al, ar, false)
+	_build_bridge_rails(al, ar)
 	_build_boss_hp_bar(str(_boss_cfg.get("name", "守桥人 · 墨蛟")), int(active_boss.get("max_hp")))
+
+
+func _build_bridge_rails(left_x: float, right_x: float) -> void:
+	for r in bridge_rails:
+		if r != null and is_instance_valid(r):
+			r.queue_free()
+	bridge_rails.clear()
+	for side in [["left", left_x], ["right", right_x]]:
+		var rail: Node2D = Node2D.new()
+		rail.name = "BridgeRail_%s" % str(side[0])
+		rail.z_index = 14
+		rail.position = Vector2(float(side[1]), ground_y)
+		rail.set_meta("rail_side", str(side[0]))
+		var post: Polygon2D = Polygon2D.new()
+		var rx: float = -4.0 if str(side[0]) == "left" else -3.0
+		post.polygon = PackedVector2Array([
+			Vector2(rx, -74.0), Vector2(rx + 8.0, -74.0), Vector2(rx + 8.0, 0.0), Vector2(rx, 0.0),
+		])
+		post.color = Color(0.30, 0.35, 0.38, 0.92)
+		rail.add_child(post)
+		var bar: Polygon2D = Polygon2D.new()
+		bar.position = Vector2(0.0, -56.0)
+		bar.polygon = PackedVector2Array([Vector2(-18.0, -3.0), Vector2(18.0, -3.0), Vector2(18.0, 3.0), Vector2(-18.0, 3.0)])
+		bar.color = Color(0.36, 0.42, 0.45, 0.86)
+		rail.add_child(bar)
+		add_child(rail)
+		bridge_rails.append(rail)
+
+
+func _shatter_bridge_rails() -> void:
+	if _bridge_rails_shattered:
+		return
+	_bridge_rails_shattered = true
+	_bridge_rail_debris_count = 0
+	for r in bridge_rails:
+		if r == null or not is_instance_valid(r):
+			continue
+		var rp: Vector2 = (r as Node2D).global_position
+		_bridge_rail_debris_count += 1
+		var debris: CPUParticles2D = CPUParticles2D.new()
+		debris.name = "BridgeRailDebris"
+		debris.global_position = rp + Vector2(0.0, -42.0)
+		debris.one_shot = true
+		debris.explosiveness = 0.92
+		debris.amount = 22
+		debris.lifetime = 0.72
+		debris.direction = Vector2(-1.0 if str(r.get_meta("rail_side", "left")) == "left" else 1.0, -0.7)
+		debris.spread = 46.0
+		debris.gravity = Vector2(0.0, 440.0)
+		debris.initial_velocity_min = 60.0
+		debris.initial_velocity_max = 170.0
+		debris.scale_amount_min = 2.4
+		debris.scale_amount_max = 5.2
+		debris.color = Color(0.34, 0.39, 0.42, 0.95)
+		add_child(debris)
+		debris.emitting = true
+		var tw: Tween = debris.create_tween()
+		tw.tween_interval(0.9)
+		tw.tween_callback(debris.queue_free)
+		(r as Node2D).visible = false
+
+
+func are_bridge_rails_shattered() -> bool:
+	return _bridge_rails_shattered
+
+
+func get_bridge_rail_debris_count() -> int:
+	return _bridge_rail_debris_count
+
+
+func get_boss_arena_bounds() -> Dictionary:
+	if active_boss == null:
+		return {}
+	return {
+		"left": float(active_boss.get("arena_left")),
+		"right": float(active_boss.get("arena_right")),
+		"rails_shattered": _bridge_rails_shattered,
+		"debris_count": _bridge_rail_debris_count,
+	}
+
+
+func engage_boss() -> bool:
+	if active_boss == null:
+		return false
+	_boss_engaged = true
+	GameState.set_boss_fight_active(true)
+	if active_boss.has_method("wake_up"):
+		active_boss.call("wake_up")
+	if not _boss_engaged_once_announced:
+		_boss_engaged_once_announced = true
+		StoryToast.show_notice("劫战已起 · 战中不可落灯存档！", Color(0.92, 0.36, 0.26, 1.0))
+	return true
+
+
+func is_boss_fight_engaged() -> bool:
+	return GameState.is_boss_fight_active()
+
+
+func _on_save_menu_game_loaded(_slot: int) -> void:
+	if save_menu != null and save_menu.is_open():
+		save_menu.close_menu()
+	GameState.request_input_reset("save_menu_load")
+	SceneRouter.go_to_room(GameState.current_room_id, "default")
 
 
 func _rebuild_boss_barriers(left_x: float, right_x: float, phase2_red: bool) -> void:
@@ -620,11 +807,13 @@ func _on_boss_phase_changed(new_phase: int) -> void:
 	if new_phase == 2:
 		var p2_l: float = float(_boss_cfg.get("phase2_left", 168.0))
 		var p2_r: float = float(_boss_cfg.get("phase2_right", 792.0))
+		_shatter_bridge_rails()
 		_rebuild_boss_barriers(p2_l, p2_r, true)
 		if active_boss != null and active_boss.has_method("set_arena_bounds"):
 			active_boss.call("set_arena_bounds", p2_l, p2_r)
 		if player != null:
 			player.global_position.x = clampf(player.global_position.x, p2_l + 14.0, p2_r - 14.0)
+		GameState.trigger_screen_shake(7.2, Vector2(0.0, 1.0))
 		if str(_boss_cfg.get("boss_kind", "mojia")) == "gatekeeper":
 			StoryToast.show_notice("%s 炽墨爆发 · 琥珀残火坠星 + 红光连斩来袭！" % bname, Color(0.92, 0.36, 0.26, 1.0))
 		else:
@@ -636,6 +825,9 @@ func _on_boss_phase_changed(new_phase: int) -> void:
 
 func _on_boss_defeated(_boss_id: String, drop_pos: Vector2) -> void:
 	_boss_fight_active = false
+	_boss_engaged = false
+	GameState.set_boss_fight_active(false)
+	GameState.set_skill_wheel_active(false)
 	_enemy_alive_count = 0
 	if _boss_barrier_node != null and is_instance_valid(_boss_barrier_node):
 		_boss_barrier_node.queue_free()
@@ -692,6 +884,9 @@ func _on_boss_defeated(_boss_id: String, drop_pos: Vector2) -> void:
 
 
 func _on_enemy_defeated(enemy_id: String, drop_item_id: String, drop_pos: Vector2) -> void:
+	if enemy_id == "ch1_elite_stele_warden" or str(enemy_id).contains("elite_stele_warden"):
+		_elite_boss_fight_active = false
+		GameState.set_boss_fight_active(false)
 	var mob_ref: Variant = _enemy_nodes_by_id.get(enemy_id, null)
 	var was_exec: bool = (mob_ref != null and is_instance_valid(mob_ref) and bool(mob_ref.get("was_executed")))
 	MasterySystem.add_mastery_to_equipped(4 if was_exec else 3)
@@ -752,10 +947,17 @@ func _on_enemy_defeated(enemy_id: String, drop_item_id: String, drop_pos: Vector
 
 
 func _spawn_loot_pickup(drop_id: String, spawn_pos: Vector2, delayed: bool = false, origin: Vector2 = Vector2.INF) -> LootPickup:
+	var item_def: Dictionary = DataLoader.get_item(drop_id)
+	var world_id: String = ""
+	if bool(item_def.get("is_unique", false)) or str(item_def.get("category", "")) == "blueprint" or drop_id == "ch1_torn_seal_strip":
+		world_id = GameState.make_world_id("unique_drop", drop_id, GameState.current_room_id)
+		if GameState.is_world_consumed(world_id):
+			return null
 	var pickup: LootPickup = LootPickup.new()
 	pickup.z_index = 8
 	var use_origin: Vector2 = origin if origin != Vector2.INF else spawn_pos
 	pickup.setup(drop_id, spawn_pos, ground_y)
+	pickup.set("world_id", world_id)
 	if delayed:
 		pickup.arm_delayed_spawn(EXEC_LOOT_FOUNTAIN_DELAY, use_origin)
 		_pending_exec_pickups.append(pickup)
@@ -941,6 +1143,30 @@ func _build_hud_and_menus() -> void:
 		add_child(debug_panel)
 
 
+func _build_save_menu() -> void:
+	if save_menu != null:
+		return
+	save_menu = SaveMenuPanel.new()
+	save_menu.name = "SaveMenuPanel"
+	save_menu.game_loaded.connect(_on_save_menu_game_loaded)
+	add_child(save_menu)
+	if hud != null:
+		hud.call("set_save_menu", save_menu)
+	if shrine_menu != null:
+		shrine_menu.call("set_save_menu", save_menu)
+
+
+func _build_skill_wheel_overlay() -> void:
+	if skill_wheel_overlay != null:
+		return
+	skill_wheel_overlay = SkillWheelOverlay.new()
+	skill_wheel_overlay.name = "SkillWheelLayer"
+	skill_wheel_overlay.set_player_ref(player)
+	add_child(skill_wheel_overlay)
+	if GameState.skill_wheel_active:
+		skill_wheel_overlay.call("_on_wheel_changed", true)
+
+
 func is_any_modal_open() -> bool:
 	if hud != null and hud.is_pause_open():
 		return true
@@ -957,6 +1183,8 @@ func is_any_modal_open() -> bool:
 	if lore_panel != null and lore_panel.is_open():
 		return true
 	if debug_panel != null and debug_panel.is_open():
+		return true
+	if save_menu != null and save_menu.is_open():
 		return true
 	return false
 
@@ -976,6 +1204,8 @@ func _close_all_modals() -> void:
 		lore_panel.close_panel()
 	if debug_panel != null and debug_panel.is_open():
 		debug_panel.close_panel()
+	if save_menu != null and save_menu.is_open():
+		save_menu.close_menu()
 	if hud != null and hud.is_pause_open():
 		hud.toggle_pause()
 
@@ -1021,6 +1251,8 @@ func handle_modal_input(event: InputEvent) -> void:
 			musician_dialog.close_dialog()
 		elif lore_panel != null and lore_panel.is_open():
 			lore_panel.close_panel()
+		elif save_menu != null and save_menu.is_open():
+			save_menu.close_menu()
 		elif hud != null:
 			hud.toggle_pause()
 		get_viewport().set_input_as_handled()
@@ -1061,6 +1293,9 @@ func handle_modal_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if is_any_modal_open():
+			return
+		if boss_checkpoint_lamp != null and boss_checkpoint_lamp.try_interact():
+			get_viewport().set_input_as_handled()
 			return
 		for npc in npcs:
 			if npc.try_interact():
@@ -1121,6 +1356,9 @@ func _cycle_open_modal_tab(dir: int) -> bool:
 
 
 func _close_top_modal_if_any() -> bool:
+	if save_menu != null and save_menu.is_open():
+		save_menu.close_menu()
+		return true
 	if debug_panel != null and debug_panel.is_open():
 		debug_panel.close_panel()
 		return true
@@ -1257,7 +1495,22 @@ func _process(delta: float) -> void:
 		return
 
 	var modal_open: bool = is_any_modal_open()
-	var combat_now: bool = _boss_fight_active or _enemy_alive_count > 0
+	# Boss 战接战：踏入战区或 Boss 被唤醒后进入严格禁存状态
+	if active_boss != null and _boss_fight_active:
+		if GameState.is_boss_fight_active():
+			_boss_engaged = true
+		elif not _boss_engaged and player.global_position.x >= _boss_engage_x:
+			engage_boss()
+	# 断碑执事（精英 Boss）接战检测
+	var elite_ref: Variant = _enemy_nodes_by_id.get("ch1_elite_stele_warden", null)
+	if elite_ref != null and is_instance_valid(elite_ref):
+		var ep: Node2D = elite_ref as Node2D
+		if player != null and (absf(player.global_position.x - ep.global_position.x) <= 235.0 or (bool(elite_ref.get("_alerted")) and absf(player.global_position.x - ep.global_position.x) <= 360.0)):
+			if not _elite_boss_fight_active:
+				_elite_boss_fight_active = true
+				GameState.set_boss_fight_active(true)
+				StoryToast.show_notice("断碑执事横碑拦路 · 劫战未歇不可落灯！", Color(0.92, 0.36, 0.26, 1.0))
+	var combat_now: bool = GameState.is_boss_fight_active() or _enemy_alive_count > 0
 	GameState.combat_active = combat_now
 
 	for npc in npcs:
@@ -1270,7 +1523,7 @@ func _process(delta: float) -> void:
 
 	for gate in shortcut_gates:
 		var gdist: float = absf(player.global_position.x - gate.global_position.x)
-		gate.set_player_near(gdist <= ShortcutGate.INTERACT_RADIUS and not modal_open)
+		gate.set_player_near(gdist <= ShortcutGate.INTERACT_RADIUS and not modal_open, player.global_position.x)
 
 	if chapter_gate != null:
 		var cdist: float = absf(player.global_position.x - chapter_gate.global_position.x)
@@ -1279,6 +1532,10 @@ func _process(delta: float) -> void:
 	if shrine_lamp != null:
 		var near: bool = absf(player.global_position.x - shrine_lamp.global_position.x) <= ShrineLamp.INTERACT_RADIUS
 		shrine_lamp.set_player_near(near and not modal_open)
+
+	if boss_checkpoint_lamp != null:
+		var bnear: bool = absf(player.global_position.x - boss_checkpoint_lamp.global_position.x) <= BossCheckpointLamp.INTERACT_RADIUS
+		boss_checkpoint_lamp.set_player_near(bnear and not modal_open)
 
 	if sword_in_stone != null:
 		var sdist: float = absf(player.global_position.x - sword_in_stone.global_position.x)

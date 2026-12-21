@@ -3,6 +3,7 @@ class_name LootPickup
 ## 敌人死亡掉落的可拾取战利品（墨玉浮悬 + 光柱 + 宝箱/钥匙真实图标）。
 
 var item_id: String = "ink_jade_shard"
+var world_id: String = ""
 var _time: float = 0.0
 var _collected: bool = false
 var _vel_y: float = -90.0
@@ -134,4 +135,6 @@ func _on_body_entered(body: Node) -> void:
 		_collected = true
 		AudioManager.play_sfx("ui_equip", 0.05)
 		GameState.add_item(item_id, 1)
+		if not world_id.is_empty():
+			GameState.mark_world_consumed(world_id)
 		queue_free()

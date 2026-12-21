@@ -112,7 +112,7 @@ func _run_all() -> void:
 	_check(bool(gs.call("save_game", SAVE_TMP)), "v3 存档写入成功")
 	var raw: String = FileAccess.get_file_as_string(SAVE_TMP)
 	var parsed: Variant = JSON.parse_string(raw)
-	_check(typeof(parsed) == TYPE_DICTIONARY and int((parsed as Dictionary).get("version", 0)) == 3, "存档版本升级为 v3")
+	_check(typeof(parsed) == TYPE_DICTIONARY and int((parsed as Dictionary).get("version", 0)) >= 4, "存档版本升级为 v4+（完整 3 槽位/consumed/v5 字段）")
 	_check((parsed as Dictionary).has("difficulty_id") and (parsed as Dictionary).has("gourd_charges")
 		and (parsed as Dictionary).has("collected_lore_ids") and (parsed as Dictionary).has("unlocked_shortcuts"), "v3 存档写入难度/葫芦/残卷/捷径字段")
 	gs.set("difficulty_id", "story")
@@ -337,17 +337,18 @@ func _run_all() -> void:
 	player.set("combat_enabled", true)
 	player.set("controls_enabled", true)
 	player.call("set_facing", 1)
-	player.set("_is_attacking", true)
-	player.set("_attack_id", "heavy")
-	player.set("_attack_data", dl.call("get_attack", "heavy"))
-	player.set("_attack_elapsed", 0.05)
-	player.set("_hurt_timer", 0.0)
-	player.set("_invuln_timer", 0.0)
-	var hp0: int = int(gs.get("current_hp"))
-	var hit_acc: bool = bool(player.call("take_hit", 10, 0.0, null, false))
-	_check(hit_acc and str(player.get("_attack_id")) == "heavy" and bool(player.get("_is_attacking")), "核心机制「重击霸体」：重击期间受击不被打断")
+	# V8 重击已移除：验证无 heavy 动作/数据，非法 heavy 队列回落轻击，核心连段仍可用
+	_check(not InputMap.has_action("heavy_attack") and (dl.call("get_attack", "heavy") as Dictionary).is_empty(),
+		"核心机制「重击移除」：heavy_attack 动作与 heavy 数据已删除")
+	player.set("_combo_step", 0)
+	player.call("_finish_attack")
+	player.call("_queue_attack", "heavy", 0)
+	await _physics(3)
+	_check(str(player.get("_attack_id")).begins_with("light_") and bool(player.get("_is_attacking")),
+		"V8 非法重击请求回落轻击连段（%s）" % str(player.get("_attack_id")))
 	player.set("_is_attacking", false)
 	player.call("clear_all_inputs")
+	await _physics(1)
 	gs.call("refill_stamina")
 	gs.set("ink_intent", 0.0)
 	player.set("_parry_window_timer", 0.0)
@@ -394,6 +395,9 @@ func _run_all() -> void:
 	enemy_cfg_map["v7_exec_key_dummy"] = exec_cfg
 	exec_mob.defeated.connect(Callable(stage_m, "_on_enemy_defeated"))
 	await _frames(2)
+	gs.call("set_difficulty", "story", "title")
+	gs.set("difficulty_id", "story")
+	exec_mob.set("current_hp", 20)
 	exec_mob.call("take_poise_damage", 999.0)
 	player.global_position = exec_mob.global_position + Vector2(-20.0, 0.0)
 	exec_mob.set_physics_process(false)
@@ -418,7 +422,7 @@ func _run_all() -> void:
 
 	# ==================== 5. 8 块残碑/残卷 + 回看 ====================
 	var lore_entries: Array = dl.call("get_lore_entries") as Array
-	_check(lore_entries.size() == 8, "lore.json 定义 8 块残碑/残卷（实际 %d）" % lore_entries.size())
+	_check(lore_entries.size() == 6, "lore.json 定义 6 块第一章残碑/残卷（序章残卷已清理，实际 %d）" % lore_entries.size())
 	var lore_fields_ok: bool = true
 	var lore_chapters: Dictionary = {}
 	for le in lore_entries:
@@ -427,19 +431,19 @@ func _run_all() -> void:
 			or str(ld.get("title", "")).is_empty() or str(ld.get("text", "")).is_empty():
 			lore_fields_ok = false
 		lore_chapters[str(ld.get("chapter_id", ""))] = true
-	_check(lore_fields_ok and lore_chapters.has("ch0_prologue") and lore_chapters.has("ch1"), "8 条残卷按 chapter_id 隔离（序章 + 第一章）")
+	_check(lore_fields_ok and lore_chapters.has("ch1") and not lore_chapters.has("ch0_prologue"), "6 条残卷归属第一章，序章无残卷残留")
 	gs.call("start_new_journey")
 	var first_lore_id: String = str((lore_entries[0] as Dictionary).get("id", ""))
 	_check(bool(gs.call("collect_lore", first_lore_id)) and bool(gs.call("is_lore_collected", first_lore_id)), "gs.collect_lore 永久记录残卷")
 	_check(not bool(gs.call("collect_lore", first_lore_id)), "重复收集同一残卷不会重复计数")
-	_check(int(gs.call("get_collected_lore_count")) == 1, "残卷收集进度正确（1/8）")
+	_check(int(gs.call("get_collected_lore_count")) == 1, "残卷收集进度正确（1/6）")
 	var stage_l: Node = await _open_stage("camp_temple")
 	var lore_panel: Node = stage_l.get("lore_panel")
 	lore_panel.call("open_panel")
 	_check(bool(lore_panel.call("is_open")) and paused, "残卷回看面板打开自动暂停")
 	var rows: int = (lore_panel.get("_rows") as Array).size()
-	_check(rows == 8, "残卷回看面板展示全部 8 条（含未收集占位）")
-	_check(str((lore_panel.get("_progress_label") as Label).text).contains("1 / 8"), "残卷面板显示已收集进度 x/8")
+	_check(rows == 6, "残卷回看面板展示全部 6 条（含未收集占位）")
+	_check(str((lore_panel.get("_progress_label") as Label).text).contains("1 / 6"), "残卷面板显示已收集进度 x/6")
 	lore_panel.call("close_panel")
 	_check(not paused, "残卷面板关闭恢复游戏")
 	# 存读档保留收集
@@ -568,7 +572,7 @@ func _run_all() -> void:
 		dbg.call("refill_gourd_full")
 		_check(int(gs.get("gourd_charges")) == 5 and int(gs.get("gourd_max_charges")) == 5, "GM 补满葫芦 5/5")
 		var added_lore: int = int(dbg.call("collect_all_lore"))
-		_check(added_lore == 8 and int(gs.call("get_collected_lore_count")) == 8, "GM 一键集齐 8 残卷")
+		_check(added_lore == 6 and int(gs.call("get_collected_lore_count")) == 6, "GM 一键集齐 6 残卷")
 		# 9 图直跳按钮（quick buttons）
 		var quick_btn_count: int = 0
 		for b in dbg.find_children("*", "Button", true, false):
@@ -579,7 +583,7 @@ func _run_all() -> void:
 		dbg.call("load_preset_maxed")
 		_check(int(gs.get("level")) == 15, "满配测试号等级 Lv.15（实际 %d）" % int(gs.get("level")))
 		_check((sb.call("get_unlocked_node_ids") as Array).size() == 25, "满配测试号整盘 25 节点全开")
-		_check(int(gs.call("get_collected_lore_count")) == 8, "满配测试号 8/8 残卷")
+		_check(int(gs.call("get_collected_lore_count")) == 6, "满配测试号 6/6 残卷")
 		var all_enh3: bool = true
 		for sk_key in ["weapon", "armor", "trinket_0", "trinket_1", "trinket_2", "trinket_3", "trinket_4", "trinket_5"]:
 			var inst_e: Dictionary = inv.call("get_equipped_instance", sk_key) as Dictionary

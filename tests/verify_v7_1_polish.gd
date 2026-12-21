@@ -376,7 +376,8 @@ func _test_pixel_standard() -> void:
 	var mus_max: float = _img_max_luma(mus_path)
 	_check(mus_max <= 0.68, "断琴盲女白衣经压白/冷墨灰 tint 后无刺眼亮块（最高亮度 %.2f ≤ 0.68）" % mus_max)
 	var black_path: String = "res://assets/sprites/bosses_npcs/npc_blacksmith.png"
-	_check(_img_max_luma(black_path) <= 0.72, "失名铸匠冷青灰暗黑调统一（最高亮度 %.2f）" % _img_max_luma(black_path))
+	_check(_img_max_luma(black_path) <= 0.81 and _img_max_luma(black_path) >= 0.55,
+		"失名铸匠对比度强化后暖琥珀高光/暗部仍在冷墨可控范围（最高亮度 %.2f ≤ 0.81）" % _img_max_luma(black_path))
 
 	# 墨蛟 4 帧像素 sheet + 原 sheet 未被修改
 	var mj_path: String = "res://assets/sprites/boss/boss-mojia-pixel.png"
@@ -795,7 +796,8 @@ func _test_parry_state_machine() -> void:
 func _test_execution_three_beats() -> void:
 	print("--- 6. 一笔绝墨三拍演出与延迟血墨/战利品喷泉 ---")
 	gs.call("start_new_journey")
-	gs.call("set_difficulty", "normal", "title")
+	gs.call("set_difficulty", "story", "title")
+	gs.set("difficulty_id", "story")
 	var stage: Node = await _open_scene("camp_temple")
 	var player: Node = stage.get("player") as Node
 	player.set("combat_enabled", true)

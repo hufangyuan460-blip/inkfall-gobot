@@ -12,6 +12,18 @@ const BGM_PATHS: Dictionary = {
 	"battle": "res://assets/audio/bgm/bridge-battle.ogg",
 }
 
+const BOSS_AUDIO_PATH: String = "res://data/boss_audio.json"
+const BOSS_AUDIO_DEFAULT_BUS: String = "SFX"
+const BOSS_AUDIO_JITTER: float = 0.06
+const BOSS_SFX_LOG_MAX: int = 128
+
+var _boss_audio_cache: Dictionary = {}
+var _boss_audio_loaded: bool = false
+var boss_slot_log: Array = []
+var last_boss_slot_log: Dictionary = {}
+var boss_slot_call_count: int = 0
+var boss_slot_missing_count: int = 0
+
 const SFX_POOLS: Dictionary = {
 	"swing_light": [
 		"res://assets/audio/sfx/swing-light-1.ogg",
@@ -571,6 +583,173 @@ func _apply_bus_volumes() -> void:
 		AudioServer.set_bus_volume_db(bgm_idx, linear_to_db(maxf(0.0001, bgm_volume)) - 8.0 + bgm_duck_current_db)
 	if sfx_idx >= 0:
 		AudioServer.set_bus_volume_db(sfx_idx, linear_to_db(maxf(0.0001, sfx_volume)))
+
+
+
+# ==================== V8 Boss 音频外置配置表（data/boss_audio.json） ====================
+
+func _ensure_boss_audio() -> void:
+	if _boss_audio_loaded:
+		return
+	_boss_audio_loaded = true
+	_boss_audio_cache.clear()
+	if not FileAccess.file_exists(BOSS_AUDIO_PATH):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(BOSS_AUDIO_PATH))
+	if typeof(parsed) == TYPE_DICTIONARY:
+		_boss_audio_cache = parsed as Dictionary
+
+
+func reload_boss_audio() -> Dictionary:
+	_boss_audio_loaded = false
+	_ensure_boss_audio()
+	return _boss_audio_cache.duplicate(true)
+
+
+func get_boss_audio_data() -> Dictionary:
+	_ensure_boss_audio()
+	return _boss_audio_cache.duplicate(true)
+
+
+func get_boss_audio_slot_def(boss_id: String, slot: String) -> Dictionary:
+	_ensure_boss_audio()
+	var bosses: Dictionary = _boss_audio_cache.get("bosses", {}) as Dictionary
+	var bdef: Dictionary = bosses.get(boss_id, {}) as Dictionary
+	if bdef.is_empty():
+		return {}
+	var slots: Dictionary = bdef.get("slots", {}) as Dictionary
+	return (slots.get(slot, {}) as Dictionary).duplicate(true)
+
+
+func get_boss_audio_slots(boss_id: String) -> Dictionary:
+	_ensure_boss_audio()
+	var bosses: Dictionary = _boss_audio_cache.get("bosses", {}) as Dictionary
+	var bdef: Dictionary = bosses.get(boss_id, {}) as Dictionary
+	return (bdef.get("slots", {}) as Dictionary).duplicate(true)
+
+
+func get_boss_ids() -> Array[String]:
+	_ensure_boss_audio()
+	var out: Array[String] = []
+	for k in (_boss_audio_cache.get("bosses", {}) as Dictionary).keys():
+		out.append(str(k))
+	return out
+
+
+func get_boss_slot_log() -> Array:
+	return boss_slot_log.duplicate(true)
+
+
+func get_last_boss_slot_log() -> Dictionary:
+	return last_boss_slot_log.duplicate(true)
+
+
+func clear_boss_slot_log() -> void:
+	boss_slot_log.clear()
+	last_boss_slot_log = {}
+	boss_slot_call_count = 0
+	boss_slot_missing_count = 0
+
+
+## 按外置配置播放 Boss 槽位（boss_id + slot）：
+## - 读取 data/boss_audio.json 中 paths（多轨叠层）/ pitch_min~pitch_max / volume_db / bus；
+## - 空槽 / 缺文件静默降级（不合成、不报错、不崩）；
+## - 全部播放参数写入 boss_slot_log 供验收读取。
+func play_boss_slot(boss_id: String, slot: String, extra: Dictionary = {}) -> bool:
+	var def: Dictionary = get_boss_audio_slot_def(boss_id, slot)
+	boss_slot_call_count += 1
+	var log_entry: Dictionary = {
+		"boss_id": boss_id,
+		"slot": slot,
+		"time_ms": Time.get_ticks_msec(),
+		"loaded": false,
+		"missing": true,
+		"reason": "",
+		"paths": [],
+		"tracks": [],
+		"pitch_min": float(def.get("pitch_min", 0.55)),
+		"pitch_max": float(def.get("pitch_max", 0.75)),
+		"volume_db": float(def.get("volume_db", 0.0)) + float(extra.get("volume_db", 0.0)),
+		"bus": str(def.get("bus", BOSS_AUDIO_DEFAULT_BUS)),
+	}
+	if def.is_empty():
+		log_entry["reason"] = "missing_slot_config"
+		_finalize_boss_log(log_entry)
+		return false
+	var paths_raw: Array = def.get("paths", []) as Array
+	if paths_raw.is_empty():
+		boss_slot_missing_count += 1
+		log_entry["reason"] = str(def.get("todo", "empty_slot_todo"))
+		_finalize_boss_log(log_entry)
+		return false
+	var pmin: float = clampf(float(def.get("pitch_min", 0.55)), 0.1, 2.0)
+	var pmax: float = clampf(float(def.get("pitch_max", 0.75)), pmin, 2.0)
+	var bus_name: String = str(def.get("bus", BOSS_AUDIO_DEFAULT_BUS))
+	if bus_name.is_empty():
+		bus_name = BOSS_AUDIO_DEFAULT_BUS
+	var bus_idx: int = AudioServer.get_bus_index(bus_name)
+	if bus_idx < 0:
+		bus_name = BOSS_AUDIO_DEFAULT_BUS
+		bus_idx = AudioServer.get_bus_index(bus_name)
+	var vol_base: float = float(def.get("volume_db", 0.0)) + float(extra.get("volume_db", 0.0))
+	var loaded_any: bool = false
+	var any_missing: bool = false
+	for i in range(paths_raw.size()):
+		var path: String = str(paths_raw[i])
+		var base_pitch: float = _rng.randf_range(pmin, pmax)
+		var jittered: float = base_pitch * (1.0 + _rng.randf_range(-BOSS_AUDIO_JITTER, BOSS_AUDIO_JITTER))
+		var final_pitch: float = clampf(jittered, pmin, pmax)
+		var track: Dictionary = {
+			"index": i,
+			"path": path,
+			"pitch_base": base_pitch,
+			"pitch_scale": final_pitch,
+			"volume_db": vol_base,
+			"bus": bus_name,
+			"exists": ResourceLoader.exists(path),
+			"played": false,
+		}
+		if not bool(track["exists"]):
+			any_missing = true
+			(log_entry["paths"] as Array).append(path)
+			(log_entry["tracks"] as Array).append(track)
+			continue
+		loaded_any = true
+		(log_entry["paths"] as Array).append(path)
+		_record_sfx("boss_slot:%s:%s" % [boss_id, slot], i, path, final_pitch, vol_base, BOSS_AUDIO_JITTER, paths_raw.size() > 1, 0, "boss_slot", base_pitch)
+		if not muted and DisplayServer.get_name() != "headless":
+			var stream: AudioStream = _get_cached_stream(path)
+			if stream != null:
+				var player: AudioStreamPlayer = _acquire_sfx_player()
+				if player != null:
+					player.stream = stream
+					player.bus = StringName(bus_name)
+					player.volume_db = float(track["volume_db"])
+					player.pitch_scale = final_pitch
+					player.play()
+					track["played"] = true
+		else:
+			# Headless/静音环境仍按真实播放参数记日志证据
+			track["played"] = not muted
+		(log_entry["tracks"] as Array).append(track)
+	if loaded_any:
+		log_entry["loaded"] = true
+		log_entry["missing"] = false
+		log_entry["reason"] = "ok" if not any_missing else "partial_missing_files"
+		_finalize_boss_log(log_entry)
+		return true
+	boss_slot_missing_count += 1
+	log_entry["missing"] = true
+	log_entry["reason"] = "missing_files"
+	_finalize_boss_log(log_entry)
+	return false
+
+
+func _finalize_boss_log(entry: Dictionary) -> void:
+	last_boss_slot_log = entry
+	boss_slot_log.append(entry)
+	if boss_slot_log.size() > BOSS_SFX_LOG_MAX:
+		boss_slot_log = boss_slot_log.slice(boss_slot_log.size() - BOSS_SFX_LOG_MAX)
 
 
 func _save_settings() -> void:

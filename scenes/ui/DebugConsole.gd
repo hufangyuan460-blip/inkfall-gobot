@@ -124,6 +124,7 @@ func _make_btn(text: String, cb: Callable, min_h: float = 17.0) -> Button:
 	btn.custom_minimum_size = Vector2(0.0, min_h)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.add_theme_font_size_override("font_size", 7)
+	btn.focus_mode = Control.FOCUS_ALL
 	btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", 0.04)
 		cb.call()
@@ -226,6 +227,7 @@ func _build_ui() -> void:
 	_god_toggle.custom_minimum_size = Vector2(0.0, 16.0)
 	_god_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_god_toggle.add_theme_font_size_override("font_size", 7)
+	_god_toggle.focus_mode = Control.FOCUS_ALL
 	_god_toggle.toggled.connect(func(pressed: bool) -> void:
 		set_god_mode(pressed)
 	)
@@ -235,6 +237,7 @@ func _build_ui() -> void:
 	_ohk_toggle.custom_minimum_size = Vector2(0.0, 16.0)
 	_ohk_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_ohk_toggle.add_theme_font_size_override("font_size", 7)
+	_ohk_toggle.focus_mode = Control.FOCUS_ALL
 	_ohk_toggle.toggled.connect(func(pressed: bool) -> void:
 		set_one_hit_kill(pressed)
 	)
@@ -281,12 +284,14 @@ func _build_ui() -> void:
 	_chapter_select = OptionButton.new()
 	_chapter_select.custom_minimum_size = Vector2(0.0, 16.0)
 	_chapter_select.add_theme_font_size_override("font_size", 7)
+	_chapter_select.focus_mode = Control.FOCUS_ALL
 	_chapter_select.item_selected.connect(_on_chapter_selected)
 	rv.add_child(_chapter_select)
 
 	_room_select = OptionButton.new()
 	_room_select.custom_minimum_size = Vector2(0.0, 16.0)
 	_room_select.add_theme_font_size_override("font_size", 7)
+	_room_select.focus_mode = Control.FOCUS_ALL
 	rv.add_child(_room_select)
 
 	var tp_row: HBoxContainer = HBoxContainer.new()
@@ -438,9 +443,11 @@ func fill_mind_capacity_test(target_capacity: int = 20) -> void:
 func unlock_all_four_ink_arts() -> void:
 	if not OS.is_debug_build():
 		return
+	# GM 一键解锁全部既有主动招式（4 基础 + 5 进阶），并装配 4 个基础分类槽位
+	ActiveSkillSystem.unlock_all_active_skills()
 	ActiveSkillSystem.unlock_all_four_ink_arts()
 	GameState.add_ink_intent(GameState.max_ink_intent)
-	_log_action("已解锁并装配全部 4 个主动墨技（1墨波 / 2飞白掠 / 3镇岳印 / 4引魂障）")
+	_log_action("GM 一键解锁全部主动招式并装配 4 基础槽位（Q+W / Q+D / Q+S / Q+A）")
 
 
 func debug_level_up() -> void:

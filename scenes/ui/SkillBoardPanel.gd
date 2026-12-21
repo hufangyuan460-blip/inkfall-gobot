@@ -234,6 +234,7 @@ var _btn_unlock: Button
 var _skill_slot_row: HBoxContainer
 var _btn_bind_q: Button
 var _btn_bind_r: Button
+var _btn_bind_slots: Dictionary = {}
 var _exchange_target: String = "xuanmo"
 var _exchange_buttons: Dictionary = {}
 var _btn_exchange: Button
@@ -395,6 +396,7 @@ func _build_ui() -> void:
 	btn_close.text = "关闭 [K]"
 	btn_close.custom_minimum_size = Vector2(46.0, 16.0)
 	btn_close.add_theme_font_size_override("font_size", 7)
+	btn_close.focus_mode = Control.FOCUS_ALL
 	btn_close.pressed.connect(close_panel)
 	header.add_child(btn_close)
 
@@ -465,6 +467,7 @@ func _build_ui() -> void:
 	_btn_unlock.text = "点亮节点"
 	_btn_unlock.custom_minimum_size = Vector2(0.0, 20.0)
 	_btn_unlock.add_theme_font_size_override("font_size", 8)
+	_btn_unlock.focus_mode = Control.FOCUS_ALL
 	_btn_unlock.pressed.connect(_on_unlock_button_pressed)
 	rvbox.add_child(_btn_unlock)
 
@@ -473,21 +476,21 @@ func _build_ui() -> void:
 	_skill_slot_row.add_theme_constant_override("separation", 4)
 	rvbox.add_child(_skill_slot_row)
 
-	_btn_bind_q = Button.new()
-	_btn_bind_q.text = "装至 [Q]"
-	_btn_bind_q.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_btn_bind_q.custom_minimum_size = Vector2(0.0, 17.0)
-	_btn_bind_q.add_theme_font_size_override("font_size", 7)
-	_btn_bind_q.pressed.connect(func() -> void: _bind_selected_skill(0))
-	_skill_slot_row.add_child(_btn_bind_q)
-
-	_btn_bind_r = Button.new()
-	_btn_bind_r.text = "装至 [R]"
-	_btn_bind_r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_btn_bind_r.custom_minimum_size = Vector2(0.0, 17.0)
-	_btn_bind_r.add_theme_font_size_override("font_size", 7)
-	_btn_bind_r.pressed.connect(func() -> void: _bind_selected_skill(1))
-	_skill_slot_row.add_child(_btn_bind_r)
+	_btn_bind_slots.clear()
+	for slot_i in range(4):
+		var bind_btn: Button = Button.new()
+		bind_btn.name = "SkillBindSlot_%d" % slot_i
+		bind_btn.text = "装配 %s" % InputConfigSystem.get_wheel_combo_label(slot_i)
+		bind_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bind_btn.custom_minimum_size = Vector2(0.0, 17.0)
+		bind_btn.add_theme_font_size_override("font_size", 6)
+		bind_btn.focus_mode = Control.FOCUS_ALL
+		var captured_slot: int = slot_i
+		bind_btn.pressed.connect(func() -> void: _bind_selected_skill(captured_slot))
+		_skill_slot_row.add_child(bind_btn)
+		_btn_bind_slots[slot_i] = bind_btn
+	_btn_bind_q = _btn_bind_slots.get(0, null) as Button
+	_btn_bind_r = _btn_bind_slots.get(1, null) as Button
 
 	# 底部 3:1 跨色墨能兑换条
 	var ex_panel: PanelContainer = PanelContainer.new()
@@ -510,6 +513,7 @@ func _build_ui() -> void:
 		btn.text = str(br.get("short_name", bid))
 		btn.custom_minimum_size = Vector2(36.0, 17.0)
 		btn.add_theme_font_size_override("font_size", 7)
+		btn.focus_mode = Control.FOCUS_ALL
 		btn.pressed.connect(func() -> void:
 			_exchange_target = bid
 			AudioManager.play_sfx("ui_click", 0.04)
@@ -528,6 +532,7 @@ func _build_ui() -> void:
 	_btn_exchange.text = "炼化 +1"
 	_btn_exchange.custom_minimum_size = Vector2(56.0, 17.0)
 	_btn_exchange.add_theme_font_size_override("font_size", 7)
+	_btn_exchange.focus_mode = Control.FOCUS_ALL
 	_btn_exchange.pressed.connect(_on_exchange_pressed)
 	ex_row.add_child(_btn_exchange)
 
@@ -649,22 +654,52 @@ func _render_node_detail(node_id: String) -> void:
 			str(sk.get("description", "")),
 		]
 		_skill_slot_row.visible = true
-		var in_q: bool = ActiveSkillSystem.get_slot_skill(0) == sid
-		var in_r: bool = ActiveSkillSystem.get_slot_skill(1) == sid
-		_btn_bind_q.text = "[Q] 已装" if in_q else "装至 [Q]"
-		_btn_bind_r.text = "[R] 已装" if in_r else "装至 [R]"
-		_btn_bind_q.add_theme_color_override("font_color", COLOR_AMBER if in_q else COLOR_PAPER_WHITE)
-		_btn_bind_r.add_theme_color_override("font_color", COLOR_AMBER if in_r else COLOR_PAPER_WHITE)
+		var target_cat: String = str(sk.get("category", ""))
+		var target_slot: int = ActiveSkillSystem.get_category_slot(target_cat)
+		for slot_i in range(4):
+			var bb: Button = _btn_bind_slots.get(slot_i, null) as Button
+			if bb == null:
+				continue
+			var combo_txt: String = InputConfigSystem.get_wheel_combo_label(slot_i)
+			var is_target: bool = slot_i == target_slot
+			var in_slot: bool = ActiveSkillSystem.get_slot_skill(slot_i) == sid
+			bb.disabled = not is_target
+			if is_target:
+				if in_slot:
+					bb.text = "已装 %s" % combo_txt
+				else:
+					bb.text = "装至 %s" % combo_txt
+			else:
+				bb.text = "%s 异类" % combo_txt
+			bb.add_theme_color_override("font_color", COLOR_AMBER if (in_slot and is_target) else (COLOR_PAPER_WHITE if is_target else Color(0.46, 0.52, 0.55, 0.70)))
+			bb.add_theme_font_size_override("font_size", 6)
 	else:
 		_skill_slot_row.visible = false
 
 
-func _bind_selected_skill(slot_idx: int) -> void:
+func _bind_selected_skill(slot_idx: int) -> bool:
 	var nd: Dictionary = DataLoader.get_skill_node(_selected_node_id)
 	var sid: String = str((nd.get("effects", {}) as Dictionary).get("unlock_skill", ""))
 	if sid.is_empty():
-		return
+		return false
+	# 仅允许装配到技能所属分类槽位（同类单槽，跨类拒绝）
 	if ActiveSkillSystem.equip_skill(slot_idx, sid):
 		var sk: Dictionary = DataLoader.get_active_skill(sid)
-		StoryToast.show_notice("已将「%s」装配至 [%s] 键" % [str(sk.get("name", sid)), "Q" if slot_idx == 0 else "R"], COLOR_AMBER)
+		StoryToast.show_notice("已将「%s」装配至组合键 %s" % [str(sk.get("name", sid)), InputConfigSystem.get_wheel_combo_label(slot_idx)], COLOR_AMBER)
 		_render_node_detail(_selected_node_id)
+		return true
+	StoryToast.show_notice("跨分类/未解锁招式不可装配（同类仅 1 槽）", COLOR_VERMILION)
+	return false
+
+
+func equip_selected_skill_to_category(category: String) -> bool:
+	var nd: Dictionary = DataLoader.get_skill_node(_selected_node_id)
+	var sid: String = str((nd.get("effects", {}) as Dictionary).get("unlock_skill", ""))
+	if sid.is_empty():
+		return false
+	var slot_idx: int = ActiveSkillSystem.get_category_slot(category)
+	return _bind_selected_skill(slot_idx)
+
+
+func get_bind_buttons() -> Dictionary:
+	return _btn_bind_slots

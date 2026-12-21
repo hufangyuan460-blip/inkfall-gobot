@@ -9,6 +9,7 @@ const INTERACT_RADIUS: float = 36.0
 const ICON_SIZE: float = 26.0
 
 var scroll_id: String = "pro_act3_ink_wave_scroll"
+var world_id: String = ""
 var skill_id: String = "skill_ink_wave"
 var label_text: String = "残简 · 墨波"
 var is_collected: bool = false
@@ -25,7 +26,8 @@ func configure(cfg: Dictionary) -> void:
 	skill_id = str(cfg.get("skill_id", "skill_ink_wave"))
 	label_text = str(cfg.get("label", "残简 · 墨波"))
 	global_position = Vector2(float(cfg.get("x", 518.0)), float(cfg.get("y", 230.0)))
-	is_collected = ActiveSkillSystem.is_skill_unlocked(skill_id)
+	world_id = GameState.make_world_id("scroll", scroll_id, GameState.current_room_id)
+	is_collected = ActiveSkillSystem.is_skill_unlocked(skill_id) or GameState.is_world_consumed(world_id)
 
 
 func _ready() -> void:
@@ -58,6 +60,8 @@ func _ready() -> void:
 		InputConfigSystem.input_device_changed.connect(_on_input_device_changed)
 	_refresh_hint_text()
 	if is_collected:
+		if _hint != null:
+			_hint.visible = false
 		if _icon != null:
 			_icon.visible = false
 		if _glow != null:
@@ -115,6 +119,7 @@ func try_collect() -> bool:
 	if is_collected or not _player_near:
 		return false
 	is_collected = true
+	GameState.mark_world_consumed(world_id if not world_id.is_empty() else GameState.make_world_id("scroll", scroll_id, GameState.current_room_id))
 	if _hint != null:
 		_hint.visible = false
 	if _icon != null:
@@ -125,7 +130,7 @@ func try_collect() -> bool:
 	GameState.add_ink_intent(100.0)
 	AudioManager.play_sfx("ui_equip", 0.04, 1.0)
 	var sk: Dictionary = DataLoader.get_active_skill(skill_id)
-	StoryToast.show_lamp_tip("习得主动墨技「%s」· 按 [Q / 1] 远程挥出墨波" % str(sk.get("name", skill_id)))
+	StoryToast.show_lamp_tip("习得主动墨技「%s」· 按住 %s 组合键施展" % [str(sk.get("name", skill_id)), InputConfigSystem.get_action_glyph("skill_wheel")])
 	scroll_collected.emit(skill_id)
 	queue_redraw()
 	return true

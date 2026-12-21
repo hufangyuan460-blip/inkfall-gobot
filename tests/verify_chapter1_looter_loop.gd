@@ -100,7 +100,10 @@ func _run_all() -> void:
 	sb.call("unlock_node", "zs_t1_crimson_edge")
 	sb.call("unlock_node", "zs_t2_execute_mark")
 	sb.call("unlock_node", "zs_t3_crimson_verdict")
-	_check((ask.call("get_unlocked_active_skills") as Array).size() == 5, "All 5 chapter 1 active skills unlocked")
+	var unlocked_ch1: Array = ask.call("get_unlocked_active_skills") as Array
+	_check(unlocked_ch1.size() >= 5 and unlocked_ch1.has("skill_cangqing_wave") and unlocked_ch1.has("skill_xuanmo_shatter")
+		and unlocked_ch1.has("skill_feibai_flurry") and unlocked_ch1.has("skill_hupo_ward") and unlocked_ch1.has("skill_zhusha_verdict"),
+		"All 5 chapter 1 active skills unlocked (plus initial basic skills; total %d)" % unlocked_ch1.size())
 
 	gs.call("set_current_room", "mountain_steps")
 	var stage_packed: PackedScene = load("res://scenes/stages/StageScene.tscn")
@@ -122,8 +125,8 @@ func _run_all() -> void:
 		# Skill 1: ward_shield (引魂护心灯) grants shield & absorbs damage before HP
 		gs.call("damage_player", 30)
 		var hp_damaged: int = int(gs.get("current_hp"))
-		ask.call("equip_skill", 0, "skill_hupo_ward", true)
-		_check(bool(player.call("try_cast_active_skill", 0)), "Casting skill_hupo_ward (ward_shield) succeeds")
+		ask.call("equip_skill", 3, "skill_hupo_ward", true)
+		_check(bool(player.call("try_cast_active_skill", 3)), "Casting skill_hupo_ward (ward_shield, lantern_ward slot 3) succeeds")
 		_check(int(gs.get("shield_hp")) > 0 and int(gs.get("current_hp")) > hp_damaged,
 			"ward_shield grants Soul Shield (%d) and heals HP" % int(gs.get("shield_hp")))
 		var hp_with_shield: int = int(gs.get("current_hp"))
@@ -133,48 +136,49 @@ func _run_all() -> void:
 			"Soul Shield absorbs incoming damage before HP drops")
 
 		# Skill 2: projectile_wave (青岚剑气) spawns piercing InkSkillProjectile
-		ask.call("equip_skill", 1, "skill_cangqing_wave", true)
+		ask.call("clear_all_cooldowns")
+		ask.call("equip_skill", 0, "skill_cangqing_wave", true)
 		var hp_mob_0: int = int(mob.get("current_hp"))
-		_check(bool(player.call("try_cast_active_skill", 1)), "Casting skill_cangqing_wave (projectile_wave) succeeds")
+		_check(bool(player.call("try_cast_active_skill", 0)), "Casting skill_cangqing_wave (projectile_wave, blade_wave slot 0) succeeds")
 		for _f in range(12):
 			await physics_frame
 		_check(int(mob.get("current_hp")) < hp_mob_0, "Piercing sword-qi projectile hits enemy across distance")
 
 		# Skill 3: shockwave_slam (断岳破韧势) damages & applies poise stagger
 		ask.call("clear_all_cooldowns")
-		ask.call("equip_skill", 0, "skill_xuanmo_shatter", true)
+		ask.call("equip_skill", 2, "skill_xuanmo_shatter", true)
 		mob.global_position = player.global_position + Vector2(54.0, 0.0)
 		var hp_mob_1: int = int(mob.get("current_hp"))
-		_check(bool(player.call("try_cast_active_skill", 0)), "Casting skill_xuanmo_shatter (shockwave_slam) succeeds")
+		_check(bool(player.call("try_cast_active_skill", 2)), "Casting skill_xuanmo_shatter (shockwave_slam, seal_break slot 2) succeeds")
 		_check(int(mob.get("current_hp")) < hp_mob_1 and float(mob.get("_state_timer")) >= 0.70,
 			"shockwave_slam deals AoE damage and applies poise stagger")
 
 		# Skill 4: dash_flurry (逐影连斩势) dashes & multi-hits
 		ask.call("clear_all_cooldowns")
-		ask.call("equip_skill", 0, "skill_feibai_flurry", true)
+		ask.call("equip_skill", 1, "skill_feibai_flurry", true)
 		mob.global_position = player.global_position + Vector2(46.0, 0.0)
 		var hp_mob_2: int = int(mob.get("current_hp"))
-		_check(bool(player.call("try_cast_active_skill", 0)), "Casting skill_feibai_flurry (dash_flurry) succeeds")
+		_check(bool(player.call("try_cast_active_skill", 1)), "Casting skill_feibai_flurry (dash_flurry, dash_step slot 1) succeeds")
 		_check(int(mob.get("current_hp")) < hp_mob_2, "dash_flurry deals rapid multi-hit damage")
 
 		# Skill 5: execute_verdict (绝墨终裁) executes low-HP target
 		ask.call("clear_all_cooldowns")
-		ask.call("equip_skill", 1, "skill_zhusha_verdict", true)
+		ask.call("equip_skill", 0, "skill_zhusha_verdict", true)
 		mob.global_position = player.global_position + Vector2(48.0, 0.0)
-		mob.set("current_hp", 700) # 35% of 2000 <= 30%+15%=45% execute threshold!
-		_check(bool(player.call("try_cast_active_skill", 1)), "Casting skill_zhusha_verdict (execute_verdict) succeeds")
-		_check(int(mob.get("current_hp")) <= 0, "execute_verdict instantly executes enemy below enhanced execute threshold")
+		mob.set("current_hp", 500) # 25% of 2000 <= 20%+10%=30% execute threshold!
+		_check(bool(player.call("try_cast_active_skill", 0)), "Casting skill_zhusha_verdict (execute_verdict, blade_wave slot 0) succeeds")
+		_check(int(mob.get("current_hp")) <= 0, "execute_verdict instantly executes enemy below enhanced execute threshold (hp=%d thr=%.2f)" % [int(mob.get("current_hp")), float(gs.get("computed_stats").get("execute_threshold", 0.0))])
 
-	# 5. Save & Reload preserves active skill slots and forged gear affixes
+	# 5. Save & Reload preserves active skill category slots and forged gear affixes
 	ask.call("equip_skill", 0, "skill_cangqing_wave", true)
-	ask.call("equip_skill", 1, "skill_zhusha_verdict", true)
+	ask.call("equip_skill", 1, "skill_feibai_flurry", true)
 	var saved_affixes_json: String = JSON.stringify((inv.call("get_equipment_instance", forged_uid) as Dictionary).get("affixes", []))
 	_check(bool(gs.call("save_game", TEST_SAVE_PATH)), "v2 save writes active skills & forged affixes")
 	gs.call("start_new_journey")
-	_check(str(ask.call("get_slot_skill", 0)).is_empty(), "Reset clears active skill slots before reload")
+	_check(str(ask.call("get_slot_skill", 0)) == "skill_ink_wave" and str(ask.call("get_slot_skill", 1)).is_empty(), "New journey resets to initial 1 basic skill before reload")
 	_check(bool(gs.call("load_game", TEST_SAVE_PATH)), "Reload restores v2 save cleanly")
-	_check(str(ask.call("get_slot_skill", 0)) == "skill_cangqing_wave" and str(ask.call("get_slot_skill", 1)) == "skill_zhusha_verdict",
-		"Reload preserves Q & R equipped active skills")
+	_check(str(ask.call("get_slot_skill", 0)) == "skill_cangqing_wave" and str(ask.call("get_slot_skill", 1)) == "skill_feibai_flurry",
+		"Reload preserves blade_wave slot0 & dash_step slot1 equipped active skills")
 	var reloaded_affixes_json: String = JSON.stringify((inv.call("get_equipment_instance", forged_uid) as Dictionary).get("affixes", []))
 	_check(reloaded_affixes_json == saved_affixes_json, "Reload preserves exact rolled equipment affixes")
 

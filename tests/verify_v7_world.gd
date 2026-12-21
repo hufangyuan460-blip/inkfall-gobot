@@ -193,25 +193,17 @@ func _run_all() -> void:
 	var walls: Array = room_p3.get("breakable_walls") as Array
 	var scrolls: Array = room_p3.get("skill_scrolls") as Array
 	var chests3: Array = room_p3.get("chests") as Array
-	_check(walls.size() == 1 and scrolls.size() == 1 and chests3.size() == 1, "pro_03 裂墙暗室生成裂墙 + 残简 + 素木匣")
+	_check(walls.size() == 1 and scrolls.is_empty() and chests3.size() == 1, "pro_03 裂墙暗室生成裂墙 + 素木匣（V8 序章清理残简/残卷）")
 	if not walls.is_empty():
 		var wall: Node = walls[0] as Node
 		_check(not bool(wall.call("hit_by_player", 1, true)) == false and bool(wall.get("is_broken")), "裂墙可被挥剑劈碎打开暗室")
 		await _physics(2)
 		_check(wall.get("collision_layer") == 0, "裂墙破碎后物理碰撞层归零，暗室可通行")
-	if not scrolls.is_empty():
-		(scrolls[0] as Node).call("set_player_near", true)
-		_check(bool((scrolls[0] as Node).call("try_collect")) and bool(ask.call("is_skill_unlocked", "skill_ink_wave")), "耳房残简实机交互解锁「墨波」")
+	_check(bool(ask.call("is_skill_unlocked", "skill_ink_wave")) and str(ask.call("get_slot_skill", 0)) == "skill_ink_wave",
+		"V8 新开局自带基础技能「墨波」，序章残简/残碑已移除")
 	_check(room_p3.get_script() != null, "pro_03 StageScene 构建无报错")
-	# pro_03 残碑读取
 	var tablets3: Array = room_p3.get("lore_tablets") as Array
-	_check(tablets3.size() == 1, "pro_03 包含 1 块可读残卷")
-	if not tablets3.is_empty():
-		var tab3: Node = tablets3[0] as Node
-		tab3.call("set_player_near", true)
-		var lore_ok: bool = bool(tab3.call("try_collect"))
-		_check(lore_ok and bool(gs.call("is_lore_collected", "lore_pro_03_ear")), "世界残碑 E 交互永久记录 collected_lore_ids")
-		_check(str(st_toast.call("get_last_shown_text")).contains("听雨帖") or str(st_toast.call("get_last_shown_text")).contains("白纸"), "残碑交互弹出叙事文本")
+	_check(tablets3.is_empty(), "pro_03 不再包含残卷")
 	await _close_room(room_p3)
 
 	# 8 块残碑/残卷与房间映射
@@ -225,12 +217,12 @@ func _run_all() -> void:
 			var tx: float = float((t as Dictionary).get("x", 0.0))
 			if tx < 0.0 or tx > float(rd2.get("width", 0.0)):
 				_failures.append("lore tablet out of bounds: %s" % tid)
-	var map_ok: bool = room_tablet_ids.size() == 8 and lore_entries.size() == 8
+	var map_ok: bool = room_tablet_ids.size() == 6 and lore_entries.size() == 6
 	for le in lore_entries:
 		var lid: String = str((le as Dictionary).get("id", ""))
 		if not room_tablet_ids.has(lid):
 			map_ok = false
-	_check(map_ok, "8 块残碑/残卷全部布置在对应章节房间且坐标合法")
+	_check(map_ok, "6 块残碑/残卷全部布置对应第一章房间且坐标合法（序章 0 残卷）")
 
 	# ==================== 4. 回灯捷径铁门 + 持久化 ====================
 	var room_sc: Node = await _open_room("ch1_01")
@@ -261,18 +253,18 @@ func _run_all() -> void:
 		gate_p3.call("set_player_near", true)
 		var gate_ok2: bool = bool(gate_p3.call("try_interact"))
 		_check(gate_ok2 and bool(gs.call("is_shortcut_unlocked", "pro_03_shortcut")), "击败守门小精英后可开启 pro_03 捷径铁门")
-	# 读取 pro_03 残卷后再存读档
-	var tab_p3_list: Array = room_sc2.get("lore_tablets") as Array
-	if not tab_p3_list.is_empty():
-		(tab_p3_list[0] as Node).call("set_player_near", true)
-		(tab_p3_list[0] as Node).call("try_collect")
-	_check(bool(gs.call("is_lore_collected", "lore_pro_03_ear")), "pro_03 残卷已实机收集")
-	# 残卷与捷径存档
-	_check(bool(gs.call("save_game", SAVE_TMP)), "世界进度 v3 存档写入")
+	# 裂墙一次性状态与捷径存档（V8 序章无残卷）
+	var walls_read: Array = room_sc2.get("breakable_walls") as Array
+	if not walls_read.is_empty():
+		(walls_read[0] as Node).call("hit_by_player", 1, true)
+		await _physics(2)
+	_check(bool(gs.call("is_world_object_consumed", "wall", "pro_act3_cracked_wall", "pro_03")), "pro_03 裂墙击碎写入 consumed_world_ids")
+	_check(bool(gs.call("save_game", SAVE_TMP)), "世界进度存档写入")
 	gs.call("start_new_journey")
 	_check(not bool(gs.call("is_shortcut_unlocked", "pro_03_shortcut")), "新旅程清空捷径记录")
-	_check(bool(gs.call("load_game", SAVE_TMP)), "世界进度 v3 存档回读")
-	_check(bool(gs.call("is_shortcut_unlocked", "pro_03_shortcut")) and bool(gs.call("is_lore_collected", "lore_pro_03_ear")), "存读档保留 unlocked_shortcuts 与 collected_lore_ids")
+	_check(bool(gs.call("load_game", SAVE_TMP)), "世界进度存档回读")
+	_check(bool(gs.call("is_shortcut_unlocked", "pro_03_shortcut")) and bool(gs.call("is_world_object_consumed", "wall", "pro_act3_cracked_wall", "pro_03")),
+		"存读档保留 unlocked_shortcuts 与 consumed_world_ids")
 	await _close_room(room_sc2)
 
 	gs.call("start_new_journey")
@@ -436,6 +428,7 @@ func _run_all() -> void:
 		_check(espr != null and str(espr.sprite_frames.get_frame_texture("idle", 0).resource_path).contains("") or str(elite.get("skin_id")) == "elite_duanbei_zhishi", "断碑执事使用新切图 skin elite_duanbei_zhishi")
 		elite.call("take_poise_damage", float(elite.get("max_poise")) + 10.0)
 		_check(bool(elite.call("is_executable")), "断碑执事被打空韧性亮朱砂处决印")
+		elite.set("current_hp", 1)
 		var pc2: Node = room_c2.get("player") as Node
 		pc2.global_position = (elite as Node2D).global_position + Vector2(-26, 0)
 		var exec_e: bool = bool(pc2.call("try_execute_nearby"))

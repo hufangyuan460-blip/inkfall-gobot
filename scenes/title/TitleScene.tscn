@@ -74,29 +74,29 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -56.0
-offset_top = -102.0
-offset_right = 56.0
-offset_bottom = -22.0
+offset_left = -66.0
+offset_top = -116.0
+offset_right = 66.0
+offset_bottom = -20.0
 grow_horizontal = 2
 grow_vertical = 0
 
 [node name="VBox" type="VBoxContainer" parent="CenterMenu"]
-custom_minimum_size = Vector2(106, 0)
+custom_minimum_size = Vector2(126, 0)
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 10
 
 [node name="BtnStart" type="Button" parent="CenterMenu/VBox"]
 layout_mode = 2
 text = "开 始"
 
-[node name="BtnContinue" type="Button" parent="CenterMenu/VBox"]
-layout_mode = 2
-text = "继 续"
-
 [node name="BtnSettings" type="Button" parent="CenterMenu/VBox"]
 layout_mode = 2
 text = "设 置"
+
+[node name="BtnQuit" type="Button" parent="CenterMenu/VBox"]
+layout_mode = 2
+text = "退 出"
 
 [node name="SettingsBackdrop" type="ColorRect" parent="."]
 visible = false

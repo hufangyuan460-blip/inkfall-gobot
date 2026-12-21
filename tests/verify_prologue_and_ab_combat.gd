@@ -30,9 +30,11 @@ func _run_checks() -> void:
 	_check(dl != null and gs != null and ask != null and exec_ov != null, "Core Autoloads + InkExecutionOverlay present")
 
 	# 1. 验证 skills.json 包含完整 A+B 动作集与 4 个独立主动墨技
-	for k in ["light_1", "light_2", "light_3", "light_4", "air_1", "air_2", "plunge", "heavy", "heavy_charged"]:
+	for k in ["light_1", "light_2", "light_3", "light_4", "air_1", "air_2", "plunge"]:
 		var atk: Dictionary = dl.call("get_attack", k)
 		_check(not atk.is_empty() and float(atk.get("poise_damage", 0.0)) > 0.0, "skills.json attack '%s' defined with poise_damage" % k)
+	_check((dl.call("get_attack", "heavy") as Dictionary).is_empty() and (dl.call("get_attack", "heavy_charged") as Dictionary).is_empty(),
+		"V8 heavy / heavy_charged removed from skills.json")
 
 	for sk_id in ["skill_ink_wave", "skill_feibai_dash", "skill_zhenyue_seal", "skill_soul_ward"]:
 		var sk: Dictionary = dl.call("get_active_skill", sk_id)
@@ -129,6 +131,7 @@ func _run_checks() -> void:
 
 	# 再次破韧使红刃进入可处决状态，测试「一笔绝墨」处决 + 2 倍经验
 	red_blade.call("take_poise_damage", 999.0)
+	red_blade.set("current_hp", 1)
 	_check(bool(red_blade.call("is_executable")), "Poise-broken red blade enters executable state")
 	p2.global_position = red_blade.global_position + Vector2(-24.0, 0.0)
 	var xp_before_exec: int = int(gs.get("xp")) + int(gs.get("level")) * 100
@@ -151,7 +154,7 @@ func _run_checks() -> void:
 	var walls: Array = act3.get("breakable_walls")
 	var scrolls: Array = act3.get("skill_scrolls")
 	var sniper: Node = act3.get_node_or_null("Enemy_pro_act3_cliff_sniper")
-	_check(walls.size() == 1 and scrolls.size() == 1 and sniper != null, "Act 3 spawns cracked BreakableWall, SkillScrollProp, and cliff sniper")
+	_check(walls.size() == 1 and scrolls.is_empty() and sniper != null, "V8 Act 3 spawns cracked BreakableWall and cliff sniper (prologue scrolls/tablets removed)")
 	# 模拟真实玩家贴墙普攻挥剑劈碎裂墙（走真实 _queue_attack + 物理帧）
 	p3.global_position = Vector2(walls[0].global_position.x - 24.0, 230.0)
 	p3.call("set_facing", 1)
@@ -160,10 +163,8 @@ func _run_checks() -> void:
 		await physics_frame
 	_check(bool(walls[0].get("is_broken")), "Act 3 cracked wall shatters cleanly from real Player light attack")
 
-	p3.global_position = scrolls[0].global_position
-	scrolls[0].call("set_player_near", true)
-	var scroll_ok: bool = bool(scrolls[0].call("try_collect"))
-	_check(scroll_ok and bool(ask.call("is_skill_unlocked", "skill_ink_wave")), "Reading Act 3 secret scroll unlocks 墨波 (skill_ink_wave)")
+	_check(bool(ask.call("is_skill_unlocked", "skill_ink_wave")) and str(ask.call("get_slot_skill", 0)) == "skill_ink_wave",
+		"V8 new journey starts with basic 墨波 (skill_ink_wave) only; Act 3 has no secret scroll")
 
 	# 施放「墨波」消耗墨意并验证 4 主动墨技全解锁
 	var ink_pre_wave: float = float(gs.get("ink_intent"))

@@ -42,12 +42,20 @@ SINGLE_TARGETS = {
         "target": 56, "tol": 1, "player_sheet": True, "cell": 128, "frames": 4,
         "quantize": False, "luma_cap": 255, "desat": 0.0, "shadow": 0.0,
     },
-    # 坐姿 NPC（明显矮于 56px 站立主角）
+    # 坐姿 NPC（明显矮于 56px 站立主角）；V8 对比度强化：1px 深墨外描边 + 边缘高光 + 局部明暗反差
     "bosses_npcs/npc_blacksmith.png": {
-        "target": 44, "tol": 2, "luma_cap": 160, "desat": 0.38, "shadow": 0.42,
+        "target": 44, "tol": 2, "luma_cap": 172, "desat": 0.34, "shadow": 0.42,
+        "npc_contrast": {
+            "contrast": 1.24, "lift": 0.07, "outline": True, "outline_rgb": [14, 18, 22],
+            "highlight_rgb": [255, 188, 106], "highlight_strength": 0.46, "contact_shadow": True,
+        },
     },
     "bosses_npcs/npc_blind_musician.png": {
-        "target": 44, "tol": 2, "luma_cap": 120, "desat": 0.52, "shadow": 0.45,
+        "target": 44, "tol": 2, "luma_cap": 136, "desat": 0.44, "shadow": 0.42,
+        "npc_contrast": {
+            "contrast": 1.20, "lift": 0.06, "outline": True, "outline_rgb": [14, 18, 24],
+            "highlight_rgb": [206, 226, 255], "highlight_strength": 0.44, "contact_shadow": True,
+        },
     },
     # 普通小怪 52~58
     "enemies_ch1/sweep_servant.png": {
@@ -250,6 +258,79 @@ def quantize_and_tint(rgba: Image.Image, colors: int, luma_cap: float, desat: fl
     return out
 
 
+def _apply_npc_contrast(rgba: Image.Image, cfg: dict) -> Image.Image:
+    """V8 NPC 辨识度强化：局部对比提亮 + 边缘高光 + 1px 深墨外描边（再量化回 ≤28 色，幂等）。"""
+    w, h = rgba.size
+    src = rgba.load()
+    contrast = float(cfg.get("contrast", 1.20))
+    lift = float(cfg.get("lift", 0.06))
+    outline = bool(cfg.get("outline", True))
+    outline_rgb = tuple(int(v) for v in cfg.get("outline_rgb", [14, 18, 22]))
+    hl_rgb = [float(v) for v in cfg.get("highlight_rgb", [255, 200, 128])]
+    hl_strength = float(cfg.get("highlight_strength", 0.45))
+    # 1) 主体局部明暗反差 + 轻度提亮
+    work = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    wp = work.load()
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = src[x, y]
+            if a < 128:
+                continue
+            luma = 0.299 * r + 0.587 * g + 0.114 * b
+            # 围绕中灰提高对比 + 抬亮度，保留冷墨暗部不压死
+            nl = (luma - 112.0) * contrast + 112.0 + lift * 255.0
+            if luma > 1.0:
+                scale = max(0.25, nl / luma)
+            else:
+                scale = 1.0
+            rr = min(255.0, max(0.0, r * scale))
+            gg = min(255.0, max(0.0, g * scale))
+            bb = min(255.0, max(0.0, b * scale))
+            wp[x, y] = (int(round(rr)), int(round(gg)), int(round(bb)), 255)
+    # 2) 边缘高光：对轮廓内沿（上/左/右靠透明侧）叠加微弱暖琥珀/冷月白
+    hl = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    hp = hl.load()
+    for y in range(h):
+        for x in range(w):
+            if wp[x, y][3] < 128:
+                continue
+            edge = False
+            if y == 0 or wp[x, y - 1][3] < 128:
+                edge = True
+            elif x == 0 or wp[x - 1, y][3] < 128 or x >= w - 1 or wp[x + 1, y][3] < 128:
+                edge = True
+            if not edge:
+                continue
+            r, g, b, a = wp[x, y]
+            # 顶部边缘更强，侧缘稍弱；离底部越近越轻（脚部保持接触阴影）
+            fy = float(y) / max(1.0, float(h - 1))
+            wgt = hl_strength * (0.95 if (y == 0 or wp[x, y - 1][3] < 128) else 0.62) * max(0.35, 1.0 - fy * 0.45)
+            rr = r * (1.0 - wgt) + hl_rgb[0] * wgt
+            gg = g * (1.0 - wgt) + hl_rgb[1] * wgt
+            bb = b * (1.0 - wgt) + hl_rgb[2] * wgt
+            hp[x, y] = (int(round(min(255.0, rr))), int(round(min(255.0, gg))), int(round(min(255.0, bb))), 255)
+    work.alpha_composite(hl)
+    # 3) 1px 深墨外描边（4 邻域，包住轮廓）
+    if outline:
+        out = Image.new("RGBA", (w + 2, h + 2), (0, 0, 0, 0))
+        out.alpha_composite(work, (1, 1))
+        base = out.copy()
+        op = out.load()
+        bp = base.load()
+        ow, oh = out.size
+        for y in range(oh):
+            for x in range(ow):
+                if bp[x, y][3] >= 128:
+                    continue
+                near = ((x > 0 and bp[x - 1, y][3] >= 128) or (x + 1 < ow and bp[x + 1, y][3] >= 128)
+                        or (y > 0 and bp[x, y - 1][3] >= 128) or (y + 1 < oh and bp[x, y + 1][3] >= 128))
+                if near:
+                    op[x, y] = (outline_rgb[0], outline_rgb[1], outline_rgb[2], 255)
+        work = out
+    # 4) 量化回 ≤28 色（保留硬边 alpha，确保 --check 颜色数约束与幂等）
+    return quantize_and_tint(work, PALETTE_COLORS, 255.0, 0.0, 0.0)
+
+
 def process_single(rel: str, cfg: dict, write: bool) -> dict:
     runtime = SPRITES / rel
     if write:
@@ -282,7 +363,12 @@ def process_single(rel: str, cfg: dict, write: bool) -> dict:
             if crop_bbox is None:
                 raise ValueError(f"empty alpha image: {rel}")
             crop = im.crop(crop_bbox)
-            fitted = fit_nearest_exact(crop, int(cfg["target"]))
+            npc_cfg = cfg.get("npc_contrast", None)
+            fit_target = int(cfg["target"])
+            if isinstance(npc_cfg, dict) and bool(npc_cfg.get("outline", False)):
+                # 外描边各占 1px：主体先收 2px，描边后最终仍精确 44px
+                fit_target = max(8, fit_target - 2)
+            fitted = fit_nearest_exact(crop, fit_target)
             if cfg.get("quantize", True):
                 final = quantize_and_tint(
                     fitted,
@@ -293,6 +379,8 @@ def process_single(rel: str, cfg: dict, write: bool) -> dict:
                 )
             else:
                 final = fitted
+            if isinstance(npc_cfg, dict):
+                final = _apply_npc_contrast(final, npc_cfg)
             runtime.parent.mkdir(parents=True, exist_ok=True)
             final.save(runtime, format="PNG", optimize=False)
     # measurement

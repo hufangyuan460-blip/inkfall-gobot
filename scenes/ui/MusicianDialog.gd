@@ -176,6 +176,7 @@ func _build_ui() -> void:
 	btn_lore.text = "回看残卷 (%d/%d)" % [GameState.get_collected_lore_count(), GameState.get_lore_total()]
 	btn_lore.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_lore.add_theme_font_size_override("font_size", 8)
+	btn_lore.focus_mode = Control.FOCUS_ALL
 	btn_lore.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", 0.04)
 		lore_review_requested.emit()

@@ -1,5 +1,5 @@
 extends SceneTree
-## V7.2 回归：守桥人·墨蛟韧性破防后不可被持续攻击无限刷新硬直；起身后回满韧性 + 1.2s 削韧免疫并转入反击起手；
+## V7.2/V8 回归：守桥人·墨蛟韧性破防后不可被持续攻击无限刷新硬直；起身后回满韧性 + 1.5s 削韧免疫并转入反击起手；
 ## 同时校验 Boss 血条文案在五位数血量下完整不裁切。
 ## 运行：godot --headless --path . --script res://tests/verify_v7_2_mojia_stagger.gd
 
@@ -92,7 +92,7 @@ func _run_all() -> void:
 	_check(st_exit != ST_STAGGER and st_exit != ST_DEAD, "起身后进入可用反击状态而非继续硬直/死亡（state=%d）" % st_exit)
 	_check(absf(float(boss.get("current_poise")) - float(boss.get("max_poise"))) <= 0.01,
 		"起身时回满韧性（%.0f/%.0f）" % [float(boss.get("current_poise")), float(boss.get("max_poise"))])
-	_check(immune > 0.9 and immune <= 1.2, "起身获得约 1.2s 削韧免疫（实际 %.2fs）" % immune)
+	_check(immune > 1.4 and immune <= 1.5, "起身获得 1.5s 削韧免疫（实际 %.2fs，V8 硬直保护契约）" % immune)
 	_check(st_exit == 0 or st_exit == 1, "起身顺势进入 IDLE_COIL / ROAR_TELEGRAPH 反击起手（state=%d）" % st_exit)
 
 	# 4) 起身免疫期内继续削韧：被拒绝，不破韧不扣韧性
@@ -102,9 +102,9 @@ func _run_all() -> void:
 	_check(int(boss.get("_state")) != ST_STAGGER, "起身免疫期内不可再次被削韧硬直")
 	_check(absf(float(boss.get("current_poise")) - poise_before) <= 0.01, "起身免疫期内韧性不被扣除")
 
-	# 5) 免疫期结束（>1.25s）后可再次正常破韧
-	await _physics(82)
-	_check(float(boss.get("_poise_immune_timer")) <= 0.01, "约 1.2s 后起身削韧免疫结束")
+	# 5) 免疫期结束（>1.5s）后可再次正常破韧
+	await _physics(98)
+	_check(float(boss.get("_poise_immune_timer")) <= 0.01, "约 1.5s 后起身削韧免疫结束")
 	if int(boss.get("_state")) != ST_DEAD:
 		boss.call("take_poise_damage", float(boss.get("max_poise")) + 20.0)
 		_check(int(boss.get("_state")) == ST_STAGGER, "免疫结束后可再次正常破韧进入 STAGGER")

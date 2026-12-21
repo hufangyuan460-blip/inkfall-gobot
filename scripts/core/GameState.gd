@@ -26,8 +26,29 @@ signal difficulty_changed(difficulty_id: String)
 signal gourd_changed(charges: int, max_charges: int)
 signal lore_collected(lore_id: String)
 signal shortcut_unlocked(shortcut_id: String)
+signal skill_wheel_changed(active: bool)
+signal skill_iframe_changed(active: bool)
+signal world_object_consumed(world_id: String)
+signal save_blocked(reason: String)
+signal save_slots_changed()
 
-const SAVE_PATH: String = "user://inkfall_save.json"
+## V8: 3 独立存档槽位（旧 user://inkfall_save.json 自动无损迁移至 slot_1）
+const LEGACY_SAVE_PATH: String = "user://inkfall_save.json"
+const SAVE_SLOT_PATHS: Array[String] = [
+	"user://inkfall_save_slot_1.json",
+	"user://inkfall_save_slot_2.json",
+	"user://inkfall_save_slot_3.json",
+]
+const SAVE_SLOT_COUNT: int = 3
+const SAVE_PATH: String = "user://inkfall_save_slot_1.json"
+const SAVE_VERSION: int = 5
+const SAVE_BLOCKED_BOSS_REASON: String = "劫战未歇，不可落灯"
+const EXECUTE_CONFIG_DEFAULTS: Dictionary = {
+	"execute_boss_pct": 0.15,
+	"execute_mob_kill": false,
+	"execute_mob_hp_pct": 0.20,
+	"execute_mob_damage_pct": 0.35,
+}
 const BASE_MAX_HP: int = 120
 const BASE_MAX_STAMINA: float = 100.0
 const STAMINA_REGEN_RATE: float = 52.0
@@ -66,6 +87,24 @@ var gourd_max_charges: int = 3
 var collected_lore_ids: Dictionary = {}
 var unlocked_shortcuts: Dictionary = {}
 var chapter2_seal_opened: bool = false
+
+# V8 一次性地图物件永久消耗状态（房间+物件类型+配置 id，切图/读档/休整永不重生）
+var consumed_world_ids: Dictionary = {}
+# V8 Boss 战状态（进行中禁止存档；Boss 门前存档点仅可在开战前使用）
+var boss_fight_active: bool = false
+var last_save_blocked_reason: String = ""
+# V8 3 槽位存档
+var active_save_slot: int = 1
+var playtime_seconds: float = 0.0
+var last_saved_at: int = 0
+# V8 时停技能轮盘 / 技能无敌帧状态
+var skill_wheel_active: bool = false
+var last_skill_cast_id: String = ""
+var last_skill_cast_slot: int = -1
+# V8 精确坐标恢复（读档 100% 还原角色位置）
+var pending_restore_pos: Vector2 = Vector2.ZERO
+var has_pending_restore_pos: bool = false
+var last_player_pos: Vector2 = Vector2(92.0, 230.0)
 
 var current_chapter_id: String = "ch1"
 var current_room_id: String = "camp_temple"
@@ -130,8 +169,17 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if skill_wheel_active:
+		if get_tree().paused or current_hp <= 0 or execution_active:
+			set_skill_wheel_active(false)
+		else:
+			Engine.time_scale = 0.04
 	if get_tree().paused:
 		return
+	if current_hp > 0 and not boss_fight_active:
+		playtime_seconds += delta
+	elif current_hp > 0 and boss_fight_active:
+		playtime_seconds += delta
 	if shield_hp > 0 and _shield_timer > 0.0:
 		_shield_timer = maxf(0.0, _shield_timer - delta)
 		if _shield_timer <= 0.0:
@@ -144,6 +192,7 @@ func _process(delta: float) -> void:
 
 
 func _post_ready_sync() -> void:
+	_migrate_legacy_save_if_needed()
 	var inv_sys: Node = _get_inventory_system()
 	if inv_sys != null and int(inv_sys.call("get_equipment_count")) == 0 and int(inv_sys.call("get_total_item_count")) == 0:
 		inv_sys.call("reset_for_new_journey", current_chapter_id)
@@ -185,17 +234,32 @@ func _reset_energies() -> void:
 	}
 
 
-func start_new_journey() -> void:
-	current_room_id = DataLoader.get_default_hub_id()
-	current_chapter_id = DataLoader.get_room_chapter_id(current_room_id)
+func start_new_journey(start_room_id: String = "") -> void:
+	var resolved_start: String = start_room_id
+	if not resolved_start.is_empty() and not DataLoader.get_room(resolved_start).is_empty():
+		current_room_id = DataLoader.resolve_room_id(resolved_start)
+		current_chapter_id = DataLoader.get_room_chapter_id(current_room_id)
+	else:
+		current_room_id = DataLoader.get_default_hub_id()
+		current_chapter_id = DataLoader.get_room_chapter_id(current_room_id)
 	shrine_checkpoint_room_id = current_room_id
-	prologue_checkpoint_room_id = ""
+	prologue_checkpoint_room_id = current_room_id if DataLoader.is_prologue_room(current_room_id) else ""
 	pending_spawn_key = "default"
 	execution_active = false
 	cancel_hitstop()
 	defeated_enemies.clear()
 	defeated_permanent_enemies.clear()
 	opened_chests.clear()
+	consumed_world_ids.clear()
+	boss_fight_active = false
+	last_save_blocked_reason = ""
+	playtime_seconds = 0.0
+	last_saved_at = 0
+	has_pending_restore_pos = false
+	pending_restore_pos = Vector2.ZERO
+	last_skill_cast_id = ""
+	last_skill_cast_slot = -1
+	set_skill_wheel_active(false)
 	inventory.clear()
 	visited_rooms = {current_room_id: true}
 	_reset_energies()
@@ -263,23 +327,79 @@ func set_current_room(room_id: String) -> void:
 		chapter_changed.emit(current_chapter_id)
 
 
-func has_save_file(path: String = SAVE_PATH) -> bool:
+func get_save_slot_path(slot: int) -> String:
+	return SAVE_SLOT_PATHS[clampi(slot, 1, SAVE_SLOT_COUNT) - 1]
+
+
+func get_active_save_path() -> String:
+	return get_save_slot_path(active_save_slot)
+
+
+func has_save_file(path: String = "") -> bool:
+	if path.is_empty():
+		path = get_active_save_path()
 	return FileAccess.file_exists(path)
 
 
-func save_game(path: String = SAVE_PATH) -> bool:
+func _migrate_legacy_save_if_needed() -> bool:
+	# 旧版单文件存档 user://inkfall_save.json 仅在 slot_1 不存在时无损迁移
+	if FileAccess.file_exists(LEGACY_SAVE_PATH) and not FileAccess.file_exists(get_save_slot_path(1)):
+		var text: String = FileAccess.get_file_as_string(LEGACY_SAVE_PATH)
+		if not text.strip_edges().is_empty():
+			var f: FileAccess = FileAccess.open(get_save_slot_path(1), FileAccess.WRITE)
+			if f != null:
+				f.store_string(text)
+				f.close()
+				return true
+	return false
+
+
+func _capture_player_position() -> Vector2:
+	var pos: Vector2 = last_player_pos
+	for n in get_tree().get_nodes_in_group("player"):
+		if n is Node2D and is_instance_valid(n):
+			pos = (n as Node2D).global_position
+			break
+	last_player_pos = pos
+	return pos
+
+
+func consume_pending_restore_position(room_id: String) -> Variant:
+	if not has_pending_restore_pos:
+		return null
+	has_pending_restore_pos = false
+	if DataLoader.resolve_room_id(room_id) != DataLoader.resolve_room_id(current_room_id):
+		return null
+	return pending_restore_pos
+
+
+func save_game(path: String = "") -> bool:
+	if path.is_empty():
+		path = get_active_save_path()
+	if boss_fight_active:
+		last_save_blocked_reason = SAVE_BLOCKED_BOSS_REASON
+		save_blocked.emit(SAVE_BLOCKED_BOSS_REASON)
+		toast_requested.emit(SAVE_BLOCKED_BOSS_REASON)
+		return false
+	last_save_blocked_reason = ""
 	var sb: Node = _get_skill_board_system()
 	var inv: Node = _get_inventory_system()
 	var ms: Node = _get_mastery_system()
 	var ask: Node = _get_active_skill_system()
+	var ppos: Vector2 = _capture_player_position()
+	last_player_pos = ppos
+	var now_ts: int = int(Time.get_unix_time_from_system())
+	last_saved_at = now_ts
 
 	var payload: Dictionary = {
-		"version": 3,
+		"version": SAVE_VERSION,
+		"save_slot": active_save_slot,
 		"difficulty_id": difficulty_id,
 		"gourd_charges": gourd_charges,
 		"gourd_max_charges": gourd_max_charges,
 		"collected_lore_ids": collected_lore_ids,
 		"unlocked_shortcuts": unlocked_shortcuts,
+		"consumed_world_ids": consumed_world_ids,
 		"chapter2_seal_opened": chapter2_seal_opened,
 		"max_hp": max_hp,
 		"current_hp": current_hp,
@@ -287,6 +407,11 @@ func save_game(path: String = SAVE_PATH) -> bool:
 		"current_room_id": current_room_id,
 		"shrine_checkpoint_room_id": shrine_checkpoint_room_id,
 		"prologue_checkpoint_room_id": prologue_checkpoint_room_id,
+		"pending_spawn_key": pending_spawn_key,
+		"player_pos_x": ppos.x,
+		"player_pos_y": ppos.y,
+		"playtime_seconds": playtime_seconds,
+		"last_saved_at": now_ts,
 		"defeated_enemies": defeated_enemies,
 		"defeated_permanent_enemies": defeated_permanent_enemies,
 		"opened_chests": opened_chests,
@@ -301,6 +426,10 @@ func save_game(path: String = SAVE_PATH) -> bool:
 		"ink_intent": ink_intent,
 		"prologue_sword_drawn": prologue_sword_drawn,
 		"prologue_cleared": prologue_cleared,
+		"seen_micro_hints": seen_micro_hints,
+		"unlocked_mechanics": unlocked_mechanics,
+		"unlocked_skills": unlocked_skills,
+		"unlocked_blueprints": unlocked_blueprints,
 		"skill_board": sb.call("serialize") if sb != null else {},
 		"inventory_system": inv.call("serialize") if inv != null else {},
 		"mastery_system": ms.call("serialize") if ms != null else {},
@@ -312,10 +441,19 @@ func save_game(path: String = SAVE_PATH) -> bool:
 		return false
 	file.store_string(JSON.stringify(payload, "  "))
 	file.close()
+	if path == get_active_save_path():
+		save_slots_changed.emit()
 	return true
 
 
-func load_game(path: String = SAVE_PATH) -> bool:
+func load_game(path: String = "") -> bool:
+	if path.is_empty():
+		path = get_active_save_path()
+	if boss_fight_active:
+		last_save_blocked_reason = SAVE_BLOCKED_BOSS_REASON
+		save_blocked.emit(SAVE_BLOCKED_BOSS_REASON)
+		toast_requested.emit(SAVE_BLOCKED_BOSS_REASON)
+		return false
 	if not has_save_file(path):
 		return false
 	var text: String = FileAccess.get_file_as_string(path)
@@ -327,12 +465,14 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	var saved_room: String = str(data.get("current_room_id", DataLoader.get_default_hub_id()))
 	if DataLoader.get_room(saved_room).is_empty():
 		saved_room = DataLoader.get_default_hub_id()
-	current_room_id = saved_room
+	current_room_id = DataLoader.resolve_room_id(saved_room)
 	current_chapter_id = str(data.get("current_chapter_id", DataLoader.get_room_chapter_id(current_room_id)))
+	if current_chapter_id.is_empty():
+		current_chapter_id = DataLoader.get_room_chapter_id(current_room_id)
 	var saved_cp: String = str(data.get("shrine_checkpoint_room_id", DataLoader.get_default_hub_id()))
 	if DataLoader.get_room(saved_cp).is_empty():
 		saved_cp = DataLoader.get_default_hub_id()
-	shrine_checkpoint_room_id = saved_cp
+	shrine_checkpoint_room_id = DataLoader.resolve_room_id(saved_cp)
 	# 旧档兼容：无 prologue_checkpoint_room_id 字段时不崩；若当前正在序章则回落到该房间
 	var saved_pro_cp: String = str(data.get("prologue_checkpoint_room_id", ""))
 	if not saved_pro_cp.is_empty() and DataLoader.is_prologue_room(saved_pro_cp) and not DataLoader.get_room(saved_pro_cp).is_empty():
@@ -341,13 +481,46 @@ func load_game(path: String = SAVE_PATH) -> bool:
 		prologue_checkpoint_room_id = DataLoader.resolve_room_id(current_room_id)
 	else:
 		prologue_checkpoint_room_id = ""
-	pending_spawn_key = "default"
+	pending_spawn_key = str(data.get("pending_spawn_key", "default"))
+	if pending_spawn_key.is_empty():
+		pending_spawn_key = "default"
 	execution_active = false
+	boss_fight_active = false
+	last_save_blocked_reason = ""
+	set_skill_wheel_active(false)
+	last_skill_cast_id = ""
+	last_skill_cast_slot = -1
+
+	# 坐标恢复（旧档缺失坐标则允许回默认出生点）
+	if data.has("player_pos_x") and data.has("player_pos_y"):
+		var px: float = float(data.get("player_pos_x", 0.0))
+		var py: float = float(data.get("player_pos_y", 230.0))
+		pending_restore_pos = Vector2(px, py)
+		last_player_pos = pending_restore_pos
+		has_pending_restore_pos = true
+	else:
+		has_pending_restore_pos = false
+		pending_restore_pos = Vector2.ZERO
+	playtime_seconds = maxf(0.0, float(data.get("playtime_seconds", 0.0)))
+	last_saved_at = int(data.get("last_saved_at", 0))
 
 	defeated_enemies = (data.get("defeated_enemies", {}) as Dictionary).duplicate()
 	defeated_permanent_enemies = (data.get("defeated_permanent_enemies", {}) as Dictionary).duplicate()
 	opened_chests = (data.get("opened_chests", {}) as Dictionary).duplicate()
 	visited_rooms = (data.get("visited_rooms", {current_room_id: true}) as Dictionary).duplicate()
+	# 一次性世界物件状态 + 旧 opened_chests 迁移
+	consumed_world_ids.clear()
+	var saved_consumed: Variant = data.get("consumed_world_ids", {})
+	if typeof(saved_consumed) == TYPE_DICTIONARY:
+		for wid in (saved_consumed as Dictionary).keys():
+			if bool((saved_consumed as Dictionary)[wid]):
+				consumed_world_ids[str(wid)] = true
+	for cid in opened_chests.keys():
+		if bool(opened_chests[cid]):
+			var cid_s: String = str(cid)
+			if not cid_s.begins_with("chest:"):
+				consumed_world_ids["chest:%s" % cid_s] = true
+			consumed_world_ids[str(cid)] = true
 
 	_reset_energies()
 	var saved_energies: Variant = data.get("ink_energies", {})
@@ -367,12 +540,15 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	ink_intent = clampf(float(data.get("ink_intent", 40.0)), 0.0, max_ink_intent)
 	prologue_sword_drawn = bool(data.get("prologue_sword_drawn", false))
 	prologue_cleared = bool(data.get("prologue_cleared", false))
+	seen_micro_hints = (data.get("seen_micro_hints", {}) as Dictionary).duplicate()
 	var saved_diff: String = str(data.get("difficulty_id", DataLoader.get_default_difficulty()))
 	if DataLoader.get_difficulty(saved_diff).is_empty() or str(DataLoader.get_difficulty(saved_diff).get("id", "")) != saved_diff:
 		saved_diff = DataLoader.get_default_difficulty()
 	difficulty_id = saved_diff
-	gourd_max_charges = clampi(int(data.get("gourd_max_charges", 3)), 3, 5)
-	gourd_charges = clampi(int(data.get("gourd_charges", gourd_max_charges)), 0, gourd_max_charges)
+	var saved_gourd_max: int = clampi(int(data.get("gourd_max_charges", 3)), 3, 5)
+	var saved_gourd_charges: int = clampi(int(data.get("gourd_charges", saved_gourd_max)), 0, saved_gourd_max)
+	gourd_max_charges = saved_gourd_max
+	gourd_charges = saved_gourd_charges
 	collected_lore_ids = (data.get("collected_lore_ids", {}) as Dictionary).duplicate()
 	unlocked_shortcuts = (data.get("unlocked_shortcuts", {}) as Dictionary).duplicate()
 	chapter2_seal_opened = bool(data.get("chapter2_seal_opened", false))
@@ -404,6 +580,10 @@ func load_game(path: String = SAVE_PATH) -> bool:
 		inventory = (data.get("inventory", {}) as Dictionary).duplicate()
 
 	recalculate_player_stats()
+	# 存档字段完整性：灯油葫芦上限/当前值 100% 还原（不被等级基础公式覆盖）
+	gourd_max_charges = clampi(saved_gourd_max, 3, 5)
+	gourd_charges = clampi(saved_gourd_charges, 0, gourd_max_charges)
+	gourd_changed.emit(gourd_charges, gourd_max_charges)
 	var ask: Node = _get_active_skill_system()
 	if ask != null:
 		var ask_data: Variant = data.get("active_skills", {})
@@ -422,7 +602,240 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	inventory_changed.emit(inventory.duplicate())
 	difficulty_changed.emit(difficulty_id)
 	gourd_changed.emit(gourd_charges, gourd_max_charges)
+	save_slots_changed.emit()
 	return true
+
+
+# ---- V8 3 槽位存档接口 ----
+
+func save_to_slot(slot: int) -> bool:
+	if slot < 1 or slot > SAVE_SLOT_COUNT:
+		return false
+	var prev: int = active_save_slot
+	active_save_slot = slot
+	var ok: bool = save_game(get_save_slot_path(slot))
+	if not ok:
+		active_save_slot = prev
+		return false
+	save_slots_changed.emit()
+	return true
+
+
+func load_save_slot(slot: int) -> bool:
+	if slot < 1 or slot > SAVE_SLOT_COUNT:
+		return false
+	active_save_slot = slot
+	var ok: bool = load_game(get_save_slot_path(slot))
+	if not ok:
+		return false
+	save_slots_changed.emit()
+	return true
+
+
+func start_new_save_in_slot(slot: int) -> bool:
+	if slot < 1 or slot > SAVE_SLOT_COUNT:
+		return false
+	active_save_slot = slot
+	var pro_start: String = DataLoader.get_prologue_start_id()
+	if pro_start.is_empty() or DataLoader.get_room(pro_start).is_empty():
+		pro_start = "pro_01"
+	start_new_journey(pro_start)
+	active_save_slot = slot
+	save_game(get_save_slot_path(slot))
+	save_slots_changed.emit()
+	return true
+
+
+func delete_save_slot(slot: int) -> bool:
+	if slot < 1 or slot > SAVE_SLOT_COUNT:
+		return false
+	var p: String = get_save_slot_path(slot)
+	if not FileAccess.file_exists(p):
+		return false
+	var err: int = DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	if err != OK:
+		return false
+	save_slots_changed.emit()
+	return true
+
+
+func get_save_slot_summary(slot: int) -> Dictionary:
+	var out: Dictionary = {
+		"slot": slot, "exists": false, "path": get_save_slot_path(slot),
+		"chapter_id": "", "chapter_name": "", "room_id": "", "room_name": "",
+		"level": 1, "difficulty_id": "", "difficulty_name": "", "difficulty_badge": "",
+		"playtime_seconds": 0.0, "last_saved_at": 0, "last_saved_text": "",
+	}
+	if slot < 1 or slot > SAVE_SLOT_COUNT:
+		return out
+	var p: String = get_save_slot_path(slot)
+	if not FileAccess.file_exists(p):
+		return out
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return out
+	var d: Dictionary = parsed as Dictionary
+	var rid: String = DataLoader.resolve_room_id(str(d.get("current_room_id", "")))
+	var rdef: Dictionary = DataLoader.get_room(rid)
+	var cid: String = str(d.get("current_chapter_id", DataLoader.get_room_chapter_id(rid)))
+	var chdef: Dictionary = DataLoader.get_chapter(cid)
+	var did: String = str(d.get("difficulty_id", "normal"))
+	var ddef: Dictionary = DataLoader.get_difficulty(did)
+	var ts: int = int(d.get("last_saved_at", 0))
+	out["exists"] = true
+	out["chapter_id"] = cid
+	out["chapter_name"] = str(chdef.get("name", cid))
+	out["room_id"] = rid
+	out["room_name"] = str(rdef.get("name", rid))
+	out["level"] = int(d.get("level", 1))
+	out["difficulty_id"] = did
+	out["difficulty_name"] = str(ddef.get("name", did))
+	out["difficulty_badge"] = str(ddef.get("badge", ddef.get("name", did)))
+	out["playtime_seconds"] = float(d.get("playtime_seconds", 0.0))
+	out["last_saved_at"] = ts
+	if ts > 0:
+		out["last_saved_text"] = Time.get_datetime_string_from_unix_time(ts, true)
+	return out
+
+
+func get_save_slots_info() -> Array[Dictionary]:
+	var arr: Array[Dictionary] = []
+	for s in range(1, SAVE_SLOT_COUNT + 1):
+		arr.append(get_save_slot_summary(s))
+	return arr
+
+
+# ---- V8 一次性世界物件 consumed_world_ids 统一 API ----
+
+func make_world_id(kind: String, config_id: String, room_id: String = "", index: int = -1) -> String:
+	var rid: String = room_id if not room_id.is_empty() else current_room_id
+	if index >= 0:
+		return "%s:%s:%s:%d" % [kind, rid, config_id, index]
+	return "%s:%s:%s" % [kind, rid, config_id]
+
+
+func mark_world_consumed(world_id: String, save_now: bool = true) -> bool:
+	if world_id.is_empty():
+		return false
+	if bool(consumed_world_ids.get(world_id, false)):
+		return false
+	consumed_world_ids[world_id] = true
+	world_object_consumed.emit(world_id)
+	if save_now:
+		save_game()
+	return true
+
+
+func is_world_consumed(world_id: String) -> bool:
+	if world_id.is_empty():
+		return false
+	return bool(consumed_world_ids.get(world_id, false))
+
+
+func is_world_object_consumed(kind: String, config_id: String, room_id: String = "", index: int = -1) -> bool:
+	if is_world_consumed(make_world_id(kind, config_id, room_id, index)):
+		return true
+	if kind == "chest" and is_world_consumed("chest:%s" % config_id):
+		return true
+	return false
+
+
+func story_world_id(room_id: String, trigger_key: String) -> String:
+	return make_world_id("story", trigger_key, room_id)
+
+
+func consume_story_trigger_once(room_id: String, trigger_key: String) -> bool:
+	# 返回 true 表示首次触发（可展示/执行）；on_enter/on_shrine 等常驻提示不在此列
+	if trigger_key.is_empty() or trigger_key == "on_enter" or trigger_key == "on_shrine":
+		return true
+	var wid: String = story_world_id(room_id, trigger_key)
+	if is_world_consumed(wid):
+		return false
+	mark_world_consumed(wid, true)
+	return true
+
+
+# ---- V8 Boss 战禁存 / 时停技能轮盘 ----
+
+func set_boss_fight_active(active: bool) -> void:
+	boss_fight_active = active
+	if not active:
+		last_save_blocked_reason = ""
+
+
+func is_boss_fight_active() -> bool:
+	return boss_fight_active
+
+
+func can_save_now() -> Dictionary:
+	if boss_fight_active:
+		return {"ok": false, "reason": SAVE_BLOCKED_BOSS_REASON}
+	return {"ok": true, "reason": ""}
+
+
+func can_load_now() -> Dictionary:
+	if boss_fight_active:
+		return {"ok": false, "reason": SAVE_BLOCKED_BOSS_REASON}
+	return {"ok": true, "reason": ""}
+
+
+func get_boss_save_block_reason() -> String:
+	return SAVE_BLOCKED_BOSS_REASON if boss_fight_active else ""
+
+
+func get_execute_boss_pct() -> float:
+	var def: Dictionary = get_difficulty_def()
+	return clampf(float(def.get("execute_boss_pct", EXECUTE_CONFIG_DEFAULTS["execute_boss_pct"])), 0.0, 1.0)
+
+
+func get_execute_mob_kill() -> bool:
+	var def: Dictionary = get_difficulty_def()
+	return bool(def.get("execute_mob_kill", EXECUTE_CONFIG_DEFAULTS["execute_mob_kill"]))
+
+
+func get_execute_mob_hp_pct() -> float:
+	var def: Dictionary = get_difficulty_def()
+	return clampf(float(def.get("execute_mob_hp_pct", EXECUTE_CONFIG_DEFAULTS["execute_mob_hp_pct"])), 0.0, 1.0)
+
+
+func get_execute_mob_damage_pct() -> float:
+	var def: Dictionary = get_difficulty_def()
+	return clampf(float(def.get("execute_mob_damage_pct", EXECUTE_CONFIG_DEFAULTS["execute_mob_damage_pct"])), 0.0, 1.0)
+
+
+func set_skill_wheel_active(active: bool) -> void:
+	if active:
+		if skill_wheel_active:
+			Engine.time_scale = 0.04
+			return
+		if current_hp <= 0 or execution_active:
+			return
+		var tree: SceneTree = get_tree()
+		if tree != null and tree.paused:
+			return
+		var router: Node = get_node_or_null("/root/SceneRouter")
+		if router != null and bool(router.get("is_transitioning")):
+			return
+		skill_wheel_active = true
+		Engine.time_scale = 0.04
+		skill_wheel_changed.emit(true)
+		return
+	var was: bool = skill_wheel_active
+	skill_wheel_active = false
+	_restore_time_scale()
+	if was:
+		skill_wheel_changed.emit(false)
+
+
+func _restore_time_scale() -> void:
+	if skill_wheel_active or _is_hitstop_active:
+		Engine.time_scale = 0.04
+		return
+	Engine.time_scale = 1.0
+
+
+func is_skill_wheel_active() -> bool:
+	return skill_wheel_active
 
 
 # ---- Difficulty / Gourd / Lore / Shortcuts (V7) ----
@@ -818,7 +1231,7 @@ func trigger_slowmo(duration_sec: float = 0.15, scale_val: float = 0.24) -> void
 	var timer: SceneTreeTimer = get_tree().create_timer(duration_sec, true, false, true)
 	timer.timeout.connect(func() -> void:
 		if _slowmo_token == my_token and not _is_hitstop_active:
-			Engine.time_scale = 1.0
+			_restore_time_scale()
 	)
 
 
@@ -862,15 +1275,20 @@ func is_permanent_enemy_defeated(enemy_id: String) -> bool:
 	return bool(defeated_permanent_enemies.get(enemy_id, false))
 
 
-func mark_chest_opened(chest_id: String) -> void:
+func mark_chest_opened(chest_id: String, room_id: String = "") -> void:
 	if chest_id.is_empty():
 		return
 	opened_chests[chest_id] = true
+	var rid: String = room_id if not room_id.is_empty() else current_room_id
+	consumed_world_ids[make_world_id("chest", chest_id, rid)] = true
 	save_game()
 
 
-func is_chest_opened(chest_id: String) -> bool:
-	return bool(opened_chests.get(chest_id, false))
+func is_chest_opened(chest_id: String, room_id: String = "") -> bool:
+	if bool(opened_chests.get(chest_id, false)):
+		return true
+	var rid: String = room_id if not room_id.is_empty() else current_room_id
+	return is_world_object_consumed("chest", chest_id, rid)
 
 
 func sync_legacy_inventory_snapshot(summary: Dictionary) -> void:
@@ -903,8 +1321,9 @@ func get_total_item_count() -> int:
 	return total
 
 
-func rest_at_shrine() -> void:
-	shrine_checkpoint_room_id = current_room_id
+func rest_at_shrine(checkpoint_stay: bool = false) -> void:
+	if not checkpoint_stay:
+		shrine_checkpoint_room_id = current_room_id
 	current_hp = max_hp
 	defeated_enemies.clear()
 	refill_gourd()
@@ -924,6 +1343,8 @@ func rest_at_shrine() -> void:
 
 func handle_player_death() -> void:
 	# 铁律：死亡保留全部战利品、墨能、灵盘与精通进度；重置普通小怪、满血并补满葫芦
+	set_skill_wheel_active(false)
+	set_boss_fight_active(false)
 	current_hp = max_hp
 	defeated_enemies.clear()
 	refill_gourd()
@@ -959,6 +1380,8 @@ func handle_player_death() -> void:
 
 
 func request_input_reset(reason: String) -> void:
+	if skill_wheel_active:
+		set_skill_wheel_active(false)
 	input_reset_requested.emit(reason)
 
 
@@ -989,8 +1412,8 @@ func trigger_hitstop(duration_ms: int) -> void:
 	var timer: SceneTreeTimer = get_tree().create_timer(float(duration_ms) / 1000.0, true, false, true)
 	timer.timeout.connect(func() -> void:
 		if _hitstop_token == my_token:
-			Engine.time_scale = 1.0
 			_is_hitstop_active = false
+			_restore_time_scale()
 	)
 
 
@@ -1011,14 +1434,17 @@ func trigger_hitstop_then_slowmo(duration_ms: int, slowmo_sec: float = 0.15, slo
 		if _hitstop_token != my_hit:
 			return
 		_is_hitstop_active = false
+		if skill_wheel_active:
+			Engine.time_scale = 0.04
+			return
 		if slowmo_sec <= 0.0:
-			Engine.time_scale = 1.0
+			_restore_time_scale()
 			return
 		Engine.time_scale = clampf(slowmo_scale, 0.08, 0.85)
 		var slow_timer: SceneTreeTimer = get_tree().create_timer(slowmo_sec, true, false, true)
 		slow_timer.timeout.connect(func() -> void:
 			if _slowmo_token == my_slow and not _is_hitstop_active:
-				Engine.time_scale = 1.0
+				_restore_time_scale()
 		)
 	)
 
@@ -1026,8 +1452,8 @@ func trigger_hitstop_then_slowmo(duration_ms: int, slowmo_sec: float = 0.15, slo
 func cancel_hitstop() -> void:
 	_hitstop_token += 1
 	_slowmo_token += 1
-	Engine.time_scale = 1.0
 	_is_hitstop_active = false
+	_restore_time_scale()
 
 
 # ---- 开发期 GM 调试接口（发布构建自动禁用） ----

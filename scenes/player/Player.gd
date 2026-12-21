@@ -1,10 +1,11 @@
 extends CharacterBody2D
 class_name Player
 ## 《墨劫》A+B 融合动作主角控制器：
-## - 爽快基础连招：4 段地面普攻 + 2 段空中连击 + 空中下劈（S+攻）+ 蓄力重击，普攻零体力消耗；
-## - 博弈机制：体力条 + 格挡/完美弹反（F/C）+ 完美闪避（Shift）→ 瞬间回满体力 + 0.15s 慢动作 + 猛涨墨意 + 高额破韧；
-## - 「一笔绝墨」处决（V / E）：破韧亮朱砂印后触发全屏宣纸书法横斩 + 双倍掉落与爆量经验；
-## - 4 个武器无关主动墨技（1/Q 墨波、2/R 飞白掠、3 镇岳印、4 引魂障）+ 升级水墨爆光 + 角色旁 2 秒微提示。
+## - 爽快基础连招：4 段地面普攻 + 2 段空中连击 + 空中下劈（S+攻），普攻零体力消耗（V8 移除重击）；
+## - 博弈机制：体力条 + 格挡/完美弹反（F/LT）+ 完美闪避（Shift）→ 瞬间回满体力 + 0.15s 慢动作 + 猛涨墨意 + 高额破韧；
+## - 「一笔绝墨」处决（V/RB）：破韧亮朱砂印后触发全屏宣纸书法横斩 + 双倍掉落与爆量经验；
+## - V8 组合键时停技能轮盘（按住 Q / RT + 方向/左摇杆，time_scale=0.04）+ 技能全程无敌帧；
+## - 4 大分类单槽位主动墨技（blade_wave / dash_step / seal_break / lantern_ward）。
 
 signal attacked(attack_id: String, facing: int)
 signal active_skill_used(skill_id: String, behavior_type: String)
@@ -42,7 +43,7 @@ const EXECUTE_RANGE: float = 68.0
 ## V7.3 普攻 1→4 段音高递增（在 ±jitter 基础上叠加）与分级顿帧
 const COMBO_PITCH_STEPS: Dictionary = {
 	"light_1": 0.94, "light_2": 1.00, "light_3": 1.07, "light_4": 1.16,
-	"air_1": 0.96, "air_2": 1.08, "plunge": 1.12, "heavy": 1.08, "heavy_charged": 1.16,
+	"air_1": 0.96, "air_2": 1.08, "plunge": 1.12,
 }
 const HITSTOP_LIGHT_MIN: int = 40
 const HITSTOP_LIGHT_MAX: int = 50
@@ -144,6 +145,22 @@ var last_combo_pitch: float = 1.0
 var last_hit_sfx_layers: Array = []
 var last_hitstop_ms: int = 0
 
+# ---- V8 技能轮盘 / 技能全程无敌帧 / 施法状态 ----
+var _skill_wheel_open: bool = false
+var _is_casting_skill: bool = false
+var _skill_iframe_active: bool = false
+var _skill_cast_timer: float = 0.0
+var _skill_cast_total: float = 0.0
+var _skill_cast_id: String = ""
+var _skill_cast_behavior: String = ""
+var skill_cast_count: int = 0
+var last_cast_skill_id: String = ""
+var last_cast_slot: int = -1
+var _skill_iframe_aura: Sprite2D = null
+var _skill_iframe_ring: Sprite2D = null
+var _skill_iframe_tag: Label = null
+var _skill_iframe_tag_panel: PanelContainer = null
+
 
 func _ready() -> void:
 	add_to_group("player")
@@ -153,6 +170,7 @@ func _ready() -> void:
 	_sprite_base_scale = sprite.scale
 	_build_lantern_light()
 	_build_parry_fx()
+	_build_skill_iframe_fx()
 	attack_hitbox.monitoring = false
 	attack_hitbox.monitorable = false
 	GameState.input_reset_requested.connect(_on_input_reset_requested)
@@ -164,6 +182,11 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if _skill_wheel_open or GameState.skill_wheel_active:
+		_skill_wheel_open = false
+		GameState.set_skill_wheel_active(false)
+	_skill_iframe_active = false
+	_is_casting_skill = false
 	if execution_active or GameState.execution_active:
 		GameState.execution_active = false
 	if GameState.input_reset_requested.is_connected(_on_input_reset_requested):
@@ -199,6 +222,58 @@ func _build_parry_fx() -> void:
 	_parry_blade_glint.modulate = Color(0.86, 0.95, 1.0, 0.0)
 	_parry_blade_glint.visible = false
 	add_child(_parry_blade_glint)
+
+
+func _build_skill_iframe_fx() -> void:
+	# 技能全程无敌帧：冷白 / 飞白柔光描边光晕（真实径向柔光纹理，非几何占位线）
+	_skill_iframe_aura = Sprite2D.new()
+	_skill_iframe_aura.name = "SkillIframeAura"
+	_skill_iframe_aura.texture = VfxTextures.get_radial_glow()
+	_skill_iframe_aura.position = Vector2(0.0, -22.0)
+	_skill_iframe_aura.scale = Vector2(0.86, 1.02)
+	_skill_iframe_aura.z_index = 4
+	var aura_mat: CanvasItemMaterial = CanvasItemMaterial.new()
+	aura_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_skill_iframe_aura.material = aura_mat
+	_skill_iframe_aura.modulate = Color(0.80, 0.94, 1.0, 0.78)
+	_skill_iframe_aura.visible = false
+	add_child(_skill_iframe_aura)
+
+	_skill_iframe_ring = Sprite2D.new()
+	_skill_iframe_ring.name = "SkillIframeFeibaiRing"
+	_skill_iframe_ring.texture = VfxTextures.get_soft_ink_veil()
+	_skill_iframe_ring.position = Vector2(0.0, -20.0)
+	_skill_iframe_ring.scale = Vector2(0.62, 0.72)
+	_skill_iframe_ring.z_index = 3
+	_skill_iframe_ring.modulate = Color(0.86, 0.96, 1.0, 0.78)
+	_skill_iframe_ring.visible = false
+	add_child(_skill_iframe_ring)
+
+	_skill_iframe_tag_panel = PanelContainer.new()
+	_skill_iframe_tag_panel.name = "SkillIframeTag"
+	_skill_iframe_tag_panel.visible = false
+	_skill_iframe_tag_panel.z_index = 26
+	_skill_iframe_tag_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_skill_iframe_tag_panel.position = Vector2(-28.0, -78.0)
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.62, 0.78, 0.86, 0.32)
+	sb.border_color = Color(0.92, 0.98, 1.0, 0.95)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(2)
+	sb.content_margin_left = 4.0
+	sb.content_margin_right = 4.0
+	sb.content_margin_top = 1.0
+	sb.content_margin_bottom = 1.0
+	_skill_iframe_tag_panel.add_theme_stylebox_override("panel", sb)
+	_skill_iframe_tag = Label.new()
+	_skill_iframe_tag.name = "SkillIframeTagLabel"
+	_skill_iframe_tag.text = "无敌中"
+	_skill_iframe_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_skill_iframe_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_skill_iframe_tag.add_theme_font_size_override("font_size", 7)
+	_skill_iframe_tag.add_theme_color_override("font_color", Color(0.95, 0.99, 1.0, 1.0))
+	_skill_iframe_tag_panel.add_child(_skill_iframe_tag)
+	add_child(_skill_iframe_tag_panel)
 
 
 func _real_delta(delta: float) -> float:
@@ -318,6 +393,11 @@ func _on_input_reset_requested(_reason: String) -> void:
 
 
 func clear_all_inputs() -> void:
+	if _skill_wheel_open or GameState.skill_wheel_active:
+		_skill_wheel_open = false
+		GameState.set_skill_wheel_active(false)
+	if _is_casting_skill or _skill_iframe_active:
+		_end_skill_cast()
 	_move_stack.clear()
 	_jump_buffer_timer = 0.0
 	_buffered_attack = ""
@@ -395,15 +475,32 @@ func _input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			var mouse_dir: int = 1 if get_global_mouse_position().x >= global_position.x else -1
 			_queue_attack("light", mouse_dir)
-		elif mb.button_index == MOUSE_BUTTON_RIGHT:
-			var mouse_dir2: int = 1 if get_global_mouse_position().x >= global_position.x else -1
-			_queue_attack("heavy", mouse_dir2)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_dead or not controls_enabled or SceneRouter.is_transitioning:
 		return
 	if InputConfigSystem.is_listening():
+		return
+
+	# ---- V8 时停技能轮盘：按住 Q / RT 开轮盘，方向键/WASD/左摇杆四向触发技能，松开即关 ----
+	if event.is_action_pressed("skill_wheel") and not event.is_echo():
+		if combat_enabled and not execution_active and _hurt_timer <= 0.0 and not _is_casting_skill:
+			open_skill_wheel()
+			get_viewport().set_input_as_handled()
+		return
+	if event.is_action_released("skill_wheel"):
+		if _skill_wheel_open:
+			close_skill_wheel()
+			get_viewport().set_input_as_handled()
+		return
+	if _skill_wheel_open:
+		var wheel_slot: int = _resolve_wheel_slot_from_event(event)
+		if wheel_slot >= 0:
+			trigger_skill_wheel_slot(wheel_slot)
+			get_viewport().set_input_as_handled()
+		return
+	if _is_casting_skill:
 		return
 
 	if event.is_action_pressed("move_left") and not event.is_echo():
@@ -439,16 +536,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if combat_enabled and not (event is InputEventMouseButton):
 		if event.is_action_pressed("light_attack") and not event.is_echo():
 			_queue_attack("light", 0)
-		elif event.is_action_pressed("heavy_attack") and not event.is_echo():
-			_queue_attack("heavy", 0)
-		elif event.is_action_pressed("active_skill_1") and not event.is_echo():
-			try_cast_active_skill(0)
-		elif event.is_action_pressed("active_skill_2") and not event.is_echo():
-			try_cast_active_skill(1)
-		elif event.is_action_pressed("active_skill_3") and not event.is_echo():
-			try_cast_active_skill(2)
-		elif event.is_action_pressed("active_skill_4") and not event.is_echo():
-			try_cast_active_skill(3)
 
 
 func start_parry() -> bool:
@@ -885,6 +972,8 @@ func _get_move_axis() -> int:
 
 
 func _queue_attack(kind: String, mouse_facing: int) -> void:
+	if _is_casting_skill or _skill_wheel_open or _is_dead or execution_active:
+		return
 	_buffered_attack = kind
 	_buffered_attack_timer = ATTACK_BUFFER_TIME
 	_buffered_mouse_facing = mouse_facing
@@ -908,7 +997,7 @@ func _consume_buffered_attack() -> void:
 		if axis != 0:
 			set_facing(axis)
 
-	var attack_key: String = "heavy"
+	var attack_key: String = "light_1"
 	if kind == "light":
 		if not is_on_floor():
 			if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
@@ -923,15 +1012,9 @@ func _consume_buffered_attack() -> void:
 			_combo_step = (_combo_step % 4) + 1
 			attack_key = "light_%d" % _combo_step
 	else:
-		_combo_step = 0
-		# 重击消耗少量体力（体力不足时自动降为无耗轻击维持流畅，不卡手）
-		var heavy_def: Dictionary = DataLoader.get_attack("heavy")
-		var stam_cost: float = float(heavy_def.get("stamina_cost", 22.0))
-		if GameState.stamina >= stam_cost:
-			GameState.consume_stamina(stam_cost)
-			attack_key = "heavy"
-		else:
-			attack_key = "light_1"
+		# V8 已移除重击：任何非 light 输入均回落到普通轻击连段
+		_combo_step = (_combo_step % 4) + 1
+		attack_key = "light_%d" % _combo_step
 
 	var data: Dictionary = DataLoader.get_attack(attack_key)
 	if data.is_empty():
@@ -941,7 +1024,7 @@ func _consume_buffered_attack() -> void:
 	_attack_data = data
 	_attack_elapsed = 0.0
 	_heavy_upgraded_charge = false
-	var base_dur: float = 0.34 if attack_key == "heavy" else (0.31 if attack_key == "light_4" else (0.28 if attack_key == "light_3" else 0.25))
+	var base_dur: float = 0.31 if attack_key == "light_4" else (0.28 if attack_key == "light_3" else 0.25)
 	var atk_spd: float = maxf(0.5, float(GameState.computed_stats.get("attack_speed", 1.0)))
 	_attack_duration = base_dur * clampf(1.0 / atk_spd, 0.72, 1.15)
 	_attack_hit_active = false
@@ -1013,6 +1096,22 @@ func _physics_process(delta: float) -> void:
 
 	if execution_active:
 		_tick_execution(delta)
+		queue_redraw()
+		return
+
+	if _skill_wheel_open:
+		velocity = Vector2.ZERO
+		queue_redraw()
+		return
+
+	if _is_casting_skill:
+		_skill_cast_timer = maxf(0.0, _skill_cast_timer - delta)
+		_update_skill_iframe_fx()
+		if _skill_cast_timer <= 0.0:
+			_end_skill_cast()
+		velocity.x = move_toward(velocity.x, 0.0, 720.0 * delta)
+		velocity.y += GRAVITY * delta
+		move_and_slide()
 		queue_redraw()
 		return
 
@@ -1223,6 +1322,11 @@ func _update_parry_pose() -> void:
 
 
 func _draw() -> void:
+	# V8 技能无敌帧：冷白 / 飞白描边高光弧
+	if _skill_iframe_active:
+		var ip: float = 0.70 + 0.30 * sin(float(Time.get_ticks_msec()) * 0.018)
+		draw_arc(Vector2(0.0, -24.0), 22.0, -PI * 0.86, PI * 0.86, 26, Color(0.90, 0.97, 1.0, 0.86 * ip), 2.0)
+		draw_arc(Vector2(0.0, -24.0), 25.0, -PI * 0.62, PI * 0.62, 22, Color(0.98, 0.99, 1.0, 0.52 * ip), 1.2)
 	# 琥珀·引魂障魂盾激活护环
 	if GameState.shield_hp > 0:
 		var pulse: float = 0.65 + 0.35 * sin(float(Time.get_ticks_msec()) * 0.006)
@@ -1247,20 +1351,127 @@ func _draw() -> void:
 		draw_arc(Vector2(0.0, -24.0), r * 0.46, 0.0, TAU, 24, Color(0.86, 0.28, 0.22, 0.70 * fade), 2.2)
 
 
-func try_cast_active_skill(slot_index: int) -> bool:
-	if _is_dead or not controls_enabled or not combat_enabled or _hurt_timer > 0.0:
+func open_skill_wheel() -> bool:
+	if _is_dead or not controls_enabled or not combat_enabled or _hurt_timer > 0.0 or execution_active:
 		return false
+	if _is_casting_skill:
+		return false
+	if _skill_wheel_open:
+		return true
+	_skill_wheel_open = true
+	GameState.set_skill_wheel_active(true)
+	return true
+
+
+func close_skill_wheel() -> void:
+	if not _skill_wheel_open and not GameState.skill_wheel_active:
+		return
+	_skill_wheel_open = false
+	if GameState.skill_wheel_active:
+		GameState.set_skill_wheel_active(false)
+
+
+func is_skill_wheel_open() -> bool:
+	return _skill_wheel_open
+
+
+## 轮盘方向解析：上/右/下/左 → 槽位 0/1/2/3
+func _resolve_wheel_slot_from_event(event: InputEvent) -> int:
+	if event is InputEventKey:
+		var kev: InputEventKey = event as InputEventKey
+		if not kev.pressed or kev.echo:
+			return -1
+		var code: int = int(kev.physical_keycode)
+		if code == 0:
+			code = int(kev.keycode)
+		match code:
+			KEY_W, KEY_UP:
+				return 0
+			KEY_D, KEY_RIGHT:
+				return 1
+			KEY_S, KEY_DOWN:
+				return 2
+			KEY_A, KEY_LEFT:
+				return 3
+		return -1
+	if event is InputEventJoypadButton:
+		var jb: InputEventJoypadButton = event as InputEventJoypadButton
+		if not jb.pressed:
+			return -1
+		match int(jb.button_index):
+			JOY_BUTTON_DPAD_UP:
+				return 0
+			JOY_BUTTON_DPAD_RIGHT:
+				return 1
+			JOY_BUTTON_DPAD_DOWN:
+				return 2
+			JOY_BUTTON_DPAD_LEFT:
+				return 3
+		return -1
+	if event is InputEventJoypadMotion:
+		var jm: InputEventJoypadMotion = event as InputEventJoypadMotion
+		if absf(jm.axis_value) < 0.5:
+			return -1
+		if int(jm.axis) == JOY_AXIS_LEFT_Y:
+			return 0 if jm.axis_value < 0.0 else 2
+		if int(jm.axis) == JOY_AXIS_LEFT_X:
+			return 1 if jm.axis_value > 0.0 else 3
+		return -1
+	if event is InputEventAction:
+		var act: String = str((event as InputEventAction).action)
+		if not (event as InputEventAction).pressed:
+			return -1
+		match act:
+			"jump", "ui_up", "move_up":
+				return 0
+			"move_right", "ui_right":
+				return 1
+			"move_down", "ui_down":
+				return 2
+			"move_left", "ui_left":
+				return 3
+	return -1
+
+
+## 轮盘槽位触发（组合键唯一入口）：先关轮盘恢复流速，再统一施法
+func trigger_skill_wheel_slot(slot_index: int) -> bool:
+	if _skill_wheel_open:
+		close_skill_wheel()
+	var ok: bool = try_cast_active_skill(slot_index)
+	if not ok:
+		var ask: Node = get_node_or_null("/root/ActiveSkillSystem")
+		if ask != null:
+			var check: Dictionary = ask.call("can_cast_slot", slot_index) as Dictionary
+			var reason: String = str(check.get("reason", "招式不可施放"))
+			if not reason.is_empty():
+				show_micro_hint(reason, 1.1)
+	return ok
+
+
+func try_cast_active_skill(slot_index: int) -> bool:
+	if _is_dead or not controls_enabled or not combat_enabled or _hurt_timer > 0.0 or execution_active:
+		return false
+	if _skill_wheel_open:
+		close_skill_wheel()
 	var ask: Node = get_node_or_null("/root/ActiveSkillSystem")
 	if ask == null:
 		return false
 	var skill_def: Dictionary = ask.call("consume_cooldown_for_slot", slot_index) as Dictionary
 	if skill_def.is_empty():
 		var check: Dictionary = ask.call("can_cast_slot", slot_index) as Dictionary
-		if str(check.get("reason", "")).contains("墨意"):
-			show_micro_hint(str(check.get("reason", "")), 1.2)
+		var reason2: String = str(check.get("reason", ""))
+		if not reason2.is_empty():
+			show_micro_hint(reason2, 1.2)
 		return false
 	if _is_attacking:
 		_finish_attack()
+	if _is_dashing:
+		_is_dashing = false
+		_dash_timer = 0.0
+	if _is_casting_skill:
+		_end_skill_cast()
+	# 技能起手即获得全程无敌帧（至收招前一直生效）
+	_begin_skill_cast(skill_def, slot_index)
 
 	var axis: int = _get_move_axis()
 	if axis != 0:
@@ -1275,7 +1486,7 @@ func try_cast_active_skill(slot_index: int) -> bool:
 	var anim_name: String = str(skill_def.get("animation", "attack2"))
 	if anim_name != "idle":
 		_play_anim(anim_name, true)
-	AudioManager.play_sfx(str(skill_def.get("sfx_pool", "swing_heavy")), 0.06)
+	AudioManager.play_sfx(str(skill_def.get("sfx_pool", "swing_light")), 0.06)
 
 	var parent_node: Node = get_parent()
 	match behavior:
@@ -1284,6 +1495,7 @@ func try_cast_active_skill(slot_index: int) -> bool:
 				var proj: InkSkillProjectile = InkSkillProjectile.new()
 				proj.setup(skill_def, facing, global_position + Vector2(facing * 18.0, -24.0), base_dmg, crit_ch, crit_m)
 				parent_node.add_child(proj)
+			_spawn_skill_vfx(behavior, skill_def, global_position)
 			GameState.trigger_screen_shake(float(skill_def.get("shake_px", 3.6)), Vector2(facing, 0.0))
 
 		"ward_shield":
@@ -1300,8 +1512,7 @@ func try_cast_active_skill(slot_index: int) -> bool:
 			var dash_dist: float = float(skill_def.get("dash_distance", 96.0))
 			var start_pos: Vector2 = global_position
 			_spawn_dash_ghost()
-			velocity.x = float(facing) * (dash_dist * 3.2)
-			move_and_slide()
+			_skill_dash_translate(float(facing) * dash_dist)
 			_spawn_dash_ghost()
 			_spawn_skill_vfx(behavior, skill_def, start_pos)
 			var hits: int = maxi(1, int(skill_def.get("hit_count", 3)))
@@ -1326,6 +1537,82 @@ func try_cast_active_skill(slot_index: int) -> bool:
 
 	active_skill_used.emit(str(skill_def.get("id", "")), behavior)
 	return true
+
+
+func _begin_skill_cast(skill_def: Dictionary, slot_index: int) -> void:
+	var dur: float = clampf(float(skill_def.get("cast_duration", 0.42)), 0.24, 0.85)
+	_is_casting_skill = true
+	_skill_cast_timer = dur
+	_skill_cast_total = dur
+	_skill_cast_id = str(skill_def.get("id", ""))
+	_skill_cast_behavior = str(skill_def.get("behavior_type", ""))
+	_skill_iframe_active = true
+	skill_cast_count += 1
+	last_cast_skill_id = _skill_cast_id
+	last_cast_slot = slot_index
+	GameState.last_skill_cast_id = _skill_cast_id
+	GameState.last_skill_cast_slot = slot_index
+	GameState.skill_iframe_changed.emit(true)
+	_update_skill_iframe_fx()
+
+
+func _end_skill_cast() -> void:
+	var was: bool = _is_casting_skill or _skill_iframe_active
+	_is_casting_skill = false
+	_skill_iframe_active = false
+	_skill_cast_timer = 0.0
+	_skill_cast_id = ""
+	_skill_cast_behavior = ""
+	_update_skill_iframe_fx()
+	if was:
+		GameState.skill_iframe_changed.emit(false)
+
+
+func is_skill_iframe_active() -> bool:
+	return _skill_iframe_active
+
+
+func is_skill_casting() -> bool:
+	return _is_casting_skill
+
+
+func get_skill_cast_info() -> Dictionary:
+	return {
+		"active": _is_casting_skill,
+		"iframe": _skill_iframe_active,
+		"skill_id": _skill_cast_id,
+		"behavior": _skill_cast_behavior,
+		"remaining": _skill_cast_timer,
+		"total": _skill_cast_total,
+		"cast_count": skill_cast_count,
+		"last_slot": last_cast_slot,
+	}
+
+
+func _update_skill_iframe_fx() -> void:
+	if _skill_iframe_aura != null and is_instance_valid(_skill_iframe_aura):
+		_skill_iframe_aura.visible = _skill_iframe_active
+		if _skill_iframe_active:
+			var pulse: float = 0.72 + 0.28 * sin(float(Time.get_ticks_msec()) * 0.02)
+			_skill_iframe_aura.modulate = Color(0.80, 0.94, 1.0, 0.62 + 0.18 * pulse)
+	if _skill_iframe_ring != null and is_instance_valid(_skill_iframe_ring):
+		_skill_iframe_ring.visible = _skill_iframe_active
+		if _skill_iframe_active:
+			_skill_iframe_ring.modulate = Color(0.86, 0.96, 1.0, 0.62 + 0.20 * sin(float(Time.get_ticks_msec()) * 0.024))
+	if _skill_iframe_tag_panel != null and is_instance_valid(_skill_iframe_tag_panel):
+		_skill_iframe_tag_panel.visible = _skill_iframe_active
+	if sprite != null and _skill_iframe_active:
+		sprite.modulate = Color(0.92, 0.98, 1.0, 1.0)
+	elif sprite != null and _invuln_timer <= 0.0:
+		sprite.modulate = Color(1.0, 1.0, 1.0, 1.0)
+
+
+func _skill_dash_translate(dist_x: float) -> void:
+	var room_w: float = 1920.0
+	var p: Node = get_parent()
+	if p != null and p.get("room_width") != null:
+		room_w = float(p.get("room_width"))
+	global_position.x = clampf(global_position.x + dist_x, 24.0, room_w - 24.0)
 
 
 func _spawn_skill_vfx(behavior: String, skill_def: Dictionary, pos: Vector2) -> void:
@@ -1357,15 +1644,17 @@ func _apply_skill_aoe_damage(origin: Vector2, range_x: float, range_y: float, ba
 		var is_crit: bool = _rng.randf() < crit_ch
 		var dmg: int = int(round(float(base_dmg) * crit_m)) if is_crit else base_dmg
 		var triggered_exec: bool = false
+		var bid_val: Variant = enemy.get("boss_id")
+		var is_boss_target: bool = enemy.is_in_group("bosses") or (bid_val != null and not str(bid_val).is_empty())
 		if OS.is_debug_build() and GameState.debug_one_hit_kill:
 			dmg = maxi(dmg, int(enemy.get("current_hp")) + 999)
 			triggered_exec = true
-		elif exec_thresh > 0.0 and enemy.has_method("get_hp_ratio"):
+		elif exec_thresh > 0.0 and enemy.has_method("get_hp_ratio") and not is_boss_target:
 			var ratio: float = float(enemy.call("get_hp_ratio"))
 			if ratio > 0.0 and ratio <= exec_thresh:
 				dmg = maxi(dmg, int(enemy.get("current_hp")) + 99)
 				triggered_exec = true
-		if bypass_shield and enemy.has_method("break_shield"):
+		if (bypass_shield or str(skill_def.get("category", "")) == "seal_break") and enemy.has_method("break_shield"):
 			enemy.call("break_shield")
 		var accepted: bool = bool(enemy.call("take_hit", dmg, kb, is_crit or triggered_exec, facing))
 		if not accepted:
@@ -1391,23 +1680,12 @@ func _apply_skill_aoe_damage(origin: Vector2, range_x: float, range_y: float, ba
 
 func _step_attack(delta: float) -> void:
 	_attack_elapsed += delta
-	# 长按重击键超过 0.10s 自动蓄力升级为 heavy_charged（裂岳蓄力重斩）
-	if _attack_id == "heavy" and not _heavy_upgraded_charge and _attack_elapsed >= 0.075 and _attack_elapsed < 0.14 and Input.is_action_pressed("heavy_attack"):
-		var chg: Dictionary = DataLoader.get_attack("heavy_charged")
-		if not chg.is_empty():
-			_heavy_upgraded_charge = true
-			_attack_id = "heavy_charged"
-			_attack_data = chg
-			_attack_duration = 0.42
-			_sync_hitbox_transform()
-			AudioManager.play_sfx("swing_charge", 0.05)
-
-	var active_start: float = 0.09 if (_attack_id == "heavy" or _attack_id == "heavy_charged") else 0.055
-	var active_end: float = 0.24 if (_attack_id == "heavy" or _attack_id == "heavy_charged") else 0.17
+	var active_start: float = 0.055
+	var active_end: float = 0.17
 
 	if _attack_elapsed >= active_start and not _attack_vfx_spawned:
 		_attack_vfx_spawned = true
-		_spawn_slash_arc(_attack_id == "heavy_charged")
+		_spawn_slash_arc(_attack_id == "light_4" or _attack_id == "plunge")
 
 	if _attack_elapsed >= active_start and _attack_elapsed <= active_end:
 		if not _attack_hit_active:
@@ -1441,7 +1719,7 @@ func _spawn_slash_arc(is_crit: bool) -> void:
 		return
 	var arc: InkSlashArc = InkSlashArc.new()
 	arc.global_position = global_position + Vector2(facing * 12.0, -24.0)
-	var is_heavy_move: bool = (_attack_id == "heavy" or _attack_id == "heavy_charged" or _attack_id == "light_4" or _attack_id == "plunge")
+	var is_heavy_move: bool = (_attack_id == "light_4" or _attack_id == "plunge")
 	arc.setup(facing, str(_attack_data.get("arc_style", "slash_down")), is_heavy_move, is_crit)
 	parent_node.add_child(arc)
 
@@ -1454,7 +1732,7 @@ func _check_attack_hits() -> void:
 			continue
 		if body.is_in_group("destructibles") and body.has_method("hit_by_player"):
 			_hit_targets[bid] = true
-			body.call("hit_by_player", facing, _attack_id == "heavy" or _attack_id == "heavy_charged")
+			body.call("hit_by_player", facing, _attack_id == "light_4" or _attack_id == "plunge")
 			continue
 		if not body.is_in_group("enemies"):
 			continue
@@ -1468,7 +1746,7 @@ func _check_attack_hits() -> void:
 			continue
 		if area.is_in_group("destructibles") and area.has_method("hit_by_player"):
 			_hit_targets[aid] = true
-			area.call("hit_by_player", facing, _attack_id == "heavy" or _attack_id == "heavy_charged")
+			area.call("hit_by_player", facing, _attack_id == "light_4" or _attack_id == "plunge")
 
 	# 距离盒保底检测（避免贴墙静止时 Area2D 首帧未刷新导致漏判 StaticBody2D 裂墙）
 	var hsz: Array = _attack_data.get("hitbox_size", [42.0, 42.0])
@@ -1493,7 +1771,7 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 		return
 	var st: Dictionary = GameState.computed_stats
 	var atk_pct_mult: float = 1.0 + maxf(0.0, float(st.get("attack_pct", 0.0)))
-	var is_heavy_atk: bool = (_attack_id == "heavy" or _attack_id == "heavy_charged" or _attack_id == "plunge")
+	var is_heavy_atk: bool = (_attack_id == "light_4" or _attack_id == "plunge")
 	var heavy_mult: float = (1.0 + maxf(0.0, float(st.get("heavy_bonus_dmg", 0.0)))) if is_heavy_atk else 1.0
 	var base_damage: int = int(round(float(int(_attack_data.get("damage", 24)) + int(st.get("attack", 0))) * atk_pct_mult * heavy_mult))
 	var dash_crit: float = float(st.get("dash_crit_bonus", 0.0)) if _dash_crit_timer > 0.0 else 0.0
@@ -1511,7 +1789,8 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 	if OS.is_debug_build() and GameState.debug_one_hit_kill:
 		final_damage = maxi(final_damage, int(enemy.get("current_hp")) + 999)
 		triggered_execute = true
-	if is_heavy_atk and enemy.has_method("break_shield"):
+	# V8 破盾联动：普攻第 4 段终结 / 空中下劈 / 处决可击碎盾防
+	if (is_heavy_atk or _attack_id == "light_4" or _attack_id == "plunge" or triggered_execute) and enemy.has_method("break_shield"):
 		enemy.call("break_shield")
 
 	var kb: Vector2 = Vector2(
@@ -1584,12 +1863,28 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 			_spawn_slash_arc(true)
 
 
+## Boss 霸体震退 / 反击强制脱离：推退主角（技能无敌帧期间免疫击退）
+func apply_knockback(from_x: float, force: float = 150.0) -> void:
+	if _is_dead or execution_active or _skill_iframe_active or _is_casting_skill or _is_dashing:
+		return
+	if _invuln_timer > 0.0:
+		return
+	var dir: int = 1 if global_position.x >= from_x else -1
+	velocity = Vector2(float(dir) * force * 1.65, -88.0)
+	_hurt_timer = maxf(_hurt_timer, 0.16)
+	AudioManager.play_sfx("player_hurt", 0.06, -3.0)
+	GameState.trigger_screen_shake(3.6, Vector2(float(dir), 0.0))
+
+
 func take_hit(damage: int, from_x: float, attacker: Node = null, is_red_glint: bool = false) -> bool:
 	if OS.is_debug_build() and GameState.debug_god_mode:
 		return false
 	if _is_dead:
 		return false
 	if execution_active:
+		return false
+	# V8 技能释放全程无敌帧：免疫碰撞 / Boss 红光 / 墨浪 / 弹道伤害与击退
+	if _skill_iframe_active or _is_casting_skill:
 		return false
 
 	# 1. 完美弹反（F/C 弹反窗口内命中）：回满体力 + 0.12s 顿帧 + 0.15s 慢动作 + 冷白闪屏 + 金属火花/墨环 + 猛涨墨意 + 高额破韧
@@ -1632,21 +1927,6 @@ func take_hit(damage: int, from_x: float, attacker: Node = null, is_red_glint: b
 		AudioManager.duck_bgm()
 		GameState.trigger_micro_zoom(1.045)
 		show_micro_hint("引魂障反震破韧！", 1.2)
-
-	# 玄墨霸体：重击/蓄力重斩期间不被打断、不踉跄，但仍承受伤害
-	if GameState.has_mechanic("heavy_super_armor") and _is_attacking and (_attack_id == "heavy" or _attack_id == "heavy_charged"):
-		var armor_def: int = maxi(0, int(GameState.computed_stats.get("defense", 0)))
-		var armor_dmg: int = maxi(1, damage - int(floor(float(armor_def) * 0.5)))
-		GameState.damage_player(armor_dmg)
-		if _flash_mat != null:
-			_flash_mat.set_shader_parameter("flash_amount", 1.0)
-			_trigger_white_flash(0.06)
-		AudioManager.play_sfx("hit_flesh", 0.07, -2.0)
-		show_micro_hint("玄墨霸体 · 重击不被打断！", 0.9)
-		queue_redraw()
-		if GameState.current_hp <= 0:
-			_die()
-		return true
 
 	if _is_attacking:
 		_finish_attack()
@@ -1705,6 +1985,8 @@ func _trigger_perfect_deflect(kind: String, attacker: Node, poise_damage: float)
 	_parry_bounce_timer = 0.18
 	_spawn_parry_deflect_vfx(kind)
 	_spawn_parry_foot_dust()
+	if attacker != null and kind == "parry" and attacker.has_method("break_shield"):
+		attacker.call("break_shield")
 	if attacker != null and attacker.has_method("take_poise_damage"):
 		attacker.call("take_poise_damage", poise_damage)
 	if attacker != null and attacker.has_method("apply_poise_stagger"):

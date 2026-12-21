@@ -1,7 +1,7 @@
 extends Node
-## 《墨劫》V7.3 输入配置系统（Autoload）：
+## 《墨劫》V8 输入配置系统（Autoload，13 动作）：
 ## - 实时识别键鼠 / 手柄输入设备并切换 last_input_device（带死区防误切），发 input_device_changed；
-## - 17 项核心操作 × 键鼠/手柄双列 canonical 绑定（键盘原有默认键位与附加键位完整保留）；
+## - 13 项核心操作 × 键鼠/手柄双列 canonical 绑定（移除重击/单键技能；skill_wheel=Q/RT，parry=F/LT，execute=V/RB）；
 ## - 手柄零冲突默认方案：A 跳 / B 闪 / X 轻击 / Y 重击 / LB 弹反 / RB 绝墨 / LT 墨波 / RT 飞白掠 /
 ##   L3 镇岳印 / R3 引魂障 / D-Up 交互 / D-Down 葫芦 / Back 行囊 / Start 暂停 / 左摇杆 X(死区0.22)+D-Pad 左右移动 /
 ##   MISC1(Share) 五墨灵盘（旧款手柄无此键时可在「设置→按键设置」重绑）；
@@ -19,7 +19,7 @@ signal vibration_changed(enabled: bool)
 const BINDINGS_PATH: String = "user://inkfall_input_bindings.json"
 const DEVICE_KB: String = "kb_mouse"
 const DEVICE_GP: String = "gamepad"
-const BINDINGS_VERSION: int = 1
+const BINDINGS_VERSION: int = 2
 const STICK_DEADZONE: float = 0.22
 const TRIGGER_DEADZONE: float = 0.30
 const DEVICE_SWITCH_AXIS_THRESHOLD: float = 0.30
@@ -29,9 +29,8 @@ const JOY_AXIS_LX: int = 0
 const JOY_AXIS_TRIGGER_L: int = 4
 const JOY_AXIS_TRIGGER_R: int = 5
 
-## 17 项核心操作（顺序即 UI 列表顺序）。
-## kb：键鼠主绑定；kb_extra：默认附加键位（保留原有兼容：方向键/W/鼠标左右键/Q/R/I/B/C/5）；
-## gp：手柄主绑定；gp_extra：手柄附加（D-Pad 左右移动）。
+## 13 项核心操作（V8：移除重击与单键 1-4 技能，新增组合键技能轮盘；顺序即 UI 列表顺序）。
+## kb：键鼠主绑定；kb_extra：默认附加键位；gp：手柄主绑定；gp_extra：手柄附加（D-Pad 左右移动）。
 const ACTIONS: Array[Dictionary] = [
 	{
 		"id": "move_left", "name": "向左移动",
@@ -69,17 +68,17 @@ const ACTIONS: Array[Dictionary] = [
 		"gp_extra": [],
 	},
 	{
-		"id": "heavy_attack", "name": "重击",
-		"kb": {"type": "key", "code": KEY_L},
-		"kb_extra": [{"type": "mouse", "button": MOUSE_BUTTON_RIGHT}],
-		"gp": {"type": "joy_button", "button": JOY_BUTTON_Y},
-		"gp_extra": [],
-	},
-	{
 		"id": "parry", "name": "格挡弹反",
 		"kb": {"type": "key", "code": KEY_F},
 		"kb_extra": [{"type": "key", "code": KEY_C}],
-		"gp": {"type": "joy_button", "button": JOY_BUTTON_LEFT_SHOULDER},
+		"gp": {"type": "joy_axis", "axis": JOY_AXIS_TRIGGER_L, "value": 1.0},
+		"gp_extra": [],
+	},
+	{
+		"id": "skill_wheel", "name": "技能轮盘",
+		"kb": {"type": "key", "code": KEY_Q},
+		"kb_extra": [],
+		"gp": {"type": "joy_axis", "axis": JOY_AXIS_TRIGGER_R, "value": 1.0},
 		"gp_extra": [],
 	},
 	{
@@ -104,34 +103,6 @@ const ACTIONS: Array[Dictionary] = [
 		"gp_extra": [],
 	},
 	{
-		"id": "active_skill_1", "name": "墨波",
-		"kb": {"type": "key", "code": KEY_1},
-		"kb_extra": [{"type": "key", "code": KEY_Q}],
-		"gp": {"type": "joy_axis", "axis": 4, "value": 1.0},
-		"gp_extra": [],
-	},
-	{
-		"id": "active_skill_2", "name": "飞白掠",
-		"kb": {"type": "key", "code": KEY_2},
-		"kb_extra": [{"type": "key", "code": KEY_R}],
-		"gp": {"type": "joy_axis", "axis": 5, "value": 1.0},
-		"gp_extra": [],
-	},
-	{
-		"id": "active_skill_3", "name": "镇岳印",
-		"kb": {"type": "key", "code": KEY_3},
-		"kb_extra": [],
-		"gp": {"type": "joy_button", "button": JOY_BUTTON_LEFT_STICK},
-		"gp_extra": [],
-	},
-	{
-		"id": "active_skill_4", "name": "引魂障",
-		"kb": {"type": "key", "code": KEY_4},
-		"kb_extra": [],
-		"gp": {"type": "joy_button", "button": JOY_BUTTON_RIGHT_STICK},
-		"gp_extra": [],
-	},
-	{
 		"id": "open_inventory", "name": "行囊",
 		"kb": {"type": "key", "code": KEY_TAB},
 		"kb_extra": [{"type": "key", "code": KEY_I}, {"type": "key", "code": KEY_B}],
@@ -153,6 +124,7 @@ const ACTIONS: Array[Dictionary] = [
 		"gp_extra": [],
 	},
 ]
+const LEGACY_ACTIONS_TO_ERASE: Array[String] = ["heavy_attack", "active_skill_1", "active_skill_2", "active_skill_3", "active_skill_4"]
 
 const JOY_BUTTON_NAMES: Dictionary = {
 	JOY_BUTTON_A: "A",
@@ -374,6 +346,21 @@ func load_bindings() -> bool:
 		vibration_enabled = true
 	_load_device_section(d.get("keyboard", null), _kb, _kb_custom, DEVICE_KB)
 	_load_device_section(d.get("gamepad", null), _gp, _gp_custom, DEVICE_GP)
+	# 旧 V7.3 (version 1) 兼容：旧默认 parry=LB 顺移为 V8 默认 LT；旧动作 heavy/active_skill_* 静默忽略；skill_wheel 自定义保留
+	if int(d.get("version", 1)) < 2:
+		var parry_gp: Dictionary = _gp.get("parry", {}) as Dictionary
+		if str(parry_gp.get("type", "")) == "joy_button" and int(parry_gp.get("button", -1)) == JOY_BUTTON_LEFT_SHOULDER:
+			_gp["parry"] = _default_of("parry", DEVICE_GP)
+			_gp_custom["parry"] = false
+	# 防止任何旧档把 RT 轴/键位占用导致 skill_wheel 冲突：skill_wheel 自定义优先，其它动作若冲突则回落默认
+	var wheel_gp: Dictionary = _gp.get("skill_wheel", {}) as Dictionary
+	if not wheel_gp.is_empty():
+		for aid_chk in _gp.keys():
+			if str(aid_chk) == "skill_wheel":
+				continue
+			if _desc_equals(_gp.get(aid_chk, {}) as Dictionary, wheel_gp):
+				_gp[aid_chk] = _default_of(str(aid_chk), DEVICE_GP)
+				_gp_custom[aid_chk] = false
 	last_load_status = "loaded"
 	return true
 
@@ -439,6 +426,9 @@ func reset_defaults() -> Dictionary:
 # ==================== InputMap application ====================
 
 func _apply_all_to_inputmap() -> void:
+	for legacy in LEGACY_ACTIONS_TO_ERASE:
+		if InputMap.has_action(legacy):
+			InputMap.erase_action(legacy)
 	for def in ACTIONS:
 		var aid: String = str(def.get("id", ""))
 		if not InputMap.has_action(aid):
@@ -450,7 +440,7 @@ func _apply_all_to_inputmap() -> void:
 		var dz: float = 0.2
 		if aid == "move_left" or aid == "move_right":
 			dz = STICK_DEADZONE
-		elif aid == "active_skill_1" or aid == "active_skill_2":
+		elif aid == "skill_wheel" or aid == "parry":
 			dz = TRIGGER_DEADZONE
 		InputMap.action_set_deadzone(aid, dz)
 		# 键盘 / 鼠标
@@ -690,16 +680,36 @@ func get_action_glyph_for_device(action: String, device: String) -> String:
 	return "[%s]" % txt
 
 
-## 组合字形：键鼠模式下保留旧文案习惯（[J/左键] / [L/右键]）；手柄模式即普通字形。
+## 组合字形：键鼠模式下保留旧文案习惯（[J/左键]）；手柄模式即普通字形。
 func get_action_glyph_compound(action: String) -> String:
 	if last_input_device == DEVICE_GP:
 		return get_action_glyph_for_device(action, DEVICE_GP)
 	var desc: Dictionary = get_binding(action, DEVICE_KB)
 	if action == "light_attack" and _desc_equals(desc, {"type": "key", "code": KEY_J}):
 		return "[J/左键]"
-	if action == "heavy_attack" and _desc_equals(desc, {"type": "key", "code": KEY_L}):
-		return "[L/右键]"
 	return get_action_glyph_for_device(action, DEVICE_KB)
+
+
+## 技能轮盘 4 向组合键提示（键鼠 Q+W/Q+D/Q+S/Q+A；手柄 RT+↑/→/↓/←）
+func get_wheel_combo_label(slot_index: int, device: String = "") -> String:
+	var dev: String = device if not device.is_empty() else last_input_device
+	var dirs_arrows: Array[String] = ["↑", "→", "↓", "←"]
+	var dirs_keys: Array[String] = ["W", "D", "S", "A"]
+	var idx: int = clampi(slot_index, 0, 3)
+	if dev == DEVICE_GP:
+		return "%s+%s" % [get_binding_display("skill_wheel", DEVICE_GP), dirs_arrows[idx]]
+	return "%s+%s" % [get_binding_display("skill_wheel", DEVICE_KB), dirs_keys[idx]]
+
+
+func get_wheel_combo_labels(device: String = "") -> Array[String]:
+	var out: Array[String] = []
+	for i in range(4):
+		out.append(get_wheel_combo_label(i, device))
+	return out
+
+
+func get_wheel_combo_glyph(slot_index: int, device: String = "") -> String:
+	return "[%s]" % get_wheel_combo_label(slot_index, device)
 
 
 ## 无方括号的按键名（HUD 底部提示栏用）。
@@ -723,8 +733,8 @@ func glyphize(template: String) -> String:
 ## HUD 底部极简操作提示（随设备切换；480 宽内不溢出）。
 func get_hud_hint_line() -> String:
 	if last_input_device == DEVICE_GP:
-		return "左摇杆 移 · A 跳 · B 闪 · X/Y 攻 · LB 弹 · RB 绝墨 · LT/RT/L3/R3 技 · D↑ 交互 · D↓ 葫芦 · Back 行囊 · Start 暂停"
-	return "A/D 移 · Space 跳 · Shift 闪 · F 弹 · 左/右 攻 · V 绝墨 · H 葫芦 · 1-4 墨技 · K 灵盘 · Tab 行囊"
+		return "摇杆移 · A跳 · B闪 · X攻 · LT弹 · RT+方向 墨技 · RB绝墨 · D↑交互 · D↓葫芦 · Back行囊 · Start暂停"
+	return "A/D移 · Space跳 · Shift闪 · J攻 · F弹 · Q+方向 墨技 · V绝墨 · H葫芦 · K灵盘 · Tab行囊"
 
 
 # ==================== Listening / rebinding ====================

@@ -41,6 +41,11 @@ var _pause_basic_controls: Array[Control] = []
 var _pause_tab_buttons: Dictionary = {}
 var _keybind_panel: KeybindSettingsPanel = null
 var _settings_tab: String = "basic"
+# V8 完整存档菜单 + Boss 战禁存提示
+var _save_menu: SaveMenuPanel = null
+var _btn_pause_save: Button = null
+var _btn_pause_quick_save: Button = null
+var _pause_boss_save_hint: Label = null
 
 
 func _ready() -> void:
@@ -130,6 +135,7 @@ func toggle_pause() -> void:
 		_bgm_slider.value = AudioManager.bgm_volume
 		_sfx_slider.value = AudioManager.sfx_volume
 		_refresh_pause_difficulty()
+		_refresh_pause_save_state()
 		if _pause_diff_hint != null:
 			_pause_diff_hint.text = ""
 		set_settings_tab("basic")
@@ -180,7 +186,7 @@ func set_settings_tab(tab: String) -> void:
 	if _keybind_panel != null and is_instance_valid(_keybind_panel):
 		_keybind_panel.visible = not show_basic
 	if _pause_panel != null:
-		_pause_panel.custom_minimum_size = Vector2(216.0, 238.0) if show_basic else Vector2(458.0, 250.0)
+		_pause_panel.custom_minimum_size = Vector2(216.0, 252.0) if show_basic else Vector2(458.0, 250.0)
 	for tid in _pause_tab_buttons.keys():
 		var btn: Button = _pause_tab_buttons[tid] as Button
 		if btn == null:
@@ -210,10 +216,13 @@ func _process(_delta: float) -> void:
 	if _mute_label != null:
 		_mute_label.text = "[M] 静音" if AudioManager.muted else "[M] 音"
 	_refresh_skill_badges()
+	if is_pause_open():
+		_refresh_pause_save_state()
 
 
 func _on_input_device_changed(_device: String) -> void:
 	_refresh_device_hints()
+	_refresh_skill_badges()
 
 
 func _on_input_bindings_changed() -> void:
@@ -431,7 +440,7 @@ func _build_hud() -> void:
 		hrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		badge.add_child(hrow)
 		var icon: TextureRect = TextureRect.new()
-		icon.custom_minimum_size = Vector2(16, 16)
+		icon.custom_minimum_size = Vector2(13, 13)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -440,7 +449,10 @@ func _build_hud() -> void:
 		slbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		slbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		slbl.add_theme_font_size_override("font_size", 7)
+		slbl.clip_text = true
+		slbl.custom_minimum_size = Vector2(40, 0)
+		slbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slbl.add_theme_font_size_override("font_size", 6)
 		hrow.add_child(slbl)
 		skill_row.add_child(badge)
 		_skill_badges.append(badge)
@@ -475,7 +487,7 @@ func _build_pause_overlay() -> void:
 
 	_pause_panel = PanelContainer.new()
 	_pause_panel.name = "PausePanel"
-	_pause_panel.custom_minimum_size = Vector2(216, 238)
+	_pause_panel.custom_minimum_size = Vector2(216, 252)
 	center.add_child(_pause_panel)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
@@ -577,6 +589,31 @@ func _build_pause_overlay() -> void:
 			if not _pause_basic_controls.has(row_c):
 				_pause_basic_controls.append(row_c)
 
+	_pause_boss_save_hint = Label.new()
+	_pause_boss_save_hint.name = "PauseBossSaveHint"
+	_pause_boss_save_hint.add_theme_font_size_override("font_size", 7)
+	_pause_boss_save_hint.add_theme_color_override("font_color", Color(0.92, 0.42, 0.30, 0.98))
+	_pause_boss_save_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pause_boss_save_hint.visible = false
+	vbox.add_child(_pause_boss_save_hint)
+	_pause_basic_controls.append(_pause_boss_save_hint)
+
+	_btn_pause_save = Button.new()
+	_btn_pause_save.name = "BtnSaveMenu"
+	_btn_pause_save.text = "存档 / 读档"
+	_btn_pause_save.focus_mode = Control.FOCUS_ALL
+	_btn_pause_save.pressed.connect(_on_pause_save_menu_pressed)
+	vbox.add_child(_btn_pause_save)
+	_pause_basic_controls.append(_btn_pause_save)
+
+	_btn_pause_quick_save = Button.new()
+	_btn_pause_quick_save.name = "BtnQuickSave"
+	_btn_pause_quick_save.text = "落灯存档（当前槽位）"
+	_btn_pause_quick_save.focus_mode = Control.FOCUS_ALL
+	_btn_pause_quick_save.pressed.connect(_on_pause_quick_save_pressed)
+	vbox.add_child(_btn_pause_quick_save)
+	_pause_basic_controls.append(_btn_pause_quick_save)
+
 	var btn_resume: Button = Button.new()
 	btn_resume.name = "BtnResume"
 	btn_resume.text = "继续修行"
@@ -627,6 +664,46 @@ func set_settings_tab_silent(tab: String) -> void:
 			c.visible = show_basic
 	if _keybind_panel != null and is_instance_valid(_keybind_panel):
 		_keybind_panel.visible = not show_basic
+
+
+func set_save_menu(menu: SaveMenuPanel) -> void:
+	_save_menu = menu
+
+
+func _on_pause_save_menu_pressed() -> void:
+	AudioManager.play_sfx("ui_click", 0.04)
+	if _save_menu == null:
+		return
+	if is_pause_open():
+		toggle_pause()
+	_save_menu.open_menu("pause", GameState.active_save_slot)
+
+
+func _on_pause_quick_save_pressed() -> void:
+	if GameState.is_boss_fight_active():
+		_refresh_pause_save_state()
+		return
+	var ok: bool = GameState.save_to_slot(GameState.active_save_slot)
+	if ok:
+		AudioManager.play_sfx("ui_equip", 0.05)
+		GameState.toast_requested.emit("落灯存盘成功 · 存档 %d" % GameState.active_save_slot)
+	else:
+		AudioManager.play_sfx("ui_click", 0.04)
+		var reason: String = GameState.last_save_blocked_reason if not GameState.last_save_blocked_reason.is_empty() else "存档失败"
+		GameState.toast_requested.emit(reason)
+	_refresh_pause_save_state()
+
+
+func _refresh_pause_save_state() -> void:
+	var blocked: bool = GameState.is_boss_fight_active()
+	if _btn_pause_quick_save != null:
+		_btn_pause_quick_save.disabled = blocked
+		_btn_pause_quick_save.add_theme_color_override("font_color", Color(0.52, 0.58, 0.60, 0.62) if blocked else Color(0.92, 0.89, 0.83, 1.0))
+	if _pause_boss_save_hint != null:
+		_pause_boss_save_hint.visible = blocked
+		_pause_boss_save_hint.text = GameState.SAVE_BLOCKED_BOSS_REASON if blocked else ""
+	if _btn_pause_save != null:
+		_btn_pause_save.text = "存档 / 读档（战中禁存）" if blocked else "存档 / 读档"
 
 
 func _on_pause_difficulty_pressed(difficulty_id: String) -> void:
@@ -737,18 +814,17 @@ func _on_skill_slots_changed(_slots: Array) -> void:
 func _refresh_skill_badges() -> void:
 	if _skill_badges.size() < 4:
 		return
-	var keys: Array[String] = [
-		InputConfigSystem.get_action_short_name("active_skill_1"),
-		InputConfigSystem.get_action_short_name("active_skill_2"),
-		InputConfigSystem.get_action_short_name("active_skill_3"),
-		InputConfigSystem.get_action_short_name("active_skill_4"),
-	]
+	# V8 组合键标记（键鼠 Q+W/D/S/A；手柄 RT+↑/→/↓/←），绝无 1-4 单键数字
 	for i in range(4):
 		var sid: String = ActiveSkillSystem.get_slot_skill(i)
 		if sid.is_empty():
-			_skill_badges[i].visible = false
+			_skill_badges[i].visible = true
+			_skill_labels[i].text = "%s 空" % InputConfigSystem.get_wheel_combo_label(i)
+			_skill_labels[i].add_theme_color_override("font_color", Color(0.46, 0.54, 0.58, 0.72))
+			_skill_icons[i].visible = false
 			continue
 		_skill_badges[i].visible = true
+		var combo: String = InputConfigSystem.get_wheel_combo_label(i)
 		var sk: Dictionary = DataLoader.get_active_skill(sid)
 		var short_name: String = str(sk.get("short_name", sid))
 		var rem: float = ActiveSkillSystem.get_remaining_cooldown(sid)
@@ -761,15 +837,15 @@ func _refresh_skill_badges() -> void:
 			_skill_icons[i].visible = false
 		var no_ink: bool = ink_cost > 0.0 and GameState.ink_intent < ink_cost
 		if rem > 0.0:
-			_skill_labels[i].text = "[%s] %.1fs" % [keys[i], rem]
+			_skill_labels[i].text = "%s %.1fs" % [combo, rem]
 			_skill_labels[i].add_theme_color_override("font_color", Color(0.55, 0.62, 0.66, 0.85))
 			_skill_icons[i].modulate = Color(0.34, 0.38, 0.42, 0.80)
 		elif no_ink:
-			_skill_labels[i].text = "[%s] %s" % [keys[i], short_name]
+			_skill_labels[i].text = "%s %s" % [combo, short_name]
 			_skill_labels[i].add_theme_color_override("font_color", Color(0.46, 0.54, 0.58, 0.72))
 			_skill_icons[i].modulate = Color(0.42, 0.46, 0.50, 0.78)
 		else:
-			_skill_labels[i].text = "[%s] %s" % [keys[i], short_name]
+			_skill_labels[i].text = "%s %s" % [combo, short_name]
 			var col: Color = Color.from_string(str(sk.get("accent_hex", "#eae4d6")), Color(0.92, 0.89, 0.83))
 			_skill_labels[i].add_theme_color_override("font_color", col)
 			_skill_icons[i].modulate = Color(1.0, 1.0, 1.0, 1.0)

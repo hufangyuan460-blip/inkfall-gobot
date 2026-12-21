@@ -43,6 +43,8 @@ var _forge_vbox: VBoxContainer
 var _reforge_vbox: VBoxContainer
 var _difficulty_buttons: Dictionary = {}
 var _difficulty_info: Label
+var _save_menu: SaveMenuPanel = null
+var _btn_save_menu: Button = null
 
 
 func _ready() -> void:
@@ -99,6 +101,10 @@ func cycle_tab(dir: int) -> void:
 	AudioManager.play_sfx("ui_click", 0.04)
 	_refresh_all()
 	_focus_shrine_default.call_deferred()
+
+
+func set_save_menu(menu: SaveMenuPanel) -> void:
+	_save_menu = menu
 
 
 func get_current_tab() -> String:
@@ -171,6 +177,7 @@ func _build_ui() -> void:
 	btn_close.custom_minimum_size = Vector2(66.0, 16.0)
 	btn_close.add_theme_font_size_override("font_size", 7)
 	btn_close.focus_mode = Control.FOCUS_ALL
+	btn_close.focus_mode = Control.FOCUS_ALL
 	btn_close.pressed.connect(close_menu)
 	header.add_child(btn_close)
 	_btn_close = btn_close
@@ -228,9 +235,11 @@ func _build_ui() -> void:
 	rest_box.add_child(_rest_info_label)
 
 	var btn_rest: Button = Button.new()
+	btn_rest.name = "ShrineRestButton"
 	btn_rest.text = "拨亮引魂灯 · 休整存盘（满血并刷新普通妖邪）"
 	btn_rest.custom_minimum_size = Vector2(0.0, 24.0)
 	btn_rest.add_theme_font_size_override("font_size", 8)
+	btn_rest.focus_mode = Control.FOCUS_ALL
 	btn_rest.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_equip", 0.04)
 		GameState.rest_at_shrine()
@@ -239,6 +248,20 @@ func _build_ui() -> void:
 	)
 	rest_box.add_child(btn_rest)
 
+	_btn_save_menu = Button.new()
+	_btn_save_menu.name = "ShrineSaveMenuButton"
+	_btn_save_menu.text = "存档 / 读档（3 槽位）"
+	_btn_save_menu.custom_minimum_size = Vector2(0.0, 20.0)
+	_btn_save_menu.add_theme_font_size_override("font_size", 8)
+	_btn_save_menu.focus_mode = Control.FOCUS_ALL
+	_btn_save_menu.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", 0.04)
+		if _save_menu != null:
+			close_menu()
+			_save_menu.open_menu("shrine", GameState.active_save_slot)
+	)
+	rest_box.add_child(_btn_save_menu)
+
 	# 难度四档已收进「设置」面板（不再在引魂灯一级面板平铺难度按钮）
 	var btn_settings: Button = Button.new()
 	btn_settings.name = "LampSettingsButton"
@@ -246,6 +269,7 @@ func _build_ui() -> void:
 	btn_settings.custom_minimum_size = Vector2(0.0, 20.0)
 	btn_settings.add_theme_font_size_override("font_size", 8)
 	btn_settings.tooltip_text = "难度与音量调整已整合进设置面板（暂停菜单 / 标题页共用同一套设置）"
+	btn_settings.focus_mode = Control.FOCUS_ALL
 	btn_settings.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", 0.04)
 		settings_requested.emit()
@@ -417,6 +441,7 @@ func _refresh_teleport_tab() -> void:
 		btn.disabled = not unlocked
 		btn.custom_minimum_size = Vector2(0.0, 17.0)
 		btn.add_theme_font_size_override("font_size", 7)
+		btn.focus_mode = Control.FOCUS_ALL
 		if cid == _selected_chapter_id:
 			btn.add_theme_color_override("font_color", COLOR_AMBER)
 		btn.pressed.connect(func() -> void:
@@ -439,6 +464,7 @@ func _refresh_teleport_tab() -> void:
 		rbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rbtn.custom_minimum_size = Vector2(0.0, 18.0)
 		rbtn.add_theme_font_size_override("font_size", 7)
+		rbtn.focus_mode = Control.FOCUS_ALL
 		rbtn.pressed.connect(func() -> void:
 			AudioManager.play_sfx("ui_equip", 0.04)
 			close_menu()
@@ -496,6 +522,7 @@ func _refresh_passives_tab() -> void:
 		btn.text = "卸下" if equipped_now else "装配"
 		btn.custom_minimum_size = Vector2(44.0, 16.0)
 		btn.add_theme_font_size_override("font_size", 7)
+		btn.focus_mode = Control.FOCUS_ALL
 		btn.pressed.connect(func() -> void:
 			if equipped_now:
 				MasterySystem.unequip_passive(pid)
@@ -566,6 +593,7 @@ func _refresh_keys_tab() -> void:
 		btn.disabled = owned_from < need
 		btn.custom_minimum_size = Vector2(56.0, 18.0)
 		btn.add_theme_font_size_override("font_size", 7)
+		btn.focus_mode = Control.FOCUS_ALL
 		btn.pressed.connect(func() -> void:
 			LootChestSystem.craft_key(from_k)
 			_refresh_keys_tab()
@@ -604,6 +632,7 @@ func _refresh_forge_tab() -> void:
 		btn.disabled = not ok
 		btn.custom_minimum_size = Vector2(46.0, 16.0)
 		btn.add_theme_font_size_override("font_size", 7)
+		btn.focus_mode = Control.FOCUS_ALL
 		btn.pressed.connect(func() -> void:
 			CraftingSystem.forge_recipe(rid)
 			_refresh_forge_tab()
@@ -649,6 +678,7 @@ func _refresh_forge_tab() -> void:
 		rbtn.disabled = crystal_owned < cost
 		rbtn.custom_minimum_size = Vector2(46.0, 16.0)
 		rbtn.add_theme_font_size_override("font_size", 7)
+		rbtn.focus_mode = Control.FOCUS_ALL
 		var cap_uid: String = uid
 		rbtn.pressed.connect(func() -> void:
 			CraftingSystem.reforge_equipment(cap_uid)

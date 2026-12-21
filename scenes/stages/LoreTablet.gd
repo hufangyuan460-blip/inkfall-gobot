@@ -11,6 +11,7 @@ var lore_id: String = ""
 var title: String = "残碑"
 var kind: String = "stele"
 var is_collected: bool = false
+var world_id: String = ""
 var _player_near: bool = false
 var _hint: PanelContainer = null
 var _glow: SoftGlowFlicker = null
@@ -23,6 +24,7 @@ func configure(cfg: Dictionary) -> void:
 	lore_id = tablet_id
 	title = str(cfg.get("title", tablet_id))
 	global_position = Vector2(float(cfg.get("x", 300.0)), float(cfg.get("y", 230.0)))
+	world_id = GameState.make_world_id("lore_tablet", lore_id, GameState.current_room_id)
 	var entry: Dictionary = DataLoader.get_lore_entry(lore_id)
 	kind = str(entry.get("kind", cfg.get("kind", "stele")))
 	is_collected = GameState.is_lore_collected(lore_id)
@@ -123,6 +125,7 @@ func try_collect() -> bool:
 	if entry.is_empty():
 		return false
 	var newly: bool = GameState.collect_lore(lore_id)
+	GameState.mark_world_consumed(world_id if not world_id.is_empty() else GameState.make_world_id("lore_tablet", lore_id, GameState.current_room_id))
 	AudioManager.play_sfx("ui_equip", 0.05, 0.8)
 	StoryToast.show_notice("残碑/残卷 · %s\n%s" % [str(entry.get("title", title)), str(entry.get("text", ""))], Color(0.90, 0.82, 0.62, 1.0))
 	GameState.toast_requested.emit("已收录残碑/残卷 %d / %d" % [GameState.get_collected_lore_count(), GameState.get_lore_total()])

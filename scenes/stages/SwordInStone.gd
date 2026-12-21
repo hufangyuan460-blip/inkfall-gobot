@@ -11,6 +11,7 @@ const TARGET_HEIGHT: float = 44.0
 
 var item_id: String = "wpn_ch1_nameless_sword"
 var trigger_key: String = "prologue_draw_sword"
+var world_id: String = ""
 var is_drawn: bool = false
 var _hint: PanelContainer
 var _player_near: bool = false
@@ -25,7 +26,9 @@ func configure(cfg: Dictionary) -> void:
 	item_id = str(cfg.get("item_id", "wpn_ch1_nameless_sword"))
 	trigger_key = str(cfg.get("trigger", "prologue_draw_sword"))
 	global_position = Vector2(float(cfg.get("x", 220.0)), float(cfg.get("y", 230.0)))
-	is_drawn = GameState.prologue_sword_drawn
+	if world_id.is_empty():
+		world_id = GameState.make_world_id("sword", trigger_key, GameState.current_room_id)
+	is_drawn = GameState.prologue_sword_drawn or GameState.is_world_consumed(world_id)
 
 
 func _ready() -> void:
@@ -107,6 +110,9 @@ func try_draw() -> bool:
 		return false
 	is_drawn = true
 	GameState.prologue_sword_drawn = true
+	if world_id.is_empty():
+		world_id = GameState.make_world_id("sword", trigger_key, GameState.current_room_id)
+	GameState.mark_world_consumed(world_id, false)
 	if _hint != null:
 		_hint.visible = false
 

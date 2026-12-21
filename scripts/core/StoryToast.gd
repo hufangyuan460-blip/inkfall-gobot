@@ -117,6 +117,9 @@ func dismiss_all() -> void:
 
 
 func show_room_poem(room_id: String, trigger: String = "on_enter") -> void:
+	# V8：一次性剧情触发点写入 consumed_world_ids，重复切图/读档/休整不再重放
+	if not GameState.consume_story_trigger_once(room_id, trigger):
+		return
 	var entry: Dictionary = DataLoader.get_story_text(room_id, trigger)
 	if entry.is_empty():
 		return

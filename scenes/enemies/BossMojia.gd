@@ -1,11 +1,10 @@
 extends CharacterBody2D
 class_name BossMojia
-## 第一章关底 Boss「守桥人 · 墨蛟」（V7 完整 2.5 阶段）：
-## - 复用 assets/sprites/boss/boss-mojia-sheet.png 4 帧透明 RGBA 贴图 + 程序化呼吸/蓄力/俯冲拉伸；
-## - 一阶段（100%→50%）：盘踞逼近 → 红雷蓄力 → 俯冲墨浪横扫 → 俯伏破绽；
-## - 二阶段（≤50%）：触发 phase_changed(2)；断桥两侧栏栅向内收紧，追加墨浪弹幕；
-## - 三阶段（≤18% 残血狂潮）：触发 phase_changed(3)；速度/出招频率骤增、连环墨浪；
-## - 击败后永久记录 + 首通必掉朱砂匣 + 赤印钥 + 半张旧封条；开启第二章封印门与章末悬念字幕。
+## 第一章关底 Boss「守桥人 · 墨蛟」（V8 精准修订）：
+## - 外置音频槽位 data/boss_audio.json（零硬编码音效路径；缺真实龙吟槽位留空 TODO 静默降级）；
+## - 硬直三重保护：上限 ≤2.2s / 硬直累计受击 3 次或承受阈值伤害强制霸体震退反击 / 脱离回满韧性 + 1.5s 免疫窗；
+## - 丰富机制：转场吼叫震退、红光可弹反扑击、横扫+墨浪弹幕、潜入墨雾看地面涟漪突袭、二阶段断桥栏栅收紧；
+## - 「一笔绝墨」处决伤害按难度 execute_boss_pct 扣最大生命百分比（normal/hard/nightmare 不秒杀）。
 
 signal phase_changed(new_phase: int)
 signal boss_defeated(boss_id: String, drop_pos: Vector2)
@@ -14,8 +13,12 @@ signal hp_updated(current_hp: int, max_hp: int, phase: int)
 const SHEET_PATH: String = "res://assets/sprites/boss/boss-mojia-pixel.png"
 const FLASH_SHADER_PATH: String = "res://shaders/hit_flash.gdshader"
 const GRAVITY: float = 820.0
+const STAGGER_MAX_DURATION: float = 2.2
+const STAGGER_HIT_BREAK_THRESHOLD: int = 3
+const STAGGER_DAMAGE_BREAK_RATIO: float = 0.12
+const STAGGER_IMMUNE_DURATION: float = 1.5
 
-enum State { IDLE_COIL, ROAR_TELEGRAPH, LUNGE_SWEEP, RECOVER, STAGGER, DEAD }
+enum State { IDLE_COIL, ROAR_TELEGRAPH, LUNGE_SWEEP, RECOVER, STAGGER, DEAD, PHASE_ROAR, SWEEP_WAVE, MIST_SUBMERGE, MIST_AMBUSH }
 
 var boss_id: String = "ch1_boss_mojia"
 var display_name: String = "守桥人 · 墨蛟"
@@ -29,6 +32,7 @@ var arena_left: float = 30.0
 var arena_right: float = 930.0
 var was_executed: bool = false
 var phase3_threshold: float = 0.18
+var awake: bool = true
 
 var _sprite: Sprite2D
 var _body_col: CollisionShape2D
@@ -44,6 +48,29 @@ var _anim_clock: float = 0.0
 var _spd_mult: float = 1.0
 var _wave_cd: float = 1.8
 var _poise_immune_timer: float = 0.0
+var _attack_counter: int = 0
+var _submerged: bool = false
+
+# V8 硬直保护 & 机制状态（公开可测）
+var stagger_max_duration: float = STAGGER_MAX_DURATION
+var stagger_hit_break_threshold: int = STAGGER_HIT_BREAK_THRESHOLD
+var stagger_immune_duration: float = STAGGER_IMMUNE_DURATION
+var _stagger_hits: int = 0
+var _stagger_damage_taken: float = 0.0
+var _stagger_forced_breaks: int = 0
+var _stagger_forced_reason: String = ""
+var last_execute_damage: int = 0
+var phase_roar_count: int = 0
+var sweep_wave_count: int = 0
+var mist_submerge_count: int = 0
+var mist_ambush_count: int = 0
+var red_parry_lunge_count: int = 0
+var roar_knockback_count: int = 0
+var _ripple_warning_active: bool = false
+var _ripple_timer: float = 0.0
+var _mist_ripple_pos: Vector2 = Vector2.ZERO
+var _last_boss_audio_slot: String = ""
+var _sprite_alpha_target: float = 1.0
 
 # V7.3 受击顿帧微振（Per-Target Hit-Jitter）
 var hit_jitter: HitJitterState = HitJitterState.new()
@@ -68,13 +95,52 @@ func configure(cfg: Dictionary) -> void:
 	arena_left = float(cfg.get("arena_left", 30.0))
 	arena_right = float(cfg.get("arena_right", 930.0))
 	phase3_threshold = clampf(float(cfg.get("phase3_threshold", 0.18)), 0.05, 0.35)
+	phase = 1
+	was_executed = false
 	_poise_immune_timer = 0.0
+	_stagger_hits = 0
+	_stagger_damage_taken = 0.0
+	_stagger_forced_breaks = 0
+	_stagger_forced_reason = ""
+	last_execute_damage = 0
+	phase_roar_count = 0
+	sweep_wave_count = 0
+	mist_submerge_count = 0
+	mist_ambush_count = 0
+	red_parry_lunge_count = 0
+	roar_knockback_count = 0
+	_ripple_warning_active = false
+	_ripple_timer = 0.0
+	_attack_counter = 0
+	_submerged = false
+	awake = true
 	global_position = Vector2(float(cfg.get("x", 580.0)), float(cfg.get("y", 230.0)))
 
 
 func set_arena_bounds(left_x: float, right_x: float) -> void:
 	arena_left = left_x
 	arena_right = right_x
+
+
+func set_awake(v: bool) -> void:
+	awake = v
+	if not v:
+		velocity = Vector2.ZERO
+		_submerged = false
+		_ripple_warning_active = false
+		GameState.set_boss_fight_active(false)
+
+
+func wake_up() -> void:
+	if awake:
+		return
+	awake = true
+	GameState.set_boss_fight_active(true)
+
+
+func _play_slot(slot: String) -> void:
+	_last_boss_audio_slot = slot
+	AudioManager.play_boss_slot(boss_id, slot)
 
 
 func _ready() -> void:
@@ -160,23 +226,76 @@ func is_executable() -> bool:
 	return _state != State.DEAD and (current_poise <= 0.0 or get_hp_ratio() <= 0.14)
 
 
+func is_stagger_protected() -> bool:
+	return _state == State.STAGGER or _poise_immune_timer > 0.0
+
+
+func get_stagger_state() -> Dictionary:
+	return {
+		"state": int(_state),
+		"timer": _state_timer,
+		"max_duration": stagger_max_duration,
+		"stagger_hits": _stagger_hits,
+		"hit_threshold": stagger_hit_break_threshold,
+		"damage_taken": _stagger_damage_taken,
+		"forced_breaks": _stagger_forced_breaks,
+		"forced_reason": _stagger_forced_reason,
+		"immune_timer": _poise_immune_timer,
+		"immune_duration": stagger_immune_duration,
+		"poise": current_poise,
+		"max_poise": max_poise,
+	}
+
+
+func get_boss_mechanic_state() -> Dictionary:
+	return {
+		"boss_id": boss_id,
+		"state": int(_state),
+		"state_timer": _state_timer,
+		"phase": phase,
+		"phase_roar_count": phase_roar_count,
+		"sweep_wave_count": sweep_wave_count,
+		"mist_submerge_count": mist_submerge_count,
+		"mist_ambush_count": mist_ambush_count,
+		"red_parry_lunge_count": red_parry_lunge_count,
+		"roar_knockback_count": roar_knockback_count,
+		"submerged": _submerged,
+		"ripple_active": _ripple_warning_active,
+		"ripple_pos": _mist_ripple_pos,
+		"ripple_timer": _ripple_timer,
+		"awake": awake,
+		"arena_left": arena_left,
+		"arena_right": arena_right,
+		"last_audio_slot": _last_boss_audio_slot,
+	}
+
+
+func is_submerged() -> bool:
+	return _submerged
+
+
+func get_ripple_warning_state() -> Dictionary:
+	return {
+		"active": _ripple_warning_active,
+		"pos": _mist_ripple_pos,
+		"timer": _ripple_timer,
+		"ambush_count": mist_ambush_count,
+	}
+
+
 func take_poise_damage(amount: float) -> void:
 	if _state == State.DEAD or amount <= 0.0:
 		return
 	# 硬直中/起身霸体免疫期不可再次触发破韧（防止持续攻击无限刷硬直）
 	if _state == State.STAGGER or _poise_immune_timer > 0.0:
 		return
+	wake_up()
 	var had_poise: bool = current_poise > 0.0
 	current_poise = maxf(0.0, current_poise - amount)
 	if had_poise and current_poise <= 0.0:
 		start_hit_jitter(0.0, 2.5)
 		apply_poise_stagger(2.8)
-		# V7.3 破韧：分层错峰 + BGM duck + 微推镜 + 双马达震动
-		AudioManager.play_layered_sfx([
-			{"pool": "hit_poise_break", "delay_ms": 0, "volume_db": 1.2},
-			{"pool": "hit_heavy_thud", "delay_ms": 8, "volume_db": -3.0},
-			{"pool": "hit_crit_metal", "delay_ms": 14, "volume_db": -4.0, "pitch_scale": 1.1},
-		])
+		_play_slot("stagger")
 		AudioManager.duck_bgm()
 		GameState.trigger_micro_zoom(1.06)
 		var ic: Node = get_node_or_null("/root/InputConfigSystem")
@@ -187,41 +306,180 @@ func take_poise_damage(amount: float) -> void:
 func receive_execution(exec_dir: int) -> void:
 	if _state == State.DEAD:
 		return
+	wake_up()
 	was_executed = true
-	if get_hp_ratio() <= 0.28 or phase >= 3:
-		current_hp = 0
+	var pct: float = GameState.get_execute_boss_pct()
+	var dmg: int = maxi(1, int(round(float(max_hp) * pct)))
+	last_execute_damage = dmg
+	current_hp = maxi(0, current_hp - dmg)
+	_flash_timer = 0.08
+	if _flash_mat != null:
+		_flash_mat.set_shader_parameter("flash_amount", 1.0)
+	start_hit_jitter(0.0, 3.0)
+	velocity = Vector2(float(exec_dir) * 150.0, -35.0)
+	_play_slot("stagger")
+	hp_updated.emit(current_hp, max_hp, phase)
+	if current_hp <= 0:
 		_die()
-	else:
-		current_poise = max_poise
-		take_hit(int(round(float(max_hp) * 0.24)), Vector2(float(exec_dir) * 160.0, -40.0), true, exec_dir)
+		return
+	# 未秒杀：强制脱离硬直并进入霸体保护窗，随后反击
+	_submerged = false
+	_ripple_warning_active = false
+	current_poise = max_poise
+	_poise_immune_timer = stagger_immune_duration
+	_stagger_hits = 0
+	_stagger_damage_taken = 0.0
+	_state = State.RECOVER
+	_state_timer = 0.42 / _spd_mult
+	if _sprite != null:
+		_sprite.frame = 3
 
 
 func apply_poise_stagger(duration: float) -> void:
 	if _state == State.DEAD or _state == State.STAGGER or _poise_immune_timer > 0.0:
 		return
 	_state = State.STAGGER
-	_state_timer = maxf(0.4, duration * 0.75)
+	_state_timer = clampf(duration * 0.75, 0.4, stagger_max_duration)
+	_stagger_hits = 0
+	_stagger_damage_taken = 0.0
+	_stagger_forced_reason = ""
+	_submerged = false
+	_ripple_warning_active = false
 	velocity.x = 0.0
 	_attack_dealt = false
-	_sprite.frame = 3
+	if _sprite != null:
+		_sprite.frame = 3
 
 
-func _fire_ink_wave(wide: bool = false) -> void:
+func _force_stagger_break(reason: String) -> void:
+	if _state != State.STAGGER:
+		return
+	_stagger_forced_breaks += 1
+	_stagger_forced_reason = reason
+	# ① 强制脱离硬直 ② 回满韧性 ③ 1.5s 霸体免疫 ④ 震退主角并进入反击起手
+	_state = State.PHASE_ROAR
+	_state_timer = 0.46 / _spd_mult
+	current_poise = max_poise
+	_poise_immune_timer = stagger_immune_duration
+	_stagger_hits = 0
+	_stagger_damage_taken = 0.0
+	velocity.x = 0.0
+	_play_slot("roar")
+	GameState.trigger_screen_shake(6.4, Vector2(float(_facing), -0.2))
+	roar_knockback_count += 1
+	var p: Node2D = _find_player()
+	if p != null and p.has_method("apply_knockback"):
+		p.call("apply_knockback", global_position.x, 150.0)
+	if _sprite != null:
+		_sprite.frame = 1
+
+
+func _fire_ink_wave(wide: bool = false, count_override: int = 0) -> void:
 	var parent_node: Node = get_parent()
 	if parent_node == null:
 		return
 	var p: Node2D = _find_player()
 	var dir: int = 1 if (p != null and p.global_position.x >= global_position.x) else -1
-	AudioManager.play_sfx("swing_heavy", 0.06, -1.5)
-	var count: int = 2 if (wide or phase >= 3) else 1
+	_play_slot("ink_wave")
+	var count: int = count_override if count_override > 0 else (2 if (wide or phase >= 3) else 1)
+	var spd: float = 190.0 if phase >= 2 else 160.0
 	for i in range(count):
 		var bolt: EnemyProjectile = EnemyProjectile.new()
-		var spawn_pos: Vector2 = global_position + Vector2(float(dir) * 26.0, -26.0 - float(i) * 16.0)
-		bolt.setup_homing(spawn_pos, dir, int(round(float(attack_damage) * 0.72)), self, "ink_wave", 190.0 if phase >= 2 else 160.0)
+		var spread_y: float = -float(i) * 16.0 if count <= 2 else (float(i) - float(count - 1) * 0.5) * 14.0
+		var spawn_pos: Vector2 = global_position + Vector2(float(dir) * 26.0, -26.0 + spread_y)
+		bolt.setup_homing(spawn_pos, dir, int(round(float(attack_damage) * 0.72)), self, "ink_wave", spd)
 		bolt.set("_homing", false)
 		bolt.set("_elapsed", 0.0)
-		bolt.set("_speed_vec", Vector2(float(dir) * (190.0 if phase >= 2 else 160.0), -float(i) * 14.0))
+		var vy: float = 0.0 if count <= 2 else (float(i) - float(count - 1) * 0.5) * 26.0
+		bolt.set("_speed_vec", Vector2(float(dir) * spd, vy - float(i) * 14.0 if count <= 2 else vy))
 		parent_node.add_child(bolt)
+
+
+func _trigger_phase_roar(new_phase: int) -> void:
+	phase_roar_count += 1
+	_state = State.PHASE_ROAR
+	_state_timer = 0.62 / _spd_mult
+	current_poise = max_poise
+	_stagger_hits = 0
+	_stagger_damage_taken = 0.0
+	_attack_dealt = false
+	_submerged = false
+	_ripple_warning_active = false
+	velocity = Vector2.ZERO
+	_play_slot("roar")
+	GameState.trigger_screen_shake(7.5 if new_phase == 2 else 8.5, Vector2(0.0, -1.0))
+	GameState.trigger_micro_zoom(1.06 if new_phase == 2 else 1.07)
+	roar_knockback_count += 1
+	var p: Node2D = _find_player()
+	if p != null and p.has_method("apply_knockback"):
+		p.call("apply_knockback", global_position.x, 160.0)
+	if _sprite != null:
+		_sprite.frame = 1
+
+
+## 可测机制入口：横扫 + 墨浪弹幕
+func start_sweep_wave() -> void:
+	if _state == State.DEAD:
+		return
+	wake_up()
+	sweep_wave_count += 1
+	_state = State.SWEEP_WAVE
+	_state_timer = 0.56 / _spd_mult
+	_attack_dealt = false
+	velocity.x = 0.0
+	_play_slot("sweep")
+	_fire_ink_wave(true, 3)
+	GameState.trigger_screen_shake(4.8, Vector2(float(_facing), 0.1))
+	if _sprite != null:
+		_sprite.frame = 2
+
+
+## 可测机制入口：潜入墨雾 → 地面涟漪预警 → 红光突袭（可弹反）
+func start_mist_submerge() -> void:
+	if _state == State.DEAD:
+		return
+	wake_up()
+	mist_submerge_count += 1
+	_state = State.MIST_SUBMERGE
+	_state_timer = 0.62 / _spd_mult
+	_submerged = true
+	_attack_dealt = false
+	_ripple_warning_active = true
+	_ripple_timer = _state_timer
+	var p: Node2D = _find_player()
+	var target_x: float = global_position.x
+	if p != null:
+		target_x = clampf(p.global_position.x, arena_left + 38.0, arena_right - 38.0)
+	_mist_ripple_pos = Vector2(target_x, global_position.y)
+	velocity = Vector2.ZERO
+	_play_slot("dive")
+	GameState.trigger_screen_shake(2.4, Vector2(0.0, 1.0))
+	if _sprite != null:
+		_sprite.frame = 0
+
+
+func _begin_mist_ambush() -> void:
+	_submerged = false
+	_ripple_warning_active = false
+	_state = State.MIST_AMBUSH
+	_state_timer = 0.30 / _spd_mult
+	_attack_dealt = false
+	mist_ambush_count += 1
+	red_parry_lunge_count += 1
+	velocity.x = 0.0
+	if _spawn_node() != null:
+		var p: Node2D = _find_player()
+		if p != null:
+			_set_facing(1 if p.global_position.x >= _mist_ripple_pos.x else -1)
+		global_position.x = clampf(_mist_ripple_pos.x - float(_facing) * 26.0, arena_left + 34.0, arena_right - 34.0)
+	_play_slot("sweep")
+	GameState.trigger_screen_shake(5.2, Vector2(float(_facing), 0.1))
+	if _sprite != null:
+		_sprite.frame = 2
+
+
+func _spawn_node() -> Node:
+	return get_parent()
 
 
 func _physics_process(delta: float) -> void:
@@ -241,6 +499,16 @@ func _physics_process(delta: float) -> void:
 		_update_pose(delta)
 		return
 
+	if not awake:
+		velocity.x = move_toward(velocity.x, 0.0, 420.0 * delta)
+		velocity.y += GRAVITY * delta
+		move_and_slide()
+		_sprite.modulate.a = 1.0
+		if _sprite != null:
+			_sprite.frame = 0
+		_update_pose(delta)
+		return
+
 	if GameState.execution_active:
 		velocity.x = move_toward(velocity.x, 0.0, 460.0 * delta)
 		velocity.y += GRAVITY * delta
@@ -250,7 +518,7 @@ func _physics_process(delta: float) -> void:
 
 	if _wave_cd > 0.0:
 		_wave_cd = maxf(0.0, _wave_cd - delta)
-	if _wave_cd <= 0.0 and _state != State.STAGGER:
+	if _wave_cd <= 0.0 and _state != State.STAGGER and _state != State.PHASE_ROAR and _state != State.MIST_SUBMERGE and _state != State.MIST_AMBUSH:
 		_wave_cd = (1.35 if phase >= 3 else (2.1 if phase >= 2 else 3.1)) / _spd_mult
 		_fire_ink_wave(phase >= 3)
 
@@ -274,16 +542,19 @@ func _physics_process(delta: float) -> void:
 			velocity.x = float(_facing) * stalk_speed if dist_x > 68.0 else move_toward(velocity.x, 0.0, 320.0 * delta)
 			_state_timer -= delta * p2_speed
 			if _state_timer <= 0.0 or dist_x <= 124.0:
-				_state = State.ROAR_TELEGRAPH
-				_state_timer = (0.34 if phase >= 2 else 0.54) / p2_speed
-				if phase >= 3:
-					_state_timer *= 0.8
-				velocity.x = 0.0
-				_sprite.frame = 1
-				AudioManager.play_layered_sfx([
-					{"pool": "red_glint_warn", "delay_ms": 0, "volume_db": 0.6},
-					{"pool": "swing_charge", "delay_ms": 12, "volume_db": -1.0},
-				])
+				_attack_counter += 1
+				if phase >= 2 and (mist_submerge_count < 3) and (_attack_counter % 4 == 2):
+					start_mist_submerge()
+				elif _attack_counter % 3 == 0 or (phase >= 2 and _attack_counter % 5 == 4):
+					start_sweep_wave()
+				else:
+					_state = State.ROAR_TELEGRAPH
+					_state_timer = (0.34 if phase >= 2 else 0.54) / p2_speed
+					if phase >= 3:
+						_state_timer *= 0.8
+					velocity.x = 0.0
+					_sprite.frame = 1
+					_play_slot("telegraph")
 
 		State.ROAR_TELEGRAPH:
 			_sprite.frame = 1
@@ -294,9 +565,10 @@ func _physics_process(delta: float) -> void:
 				_state_timer = (0.42 if phase >= 2 else 0.38) / p2_speed
 				_attack_dealt = false
 				_sprite.frame = 2
+				red_parry_lunge_count += 1
 				var lunge_spd: float = (242.0 if phase >= 2 else 180.0) * (1.12 if phase >= 3 else 1.0)
 				velocity.x = float(_facing) * lunge_spd
-				AudioManager.play_sfx("swing_heavy", 0.06, 0.5)
+				_play_slot("sweep")
 				GameState.trigger_screen_shake(4.6 if phase >= 2 else 2.8, Vector2(_facing, 0.1))
 
 		State.LUNGE_SWEEP:
@@ -317,6 +589,56 @@ func _physics_process(delta: float) -> void:
 				if phase >= 2 and _wave_cd <= 0.4:
 					_wave_cd = 0.0
 
+		State.SWEEP_WAVE:
+			_sprite.frame = 2
+			velocity.x = move_toward(velocity.x, 0.0, 360.0 * delta)
+			_state_timer -= delta
+			if not _attack_dealt and _state_timer > 0.12:
+				for body in _attack_area.get_overlapping_bodies():
+					if body.is_in_group("player") and body.has_method("take_hit"):
+						body.call("take_hit", int(round(float(attack_damage) * 0.9)), global_position.x, self, true)
+						_attack_dealt = true
+						break
+			if _state_timer <= 0.0:
+				_state = State.RECOVER
+				_state_timer = 0.48 / p2_speed
+				_sprite.frame = 3
+
+		State.MIST_SUBMERGE:
+			_sprite.frame = 0
+			velocity.x = move_toward(velocity.x, 0.0, 420.0 * delta)
+			_state_timer -= delta
+			_ripple_timer = maxf(0.0, _state_timer)
+			if player != null:
+				global_position.x = move_toward(global_position.x, _mist_ripple_pos.x - float(_facing) * 26.0, 260.0 * delta)
+			if _state_timer <= 0.0:
+				_begin_mist_ambush()
+
+		State.MIST_AMBUSH:
+			_sprite.frame = 2
+			velocity.x = move_toward(velocity.x, 0.0, 320.0 * delta)
+			_state_timer -= delta
+			if not _attack_dealt and _state_timer > 0.06:
+				for body in _attack_area.get_overlapping_bodies():
+					if body.is_in_group("player") and body.has_method("take_hit"):
+						body.call("take_hit", attack_damage, global_position.x, self, true)
+						_attack_dealt = true
+						break
+			if _state_timer <= 0.0:
+				_state = State.RECOVER
+				_state_timer = 0.50 / p2_speed
+				_sprite.frame = 3
+
+		State.PHASE_ROAR:
+			_sprite.frame = 1
+			velocity.x = move_toward(velocity.x, 0.0, 480.0 * delta)
+			_state_timer -= delta
+			if _state_timer <= 0.0:
+				_state = State.ROAR_TELEGRAPH
+				_state_timer = 0.34 / p2_speed
+				_sprite.frame = 1
+				_play_slot("telegraph")
+
 		State.RECOVER:
 			_sprite.frame = 3
 			velocity.x = move_toward(velocity.x, 0.0, 360.0 * delta)
@@ -328,25 +650,28 @@ func _physics_process(delta: float) -> void:
 		State.STAGGER:
 			_sprite.frame = 3
 			velocity.x = move_toward(velocity.x, 0.0, 420.0 * delta)
-			_state_timer -= delta
+			_state_timer = minf(_state_timer - delta, stagger_max_duration)
 			if _state_timer <= 0.0:
-				# 起身：回满韧性 + 1.2s 起身霸体（免疫削韧），顺势进入反击起手
+				# 起身：回满韧性 + 1.5s 起身霸体（免疫削韧），顺势进入反击起手
 				current_poise = max_poise
-				_poise_immune_timer = 1.2
+				_poise_immune_timer = stagger_immune_duration
+				_stagger_hits = 0
+				_stagger_damage_taken = 0.0
 				if player != null:
 					_set_facing(dir_to_p)
 				_wave_cd = maxf(_wave_cd, 0.5)
 				_state = State.ROAR_TELEGRAPH
 				_state_timer = 0.32 / p2_speed
 				_sprite.frame = 1
-				AudioManager.play_layered_sfx([
-					{"pool": "red_glint_warn", "delay_ms": 0, "volume_db": 0.8},
-					{"pool": "swing_charge", "delay_ms": 12, "volume_db": -0.5},
-				])
+				_play_slot("telegraph")
 
 	velocity.y += GRAVITY * delta
 	move_and_slide()
 	global_position.x = clampf(global_position.x, arena_left + 34.0, arena_right - 34.0)
+	# 墨雾潜行视觉透明度
+	_sprite_alpha_target = 0.24 if _submerged else 1.0
+	if _sprite != null:
+		_sprite.modulate.a = move_toward(_sprite.modulate.a, _sprite_alpha_target, 5.0 * delta)
 	_update_pose(delta)
 	queue_redraw()
 
@@ -363,10 +688,14 @@ func _update_pose(_delta: float) -> void:
 		State.ROAR_TELEGRAPH:
 			sx *= 0.95 + 0.05 * sin(_anim_clock * 26.0)
 			sy *= 1.07
-		State.LUNGE_SWEEP:
+		State.LUNGE_SWEEP, State.SWEEP_WAVE, State.MIST_AMBUSH:
 			sx *= 1.16
 			sy *= 0.88
 			off_y = -2.0
+		State.PHASE_ROAR:
+			sx *= 1.08 + 0.04 * sin(_anim_clock * 22.0)
+			sy *= 1.10
+			off_y = -4.0
 		State.STAGGER:
 			sy *= 0.84
 			sx *= 1.05
@@ -377,8 +706,6 @@ func _update_pose(_delta: float) -> void:
 	_sprite.offset = Vector2(0.0, -72.0 + off_y)
 	_sprite.rotation = rot
 	_sprite.position = hit_jitter_offset
-
-
 
 
 func start_hit_jitter(duration_ms: float = 0.0, max_px: float = 2.5) -> void:
@@ -415,9 +742,11 @@ func is_hit_jitter_active() -> bool:
 func get_hit_jitter_offset() -> Vector2:
 	return hit_jitter_offset
 
+
 func take_hit(damage: int, knockback: Vector2, is_crit: bool, _hit_dir: int) -> bool:
 	if _state == State.DEAD:
 		return false
+	wake_up()
 	current_hp = maxi(0, current_hp - damage)
 	velocity.x += knockback.x * 0.28
 	if _flash_mat != null:
@@ -430,26 +759,27 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, _hit_dir: int) -> 
 		_die()
 		return true
 
+	# 硬直期间受击计数 / 累计伤害达阈值：霸体震退强制脱离（三重保护②）
+	if _state == State.STAGGER:
+		_stagger_hits += 1
+		_stagger_damage_taken += float(damage)
+		var dmg_threshold: float = float(max_hp) * STAGGER_DAMAGE_BREAK_RATIO
+		if _stagger_hits >= stagger_hit_break_threshold:
+			_force_stagger_break("hit_count")
+		elif _stagger_damage_taken >= dmg_threshold:
+			_force_stagger_break("damage_threshold")
+		return true
+
 	if phase == 1 and get_hp_ratio() <= 0.50:
 		phase = 2
-		_state = State.ROAR_TELEGRAPH
-		_state_timer = 0.55 / _spd_mult
-		_sprite.frame = 1
 		_wave_cd = 0.8
-		AudioManager.play_sfx("hit_poise_break", 0.05, 1.0)
-		GameState.trigger_screen_shake(7.5, Vector2(0.0, 1.0))
-		GameState.trigger_micro_zoom(1.06)
+		_trigger_phase_roar(2)
 		phase_changed.emit(2)
 		hp_updated.emit(current_hp, max_hp, phase)
 	elif phase == 2 and get_hp_ratio() <= phase3_threshold:
 		phase = 3
-		_state = State.ROAR_TELEGRAPH
-		_state_timer = 0.42 / _spd_mult
-		_sprite.frame = 1
 		_wave_cd = 0.3
-		AudioManager.play_sfx("hit_poise_break", 0.05, 1.3)
-		GameState.trigger_screen_shake(8.5, Vector2(0.0, -1.0))
-		GameState.trigger_micro_zoom(1.07)
+		_trigger_phase_roar(3)
 		phase_changed.emit(3)
 		hp_updated.emit(current_hp, max_hp, phase)
 	return true
@@ -457,12 +787,19 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, _hit_dir: int) -> 
 
 func _die() -> void:
 	_state = State.DEAD
+	awake = false
 	collision_layer = 0
 	_attack_area.monitoring = false
-	_sprite.frame = 3
+	_submerged = false
+	_ripple_warning_active = false
+	if _sprite != null:
+		_sprite.frame = 3
+		_sprite.modulate.a = 1.0
 	if _ink_trail != null:
 		_ink_trail.emitting = false
-	AudioManager.play_sfx("execute_ink", 0.05, 1.0)
+	_play_slot("death")
+	GameState.set_boss_fight_active(false)
+	GameState.set_skill_wheel_active(false)
 	GameState.mark_permanent_enemy_defeated(boss_id)
 	GameState.add_xp(240 * (2 if was_executed else 1))
 	hp_updated.emit(0, max_hp, phase)
@@ -483,12 +820,26 @@ func _draw() -> void:
 		draw_arc(Vector2(0.0, -48.0), 48.0, 0.0, TAU, 36, aura_col, 2.2)
 		if phase >= 3:
 			draw_arc(Vector2(0.0, -48.0), 58.0 + 4.0 * pulse, 0.0, TAU, 40, Color(0.98, 0.44, 0.28, 0.26 * pulse), 1.4)
-	if _state == State.ROAR_TELEGRAPH:
+	if _state == State.ROAR_TELEGRAPH or _state == State.LUNGE_SWEEP or _state == State.MIST_AMBUSH:
 		var p2: float = 0.65 + 0.35 * sin(_anim_clock * 16.0)
 		var gp: Vector2 = Vector2(float(_facing) * 24.0, -68.0)
 		draw_circle(gp, 14.0 * p2, Color(0.92, 0.25, 0.20, 0.32))
 		draw_line(gp + Vector2(-22, 0), gp + Vector2(22, 0), Color(0.98, 0.32, 0.22, 0.85), 2.6)
 		draw_line(gp + Vector2(0, -22), gp + Vector2(0, 22), Color(0.98, 0.32, 0.22, 0.85), 2.6)
+	if _state == State.PHASE_ROAR:
+		var rp: float = 0.6 + 0.4 * sin(_anim_clock * 18.0)
+		for r_i in range(3):
+			draw_arc(Vector2(0.0, -48.0), 26.0 + float(r_i) * 14.0 * rp, 0.0, TAU, 32, Color(0.98, 0.44, 0.28, 0.34), 1.6)
+	# 墨雾潜行：地面涟漪预警
+	if _ripple_warning_active:
+		var rel: Vector2 = _mist_ripple_pos - global_position
+		rel.y = -6.0
+		var wp: float = 0.55 + 0.45 * sin(_anim_clock * 20.0)
+		draw_arc(rel, 12.0 + 8.0 * wp, 0.0, TAU, 24, Color(0.96, 0.36, 0.24, 0.78), 1.8)
+		draw_arc(rel, 22.0 + 10.0 * wp, 0.0, TAU, 28, Color(0.96, 0.62, 0.40, 0.44), 1.2)
+		draw_line(rel + Vector2(-14, 0), rel + Vector2(14, 0), Color(0.98, 0.34, 0.24, 0.72), 1.4)
+	if _submerged:
+		draw_arc(Vector2(0.0, -12.0), 28.0 + 5.0 * sin(_anim_clock * 8.0), 0.0, TAU, 30, Color(0.36, 0.46, 0.52, 0.42), 1.6)
 	if is_executable():
 		var ep: float = 0.75 + 0.25 * sin(_anim_clock * 12.0)
 		var sc: Vector2 = Vector2(0.0, -124.0)

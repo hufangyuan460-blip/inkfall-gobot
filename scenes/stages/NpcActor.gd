@@ -16,6 +16,9 @@ var _sprite: Sprite2D = null
 var _time: float = 0.0
 var _sprite_height: float = 44.0
 var _hint_label: Label = null
+var _contact_shadow: Sprite2D = null
+var _accent_glow: SoftGlowFlicker = null
+var _contrast_meta: Dictionary = {}
 
 
 func configure(cfg: Dictionary) -> void:
@@ -42,13 +45,41 @@ func _ready() -> void:
 	_sprite.centered = false
 	_sprite.scale = Vector2.ONE
 	_sprite.position = Vector2(-float(tex.get_width()) * 0.5, -_sprite_height)
-	_sprite.modulate = Color(0.90, 0.93, 0.92, 1.0)
+	# V8 对比度强化：贴图已由 normalize_pixel_art.py 加 1px 深墨外描边 + 边缘高光 + 局部反差
+	_sprite.modulate = Color(1.0, 0.99, 0.97, 1.0)
+	_sprite.z_index = 1
+	# 脚下接触阴影（柔和径向暗斑，不与背景融成一片）
+	_contact_shadow = Sprite2D.new()
+	_contact_shadow.name = "NpcContactShadow"
+	_contact_shadow.texture = VfxTextures.get_radial_glow()
+	_contact_shadow.position = Vector2(0.0, -1.5)
+	var shadow_tex: Texture2D = _contact_shadow.texture
+	var shadow_w: float = maxf(20.0, float(tex.get_width()) * 1.12)
+	var shadow_h: float = maxf(5.0, float(tex.get_height()) * 0.22)
+	_contact_shadow.scale = Vector2(shadow_w / 96.0, shadow_h / 96.0)
+	_contact_shadow.modulate = Color(0.02, 0.026, 0.032, 0.86)
+	_contact_shadow.z_index = -2
+	add_child(_contact_shadow)
 	add_child(_sprite)
 
-	var glow: SoftGlowFlicker = SoftGlowFlicker.new()
-	glow.position = Vector2(0.0, -_sprite_height * 0.62)
-	glow.configure_glow(0.24, VfxTextures.get_radial_glow(), Vector2(0.76, 0.86), Color(1.0, 0.78, 0.44, 1.0), 2.6, 0.14)
-	add_child(glow)
+	# 边缘微光：铸匠暖琥珀火光 / 盲女冷月白微光
+	var is_musician: bool = npc_id.contains("blind_musician")
+	var accent_col: Color = Color(0.78, 0.88, 1.0, 1.0) if is_musician else Color(1.0, 0.72, 0.38, 1.0)
+	_accent_glow = SoftGlowFlicker.new()
+	_accent_glow.name = "NpcEdgeAccentGlow"
+	_accent_glow.position = Vector2(0.0, -_sprite_height * 0.62)
+	_accent_glow.configure_glow(0.30 if is_musician else 0.34, VfxTextures.get_radial_glow(), Vector2(0.74, 0.88), accent_col, 2.8, 0.16)
+	add_child(_accent_glow)
+	_contrast_meta = {
+		"outline_px": 1,
+		"outline_color": Color(14.0 / 255.0, 18.0 / 255.0, 22.0 / 255.0, 1.0),
+		"accent_color": accent_col,
+		"edge_highlight_strength": 0.44 if is_musician else 0.46,
+		"contrast": 1.20 if is_musician else 1.24,
+		"contact_shadow": _contact_shadow != null,
+		"shadow_size": Vector2(shadow_w, shadow_h),
+		"style": "cold_moon_white" if is_musician else "warm_amber_forge",
+	}
 
 	_hint = PanelContainer.new()
 	_hint.name = "NpcHint"
@@ -95,6 +126,18 @@ func get_visual_sprite() -> Sprite2D:
 
 func get_visual_height() -> float:
 	return _sprite_height
+
+
+func get_contrast_meta() -> Dictionary:
+	return _contrast_meta.duplicate(true)
+
+
+func get_contact_shadow() -> Sprite2D:
+	return _contact_shadow
+
+
+func get_accent_glow() -> SoftGlowFlicker:
+	return _accent_glow
 
 
 func get_hint_panel() -> PanelContainer:

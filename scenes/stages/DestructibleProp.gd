@@ -8,6 +8,7 @@ signal shattered(kind: String, pos: Vector2)
 
 var kind: String = "clay_jar"
 var is_broken: bool = false
+var world_id: String = ""
 var _col: CollisionShape2D
 var _sprite: Sprite2D = null
 
@@ -67,6 +68,8 @@ func hit_by_player(hit_dir: int = 1, _is_heavy: bool = false) -> bool:
 	if is_broken:
 		return false
 	is_broken = true
+	if not world_id.is_empty():
+		GameState.mark_world_consumed(world_id)
 	set_deferred("monitorable", false)
 	AudioManager.play_sfx("hit_poise_break" if kind == "wood_fence" else "hit_flesh", 0.08, -1.5)
 	GameState.trigger_hitstop(35)

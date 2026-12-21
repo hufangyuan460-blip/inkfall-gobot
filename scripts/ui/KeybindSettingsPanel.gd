@@ -1,8 +1,8 @@
 extends VBoxContainer
 class_name KeybindSettingsPanel
 ## 《墨劫》V7.3 设置 · 按键设置页签（标题页设置与游戏内暂停设置共用同一组件）：
-## - 左右双栏对照布局：每栏 9 / 8 项核心操作，逐行「中文动作名 | 键鼠当前绑定 | 手柄当前绑定」，
-##   480×270 基准下 17×2 全部可见不裁切、无需滚动；
+## - 左右双栏对照布局：每栏 7 / 6 项核心操作（V8 共 13 项），逐行「中文动作名 | 键鼠当前绑定 | 手柄当前绑定」，
+##   480×270 基准下 13×2 全部可见不裁切、无需滚动；
 ## - 点击栏位或手柄 A 进入监听态：显示「请按新键…（Esc/B 取消）」，Esc/B 取消不误绑；
 ## - 同设备冲突自动互换并提示「已与「XX」互换按键」；跨设备同键名不冲突；
 ## - 底部「恢复默认按键」「手柄震动」开关与返回提示；全部控件 focus_mode=ALL 可摇杆/D-Pad 焦点导航。
@@ -118,7 +118,7 @@ func _build() -> void:
 		return
 	_built = true
 	var ids: Array[String] = InputConfigSystem.get_action_ids()
-	var split_at: int = 9
+	var split_at: int = int(ceil(float(ids.size()) / 2.0))
 	var cols_row: HBoxContainer = HBoxContainer.new()
 	cols_row.name = "KeybindColumns"
 	cols_row.add_theme_constant_override("separation", 8)
@@ -193,7 +193,7 @@ func _build() -> void:
 	_btn_reset = Button.new()
 	_btn_reset.name = "BtnResetKeys"
 	_btn_reset.text = "恢复默认按键"
-	_btn_reset.tooltip_text = "重置 17 项操作 × 键鼠/手柄 双列绑定为默认并立即生效"
+	_btn_reset.tooltip_text = "重置 13 项操作 × 键鼠/手柄 双列绑定为默认并立即生效"
 	_style_button(_btn_reset)
 	_btn_reset.custom_minimum_size = Vector2(78.0, 14.0)
 	_btn_reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

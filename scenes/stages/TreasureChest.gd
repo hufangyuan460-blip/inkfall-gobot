@@ -25,7 +25,7 @@ func configure(cfg: Dictionary) -> void:
 	item_id = str(cfg.get("item_id", "chest_wood"))
 	bonus_items = (cfg.get("bonus_items", []) as Array).duplicate()
 	global_position = Vector2(float(cfg.get("x", 600.0)), float(cfg.get("y", 150.0)))
-	is_opened = GameState.is_chest_opened(chest_id)
+	is_opened = GameState.is_chest_opened(chest_id, GameState.current_room_id) or GameState.is_world_object_consumed("chest", chest_id, GameState.current_room_id)
 
 
 func _ready() -> void:
@@ -122,7 +122,7 @@ func try_open() -> bool:
 	if is_opened or not _player_near:
 		return false
 	is_opened = true
-	GameState.mark_chest_opened(chest_id)
+	GameState.mark_chest_opened(chest_id, GameState.current_room_id)
 	AudioManager.play_sfx("ui_equip", 0.05)
 	GameState.add_item(item_id, 1)
 	for b in bonus_items:

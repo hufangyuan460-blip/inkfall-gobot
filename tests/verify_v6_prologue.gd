@@ -327,13 +327,12 @@ func _run_all() -> void:
 	var scrolls: Array = act3.get("skill_scrolls") as Array
 	var chests3: Array = act3.get("chests") as Array
 	var sniper: Node = act3.get_node_or_null("Enemy_pro_act3_cliff_sniper")
-	_check(walls.size() == 1 and scrolls.size() == 1 and chests3.size() == 1 and sniper != null, "第 3 幕生成裂墙、暗室宝匣、墨波残简与断崖墨弓手")
+	_check(walls.size() == 1 and scrolls.is_empty() and chests3.size() == 1 and sniper != null, "第 3 幕生成裂墙、暗室宝匣与断崖墨弓手（V8 序章移除残简/残卷）")
 	var chest_spr: Sprite2D = (chests3[0] as Node).call("get_visual_sprite") as Sprite2D
 	_check(chest_spr != null and chest_spr.texture != null and str(chest_spr.texture.resource_path).ends_with("chest_wood.png"),
 		"暗室素木匣使用新切图宝箱图标")
-	var scroll_spr: Sprite2D = (scrolls[0] as Node).call("get_visual_sprite") as Sprite2D
-	_check(scroll_spr != null and scroll_spr.texture != null and str(scroll_spr.texture.resource_path).ends_with("skill_ink_wave.png"),
-		"暗室墨波残简使用新主动技图标")
+	_check(bool(ask.call("is_skill_unlocked", "skill_ink_wave")) and str(ask.call("get_slot_skill", 0)) == "skill_ink_wave",
+		"V8 新开局自带基础主动墨技「墨波」（序章无残简收集阻塞）")
 	p3.global_position = Vector2((walls[0] as Node2D).global_position.x - 24.0, 230.0)
 	p3.call("set_facing", 1)
 	p3.call("_queue_attack", "light", 1)
@@ -343,10 +342,7 @@ func _run_all() -> void:
 	var chest_opened: bool = bool((chests3[0] as Node).call("try_open"))
 	_check(chest_opened and int(inv.call("get_stack_count", "chest_wood")) >= 1 and int(inv.call("get_stack_count", "key_iron")) >= 1,
 		"开启素木匣获得宝匣与铁钥")
-	(scrolls[0] as Node).call("set_player_near", true)
-	var scroll_ok: bool = bool((scrolls[0] as Node).call("try_collect"))
-	_check(scroll_ok and bool(ask.call("is_skill_unlocked", "skill_ink_wave")) and str(ask.call("get_slot_skill", 0)) == "skill_ink_wave",
-		"研读残简解锁并自动装配「墨波」至 1 号槽")
+	_check(str(ask.call("get_slot_skill", 0)) == "skill_ink_wave", "墨波已初始装配至上方向槽位（无残简）")
 	# 跨崖墨波射杀对岸远程怪
 	p3.global_position = Vector2(1080.0, 230.0)
 	p3.call("set_facing", 1)

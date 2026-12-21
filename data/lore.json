@@ -2,24 +2,6 @@
   "version": 1,
   "entries": [
     {
-      "id": "lore_pro_01_seal",
-      "order": 1,
-      "chapter_id": "ch0_prologue",
-      "room_id": "pro_01",
-      "kind": "stele",
-      "title": "外山残碑 · 封山令",
-      "text": "「栖云观封山三载，墨雾自山外起。凡执灯入山者，不得回头。」碑脚被人用指甲刻了四个小字：山外已白。"
-    },
-    {
-      "id": "lore_pro_03_ear",
-      "order": 2,
-      "chapter_id": "ch0_prologue",
-      "room_id": "pro_03",
-      "kind": "scroll",
-      "title": "耳房残卷 · 听雨帖",
-      "text": "「师父说，墨劫不是天灾，是有人在白纸上落下了第一笔。我们这些守观人，不过是纸上尚未干透的墨点。」"
-    },
-    {
       "id": "lore_ch1_01_stop",
       "order": 3,
       "chapter_id": "ch1",

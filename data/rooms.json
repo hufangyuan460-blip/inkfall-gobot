@@ -123,14 +123,6 @@
           "y": 230
         }
       ],
-      "lore_tablets": [
-        {
-          "id": "lore_pro_01_seal",
-          "x": 118,
-          "y": 230,
-          "title": "外山残碑 · 封山令"
-        }
-      ],
       "platforms": [
         {
           "x": 760,
@@ -430,7 +422,7 @@
       "id": "pro_03",
       "chapter_id": "ch0_prologue",
       "name": "序章三 · 断墙竹廊与耳房",
-      "subtitle": "裂墙暗室 · 残简墨波 · 跨崖弓手·守捷径小精英",
+      "subtitle": "裂墙暗室 · 断墙竹廊 · 跨崖弓手 · 守捷径小精英",
       "is_hub": false,
       "bg_path": "res://assets/bg/prologue-03-corridor-bg.jpg",
       "bgm": "battle",
@@ -459,15 +451,6 @@
           "chamber_x": 356,
           "chamber_w": 248,
           "trigger": "prologue_secret_room"
-        }
-      ],
-      "skill_scrolls": [
-        {
-          "id": "pro_act3_ink_wave_scroll",
-          "x": 518,
-          "y": 230,
-          "skill_id": "skill_ink_wave",
-          "label": "残简 · 墨波"
         }
       ],
       "chests": [
@@ -631,14 +614,6 @@
           "kind": "old_stele",
           "x": 1650,
           "y": 230
-        }
-      ],
-      "lore_tablets": [
-        {
-          "id": "lore_pro_03_ear",
-          "x": 596,
-          "y": 230,
-          "title": "耳房残卷 · 听雨帖"
         }
       ],
       "shortcut_gates": [
@@ -872,6 +847,12 @@
           "chest_cyan",
           "key_bronze"
         ]
+      },
+      "boss_checkpoint": {
+        "x": 66,
+        "y": 230,
+        "label": "前哨灯台",
+        "sprite": "gate_lamp"
       }
     },
     {
@@ -1584,7 +1565,12 @@
           "skill_id": "skill_zhenyue_seal",
           "label": "残简 · 镇岳印"
         }
-      ]
+      ],
+      "boss_checkpoint": {
+        "x": 1460,
+        "y": 230,
+        "label": "前哨灯台"
+      }
     },
     {
       "id": "ch1_03",
@@ -2030,7 +2016,12 @@
           "one_way": true,
           "moss": true
         }
-      ]
+      ],
+      "boss_checkpoint": {
+        "x": 66,
+        "y": 230,
+        "label": "前哨灯台"
+      }
     }
   ]
 }

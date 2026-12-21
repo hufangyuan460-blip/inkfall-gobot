@@ -65,6 +65,16 @@ var _afterimage_cd: float = 0.0
 var _is_floating: bool = false
 var _visual_height: float = 55.0
 
+# V8 断碑执事（Boss 级精英）硬直保护状态机
+const ELITE_STAGGER_MAX: float = 2.2
+const ELITE_STAGGER_HIT_BREAK: int = 3
+const ELITE_POISE_IMMUNE_SEC: float = 1.5
+var _poise_immune_timer: float = 0.0
+var _stagger_hits: int = 0
+var _stagger_forced_breaks: int = 0
+var _stagger_forced_reason: String = ""
+var _last_boss_audio_slot: String = ""
+
 # V7.3 受击顿帧微振（Per-Target Hit-Jitter）
 var hit_jitter: HitJitterState = HitJitterState.new()
 var hit_jitter_offset: Vector2 = Vector2.ZERO
@@ -222,7 +232,14 @@ func _find_player() -> Node2D:
 
 
 func is_executable() -> bool:
-	return _state == AiState.POISE_BROKEN and current_hp > 0
+	if current_hp <= 0:
+		return false
+	if _state == AiState.POISE_BROKEN:
+		return true
+	# V8：残血小怪也可被处决（难度 execute_mob_hp_pct 数据驱动）
+	if get_hp_ratio() <= GameState.get_execute_mob_hp_pct():
+		return true
+	return false
 
 
 func break_shield() -> void:
@@ -233,21 +250,80 @@ func break_shield() -> void:
 		queue_redraw()
 
 
+func _is_elite_boss() -> bool:
+	return _behavior == "elite_duanbei"
+
+
+func _play_mob_audio(kind: String) -> void:
+	if _is_elite_boss():
+		_last_boss_audio_slot = kind
+		AudioManager.play_boss_slot("ch1_elite_stele_warden", kind)
+		return
+	match kind:
+		"telegraph":
+			AudioManager.play_layered_sfx([
+				{"pool": "red_glint_warn", "delay_ms": 0, "volume_db": 0.5},
+				{"pool": "swing_charge", "delay_ms": 12, "volume_db": -1.5},
+			])
+		"stagger":
+			AudioManager.play_layered_sfx([
+				{"pool": "hit_poise_break", "delay_ms": 0, "volume_db": 1.0},
+				{"pool": "hit_heavy_thud", "delay_ms": 8, "volume_db": -3.0},
+			])
+		"death":
+			AudioManager.play_sfx("hit_poise_break", 0.06, -1.5)
+		"attack":
+			if _is_red_glint_windup or _behavior == "heavy_guard":
+				AudioManager.play_sfx("swing_heavy", 0.08, -1.5)
+			else:
+				AudioManager.play_sfx("swing_light", 0.08, -1.5)
+
+
+func get_stagger_state() -> Dictionary:
+	return {
+		"state": int(_state),
+		"timer": _state_timer,
+		"hits": _stagger_hits,
+		"immune_timer": _poise_immune_timer,
+		"forced_breaks": _stagger_forced_breaks,
+		"reason": _stagger_forced_reason,
+		"poise": current_poise,
+		"max_poise": max_poise,
+	}
+
+
+func _elite_force_stagger_break(reason: String) -> void:
+	if not _is_elite_boss() or _state != AiState.POISE_BROKEN:
+		return
+	_stagger_forced_breaks += 1
+	_stagger_forced_reason = reason
+	current_poise = max_poise
+	_poise_immune_timer = ELITE_POISE_IMMUNE_SEC
+	_state = AiState.HURT
+	_state_timer = 0.28
+	_is_red_glint_windup = false
+	_play_mob_audio("roar")
+	GameState.trigger_screen_shake(5.5, Vector2(float(_facing), -0.2))
+	var p: Node = _find_player()
+	if p != null and p.has_method("apply_knockback"):
+		p.call("apply_knockback", global_position.x, 150.0)
+
+
 func take_poise_damage(amount: float) -> void:
 	if _state == AiState.DEAD or amount <= 0.0:
+		return
+	if _is_elite_boss() and (_state == AiState.POISE_BROKEN or _poise_immune_timer > 0.0):
 		return
 	current_poise = maxf(0.0, current_poise - amount)
 	_poise_regen_delay = 2.6
 	if current_poise <= 0.0 and _state != AiState.POISE_BROKEN:
 		_state = AiState.POISE_BROKEN
-		_state_timer = 3.2
+		_state_timer = minf(2.2, 3.2) if _is_elite_boss() else 3.2
+		if _is_elite_boss():
+			_state_timer = 2.0
+		_stagger_hits = 0
 		_is_red_glint_windup = false
-		# V7.3 破韧：分层错峰（破韧金属 + 低频躯体闷响 + 尾音）+ BGM duck + 微推镜 + 双马达震动
-		AudioManager.play_layered_sfx([
-			{"pool": "hit_poise_break", "delay_ms": 0, "volume_db": 1.0},
-			{"pool": "hit_heavy_thud", "delay_ms": 8, "volume_db": -3.0},
-			{"pool": "hit_crit_metal", "delay_ms": 14, "volume_db": -4.0, "pitch_scale": 1.12},
-		])
+		_play_mob_audio("stagger")
 		AudioManager.duck_bgm()
 		GameState.trigger_micro_zoom(1.05)
 		var ic: Node = get_node_or_null("/root/InputConfigSystem")
@@ -262,9 +338,30 @@ func receive_execution(exec_dir: int) -> void:
 	if _state == AiState.DEAD:
 		return
 	was_executed = true
-	current_hp = 0
-	velocity = Vector2(float(exec_dir) * 210.0, -75.0)
-	_die()
+	if _behavior == "elite_duanbei":
+		AudioManager.play_boss_slot("ch1_elite_stele_warden", "death")
+	var mob_kill: bool = GameState.get_execute_mob_kill()
+	var hp_pct: float = GameState.get_execute_mob_hp_pct()
+	if mob_kill or get_hp_ratio() <= hp_pct:
+		current_hp = 0
+		velocity = Vector2(float(exec_dir) * 210.0, -75.0)
+		_die()
+		return
+	# V8 非秒杀档：非残血/普通小怪处决按难度比例重创但不直接抹除（仍计双倍掉落激励）
+	var dmg_pct: float = GameState.get_execute_mob_damage_pct()
+	var dmg: int = maxi(1, int(round(float(max_hp) * dmg_pct)))
+	var floor_hp: int = maxi(1, int(ceil(float(max_hp) * hp_pct * 0.5)))
+	current_hp = maxi(floor_hp, current_hp - dmg)
+	if current_hp <= 1:
+		current_hp = maxi(1, floor_hp)
+	velocity = Vector2(float(exec_dir) * 170.0, -65.0)
+	_state = AiState.HURT
+	_state_timer = 0.32
+	if _flash_mat != null:
+		_flash_mat.set_shader_parameter("flash_amount", 1.0)
+		_flash_timer = 0.06
+	start_hit_jitter(0.0, 2.5)
+	queue_redraw()
 
 
 func _scaled_time(t: float) -> float:
@@ -306,6 +403,8 @@ func _physics_process(delta: float) -> void:
 		_flash_timer = maxf(0.0, _flash_timer - delta)
 		if _flash_timer <= 0.0 and _flash_mat != null:
 			_flash_mat.set_shader_parameter("flash_amount", 0.0)
+	if _poise_immune_timer > 0.0:
+		_poise_immune_timer = maxf(0.0, _poise_immune_timer - delta)
 	if _poise_regen_delay > 0.0:
 		_poise_regen_delay = maxf(0.0, _poise_regen_delay - delta)
 	elif _state != AiState.POISE_BROKEN and _state != AiState.DEAD and current_poise < max_poise:
@@ -455,7 +554,11 @@ func _physics_process(delta: float) -> void:
 					elif _behavior == "elite_duanbei":
 						lunge = 168.0
 					velocity.x = float(_facing) * lunge
-					AudioManager.play_sfx("swing_heavy" if (_is_red_glint_windup or _behavior == "heavy_guard" or _behavior == "elite_duanbei") else "swing_light", 0.08, -1.5)
+					if _is_elite_boss():
+						_last_boss_audio_slot = "sweep"
+						AudioManager.play_boss_slot("ch1_elite_stele_warden", "sweep")
+					else:
+						AudioManager.play_sfx("swing_heavy" if (_is_red_glint_windup or _behavior == "heavy_guard") else "swing_light", 0.08, -1.5)
 					if _behavior == "heavy_guard":
 						GameState.trigger_screen_shake(3.4, Vector2(0.0, 1.0))
 					_play_anim("attack1", true)
@@ -503,8 +606,15 @@ func _physics_process(delta: float) -> void:
 				velocity.y = 0.0
 			_state_timer -= delta
 			if _state_timer <= 0.0:
-				current_poise = max_poise * 0.55
-				_state = AiState.CHASE
+				if _is_elite_boss():
+					current_poise = max_poise
+					_poise_immune_timer = ELITE_POISE_IMMUNE_SEC
+					_state = AiState.HURT
+					_state_timer = 0.24
+					_play_mob_audio("roar")
+				else:
+					current_poise = max_poise * 0.55
+					_state = AiState.CHASE
 
 	if not _is_floating:
 		velocity.y += GRAVITY * delta
@@ -530,10 +640,7 @@ func state_force_windup(extra_delay: float = 0.0) -> void:
 	velocity.x = 0.0
 	_play_anim("idle")
 	if _is_red_glint_windup:
-		AudioManager.play_layered_sfx([
-			{"pool": "red_glint_warn", "delay_ms": 0, "volume_db": 0.5},
-			{"pool": "swing_charge", "delay_ms": 12, "volume_db": -1.5},
-		])
+		_play_mob_audio("telegraph")
 		var p: Node2D = _find_player()
 		if p != null and p.has_method("show_micro_hint") and not GameState.seen_micro_hints.has("red_glint"):
 			GameState.seen_micro_hints["red_glint"] = true
@@ -686,7 +793,11 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, hit_dir: int) -> b
 		_die()
 		return true
 
-	if _state != AiState.POISE_BROKEN:
+	if _state == AiState.POISE_BROKEN and _is_elite_boss():
+		_stagger_hits += 1
+		if _stagger_hits >= ELITE_STAGGER_HIT_BREAK:
+			_elite_force_stagger_break("hit_count")
+	elif _state != AiState.POISE_BROKEN:
 		_state = AiState.HURT
 		_state_timer = 0.30 if is_crit else 0.22
 		_play_anim("hurt", true)
@@ -701,7 +812,7 @@ func _die() -> void:
 	attack_area.monitoring = false
 	if _ink_trail != null:
 		_ink_trail.emitting = false
-	AudioManager.play_sfx("hit_poise_break", 0.06, -1.5)
+	_play_mob_audio("death")
 	_play_anim("death", true)
 	if is_permanent:
 		GameState.mark_permanent_enemy_defeated(enemy_id)

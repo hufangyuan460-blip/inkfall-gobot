@@ -132,6 +132,7 @@ func _build_ui() -> void:
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
 	root_v.add_child(scroll)
 
 	_list_vbox = VBoxContainer.new()
@@ -152,9 +153,18 @@ func refresh() -> void:
 		var lid: String = str(entry.get("id", ""))
 		var got: bool = GameState.is_lore_collected(lid)
 		var row: PanelContainer = PanelContainer.new()
+		row.name = "LoreRow_%s" % lid
 		row.custom_minimum_size = Vector2(0.0, 34.0)
+		row.focus_mode = Control.FOCUS_ALL
+		row.mouse_filter = Control.MOUSE_FILTER_STOP
 		var border: Color = COLOR_AMBER if got else Color(0.28, 0.35, 0.38, 0.70)
 		row.add_theme_stylebox_override("panel", _style(COLOR_INK_CARD if got else Color(0.055, 0.068, 0.082, 0.86), border, 3.0))
+		row.focus_entered.connect(func() -> void:
+			row.add_theme_stylebox_override("panel", _style(Color(0.15, 0.18, 0.20, 0.98), Color(0.96, 0.84, 0.52, 1.0), 3.0))
+		)
+		row.focus_exited.connect(func() -> void:
+			row.add_theme_stylebox_override("panel", _style(COLOR_INK_CARD if got else Color(0.055, 0.068, 0.082, 0.86), border, 3.0))
+		)
 		var hb: HBoxContainer = HBoxContainer.new()
 		hb.add_theme_constant_override("separation", 6)
 		row.add_child(hb)

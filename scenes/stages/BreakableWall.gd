@@ -15,6 +15,7 @@ var chamber_x: float = 356.0
 var chamber_w: float = 248.0
 var hp: int = 1
 var is_broken: bool = false
+var world_id: String = ""
 
 var _col: CollisionShape2D
 var _secret_veil: Node2D
@@ -32,6 +33,8 @@ func configure(cfg: Dictionary) -> void:
 	chamber_x = float(cfg.get("chamber_x", 356.0))
 	chamber_w = float(cfg.get("chamber_w", 248.0))
 	global_position = Vector2(float(cfg.get("x", 348.0)), float(cfg.get("y", 230.0)))
+	world_id = GameState.make_world_id("wall", wall_id, GameState.current_room_id)
+	is_broken = GameState.is_world_consumed(world_id)
 
 
 func _ready() -> void:
@@ -184,6 +187,7 @@ func hit_by_player(hit_dir: int = 1, _is_heavy: bool = false) -> bool:
 		return true
 
 	is_broken = true
+	GameState.mark_world_consumed(world_id if not world_id.is_empty() else GameState.make_world_id("wall", wall_id, GameState.current_room_id))
 	collision_layer = 0
 	if _col != null:
 		_col.set_deferred("disabled", true)

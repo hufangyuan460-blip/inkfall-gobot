@@ -1,7 +1,12 @@
 {
   "version": 1,
   "default_difficulty": "normal",
-  "order": ["story", "normal", "hard", "nightmare"],
+  "order": [
+    "story",
+    "normal",
+    "hard",
+    "nightmare"
+  ],
   "difficulties": [
     {
       "id": "story",
@@ -15,7 +20,11 @@
       "attack_speed_mult": 1.0,
       "drop_rate_mult": 0.9,
       "title_color": "#8fb8a8",
-      "badge": "游刃"
+      "badge": "游刃",
+      "execute_boss_pct": 0.5,
+      "execute_mob_kill": true,
+      "execute_mob_hp_pct": 0.5,
+      "execute_mob_damage_pct": 0.6
     },
     {
       "id": "normal",
@@ -29,7 +38,11 @@
       "attack_speed_mult": 1.0,
       "drop_rate_mult": 1.0,
       "title_color": "#e6d7b8",
-      "badge": "寻常"
+      "badge": "寻常",
+      "execute_boss_pct": 0.15,
+      "execute_mob_kill": false,
+      "execute_mob_hp_pct": 0.2,
+      "execute_mob_damage_pct": 0.35
     },
     {
       "id": "hard",
@@ -43,7 +56,11 @@
       "attack_speed_mult": 1.08,
       "drop_rate_mult": 1.25,
       "title_color": "#d49b4b",
-      "badge": "苦劫"
+      "badge": "苦劫",
+      "execute_boss_pct": 0.11,
+      "execute_mob_kill": false,
+      "execute_mob_hp_pct": 0.15,
+      "execute_mob_damage_pct": 0.3
     },
     {
       "id": "nightmare",
@@ -58,7 +75,11 @@
       "drop_rate_mult": 1.6,
       "title_color": "#e0553c",
       "badge": "无间",
-      "crimson_title": "无间行者 · 朱砂"
+      "crimson_title": "无间行者 · 朱砂",
+      "execute_boss_pct": 0.08,
+      "execute_mob_kill": false,
+      "execute_mob_hp_pct": 0.12,
+      "execute_mob_damage_pct": 0.25
     }
   ]
 }

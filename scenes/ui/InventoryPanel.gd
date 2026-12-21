@@ -518,6 +518,7 @@ func _build_ui() -> void:
 	btn_lore.text = "残卷 %d/%d" % [GameState.get_collected_lore_count(), GameState.get_lore_total()]
 	btn_lore.custom_minimum_size = Vector2(64.0, 16.0)
 	btn_lore.add_theme_font_size_override("font_size", 7)
+	btn_lore.focus_mode = Control.FOCUS_ALL
 	btn_lore.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", 0.04)
 		lore_review_requested.emit()
@@ -528,6 +529,7 @@ func _build_ui() -> void:
 	btn_close.text = "关闭 [Tab]"
 	btn_close.custom_minimum_size = Vector2(54.0, 16.0)
 	btn_close.add_theme_font_size_override("font_size", 7)
+	btn_close.focus_mode = Control.FOCUS_ALL
 	btn_close.pressed.connect(close_panel)
 	header.add_child(btn_close)
 
@@ -627,6 +629,7 @@ func _build_ui() -> void:
 		pbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pbtn.custom_minimum_size = Vector2(0.0, 14.0)
 		pbtn.add_theme_font_size_override("font_size", 6)
+		pbtn.focus_mode = Control.FOCUS_ALL
 		pbtn.pressed.connect(func() -> void:
 			if GameState.allocate_potential(pk):
 				AudioManager.play_sfx("ui_equip", 0.05)
@@ -654,10 +657,12 @@ func _build_ui() -> void:
 	for t in tabs_meta:
 		var tid: String = str(t[0])
 		var btn: Button = Button.new()
+		btn.name = "InvTab_%s" % tid
 		btn.text = str(t[1])
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(0.0, 17.0)
 		btn.add_theme_font_size_override("font_size", 7)
+		btn.focus_mode = Control.FOCUS_ALL
 		btn.pressed.connect(func() -> void:
 			_switch_tab(tid)
 		)
@@ -706,6 +711,7 @@ func _build_ui() -> void:
 	btn_sort.text = "整理"
 	btn_sort.custom_minimum_size = Vector2(44.0, 17.0)
 	btn_sort.add_theme_font_size_override("font_size", 7)
+	btn_sort.focus_mode = Control.FOCUS_ALL
 	btn_sort.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", 0.04)
 		InventorySystem.sort_tab(_current_tab)
@@ -716,6 +722,7 @@ func _build_ui() -> void:
 	btn_dismantle.text = "一键分解凡品"
 	btn_dismantle.custom_minimum_size = Vector2(78.0, 17.0)
 	btn_dismantle.add_theme_font_size_override("font_size", 7)
+	btn_dismantle.focus_mode = Control.FOCUS_ALL
 	btn_dismantle.pressed.connect(_on_dismantle_common_pressed)
 	actions.add_child(btn_dismantle)
 
@@ -723,6 +730,7 @@ func _build_ui() -> void:
 	_btn_lock.text = "锁定"
 	_btn_lock.custom_minimum_size = Vector2(44.0, 17.0)
 	_btn_lock.add_theme_font_size_override("font_size", 7)
+	_btn_lock.focus_mode = Control.FOCUS_ALL
 	_btn_lock.pressed.connect(_on_toggle_lock_pressed)
 	actions.add_child(_btn_lock)
 
@@ -731,6 +739,7 @@ func _build_ui() -> void:
 	_btn_primary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_primary.custom_minimum_size = Vector2(72.0, 17.0)
 	_btn_primary.add_theme_font_size_override("font_size", 7)
+	_btn_primary.focus_mode = Control.FOCUS_ALL
 	_btn_primary.pressed.connect(_on_primary_action_pressed)
 	actions.add_child(_btn_primary)
 
