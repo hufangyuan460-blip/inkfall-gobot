@@ -1,7 +1,7 @@
 extends CharacterBody2D
 class_name Player
 ## 《墨劫》A+B 融合动作主角控制器：
-## - 爽快基础连招：4 段地面普攻 + 2 段空中连击 + 空中下劈（S+攻），普攻零体力消耗（V8 移除重击）；
+## - 爽快基础连招：4 段地面普攻 + 2 段空中连击 + 空中下劈（S+攻），普攻零体力消耗（V8 仅保留轻击连段与下劈）；
 ## - 博弈机制：体力条 + 格挡/完美弹反（F/LT）+ 完美闪避（Shift）→ 瞬间回满体力 + 0.15s 慢动作 + 猛涨墨意 + 高额破韧；
 ## - 「一笔绝墨」处决（V/RB）：破韧亮朱砂印后触发全屏宣纸书法横斩 + 双倍掉落与爆量经验；
 ## - V8 组合键时停技能轮盘（按住 Q / RT + 方向/左摇杆，time_scale=0.04）+ 技能全程无敌帧；
@@ -123,7 +123,6 @@ var _attack_elapsed: float = 0.0
 var _attack_duration: float = 0.30
 var _attack_hit_active: bool = false
 var _attack_vfx_spawned: bool = false
-var _heavy_upgraded_charge: bool = false
 var _combo_step: int = 0
 var _combo_window_timer: float = 0.0
 var _buffered_attack: String = ""
@@ -1012,7 +1011,7 @@ func _consume_buffered_attack() -> void:
 			_combo_step = (_combo_step % 4) + 1
 			attack_key = "light_%d" % _combo_step
 	else:
-		# V8 已移除重击：任何非 light 输入均回落到普通轻击连段
+		# V8 仅接受轻击：任何非 light 输入均回落到普通轻击连段
 		_combo_step = (_combo_step % 4) + 1
 		attack_key = "light_%d" % _combo_step
 
@@ -1023,7 +1022,6 @@ func _consume_buffered_attack() -> void:
 	_attack_id = attack_key
 	_attack_data = data
 	_attack_elapsed = 0.0
-	_heavy_upgraded_charge = false
 	var base_dur: float = 0.31 if attack_key == "light_4" else (0.28 if attack_key == "light_3" else 0.25)
 	var atk_spd: float = maxf(0.5, float(GameState.computed_stats.get("attack_speed", 1.0)))
 	_attack_duration = base_dur * clampf(1.0 / atk_spd, 0.72, 1.15)
@@ -1719,8 +1717,8 @@ func _spawn_slash_arc(is_crit: bool) -> void:
 		return
 	var arc: InkSlashArc = InkSlashArc.new()
 	arc.global_position = global_position + Vector2(facing * 12.0, -24.0)
-	var is_heavy_move: bool = (_attack_id == "light_4" or _attack_id == "plunge")
-	arc.setup(facing, str(_attack_data.get("arc_style", "slash_down")), is_heavy_move, is_crit)
+	var is_finisher_arc: bool = (_attack_id == "light_4" or _attack_id == "plunge")
+	arc.setup(facing, str(_attack_data.get("arc_style", "slash_down")), is_finisher_arc, is_crit)
 	parent_node.add_child(arc)
 
 
@@ -1810,7 +1808,7 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 	var finisher: bool = (is_heavy_atk or _attack_id == "light_4" or triggered_execute)
 	var is_heavy_hit: bool = (finisher or _attack_id == "light_3" or is_crit)
 	var combo_pitch: float = float(COMBO_PITCH_STEPS.get(_attack_id, 1.0))
-	# V7.3 连击音高递增 + 重击/暴击/终结分层错峰（瞬态金属 + 低频躯体闷响 + 尾音）
+	# V7.3 连击音高递增 + 终结/暴击分层错峰（瞬态金属 + 低频躯体闷响 + 尾音）
 	if triggered_execute:
 		last_hit_sfx_layers = [
 			{"pool": "execute_ink", "delay_ms": 0, "volume_db": 1.0},
@@ -1831,7 +1829,7 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 		AudioManager.play_layered_sfx(last_hit_sfx_layers)
 	else:
 		AudioManager.play_sfx("hit_flesh", 0.06, 0.0, combo_pitch)
-	# 分级顿帧：轻击 40~50ms；重击 / 终结 / 暴击 60~70ms；处决 70ms
+	# 分级顿帧：轻击 40~50ms；终结 / 暴击 60~70ms；处决 70ms
 	var base_hs: int = clampi(int(_attack_data.get("hitstop_ms", 44)), HITSTOP_LIGHT_MIN, HITSTOP_LIGHT_MAX)
 	var hitstop_ms: int = base_hs
 	if finisher:
@@ -1842,10 +1840,10 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 		hitstop_ms = HITSTOP_HEAVY_MAX
 	last_hitstop_ms = hitstop_ms
 	GameState.trigger_hitstop(hitstop_ms)
-	# 微推镜：重击终结 / 暴击 / 处决；普通轻击不推镜
+	# 微推镜：终结 / 暴击 / 处决；普通轻击不推镜
 	if triggered_execute or finisher or is_crit:
 		GameState.trigger_micro_zoom(1.06 if is_crit else 1.05)
-	# 双马达震动：轻击微震、重击/暴击强震（带冷却防刷屏）
+	# 双马达震动：轻击微震、终结/暴击强震（带冷却防刷屏）
 	if finisher or is_crit:
 		InputConfigSystem.vibrate(0.45, 0.9, 0.14, "hit_heavy", 55)
 	else:
@@ -1874,6 +1872,15 @@ func apply_knockback(from_x: float, force: float = 150.0) -> void:
 	_hurt_timer = maxf(_hurt_timer, 0.16)
 	AudioManager.play_sfx("player_hurt", 0.06, -3.0)
 	GameState.trigger_screen_shake(3.6, Vector2(float(dir), 0.0))
+
+
+## V8 玄墨终结（旧机制 id: heavy_super_armor）：普攻第 4 段终结 / 空中下劈全程霸体不被打断。
+func is_finisher_super_armor_active() -> bool:
+	if not _is_attacking:
+		return false
+	if _attack_id != "light_4" and _attack_id != "plunge":
+		return false
+	return GameState.has_mechanic("heavy_super_armor")
 
 
 func take_hit(damage: int, from_x: float, attacker: Node = null, is_red_glint: bool = false) -> bool:
@@ -1928,23 +1935,29 @@ func take_hit(damage: int, from_x: float, attacker: Node = null, is_red_glint: b
 		GameState.trigger_micro_zoom(1.045)
 		show_micro_hint("引魂障反震破韧！", 1.2)
 
-	if _is_attacking:
-		_finish_attack()
-	var knock_dir: int = 1 if global_position.x >= from_x else -1
-	velocity = Vector2(knock_dir * 135.0, -85.0)
-	_hurt_timer = HURT_STAGGER_TIME
-	_invuln_timer = INVULN_DURATION
-	AudioManager.play_sfx("player_hurt", 0.06)
-	InputConfigSystem.vibrate(0.25, 0.6, 0.14, "player_hurt", 160)
-	GameState.trigger_screen_shake(4.5, Vector2(knock_dir, 0.0))
-	_trigger_white_flash(0.065)
+	var finisher_armor: bool = is_finisher_super_armor_active()
+	if not finisher_armor:
+		if _is_attacking:
+			_finish_attack()
+		var knock_dir: int = 1 if global_position.x >= from_x else -1
+		velocity = Vector2(knock_dir * 135.0, -85.0)
+		_hurt_timer = HURT_STAGGER_TIME
+		_invuln_timer = INVULN_DURATION
+		AudioManager.play_sfx("player_hurt", 0.06)
+		InputConfigSystem.vibrate(0.25, 0.6, 0.14, "player_hurt", 160)
+		GameState.trigger_screen_shake(4.5, Vector2(knock_dir, 0.0))
+		_trigger_white_flash(0.065)
+	else:
+		# 玄墨终结：仍正常承伤，但动作不中断、不击退、不进受击硬直与受击无敌帧
+		AudioManager.play_sfx("player_hurt", 0.04, -2.0)
+		GameState.trigger_screen_shake(1.8, Vector2(1 if global_position.x >= from_x else -1, 0.0))
 
 	var defense: int = maxi(0, int(GameState.computed_stats.get("defense", 0)))
 	var mitigated: int = maxi(1, damage - int(floor(float(defense) * 0.5)))
 	var remaining: int = GameState.damage_player(mitigated)
 	if remaining <= 0:
 		_die()
-	else:
+	elif not finisher_armor:
 		_play_anim("hurt", true)
 	return true
 

@@ -297,6 +297,63 @@ func _test_1_no_heavy_core_loop() -> void:
 	var attacks: Dictionary = (skills_doc as Dictionary).get("attacks", {}) as Dictionary
 	_check(not attacks.has("heavy") and not attacks.has("heavy_charged") and attacks.has("light_1") and attacks.has("light_4") and attacks.has("plunge"),
 		"skills.json 删除玩家重击/蓄力重击动作，保留 4 段轻击与下劈")
+	# 面向玩家的重击/蓄力重斩文案清零 + 失效灵盘节点改写（保留机制 id 兼容旧档）
+	var inv_src: String = FileAccess.get_file_as_string("res://scenes/ui/InventoryPanel.gd")
+	_check(inv_src.contains('"heavy_bonus_dmg": "终结处决"'), "行囊 heavy_bonus_dmg 属性标签改为「终结处决」")
+	var pas_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/passives.json")) as Dictionary
+	var cleave_desc: String = ""
+	for pv in (pas_doc.get("passives", []) as Array):
+		var pd: Dictionary = pv as Dictionary
+		if str(pd.get("id", "")) == "pas_ch1_cleave_ferry":
+			cleave_desc = str(pd.get("description", ""))
+	_check(cleave_desc.contains("第 4 段") and cleave_desc.contains("空中下劈") and cleave_desc.contains("+25%"),
+		"精通被动「斩渡」描述改为普攻第 4 段 / 空中下劈破韧与处决伤害 +25%")
+	var board_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/skill_board.json")) as Dictionary
+	var branch_focus: String = ""
+	for br_v in (board_doc.get("branches", []) as Array):
+		var brd: Dictionary = br_v as Dictionary
+		if str(brd.get("id", "")) == "xuanmo":
+			branch_focus = str(brd.get("focus", ""))
+	_check(branch_focus == "破韧 / 护甲 / 终结", "玄墨分支持久 focus 改为「破韧 / 护甲 / 终结」")
+	var zs_desc: String = ""
+	var xm_name: String = ""
+	var xm_desc: String = ""
+	var xm_mech: String = ""
+	for nd_v in (board_doc.get("nodes", []) as Array):
+		var nd: Dictionary = nd_v as Dictionary
+		var nid: String = str(nd.get("id", ""))
+		if nid == "zs_t2_execute_mark":
+			zs_desc = str(nd.get("description", ""))
+		elif nid == "xm_t4_heavy_super_armor":
+			xm_name = str(nd.get("name", ""))
+			xm_desc = str(nd.get("description", ""))
+			xm_mech = str((nd.get("effects", {}) as Dictionary).get("unlock_mechanic", ""))
+	_check(zs_desc.contains("第 4 段终结") and zs_desc.contains("下劈") and zs_desc.contains("暴击") and zs_desc.contains("≤20%"),
+		"绝墨处决印描述更新为气血≤20% 时第 4 段终结 / 下劈 / 暴击即斩")
+	_check(xm_name == "玄墨终结" and xm_desc.contains("第 4 段终结") and xm_desc.contains("空中下劈")
+		and xm_desc.contains("霸体") and xm_mech == "heavy_super_armor",
+		"玄墨终结节点文案更新且保留 heavy_super_armor 机制 id 兼容旧档")
+	var residue_hits: Array[String] = []
+	var data_files: Array[String] = []
+	_collect_files_recursive("res://data", ".json", data_files)
+	for df in data_files:
+		var raw: String = FileAccess.get_file_as_string(df)
+		if raw.contains("重击") or raw.contains("蓄力重斩"):
+			residue_hits.append(df)
+	var code_files: Array[String] = []
+	_collect_files_recursive("res://scenes", ".gd", code_files)
+	_collect_files_recursive("res://scripts", ".gd", code_files)
+	for cf in code_files:
+		var csrc: String = FileAccess.get_file_as_string(cf)
+		if csrc.contains("重击") or csrc.contains("蓄力重斩"):
+			residue_hits.append(cf)
+	var proj_raw: String = FileAccess.get_file_as_string("res://project.godot")
+	if proj_raw.contains("重击") or proj_raw.contains("蓄力重斩"):
+		residue_hits.append("res://project.godot")
+	_check(residue_hits.is_empty(),
+		"全仓玩家可见 data/*.json、scenes/scripts 源码与 project.godot 无「重击」「蓄力重斩」残留（命中=%s）" % str(residue_hits))
+	_check(player_src.contains("heavy_super_armor") and player_src.contains("is_finisher_super_armor_active"),
+		"Player.gd 实际消费 heavy_super_armor 机制（玄墨终结霸体）")
 	for diff_id in ["story", "normal", "hard", "nightmare"]:
 		var d: Dictionary = dl.call("get_difficulty", diff_id) as Dictionary
 		_check(d.has("execute_boss_pct") and d.has("execute_mob_kill"), "difficulty.json %s 含 execute_boss_pct / execute_mob_kill" % diff_id)
@@ -404,6 +461,80 @@ func _test_1_no_heavy_core_loop() -> void:
 	var cast_seal: bool = bool(player.call("try_cast_active_skill", 2))
 	_check(cast_seal and not bool(sd4.get("_shield_intact")), "seal_break 系技能（镇岳印）击碎盾防")
 	player.call("clear_all_inputs")
+	gs.call("cancel_hitstop")
+	Engine.time_scale = 1.0
+	# 玄墨终结（heavy_super_armor）实际霸体收益：未解锁打断、解锁后 light_4 / plunge 全程不打断
+	player.set("_is_dead", false)
+	player.set("execution_active", false)
+	player.set("_is_casting_skill", false)
+	player.set("_skill_iframe_active", false)
+	player.set("_skill_cast_timer", 0.0)
+	player.set("_is_dashing", false)
+	player.set("_is_blocking", false)
+	player.set("_parry_window_timer", 0.0)
+	player.set("_invuln_timer", 0.0)
+	player.set("_hurt_timer", 0.0)
+	gs.set("unlocked_mechanics", {})
+	gs.set("current_hp", int(gs.get("max_hp")))
+	player.set("_is_attacking", true)
+	player.set("_attack_id", "light_4")
+	player.set("_attack_data", dl.call("get_attack", "light_4"))
+	player.set("_attack_elapsed", 0.08)
+	player.set("velocity", Vector2(12.0, -3.0))
+	var hp_locked0: int = int(gs.get("current_hp"))
+	var armor_locked_ok: bool = bool(player.call("take_hit", 10, float(player.global_position.x) - 30.0, null, false))
+	_check(armor_locked_ok and int(gs.get("current_hp")) < hp_locked0 and not bool(player.get("_is_attacking"))
+		and float(player.get("_hurt_timer")) > 0.0,
+		"未解锁玄墨终结时：light_4 受击正常结算伤害并打断攻击/进入硬直")
+	gs.set("unlocked_mechanics", {"heavy_super_armor": true})
+	_check(bool(gs.call("has_mechanic", "heavy_super_armor")) and bool(player.call("is_finisher_super_armor_active")) == false,
+		"GameState 暴露 heavy_super_armor 解锁态（当前未处终结段时不激活）")
+	player.set("_is_dead", false)
+	player.set("_invuln_timer", 0.0)
+	player.set("_hurt_timer", 0.0)
+	gs.set("current_hp", int(gs.get("max_hp")))
+	player.set("_is_attacking", true)
+	player.set("_attack_id", "light_4")
+	player.set("_attack_data", dl.call("get_attack", "light_4"))
+	player.set("_attack_elapsed", 0.08)
+	player.set("velocity", Vector2(12.0, -3.0))
+	var hp_armor0: int = int(gs.get("current_hp"))
+	var armor_ok: bool = bool(player.call("take_hit", 10, float(player.global_position.x) - 30.0, null, false))
+	_check(armor_ok and int(gs.get("current_hp")) < hp_armor0 and bool(player.get("_is_attacking"))
+		and str(player.get("_attack_id")) == "light_4" and float(player.get("_hurt_timer")) <= 0.0
+		and (player.get("velocity") as Vector2).is_equal_approx(Vector2(12.0, -3.0)),
+		"解锁玄墨终结后：light_4 第 4 段终结受击不打断、不击退且正常承伤")
+	player.set("_is_attacking", true)
+	player.set("_attack_id", "plunge")
+	player.set("_attack_data", dl.call("get_attack", "plunge"))
+	player.set("_attack_elapsed", 0.08)
+	player.set("_hurt_timer", 0.0)
+	player.set("_invuln_timer", 0.0)
+	player.set("velocity", Vector2(-8.0, 40.0))
+	gs.set("current_hp", int(gs.get("max_hp")))
+	var hp_plunge0: int = int(gs.get("current_hp"))
+	var plunge_armor_ok: bool = bool(player.call("take_hit", 10, float(player.global_position.x) + 30.0, null, false))
+	_check(plunge_armor_ok and int(gs.get("current_hp")) < hp_plunge0 and bool(player.get("_is_attacking"))
+		and str(player.get("_attack_id")) == "plunge" and float(player.get("_hurt_timer")) <= 0.0
+		and (player.get("velocity") as Vector2).is_equal_approx(Vector2(-8.0, 40.0)),
+		"解锁玄墨终结后：空中下劈受击全程霸体不打断且正常承伤")
+	player.set("_is_attacking", true)
+	player.set("_attack_id", "light_1")
+	player.set("_attack_data", dl.call("get_attack", "light_1"))
+	player.set("_attack_elapsed", 0.08)
+	player.set("_hurt_timer", 0.0)
+	player.set("_invuln_timer", 0.0)
+	player.set("velocity", Vector2(10.0, 0.0))
+	gs.set("current_hp", int(gs.get("max_hp")))
+	var light1_hit_ok: bool = bool(player.call("take_hit", 10, float(player.global_position.x) - 30.0, null, false))
+	_check(light1_hit_ok and not bool(player.get("_is_attacking")) and float(player.get("_hurt_timer")) > 0.0,
+		"玄墨终结霸体仅作用于 light_4 / plunge：light_1 受击仍被打断")
+	player.call("clear_all_inputs")
+	player.set("_is_dead", false)
+	player.set("_hurt_timer", 0.0)
+	player.set("_invuln_timer", 0.0)
+	gs.set("unlocked_mechanics", {})
+	gs.set("current_hp", int(gs.get("max_hp")))
 	gs.call("cancel_hitstop")
 	Engine.time_scale = 1.0
 	_check((room.get("hud") as Node).get("_keys_hint_label") is Label and not ((room.get("hud") as Node).get("_keys_hint_label") as Label).text.contains("1-4") and not ((room.get("hud") as Node).get("_keys_hint_label") as Label).text.contains("重击"),
@@ -2129,6 +2260,19 @@ func _test_12_title_and_gamepad_ui() -> void:
 	await _close_room(room)
 	# 清理测试槽，避免污染真实存档（最终 _restore_user_files 会还原）
 	_clean_user_saves()
+
+
+func _collect_files_recursive(root: String, ext: String, out: Array[String]) -> void:
+	var da: DirAccess = DirAccess.open(root)
+	if da == null:
+		return
+	for f in da.get_files():
+		if f.ends_with(ext):
+			out.append(root.path_join(f))
+	for d in da.get_directories():
+		if d.begins_with("."):
+			continue
+		_collect_files_recursive(root.path_join(d), ext, out)
 
 
 func and_owner_focus(ctrl: Control, main_root: Window) -> bool:

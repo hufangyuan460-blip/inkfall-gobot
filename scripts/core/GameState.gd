@@ -1389,7 +1389,7 @@ func trigger_screen_shake(strength: float, direction: Vector2 = Vector2.RIGHT) -
 	screen_shake_requested.emit(strength, direction)
 
 
-## V7.3 瞬时微推镜（重击终结 / 暴击 / 完美弹反 / 破韧）：amount 为目标 zoom 倍率（1.04~1.07），1.0 表示复位
+## V7.3 瞬时微推镜（终结招 / 暴击 / 完美弹反 / 破韧）：amount 为目标 zoom 倍率（1.04~1.07），1.0 表示复位
 var last_micro_zoom_amount: float = 1.0
 var micro_zoom_count: int = 0
 

@@ -332,7 +332,7 @@ func _run_all() -> void:
 	dbg_m.call("close_panel")
 	_check(not paused, "GM 面板关闭恢复游戏")
 
-	# 核心机制实战验证：重击霸体 / 弹反双倍回墨 / 空中冲刺 / 拾取磁吸 / 处决爆钥
+	# 核心机制实战验证：玄墨终结霸体 / 弹反双倍回墨 / 空中冲刺 / 拾取磁吸 / 处决爆钥
 	var player: Node = stage_m.get("player")
 	player.set("combat_enabled", true)
 	player.set("controls_enabled", true)

@@ -26,7 +26,7 @@
       "chapter_id": "ch1",
       "source_item_id": "wpn_ch1_bridge_remnant",
       "name": "斩渡",
-      "description": "重击破韧与处决伤害 +25%。",
+      "description": "普攻第 4 段 / 空中下劈破韧与处决伤害 +25%。",
       "mind_cost": 3,
       "effects": { "heavy_bonus_dmg": 0.25 }
     },

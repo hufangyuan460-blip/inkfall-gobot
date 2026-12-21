@@ -26,7 +26,7 @@ const STAT_LABELS: Dictionary = {
 	"max_hp_pct": "气血加成",
 	"crit_chance": "暴击率",
 	"crit_damage": "暴伤",
-	"heavy_bonus_dmg": "重击处决",
+	"heavy_bonus_dmg": "终结处决",
 	"dash_crit_bonus": "闪避暴击",
 	"attack_speed": "攻速",
 	"move_speed": "移速",

@@ -14,7 +14,7 @@
   "default_bus": "SFX",
   "default_pitch_jitter": 0.06,
   "missing_policy": "静默降级：槽位 paths 为空或文件缺失时不播放、不合成、不报错",
-  "notes": "全部为真实 CC0 录音文件（assets/audio/sfx），严禁金属刀剑池与程序合成波；缺真实龙吟/重击录音的槽位 paths 留空并标 TODO。",
+  "notes": "全部为真实 CC0 录音文件（assets/audio/sfx），严禁金属刀剑池与程序合成波；缺真实龙吟/闷雷录音的槽位 paths 留空并标 TODO。",
   "bosses": {
     "pro_boss_gatekeeper": {
       "display_name": "焚门守卫",

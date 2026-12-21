@@ -9,7 +9,7 @@
       "id": "xuanmo",
       "name": "玄墨 · 断岳",
       "short_name": "玄墨",
-      "focus": "重击 / 破韧 / 护甲",
+      "focus": "破韧 / 护甲 / 终结",
       "color_hex": "#7f8f96",
       "accent_hex": "#b7c6cc",
       "angle_deg": -90,
@@ -420,7 +420,7 @@
       "tier": 2,
       "type": "mechanic",
       "name": "绝墨处决印",
-      "description": "解锁处决阈值（敌人气血≤20%重击/暴击即斩），暴伤 +15%",
+      "description": "敌人气血≤20% 时第 4 段终结 / 下劈 / 暴击即斩，暴伤 +15%",
       "cost_energy": 4,
       "requires": [
         "zs_t1_crimson_edge"
@@ -485,8 +485,8 @@
       "tier": 4,
       "type": "mechanic",
       "core_mechanic": "heavy_super_armor",
-      "name": "玄墨霸体",
-      "description": "重击/蓄力重斩全程霸体不被打断，攻击 +8。",
+      "name": "玄墨终结",
+      "description": "第 4 段终结与空中下劈全程霸体不被打断，攻击 +8。",
       "cost_energy": 6,
       "requires": [
         "xm_t3_heavy_blueprint"

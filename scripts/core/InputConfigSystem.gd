@@ -1,9 +1,9 @@
 extends Node
 ## 《墨劫》V8 输入配置系统（Autoload，13 动作）：
 ## - 实时识别键鼠 / 手柄输入设备并切换 last_input_device（带死区防误切），发 input_device_changed；
-## - 13 项核心操作 × 键鼠/手柄双列 canonical 绑定（移除重击/单键技能；skill_wheel=Q/RT，parry=F/LT，execute=V/RB）；
-## - 手柄零冲突默认方案：A 跳 / B 闪 / X 轻击 / Y 重击 / LB 弹反 / RB 绝墨 / LT 墨波 / RT 飞白掠 /
-##   L3 镇岳印 / R3 引魂障 / D-Up 交互 / D-Down 葫芦 / Back 行囊 / Start 暂停 / 左摇杆 X(死区0.22)+D-Pad 左右移动 /
+## - 13 项核心操作 × 键鼠/手柄双列 canonical 绑定（已移除旧蓄力重攻与单键技能；skill_wheel=Q/RT，parry=F/LT，execute=V/RB）；
+## - 手柄零冲突默认方案：A 跳 / B 闪 / X 轻击 / LT 格挡弹反 / RT 技能轮盘 / RB 绝墨 /
+##   D-Up 交互 / D-Down 葫芦 / Back 行囊 / Start 暂停 / 左摇杆 X(死区0.22)+D-Pad 左右移动 /
 ##   MISC1(Share) 五墨灵盘（旧款手柄无此键时可在「设置→按键设置」重绑）；
 ## - 全功能重绑：监听态、Esc/B 取消、同设备冲突自动互换、持久化到 user://inkfall_input_bindings.json，
 ##   文件缺失/损坏/非法值自动回退默认；恢复默认一键重置；
@@ -29,7 +29,7 @@ const JOY_AXIS_LX: int = 0
 const JOY_AXIS_TRIGGER_L: int = 4
 const JOY_AXIS_TRIGGER_R: int = 5
 
-## 13 项核心操作（V8：移除重击与单键 1-4 技能，新增组合键技能轮盘；顺序即 UI 列表顺序）。
+## 13 项核心操作（V8：移除旧蓄力重攻与单键 1-4 技能，新增组合键技能轮盘；顺序即 UI 列表顺序）。
 ## kb：键鼠主绑定；kb_extra：默认附加键位；gp：手柄主绑定；gp_extra：手柄附加（D-Pad 左右移动）。
 const ACTIONS: Array[Dictionary] = [
 	{
