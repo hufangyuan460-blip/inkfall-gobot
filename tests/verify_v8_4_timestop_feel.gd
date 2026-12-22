@@ -719,46 +719,122 @@ func _test_4_smith_focus() -> void:
 
 
 # ==================== 5. 一笔绝墨挂钩实际面板攻击 ====================
-func _test_5_execute_panel() -> void:
-	print("--- 5. 一笔绝墨斩杀严格挂钩实际面板攻击（mob >= 平A/可斩杀必杀；Boss 成长且高难不秒杀） ---")
-	_clean_user_saves()
+func _equip_enhance_3_for_panel_case() -> Dictionary:
+	# 每轮从新旅程基线出发：给足墨晶/玉片并把已穿戴武器真实强化至 +3
+	inv.call("add_item", "ink_crystal", 60, true)
+	inv.call("add_item", "ink_jade_shard", 12, true)
+	var uid: String = str((inv.call("get_equipped_instance", "weapon") as Dictionary).get("uid", ""))
+	if uid.is_empty():
+		return {"ok": false, "level": 0, "uid": ""}
+	var all_ok: bool = true
+	for _i in range(3):
+		var res: Dictionary = inv.call("enhance_instance", uid) as Dictionary
+		if not bool(res.get("ok", false)):
+			all_ok = false
+	var lvl: int = int(inv.call("get_instance_enhance_level", uid))
+	gs.call("recalculate_player_stats")
+	return {"ok": all_ok and lvl == 3, "level": lvl, "uid": uid}
+
+
+func _unlock_skill_board_attack_for_panel_case() -> bool:
+	gs.call("add_ink_energy", "xuanmo", 20)
+	var unlocked: bool = bool(sb.call("unlock_node", "xm_t1_iron_body"))
+	gs.call("recalculate_player_stats")
+	return unlocked
+
+
+## 按 case 真正切换装备/强化/灵盘/潜能并重算面板，返回该轮实际配置与 panel_atk
+func _setup_execute_panel_case(case_id: String) -> Dictionary:
 	gs.call("start_new_journey")
 	gs.call("set_difficulty", "normal", "title")
 	gs.set("difficulty_id", "normal")
 	gs.call("recalculate_player_stats")
-	var cases: Array[Dictionary] = []
-	# a) 低面板（初始）
-	cases.append({"name": "低面板初始", "panel": float(gs.call("get_panel_attack"))})
-	# b) 装备强化 +3
-	inv.call("add_item", "ink_crystal", 60, true)
-	var equipped_wpn_uid: String = str((inv.call("get_equipped_instance", "weapon") as Dictionary).get("uid", ""))
-	if not equipped_wpn_uid.is_empty():
-		for _i in range(3):
-			inv.call("enhance_instance", equipped_wpn_uid)
-	gs.call("recalculate_player_stats")
-	cases.append({"name": "装备强化+3", "panel": float(gs.call("get_panel_attack"))})
-	# c) 灵盘加成（玄墨攻击节点）
-	gs.call("add_ink_energy", "xuanmo", 20)
-	var unlocked_node: bool = bool(sb.call("unlock_node", "xm_t1_iron_body"))
-	gs.call("recalculate_player_stats")
-	cases.append({"name": "灵盘/词条加成", "panel": float(gs.call("get_panel_attack")), "unlocked": unlocked_node})
-	# d) 潜能/等级高面板
-	gs.set("potential_stats", {"str": 60, "agi": 10, "vit": 10, "ink": 10})
-	gs.set("level", 10)
-	gs.call("recalculate_player_stats")
-	cases.append({"name": "高潜能高面板", "panel": float(gs.call("get_panel_attack"))})
-	_check(float(cases[0]["panel"]) > 0.0 and float(cases[1]["panel"]) > float(cases[0]["panel"])
-		and float(cases[2]["panel"]) > float(cases[1]["panel"]) and float(cases[3]["panel"]) > float(cases[2]["panel"]),
-		"面板攻击力随强化/灵盘/潜能成长（%.1f → %.1f → %.1f → %.1f）" % [float(cases[0]["panel"]), float(cases[1]["panel"]), float(cases[2]["panel"]), float(cases[3]["panel"])])
+	var base_panel: float = float(gs.call("get_panel_attack"))
+	var info: Dictionary = {
+		"id": case_id, "base_panel": base_panel, "panel": base_panel, "ok": true,
+		"enhance_level": 0, "unlocked_node": false,
+	}
+	match case_id:
+		"low":
+			# 初始低面板（仅初始凡品武器/防具，无强化无灵盘无潜能）
+			pass
+		"equip_enhance":
+			var eq: Dictionary = _equip_enhance_3_for_panel_case()
+			info["enhance_level"] = int(eq.get("level", 0))
+			info["ok"] = bool(eq.get("ok", false))
+		"skill_board":
+			var unlocked: bool = _unlock_skill_board_attack_for_panel_case()
+			info["unlocked_node"] = unlocked
+			info["ok"] = unlocked
+		"mid":
+			# 中面板：装备强化 +3 + 灵盘攻击节点 + 少量等级/潜能
+			var eq_mid: Dictionary = _equip_enhance_3_for_panel_case()
+			var unlocked_mid: bool = _unlock_skill_board_attack_for_panel_case()
+			gs.set("level", 6)
+			gs.set("potential_stats", {"str": 3, "agi": 0, "vit": 0, "ink": 0})
+			gs.call("recalculate_player_stats")
+			info["enhance_level"] = int(eq_mid.get("level", 0))
+			info["unlocked_node"] = unlocked_mid
+			info["ok"] = bool(eq_mid.get("ok", false)) and unlocked_mid
+		"high":
+			# 高面板：高等级 + 高力量潜能
+			gs.set("level", 12)
+			gs.set("potential_stats", {"str": 70, "agi": 10, "vit": 10, "ink": 10})
+			gs.call("recalculate_player_stats")
+	var final_panel: float = float(gs.call("get_panel_attack"))
+	info["panel"] = final_panel
+	return info
+
+
+func _test_5_execute_panel() -> void:
+	print("--- 5. 一笔绝墨斩杀严格挂钩实际面板攻击（每轮按 case 真切换面板；mob >= 平A/可斩杀必杀；Boss 成长且高难不秒杀） ---")
+	_clean_user_saves()
+	var cases: Array[Dictionary] = [
+		{"id": "low", "name": "低面板初始", "min": 5.0, "max": 20.0},
+		{"id": "equip_enhance", "name": "装备强化+3", "min": 8.0, "max": 24.0},
+		{"id": "skill_board", "name": "灵盘/词条加成", "min": 10.0, "max": 30.0},
+		{"id": "mid", "name": "中面板(强化+灵盘+潜能)", "min": 25.0, "max": 90.0},
+		{"id": "high", "name": "高潜能高面板", "min": 240.0, "max": 420.0},
+	]
+	var panel_by_case: Dictionary = {}
 	for c in cases:
+		# 每轮真正重设对应面板场景并强制重算，绝不复用上一轮残留状态
+		var setup_res: Dictionary = _setup_execute_panel_case(str(c["id"]))
 		var panel_atk: float = float(gs.call("get_panel_attack"))
+		var base_panel: float = float(setup_res.get("base_panel", 0.0))
+		panel_by_case[str(c["id"])] = panel_atk
+		_check(bool(setup_res.get("ok", false)) and is_equal_approx(panel_atk, float(setup_res.get("panel", -1.0))),
+			"%s 场景切换/重算成功（实际 panel_atk=%.1f，base=%.1f）" % [str(c["name"]), panel_atk, base_panel])
+		_check(panel_atk >= float(c["min"]) and panel_atk <= float(c["max"]),
+			"%s 真实面板落在预期量级 %.1f~%.1f（实际 %.1f）" % [str(c["name"]), float(c["min"]), float(c["max"]), panel_atk])
+		match str(c["id"]):
+			"low":
+				_check(panel_atk < 20.0 and is_equal_approx(panel_atk, base_panel),
+					"低面板确为初始基线（panel=%.1f < 20）" % panel_atk)
+			"equip_enhance":
+				_check(int(setup_res.get("enhance_level", 0)) == 3 and panel_atk > float(panel_by_case.get("low", 0.0))
+					and panel_atk < float(panel_by_case.get("low", 0.0)) * 2.5,
+					"装备强化+3 实际提攻且严格高于低面板（%.1f → %.1f，强化 +%d）" % [float(panel_by_case.get("low", 0.0)), panel_atk, int(setup_res.get("enhance_level", 0))])
+			"skill_board":
+				_check(bool(setup_res.get("unlocked_node", false)) and is_equal_approx(panel_atk, base_panel + 5.0)
+					and panel_atk > float(panel_by_case.get("low", 0.0)),
+					"灵盘/词条攻击节点 +5 实际生效（%.1f → %.1f）" % [base_panel, panel_atk])
+			"mid":
+				_check(int(setup_res.get("enhance_level", 0)) == 3 and bool(setup_res.get("unlocked_node", false))
+					and panel_atk > float(panel_by_case.get("equip_enhance", 0.0)) + 10.0
+					and panel_atk < float(c["max"]),
+					"中面板由强化+灵盘+等级/潜能叠加而成（%.1f，> 装备强化 %.1f）" % [panel_atk, float(panel_by_case.get("equip_enhance", 0.0))])
+			"high":
+				_check(panel_atk > float(c["min"]) and panel_atk > float(panel_by_case.get("mid", 0.0)) * 3.0,
+					"高面板显著高于中面板（%.1f vs %.1f，>3x）" % [panel_atk, float(panel_by_case.get("mid", 0.0))])
 		var light1: int = int(gs.call("compute_light_attack_damage", "light_1", false))
 		var light_ref: int = int(gs.call("get_light_attack_reference_damage"))
 		var exec_mob: int = int(gs.call("compute_execute_damage", 1000, false, 1000))
+		print("[V84-PANEL] %s id=%s panel_atk=%.1f base=%.1f light1=%d light_ref=%d mob_exec=%d" % [str(c["name"]), str(c["id"]), panel_atk, base_panel, light1, light_ref, exec_mob])
 		_check(light1 > 0 and exec_mob >= light1 and exec_mob >= light_ref and exec_mob >= int(round(panel_atk * 2.5)),
-			"%s：mob 斩杀 %d ≥ 单次平 A %d / 最强平 A 参考 %d / 2.5×panel" % [str(c["name"]), exec_mob, light1, light_ref])
-		# 实际怪物非致死扣血 / 致死判定
-		var mob: Node = await _spawn_test_mob(root, {"id": "v84_exec_mob_%s" % str(c["name"]), "name": "试斩墨影", "tier": "common", "archetype": "melee", "max_hp": 1000, "max_poise": 50, "attack_damage": 1, "x": 400.0, "y": 230.0})
+			"%s：mob 斩杀 %d ≥ 单次平 A %d / 最强平 A 参考 %d / 2.5×panel(%.1f)" % [str(c["name"]), exec_mob, light1, light_ref, panel_atk])
+		# 实际怪物非致死扣血 / 致死判定（xp_reward=10 防止处决击杀升级扰动面板）
+		var mob: Node = await _spawn_test_mob(root, {"id": "v84_exec_mob_%s" % str(c["id"]), "name": "试斩墨影", "tier": "common", "archetype": "melee", "max_hp": 1000, "max_poise": 50, "attack_damage": 1, "xp_reward": 10, "x": 400.0, "y": 230.0})
 		(mob as Node).set_physics_process(false)
 		(mob as Node).set("_state", 6)
 		(mob as Node).set("current_hp", 1000)
@@ -770,7 +846,7 @@ func _test_5_execute_panel() -> void:
 			"%s：mob 记录 last_execute_damage ≥ 单次平 A" % str(c["name"]))
 		# “平 A 能秒而斩杀必杀”
 		var hp_light: int = maxi(1, light1)
-		var mob2: Node = await _spawn_test_mob(root, {"id": "v84_exec_lightkill_%s" % str(c["name"]), "name": "平A可杀试靶", "tier": "common", "archetype": "melee", "max_hp": hp_light, "max_poise": 50, "attack_damage": 1, "x": 420.0, "y": 230.0})
+		var mob2: Node = await _spawn_test_mob(root, {"id": "v84_exec_lightkill_%s" % str(c["id"]), "name": "平A可杀试靶", "tier": "common", "archetype": "melee", "max_hp": hp_light, "max_poise": 50, "attack_damage": 1, "xp_reward": 10, "x": 420.0, "y": 230.0})
 		(mob2 as Node).set_physics_process(false)
 		(mob2 as Node).set("_state", 6)
 		var exec_light: int = int(gs.call("compute_execute_damage", hp_light, false, hp_light))
@@ -779,7 +855,7 @@ func _test_5_execute_panel() -> void:
 			"%s：平 A 可秒的小怪（HP=%d）斩杀必杀（exec=%d）" % [str(c["name"]), hp_light, exec_light])
 		# 面板 >= 怪物血量时斩杀必 >= 面板并击杀
 		var hp_panel: int = maxi(1, int(round(panel_atk)))
-		var mob3: Node = await _spawn_test_mob(root, {"id": "v84_exec_panelkill_%s" % str(c["name"]), "name": "面板试靶", "tier": "common", "archetype": "melee", "max_hp": hp_panel, "max_poise": 50, "attack_damage": 1, "x": 440.0, "y": 230.0})
+		var mob3: Node = await _spawn_test_mob(root, {"id": "v84_exec_panelkill_%s" % str(c["id"]), "name": "面板试靶", "tier": "common", "archetype": "melee", "max_hp": hp_panel, "max_poise": 50, "attack_damage": 1, "xp_reward": 10, "x": 440.0, "y": 230.0})
 		(mob3 as Node).set_physics_process(false)
 		(mob3 as Node).set("_state", 6)
 		var exec_panel: int = int(gs.call("compute_execute_damage", hp_panel, false, hp_panel))
@@ -790,6 +866,15 @@ func _test_5_execute_panel() -> void:
 		mob2.queue_free()
 		mob3.queue_free()
 		await _frames(1)
+	# 防回归：五轮面板必须真正不同，不能全部空转在同一最高面板
+	var unique_panels: Dictionary = {}
+	for k in panel_by_case.keys():
+		unique_panels[snappedf(float(panel_by_case[k]), 0.01)] = true
+	var p_low: float = float(panel_by_case.get("low", 0.0))
+	var p_mid: float = float(panel_by_case.get("mid", 0.0))
+	var p_high: float = float(panel_by_case.get("high", 0.0))
+	_check(panel_by_case.size() == 5 and unique_panels.size() == 5 and p_low < 20.0 and p_mid > p_low * 2.0 and p_high > p_mid * 3.0,
+		"五轮面板场景真实切换且不空转（low=%.1f / equip=%.1f / skill=%.1f / mid=%.1f / high=%.1f）" % [p_low, float(panel_by_case.get("equip_enhance", 0.0)), float(panel_by_case.get("skill_board", 0.0)), p_mid, p_high])
 	# Boss：低面板至少按难度保底百分比；高面板成长明显；四档均不秒杀满血 Boss
 	var pct_expect: Dictionary = {"story": 0.5, "normal": 0.15, "hard": 0.11, "nightmare": 0.08}
 	var cap_expect: Dictionary = {"story": 0.65, "normal": 0.35, "hard": 0.25, "nightmare": 0.20}
