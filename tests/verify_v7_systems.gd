@@ -185,9 +185,9 @@ func _run_all() -> void:
 		and (ghud.get("_gourd_icon") as TextureRect).texture.resource_path.ends_with("icon_gourd.png"), "HUD 葫芦图标接入新切图 icon_gourd.png")
 	await _close_stage(stage_g)
 
-	# ==================== 3. 18 件装备 / 遗言 / 图标 / 强化 +1~+5 / +12% / 存档 ====================
+	# ==================== 3. 装备 / 遗言 / 图标 / 强化 +1~+5 / +12% / 存档 ====================
 	var eq: Array = dl.call("get_equipment_items", "ch1") as Array
-	_check(eq.size() == 18, "items.json 共 18 件装备（实际 %d）" % eq.size())
+	_check(eq.size() == 28, "items.json 共 28 件装备（V9 新增 10 件多品质武器示例，实际 %d）" % eq.size())
 	var w_cnt: int = 0
 	var a_cnt: int = 0
 	var t_cnt: int = 0
@@ -211,7 +211,7 @@ func _run_all() -> void:
 		var tex: Texture2D = IconLibrary.get_item_icon(str(it.get("id", "")))
 		if tex == null or not str(tex.resource_path).begins_with("res://assets/sprites/ui/icons/"):
 			eq_icons_ok = false
-	_check(w_cnt == 7 and a_cnt == 5 and t_cnt == 6, "18 件装备分布：武器 7 / 防具 5 / 饰品 6（%d/%d/%d）" % [w_cnt, a_cnt, t_cnt])
+	_check(w_cnt == 17 and a_cnt == 5 and t_cnt == 6, "28 件装备分布：武器 17 / 防具 5 / 饰品 6（%d/%d/%d）" % [w_cnt, a_cnt, t_cnt])
 	_check(uniq_cnt >= 3, "含多件独一装备（%d 件）" % uniq_cnt)
 	_check(eq_fields_ok, "18 件装备全携带 chapter_id / 遗言 / 精通 / 神识 / 独一 / icon_path 且图标存在")
 	_check(eq_icons_ok, "18 件装备图标全部接入新切图库")

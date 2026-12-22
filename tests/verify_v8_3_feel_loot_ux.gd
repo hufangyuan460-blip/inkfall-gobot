@@ -990,7 +990,7 @@ func _test_5_rarity_visuals() -> void:
 			icons_ok = false
 		if str(e.get("epitaph", "")).is_empty() or int(e.get("mastery_max", 0)) <= 0 or str(e.get("mastery_passive_id", "")).is_empty():
 			names_ok = false
-	_check(eq.size() == 18, "18 件装备完整保留（实际 %d）" % eq.size())
+	_check(eq.size() == 28, "28 件装备完整保留（18 件旧装备 + V9 新增 10 件多品质武器，实际 %d）" % eq.size())
 	var all_tiers: bool = true
 	for r2 in RARITY_HEX.keys():
 		if int(rarity_counts.get(r2, 0)) < 1:
@@ -1133,6 +1133,9 @@ func _test_6_loot_layering() -> void:
 	# 实际开启朱砂匣：已拥有孤灯残片时必得断桥·残锋
 	gs.call("start_new_journey")
 	inv.call("add_item", "trk_ch1_lone_lamp_shard", 1, true)
+	# V9：先拥有其它 visible 独一武器，确保保底池只剩「断桥·残锋」
+	for v9_uid_i in ["wpn_v9_crimson_axe", "wpn_v9_crimson_dart", "wpn_v9_crimson_sword", "wpn_v9_crimson_spear"]:
+		inv.call("add_item", v9_uid_i, 1, true)
 	inv.call("add_item", "chest_vermilion", 1, true)
 	inv.call("add_item", "key_seal", 1, true)
 	var open_res: Dictionary = lc.call("open_chest", "chest_vermilion", "ch1") as Dictionary

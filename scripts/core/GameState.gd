@@ -1131,6 +1131,55 @@ func get_execute_boss_max_pct() -> float:
 	return clampf(float(def.get("execute_boss_max_pct", EXECUTE_CONFIG_DEFAULTS["execute_boss_max_pct"])), floor_pct, 0.95)
 
 
+## V9 当前装备武器模板 id：从装备实例 -> items.json weapon_type -> 模板表解析；未知/缺失回退 "sword"。
+func get_equipped_template_id() -> String:
+	var inv: Node = _get_inventory_system()
+	if inv == null:
+		return "sword"
+	var inst: Dictionary = inv.call("get_equipped_instance", "weapon") as Dictionary
+	if inst.is_empty():
+		return "sword"
+	var iid: String = str(inst.get("item_id", ""))
+	return DataLoader.resolve_weapon_type_id(str((DataLoader.get_item(iid) as Dictionary).get("weapon_type", "")), "weapon")
+
+
+func get_equipped_weapon_def() -> Dictionary:
+	var inv: Node = _get_inventory_system()
+	if inv == null:
+		return {}
+	var inst: Dictionary = inv.call("get_equipped_instance", "weapon") as Dictionary
+	if inst.is_empty():
+		return {}
+	return DataLoader.get_item(str(inst.get("item_id", "")))
+
+
+func get_equipped_weapon_rarity() -> String:
+	var def: Dictionary = get_equipped_weapon_def()
+	return str(def.get("rarity", "common"))
+
+
+## V9 两层架构：伤害 = (面板基础攻击 × 招式 dmg_mult + 招式固定底值) × (1+attack_pct) × 终结加成；品质只通过武器面板/词条缩放，不改招式。
+func compute_weapon_step_damage(step: Dictionary, is_crit: bool = false) -> int:
+	var st: Dictionary = computed_stats
+	var atk_pct_mult: float = 1.0 + maxf(0.0, float(st.get("attack_pct", 0.0)))
+	var atk_val: float = float(int(st.get("attack", 0)))
+	var dmg_mult: float = float(step.get("dmg_mult", 1.0))
+	var flat: float = float(step.get("flat_damage", step.get("damage", 0.0)))
+	var heavy_mult: float = 1.0
+	if bool(step.get("is_finisher", false)):
+		heavy_mult = 1.0 + maxf(0.0, float(st.get("heavy_bonus_dmg", 0.0)))
+	var base_damage: int = int(round((atk_val * dmg_mult + flat) * atk_pct_mult * heavy_mult))
+	if not is_crit:
+		return maxi(1, base_damage)
+	var crit_mult: float = float(step.get("crit_mult", 1.65)) + float(st.get("crit_damage", 0.0))
+	return maxi(1, int(round(float(base_damage) * crit_mult)))
+
+
+func refill_ink_intent() -> void:
+	ink_intent = max_ink_intent
+	ink_intent_changed.emit(ink_intent, max_ink_intent)
+
+
 ## V8.4 当前实际面板攻击力（统一口径：武器基础/强化/灵盘/词条/潜能汇总后的 attack × (1+attack_pct)）
 func get_panel_attack() -> float:
 	var st: Dictionary = computed_stats

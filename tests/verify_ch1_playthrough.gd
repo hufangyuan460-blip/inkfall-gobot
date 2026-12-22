@@ -192,6 +192,9 @@ func _run_all() -> void:
 	_check(saw_vermilion and saw_seal_key, "Defeating Boss Mojia drops guaranteed 朱砂匣 + 赤印钥")
 
 	# Opening 朱砂匣 with 赤印钥 (while already owning 孤灯残片) MUST yield 「断桥·残锋」!
+	# V9：先拥有其它 visible 独一武器，保证保底池只剩「断桥·残锋」
+	for v9_u in ["wpn_v9_crimson_axe", "wpn_v9_crimson_dart", "wpn_v9_crimson_sword", "wpn_v9_crimson_spear"]:
+		inv.call("add_item", v9_u, 1, true)
 	var open_verm: Dictionary = lc.call("open_chest", "chest_vermilion", "ch1") as Dictionary
 	_check(bool(open_verm.get("ok", false)) and str(open_verm.get("item_id", "")) == "wpn_ch1_bridge_remnant",
 		"Opening Boss 朱砂匣 after owning 孤灯残片 deterministically yields 「断桥·残锋」 (got %s)" % str(open_verm.get("item_id", "")))

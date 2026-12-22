@@ -153,6 +153,38 @@ var last_combo_pitch: float = 1.0
 var last_hit_sfx_layers: Array = []
 var last_hitstop_ms: int = 0
 
+# ---- V9 两层武器攻击模板（招式归种类、强度归品质）状态 ----
+# 通用程序化发力姿态档案：按模板数据的 pose_style 标签查表（不按武器种类分支）。
+const POSE_PROFILES: Dictionary = {
+	"slash": {"lean_windup": -2.0, "lean_active": 3.0, "rot_windup": -5.0, "rot_active": 7.0, "sx_windup": 0.96, "sx_active": 1.08, "sy_active": 0.94, "crouch": 0.0},
+	"thrust": {"lean_windup": -4.0, "lean_active": 6.0, "rot_windup": -8.0, "rot_active": 4.0, "sx_windup": 0.94, "sx_active": 1.16, "sy_active": 0.90, "crouch": 0.6},
+	"heavy_cleave": {"lean_windup": -5.0, "lean_active": 5.0, "rot_windup": -14.0, "rot_active": 11.0, "sx_windup": 0.90, "sx_active": 1.16, "sy_active": 0.90, "crouch": 2.0},
+	"axe_swing": {"lean_windup": -4.0, "lean_active": 4.0, "rot_windup": -11.0, "rot_active": 9.0, "sx_windup": 0.93, "sx_active": 1.12, "sy_active": 0.92, "crouch": 1.4},
+	"throw": {"lean_windup": -3.0, "lean_active": 2.0, "rot_windup": -6.0, "rot_active": 4.0, "sx_windup": 0.97, "sx_active": 1.06, "sy_active": 0.96, "crouch": 0.0},
+}
+const ATTACK_PHASE_NONE: String = "none"
+const ATTACK_PHASE_WINDUP: String = "windup"
+const ATTACK_PHASE_ACTIVE: String = "active"
+const ATTACK_PHASE_RECOVERY: String = "recovery"
+
+var _weapon_template: Dictionary = {}
+var _template_type_id: String = ""
+var _template_revision: int = -1
+var _weapon_rarity: String = "common"
+var _weapon_fx_profile: Dictionary = {}
+var _attack_step_index: int = -1
+var _attack_is_air: bool = false
+var _attack_phase: String = ATTACK_PHASE_NONE
+var _attack_windup: float = 0.0
+var _attack_active: float = 0.0
+var _attack_recovery: float = 0.0
+var _attack_cancel_window: float = 0.0
+var _attack_time_mult: float = 1.0
+var last_projectile_fired: Dictionary = {}
+var projectile_fire_count: int = 0
+var last_attack_denied_reason: String = ""
+var _unique_ember_fx: CPUParticles2D = null
+
 # ---- V8 技能轮盘 / 技能全程无敌帧 / 施法状态 ----
 var _skill_wheel_open: bool = false
 var _wheel_trigger_held: bool = false
@@ -199,6 +231,9 @@ func _ready() -> void:
 	if not GameState.skill_wheel_changed.is_connected(_on_global_skill_wheel_changed):
 		GameState.skill_wheel_changed.connect(_on_global_skill_wheel_changed)
 	_build_micro_hint()
+	if not InventorySystem.equipment_changed.is_connected(_on_equipment_changed):
+		InventorySystem.equipment_changed.connect(_on_equipment_changed)
+	_refresh_weapon_template(true)
 	_play_anim("idle")
 
 
@@ -218,6 +253,8 @@ func _exit_tree() -> void:
 		InputConfigSystem.input_device_changed.disconnect(_on_input_device_changed)
 	if GameState.skill_wheel_changed.is_connected(_on_global_skill_wheel_changed):
 		GameState.skill_wheel_changed.disconnect(_on_global_skill_wheel_changed)
+	if InventorySystem.equipment_changed.is_connected(_on_equipment_changed):
+		InventorySystem.equipment_changed.disconnect(_on_equipment_changed)
 
 
 func _on_global_skill_wheel_changed(active: bool) -> void:
@@ -496,7 +533,8 @@ func _sync_hitbox_transform() -> void:
 	attack_hitbox.position = Vector2(offset_x * facing, offset_y)
 	var size_arr: Array = _attack_data.get("hitbox_size", [42.0, 42.0])
 	if attack_shape.shape is RectangleShape2D and size_arr.size() >= 2:
-		(attack_shape.shape as RectangleShape2D).size = Vector2(float(size_arr[0]), float(size_arr[1]))
+		# 零近战框（远程暗器）用极小占位尺寸避免物理引擎报 0 面积，但实际近战判定被 projectile_id 短路
+		(attack_shape.shape as RectangleShape2D).size = Vector2(maxf(0.5, float(size_arr[0])), maxf(0.5, float(size_arr[1])))
 
 
 func _input(event: InputEvent) -> void:
@@ -1041,7 +1079,6 @@ func _queue_attack(kind: String, mouse_facing: int) -> void:
 func _consume_buffered_attack() -> void:
 	if _buffered_attack.is_empty():
 		return
-	var kind: String = _buffered_attack
 	var mouse_dir: int = _buffered_mouse_facing
 	_buffered_attack = ""
 	_buffered_attack_timer = 0.0
@@ -1054,48 +1091,334 @@ func _consume_buffered_attack() -> void:
 		if axis != 0:
 			set_facing(axis)
 
-	var attack_key: String = "light_1"
-	if kind == "light":
-		if not is_on_floor():
-			if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-				attack_key = "plunge"
-				_is_plunging = true
-				velocity.y = 335.0
-			else:
-				_air_combo_step = (_air_combo_step % 2) + 1
-				attack_key = "air_%d" % _air_combo_step
-				velocity.y = minf(velocity.y, -75.0)
-		else:
-			_combo_step = (_combo_step % 4) + 1
-			attack_key = "light_%d" % _combo_step
-	else:
-		# V8 仅接受轻击：任何非 light 输入均回落到普通轻击连段
-		_combo_step = (_combo_step % 4) + 1
-		attack_key = "light_%d" % _combo_step
-
-	var data: Dictionary = DataLoader.get_attack(attack_key)
-	if data.is_empty():
+	_ensure_weapon_template_current()
+	var steps: Array = _weapon_template.get("combo_steps", []) as Array
+	if steps.is_empty():
+		# 模板数据异常（无任何连击段）时安全退回旧基础攻击，绝不崩溃/卡死
+		var fallback_data: Dictionary = DataLoader.get_attack("light_1")
+		if fallback_data.is_empty():
+			return
+		_begin_attack_from_step(fallback_data, 0, false, false, false)
 		return
+
+	var want_plunge: bool = false
+	var want_air: bool = false
+	var candidate_step: int = 0
+	# V8 仅接受轻击：任何非 light 输入均回落到普通轻击连段（保持既有行为）
+	if not is_on_floor():
+		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+			want_plunge = true
+		else:
+			want_air = true
+			var air_steps: Array = _get_air_steps()
+			candidate_step = _air_combo_step % maxi(1, air_steps.size())
+	else:
+		candidate_step = _combo_step % steps.size()
+
+	# 资源消耗（远程暗器耗少量墨意）：在起手时统一扣除；不足则安全轻提示不生成不扣负
+	var res_type: String = str(_weapon_template.get("resource_type", "none"))
+	var res_cost: float = float(_weapon_template.get("resource_cost", 0.0))
+	if res_cost > 0.0 and res_type == "ink_intent":
+		if not GameState.consume_ink_intent(res_cost):
+			_deny_weapon_attack("ink_intent", "墨意不足 · 无法催动暗器")
+			return
+
+	var step_dict: Dictionary = {}
+	var is_finisher: bool = false
+	if want_plunge:
+		step_dict = _get_plunge_step()
+		is_finisher = true
+	elif want_air:
+		var air_steps2: Array = _get_air_steps()
+		step_dict = air_steps2[candidate_step] as Dictionary
+		_air_combo_step = candidate_step + 1
+	else:
+		step_dict = steps[candidate_step] as Dictionary
+		_combo_step = candidate_step + 1
+		is_finisher = (candidate_step >= steps.size() - 1)
+
+	_begin_attack_from_step(step_dict, candidate_step, want_air, want_plunge, is_finisher)
+
+
+func _begin_attack_from_step(step_dict: Dictionary, step_index: int, is_air: bool, is_plunge: bool, is_finisher: bool) -> void:
+	var is_template_step: bool = step_dict.has("dmg_mult")
+	var runtime: Dictionary = _build_step_runtime(step_dict, step_index, is_finisher or is_plunge) if is_template_step else step_dict.duplicate(true)
+	last_attack_denied_reason = ""
 	_is_attacking = true
-	_attack_id = attack_key
-	_attack_data = data
+	_attack_step_index = step_index
+	_attack_is_air = is_air
+	_attack_data = runtime
+	_attack_id = str(runtime.get("step_id", runtime.get("id", "light_1")))
 	_attack_elapsed = 0.0
-	var base_dur: float = 0.31 if attack_key == "light_4" else (0.28 if attack_key == "light_3" else 0.25)
-	var atk_spd: float = maxf(0.5, float(GameState.computed_stats.get("attack_speed", 1.0)))
-	_attack_duration = base_dur * clampf(1.0 / atk_spd, 0.72, 1.15)
+	_is_plunging = is_plunge
+	_attack_phase = ATTACK_PHASE_WINDUP
 	_attack_hit_active = false
 	_attack_vfx_spawned = false
-	_combo_window_timer = COMBO_RESET_TIME
 	_hit_targets.clear()
+
+	if is_template_step:
+		_attack_windup = maxf(0.01, float(runtime.get("windup", 0.07)))
+		_attack_active = maxf(0.01, float(runtime.get("active", 0.10)))
+		_attack_recovery = maxf(0.0, float(runtime.get("recovery", 0.12)))
+		_attack_cancel_window = maxf(0.0, float(runtime.get("cancel_window", 0.035)))
+		var atk_spd: float = maxf(0.5, float(GameState.computed_stats.get("attack_speed", 1.0)))
+		_attack_time_mult = clampf(1.0 / atk_spd, 0.72, 1.15)
+		_attack_duration = (_attack_windup + _attack_active + _attack_recovery) * _attack_time_mult
+		_combo_window_timer = float(_weapon_template.get("combo_reset_time", COMBO_RESET_TIME))
+	else:
+		# 旧 skills.json 动作数据兼容路径（旧存档/旧测零破坏）
+		_attack_windup = 0.055
+		_attack_active = 0.115
+		_attack_recovery = 0.08
+		_attack_cancel_window = 0.035
+		_attack_time_mult = 1.0
+		var base_dur: float = 0.31 if _attack_id == "light_4" else (0.28 if _attack_id == "light_3" else 0.25)
+		var atk_spd2: float = maxf(0.5, float(GameState.computed_stats.get("attack_speed", 1.0)))
+		_attack_time_mult = clampf(1.0 / atk_spd2, 0.72, 1.15)
+		_attack_duration = base_dur * _attack_time_mult
+		_combo_window_timer = COMBO_RESET_TIME
+
 	_sync_hitbox_transform()
 
-	var lunge: float = float(data.get("lunge_speed", 75.0))
-	if not _is_plunging:
+	var lunge: float = float(runtime.get("lunge_speed", runtime.get("lunge_vx", 75.0)))
+	if is_plunge:
+		velocity.y = 335.0
+	else:
+		if is_air:
+			velocity.y = minf(velocity.y, -75.0)
 		velocity.x = facing * lunge
-	last_combo_pitch = float(COMBO_PITCH_STEPS.get(attack_key, 1.0))
-	AudioManager.play_sfx(str(data.get("sfx_pool", "swing_light")), 0.07, 0.0, last_combo_pitch)
-	_play_anim(str(data.get("animation", "attack1")), true)
+	last_combo_pitch = float(COMBO_PITCH_STEPS.get(_attack_id, 1.0 + 0.04 * float(step_index)))
+	var sfx_pool: String = str(runtime.get("sfx_pool", runtime.get("sfx_tag", "swing_light")))
+	if not AudioManager.SFX_POOLS.has(sfx_pool):
+		sfx_pool = "swing_light"
+	AudioManager.play_sfx(sfx_pool, 0.07, 0.0, last_combo_pitch * float(runtime.get("sfx_pitch", 1.0)))
+	_play_anim(str(runtime.get("animation", "attack1")), true)
+	_update_weapon_pose(0.0)
+	if _weapon_rarity == "unique" and not is_air:
+		_spawn_unique_embers()
 	attacked.emit(_attack_id, facing)
+
+
+func _deny_weapon_attack(reason: String, hint: String) -> void:
+	last_attack_denied_reason = reason
+	show_micro_hint(hint, 1.2)
+	AudioManager.play_sfx("ui_click", 0.05, -6.0, 0.86)
+
+
+func _build_step_runtime(step_dict: Dictionary, step_index: int, is_finisher: bool) -> Dictionary:
+	var out: Dictionary = step_dict.duplicate(true)
+	out["step_index"] = step_index
+	out["is_finisher"] = is_finisher
+	out["template_step"] = true
+	out["lunge_speed"] = float(step_dict.get("lunge_vx", 0.0))
+	var hb_v: Variant = step_dict.get("hitbox_size", [0.0, 0.0])
+	var hb: Array = hb_v as Array if typeof(hb_v) == TYPE_ARRAY else []
+	out["hitbox_size"] = [float(hb[0]) if hb.size() >= 1 else 0.0, float(hb[1]) if hb.size() >= 2 else 0.0]
+	var ho_v: Variant = step_dict.get("hitbox_offset", [0.0, 0.0])
+	var ho: Array = ho_v as Array if typeof(ho_v) == TYPE_ARRAY else []
+	out["hitbox_offset_x"] = float(ho[0]) if ho.size() >= 1 else 0.0
+	out["hitbox_offset_y"] = float(ho[1]) if ho.size() >= 2 else 0.0
+	out["poise_damage"] = 20.0 * float(step_dict.get("posture_mult", 1.0))
+	var kb_v: Variant = step_dict.get("knockback", [100.0, -30.0])
+	var kb: Array = kb_v as Array if typeof(kb_v) == TYPE_ARRAY else []
+	out["knockback_x"] = float(kb[0]) if kb.size() >= 1 else 100.0
+	out["knockback_y"] = float(kb[1]) if kb.size() >= 2 else -30.0
+	out["shake_px"] = float(step_dict.get("shake", 2.6))
+	out["crit_chance"] = float(step_dict.get("crit_chance", 0.20))
+	out["crit_mult"] = float(step_dict.get("crit_mult", 1.65))
+	out["sfx_pool"] = str(step_dict.get("sfx_tag", "swing_light"))
+	out["arc_style"] = str(step_dict.get("vfx_arc_tag", "slash_down"))
+	out["damage"] = float(step_dict.get("flat_damage", 0.0))
+	return out
+
+
+func _get_air_steps() -> Array:
+	var ac_v: Variant = _weapon_template.get("air_combo_steps", null)
+	if typeof(ac_v) == TYPE_ARRAY and not (ac_v as Array).is_empty():
+		return ac_v as Array
+	var single_v: Variant = _weapon_template.get("air_attack_step", null)
+	if typeof(single_v) == TYPE_DICTIONARY and not (single_v as Dictionary).is_empty():
+		return [single_v]
+	return []
+
+
+func _get_plunge_step() -> Dictionary:
+	var pv: Variant = _weapon_template.get("plunge_step", null)
+	if typeof(pv) == TYPE_DICTIONARY and not (pv as Dictionary).is_empty():
+		return (pv as Dictionary).duplicate(true)
+	var air_steps: Array = _get_air_steps()
+	if not air_steps.is_empty():
+		var d: Dictionary = (air_steps[0] as Dictionary).duplicate(true)
+		d["step_id"] = "plunge"
+		return d
+	return {"step_id": "plunge", "windup": 0.07, "active": 0.12, "recovery": 0.14, "cancel_window": 0.04, "lunge_vx": 0.0, "hitbox_size": [64.0, 54.0], "hitbox_offset": [12.0, -6.0], "dmg_mult": 1.0, "flat_damage": 46.0, "posture_mult": 2.0, "hitstop_ms": 68, "shake": 5.4, "knockback": [150.0, -90.0], "hyper_armor": false, "breaks_shield": true, "projectile_id": "", "animation": "attack2", "pose_style": "heavy_cleave", "sfx_tag": "swing_heavy", "vfx_arc_tag": "slash_down"}
+
+
+func _on_equipment_changed(slot_key: String, _instance_uid: String) -> void:
+	if slot_key != "weapon":
+		return
+	# 背包/兵刃槽热切换：立即刷新模板/判定框/刀光/投射物，无需重载场景；出招中切换安全结束不残留旧判定
+	_refresh_weapon_template(true)
+
+
+func _refresh_weapon_template(force: bool = false) -> void:
+	var type_id: String = GameState.get_equipped_template_id()
+	var rev: int = DataLoader.get_weapon_template_revision()
+	if not force and type_id == _template_type_id and rev == _template_revision and not _weapon_template.is_empty():
+		return
+	_template_type_id = type_id
+	_template_revision = rev
+	_weapon_template = DataLoader.get_weapon_template(type_id)
+	_weapon_rarity = GameState.get_equipped_weapon_rarity()
+	_weapon_fx_profile = _build_weapon_fx_profile(_weapon_rarity)
+	_combo_step = 0
+	_air_combo_step = 0
+	_combo_window_timer = 0.0
+	_is_plunging = false
+	if _is_attacking:
+		_finish_attack()
+	_attack_step_index = -1
+	_attack_is_air = false
+	_attack_id = ""
+	var steps: Array = _weapon_template.get("combo_steps", []) as Array
+	if not steps.is_empty():
+		var first_step: Dictionary = steps[0] as Dictionary
+		_attack_data = _build_step_runtime(first_step, 0, steps.size() == 1)
+		_attack_step_index = 0
+	else:
+		_attack_data = {}
+	_sync_hitbox_transform()
+	queue_redraw()
+
+
+func _ensure_weapon_template_current() -> void:
+	if _weapon_template.is_empty():
+		_refresh_weapon_template(true)
+		return
+	var type_id: String = GameState.get_equipped_template_id()
+	var rev: int = DataLoader.get_weapon_template_revision()
+	if type_id != _template_type_id or rev != _template_revision:
+		_refresh_weapon_template(true)
+
+
+func _build_weapon_fx_profile(rarity: String) -> Dictionary:
+	var fx: Dictionary = DataLoader.get_rarity_fx(rarity)
+	return {
+		"rarity": rarity,
+		"trail_mult": float(fx.get("trail_mult", 1.0)),
+		"glow": float(fx.get("glow", 0.0)),
+		"crimson_cracks": bool(fx.get("crimson_cracks", false)),
+		"embers": bool(fx.get("embers", false)),
+	}
+
+
+func _spawn_unique_embers() -> void:
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return
+	_unique_ember_fx = CPUParticles2D.new()
+	_unique_ember_fx.name = "WeaponUniqueEmbers"
+	_unique_ember_fx.global_position = global_position + Vector2(0.0, -22.0)
+	_unique_ember_fx.z_index = 15
+	_unique_ember_fx.texture = VfxTextures.get_spark_dot()
+	_unique_ember_fx.amount = 12
+	_unique_ember_fx.lifetime = 0.38
+	_unique_ember_fx.one_shot = true
+	_unique_ember_fx.explosiveness = 0.85
+	_unique_ember_fx.direction = Vector2(float(facing), -0.5)
+	_unique_ember_fx.spread = 52.0
+	_unique_ember_fx.gravity = Vector2(0.0, -26.0)
+	_unique_ember_fx.initial_velocity_min = 14.0
+	_unique_ember_fx.initial_velocity_max = 44.0
+	_unique_ember_fx.scale_amount_min = 0.4
+	_unique_ember_fx.scale_amount_max = 1.0
+	_unique_ember_fx.color = Color(0.95, 0.36, 0.24, 0.86)
+	_unique_ember_fx.add_to_group("weapon_unique_embers")
+	parent_node.add_child(_unique_ember_fx)
+	_unique_ember_fx.emitting = true
+	var tm: SceneTreeTimer = get_tree().create_timer(0.8, false)
+	tm.timeout.connect(Callable(_unique_ember_fx, "queue_free"), CONNECT_ONE_SHOT)
+
+
+## ---- V9 只读接口（测试/GM/UI 读取当前模板状态，无任何武器种类分支） ----
+func get_weapon_template() -> Dictionary:
+	_ensure_weapon_template_current()
+	return _weapon_template.duplicate(true)
+
+
+func get_weapon_template_type_id() -> String:
+	_ensure_weapon_template_current()
+	return _template_type_id
+
+
+func get_combo_step_count() -> int:
+	_ensure_weapon_template_current()
+	return (_weapon_template.get("combo_steps", []) as Array).size()
+
+
+func get_weapon_rarity() -> String:
+	return _weapon_rarity
+
+
+func get_weapon_fx_profile() -> Dictionary:
+	return _weapon_fx_profile.duplicate(true)
+
+
+func get_current_step_data() -> Dictionary:
+	return _attack_data.duplicate(true)
+
+
+func get_attack_phase() -> String:
+	return _attack_phase
+
+
+func get_attack_timing() -> Dictionary:
+	return {
+		"windup": _attack_windup,
+		"active": _attack_active,
+		"recovery": _attack_recovery,
+		"cancel_window": _attack_cancel_window,
+		"time_mult": _attack_time_mult,
+		"elapsed": _attack_elapsed,
+		"total": _attack_duration,
+		"phase": _attack_phase,
+		"step_index": _attack_step_index,
+		"is_air": _attack_is_air,
+		"is_plunging": _is_plunging,
+		"is_finisher": _is_finisher_attack(),
+	}
+
+
+func get_weapon_vfx_tag() -> String:
+	_ensure_weapon_template_current()
+	var tag: String = str(_attack_data.get("vfx_arc_tag", ""))
+	if not tag.is_empty():
+		return tag
+	var steps: Array = _weapon_template.get("combo_steps", []) as Array
+	if not steps.is_empty():
+		return str((steps[0] as Dictionary).get("vfx_arc_tag", ""))
+	return ""
+
+
+func get_weapon_projectile_id() -> String:
+	_ensure_weapon_template_current()
+	var pid: String = str(_attack_data.get("projectile_id", ""))
+	if not pid.is_empty():
+		return pid
+	var steps: Array = _weapon_template.get("combo_steps", []) as Array
+	if not steps.is_empty():
+		return str((steps[0] as Dictionary).get("projectile_id", ""))
+	return ""
+
+
+func get_weapon_hitbox_preview() -> Dictionary:
+	var hb: Array = _attack_data.get("hitbox_size", [0.0, 0.0]) as Array
+	return {
+		"size": [float(hb[0]) if hb.size() >= 1 else 0.0, float(hb[1]) if hb.size() >= 2 else 0.0],
+		"offset": [float(_attack_data.get("hitbox_offset_x", 0.0)), float(_attack_data.get("hitbox_offset_y", 0.0))],
+		"node_position": attack_hitbox.position,
+		"shape_size": (attack_shape.shape as RectangleShape2D).size if attack_shape.shape is RectangleShape2D else Vector2.ZERO,
+	}
 
 
 func _try_start_dash() -> void:
@@ -1919,28 +2242,42 @@ func _apply_skill_aoe_damage(origin: Vector2, range_x: float, range_y: float, ba
 
 func _step_attack(delta: float) -> void:
 	_attack_elapsed += delta
-	var active_start: float = 0.055
-	var active_end: float = 0.17
+	var w: float = _attack_windup * _attack_time_mult
+	var a: float = _attack_active * _attack_time_mult
+	var r: float = _attack_recovery * _attack_time_mult
+	var cw: float = _attack_cancel_window * _attack_time_mult
+	var active_start: float = w
+	var active_end: float = w + a
+	var proj_id: String = str(_attack_data.get("projectile_id", ""))
+	var has_melee: bool = proj_id.is_empty() and _has_melee_box()
 
 	if _attack_elapsed >= active_start and not _attack_vfx_spawned:
 		_attack_vfx_spawned = true
-		_spawn_slash_arc(_attack_id == "light_4" or _attack_id == "plunge")
+		_spawn_slash_arc(false)
+		if not proj_id.is_empty():
+			_fire_weapon_projectile(proj_id)
 
-	if _attack_elapsed >= active_start and _attack_elapsed <= active_end:
-		if not _attack_hit_active:
-			_attack_hit_active = true
-			attack_hitbox.monitoring = true
-		_check_attack_hits()
+	if has_melee:
+		if _attack_elapsed >= active_start and _attack_elapsed <= active_end:
+			if not _attack_hit_active:
+				_attack_hit_active = true
+				attack_hitbox.monitoring = true
+			_check_attack_hits()
+		elif _attack_hit_active:
+			_attack_hit_active = false
+			attack_hitbox.monitoring = false
 	elif _attack_hit_active:
 		_attack_hit_active = false
 		attack_hitbox.monitoring = false
 
-	if _attack_elapsed >= active_end + 0.035 and not _buffered_attack.is_empty():
+	_update_weapon_pose(_attack_elapsed)
+
+	if _attack_elapsed >= active_end + cw and not _buffered_attack.is_empty():
 		_finish_attack()
 		_consume_buffered_attack()
 		return
 
-	if _attack_elapsed >= _attack_duration:
+	if _attack_elapsed >= w + a + r:
 		_finish_attack()
 
 
@@ -1948,18 +2285,128 @@ func _finish_attack() -> void:
 	_is_attacking = false
 	_attack_hit_active = false
 	_is_plunging = false
+	_attack_phase = ATTACK_PHASE_NONE
 	attack_hitbox.monitoring = false
 	_hit_targets.clear()
+	if sprite != null and not execution_active and parry_phase == "none":
+		sprite.position = _sprite_base_pos
+		sprite.rotation = 0.0
+		sprite.scale = _sprite_base_scale
+
+
+func _has_melee_box() -> bool:
+	var hb: Variant = _attack_data.get("hitbox_size", [0.0, 0.0])
+	if typeof(hb) != TYPE_ARRAY:
+		return false
+	var arr: Array = hb as Array
+	if arr.size() < 2:
+		return false
+	return float(arr[0]) > 0.0 and float(arr[1]) > 0.0
+
+
+func _is_finisher_attack() -> bool:
+	# 旧 skills.json 4 段动作数据兼容（旧存档/旧测）：light_4 / plunge 视为终结
+	if _is_plunging or _attack_id == "plunge" or _attack_id == "light_4":
+		return true
+	if not _is_attacking:
+		return false
+	if _attack_is_air:
+		return false
+	var steps: Array = _weapon_template.get("combo_steps", []) as Array
+	if not steps.is_empty() and _attack_step_index >= steps.size() - 1 and _attack_step_index >= 0:
+		return true
+	return false
+
+
+func _fire_weapon_projectile(proj_id: String) -> void:
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return
+	var def: Dictionary = DataLoader.get_projectile_def(proj_id)
+	if def.is_empty():
+		return
+	var dmg: int = GameState.compute_weapon_step_damage(_attack_data, false)
+	var st: Dictionary = GameState.computed_stats
+	var dash_crit: float = float(st.get("dash_crit_bonus", 0.0)) if _dash_crit_timer > 0.0 else 0.0
+	var crit_ch: float = clampf(float(_attack_data.get("crit_chance", 0.20)) + float(st.get("crit_chance", 0.0)) + dash_crit, 0.0, 0.95)
+	var crit_m: float = float(_attack_data.get("crit_mult", 1.65)) + float(st.get("crit_damage", 0.0))
+	var proj: WeaponProjectile = WeaponProjectile.new()
+	proj.name = "WeaponProjectile_%s" % proj_id
+	var muzzle_x: float = float(def.get("muzzle_x", 14.0))
+	proj.setup(def, _attack_data, facing, global_position + Vector2(float(facing) * muzzle_x, -24.0), dmg, crit_ch, crit_m, proj_id)
+	parent_node.add_child(proj)
+	projectile_fire_count += 1
+	last_projectile_fired = {
+		"projectile_id": proj_id,
+		"damage": dmg,
+		"speed": float(def.get("speed", 430.0)),
+		"lifetime": float(def.get("lifetime", 0.62)),
+		"pierce": int(def.get("pierce", 0)),
+		"size": def.get("size", [12.0, 5.0]),
+		"color_hex": str(def.get("color_hex", "#c9d6dc")),
+		"hit_sfx_tag": str(def.get("hit_sfx_tag", "hit_flesh")),
+		"node": proj,
+	}
+
+
+func _update_weapon_pose(elapsed: float) -> void:
+	if sprite == null:
+		return
+	var pose: String = str(_attack_data.get("pose_style", "slash"))
+	var prof: Dictionary = POSE_PROFILES.get(pose, POSE_PROFILES["slash"]) as Dictionary
+	var w: float = maxf(0.001, _attack_windup * _attack_time_mult)
+	var a: float = maxf(0.001, _attack_active * _attack_time_mult)
+	var r: float = maxf(0.001, _attack_recovery * _attack_time_mult)
+	var lean: float = 0.0
+	var rot: float = 0.0
+	var sx: float = 1.0
+	var sy: float = 1.0
+	var crouch: float = 0.0
+	if elapsed < w:
+		var u: float = clampf(elapsed / w, 0.0, 1.0)
+		var e: float = sin(u * PI * 0.5)
+		lean = float(prof.get("lean_windup", -2.0)) * e
+		rot = float(prof.get("rot_windup", -5.0)) * e
+		sx = lerpf(1.0, float(prof.get("sx_windup", 0.96)), e)
+		sy = lerpf(1.0, 1.0 - (1.0 - float(prof.get("sy_active", 0.94))) * 0.6, e)
+		crouch = float(prof.get("crouch", 0.0)) * e
+		_attack_phase = ATTACK_PHASE_WINDUP
+	elif elapsed < w + a:
+		var u2: float = clampf((elapsed - w) / a, 0.0, 1.0)
+		var e2: float = 1.0 - pow(1.0 - u2, 2.0)
+		lean = lerpf(float(prof.get("lean_windup", -2.0)) * 0.35, float(prof.get("lean_active", 3.0)), e2)
+		rot = lerpf(float(prof.get("rot_windup", -5.0)) * 0.3, float(prof.get("rot_active", 7.0)), e2)
+		sx = lerpf(float(prof.get("sx_windup", 0.96)), float(prof.get("sx_active", 1.08)), e2)
+		sy = float(prof.get("sy_active", 0.94))
+		crouch = float(prof.get("crouch", 0.0)) * (1.0 - e2 * 0.5)
+		_attack_phase = ATTACK_PHASE_ACTIVE
+	else:
+		var u3: float = clampf((elapsed - w - a) / r, 0.0, 1.0)
+		var e3: float = 1.0 - pow(1.0 - u3, 2.0)
+		lean = lerpf(float(prof.get("lean_active", 3.0)), 0.0, e3)
+		rot = lerpf(float(prof.get("rot_active", 7.0)), 0.0, e3)
+		sx = lerpf(float(prof.get("sx_active", 1.08)), 1.0, e3)
+		sy = lerpf(float(prof.get("sy_active", 0.94)), 1.0, e3)
+		_attack_phase = ATTACK_PHASE_RECOVERY
+	sprite.position = _sprite_base_pos + Vector2(float(facing) * lean, crouch)
+	sprite.rotation = deg_to_rad(rot * float(facing))
+	sprite.scale = Vector2(_sprite_base_scale.x * sx, _sprite_base_scale.y * sy)
 
 
 func _spawn_slash_arc(is_crit: bool) -> void:
 	var parent_node: Node = get_parent()
 	if parent_node == null:
 		return
+	var tag: String = str(_attack_data.get("vfx_arc_tag", _attack_data.get("arc_style", "slash_down")))
+	var def: Dictionary = DataLoader.get_vfx_arc_def(tag)
+	var origin_x: float = float(def.get("origin_x", 12.0))
+	var is_finisher_arc: bool = _is_finisher_attack() or bool(def.get("heavy", false))
 	var arc: InkSlashArc = InkSlashArc.new()
-	arc.global_position = global_position + Vector2(facing * 12.0, -24.0)
-	var is_finisher_arc: bool = (_attack_id == "light_4" or _attack_id == "plunge")
-	arc.setup(facing, str(_attack_data.get("arc_style", "slash_down")), is_finisher_arc, is_crit)
+	arc.global_position = global_position + Vector2(float(facing) * origin_x, -24.0)
+	if def.is_empty():
+		arc.setup(facing, tag, is_finisher_arc, is_crit)
+	else:
+		arc.setup(facing, tag, is_finisher_arc, is_crit, def, _weapon_rarity)
 	parent_node.add_child(arc)
 
 
@@ -2009,9 +2456,10 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 	if not enemy.has_method("take_hit"):
 		return
 	var st: Dictionary = GameState.computed_stats
-	var is_heavy_atk: bool = (_attack_id == "light_4" or _attack_id == "plunge")
-	# V8.4 与 GameState.compute_execute_damage 共用同一面板/普攻口径
-	var base_damage: int = GameState.compute_light_attack_damage(_attack_id, false)
+	var is_template_step: bool = bool(_attack_data.get("template_step", false)) and _attack_data.has("dmg_mult")
+	var is_heavy_atk: bool = _is_finisher_attack()
+	# V8.4 与 GameState.compute_execute_damage 共用同一面板口径；V9 模板招式 = (面板攻击 × dmg_mult + 固定底值) × (1+attack_pct)
+	var base_damage: int = GameState.compute_weapon_step_damage(_attack_data, false) if is_template_step else GameState.compute_light_attack_damage(_attack_id, false)
 	var dash_crit: float = float(st.get("dash_crit_bonus", 0.0)) if _dash_crit_timer > 0.0 else 0.0
 	var crit_chance: float = clampf(float(_attack_data.get("crit_chance", 0.2)) + float(st.get("crit_chance", 0.0)) + dash_crit, 0.0, 0.95)
 	var crit_mult: float = float(_attack_data.get("crit_mult", 1.65)) + float(st.get("crit_damage", 0.0))
@@ -2027,8 +2475,8 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 	if OS.is_debug_build() and GameState.debug_one_hit_kill:
 		final_damage = maxi(final_damage, int(enemy.get("current_hp")) + 999)
 		triggered_execute = true
-	# V8 破盾联动：普攻第 4 段终结 / 空中下劈 / 处决可击碎盾防
-	if (is_heavy_atk or _attack_id == "light_4" or _attack_id == "plunge" or triggered_execute) and enemy.has_method("break_shield"):
+	# V8 破盾联动：模板终结段 / breaks_shield 招式 / 处决可击碎盾防
+	if (is_heavy_atk or bool(_attack_data.get("breaks_shield", false)) or triggered_execute) and enemy.has_method("break_shield"):
 		enemy.call("break_shield")
 
 	var kb: Vector2 = Vector2(
@@ -2045,9 +2493,10 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 	GameState.add_ink_intent(10.0 if is_heavy_atk else 7.0)
 	MasterySystem.add_mastery_to_equipped(1)
 
-	var finisher: bool = (is_heavy_atk or _attack_id == "light_4" or triggered_execute)
-	var is_heavy_hit: bool = (finisher or _attack_id == "light_3" or is_crit)
-	var combo_pitch: float = float(COMBO_PITCH_STEPS.get(_attack_id, 1.0))
+	var finisher: bool = (is_heavy_atk or triggered_execute)
+	# 沉重招式（大剑/斧头等高削韧段）也走强震/低频闷响/微推镜，手感与招式重量一致
+	var heavy_impact: bool = finisher or is_crit or float(_attack_data.get("posture_mult", 0.0)) >= 1.6
+	var combo_pitch: float = float(COMBO_PITCH_STEPS.get(_attack_id, 1.0 + 0.04 * float(maxi(0, _attack_step_index))))
 	# V7.3 连击音高递增 + 终结/暴击分层错峰（瞬态金属 + 低频躯体闷响 + 尾音）
 	if triggered_execute:
 		last_hit_sfx_layers = [
@@ -2055,7 +2504,7 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 			{"pool": "hit_heavy_thud", "delay_ms": 8, "volume_db": -3.0},
 			{"pool": "hit_crit_metal", "delay_ms": 14, "volume_db": -4.0, "pitch_scale": 1.1},
 		]
-	elif finisher or is_crit:
+	elif heavy_impact:
 		last_hit_sfx_layers = [
 			{"pool": "hit_crit_metal" if is_crit else "hit_flesh", "delay_ms": 0, "volume_db": 0.6, "pitch_scale": combo_pitch},
 			{"pool": "hit_heavy_thud", "delay_ms": 7, "volume_db": -2.5 if finisher else -5.5},
@@ -2069,22 +2518,33 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 		AudioManager.play_layered_sfx(last_hit_sfx_layers)
 	else:
 		AudioManager.play_sfx("hit_flesh", 0.06, 0.0, combo_pitch)
-	# 分级顿帧：轻击 40~50ms；终结 / 暴击 60~70ms；处决 70ms
-	var base_hs: int = clampi(int(_attack_data.get("hitstop_ms", 44)), HITSTOP_LIGHT_MIN, HITSTOP_LIGHT_MAX)
+	# 分级顿帧：模板招式读表值（大剑 65~80ms / 斧头沉重）；旧 skills.json 数据沿用旧钳制
+	var base_hs: int = int(_attack_data.get("hitstop_ms", 44))
 	var hitstop_ms: int = base_hs
-	if finisher:
-		hitstop_ms = clampi(67, HITSTOP_HEAVY_MIN, HITSTOP_HEAVY_MAX)
-	elif is_crit:
-		hitstop_ms = clampi(62, HITSTOP_HEAVY_MIN, HITSTOP_HEAVY_MAX)
-	if triggered_execute:
-		hitstop_ms = HITSTOP_HEAVY_MAX
+	if is_template_step:
+		hitstop_ms = clampi(base_hs, 28, 120)
+		if finisher:
+			hitstop_ms = clampi(maxi(hitstop_ms, 67), 60, 80)
+		elif is_crit:
+			hitstop_ms = clampi(maxi(hitstop_ms, 60), 60, 80)
+		if triggered_execute:
+			hitstop_ms = maxi(hitstop_ms, HITSTOP_HEAVY_MAX)
+	else:
+		base_hs = clampi(base_hs, HITSTOP_LIGHT_MIN, HITSTOP_LIGHT_MAX)
+		hitstop_ms = base_hs
+		if finisher:
+			hitstop_ms = clampi(67, HITSTOP_HEAVY_MIN, HITSTOP_HEAVY_MAX)
+		elif is_crit:
+			hitstop_ms = clampi(62, HITSTOP_HEAVY_MIN, HITSTOP_HEAVY_MAX)
+		if triggered_execute:
+			hitstop_ms = HITSTOP_HEAVY_MAX
 	last_hitstop_ms = hitstop_ms
 	GameState.trigger_hitstop(hitstop_ms)
-	# 微推镜：终结 / 暴击 / 处决；普通轻击不推镜
-	if triggered_execute or finisher or is_crit:
+	# 微推镜：终结 / 暴击 / 沉重招式 / 处决；普通轻击不推镜
+	if triggered_execute or heavy_impact:
 		GameState.trigger_micro_zoom(1.06 if is_crit else 1.05)
-	# 双马达震动：轻击微震、终结/暴击强震（带冷却防刷屏）
-	if finisher or is_crit:
+	# 双马达震动：轻击微震、终结/暴击/沉重招式强震（带冷却防刷屏）
+	if heavy_impact:
 		InputConfigSystem.vibrate(0.45, 0.9, 0.14, "hit_heavy", 55)
 	else:
 		InputConfigSystem.vibrate(0.3, 0.35, 0.07, "hit_light", 45)
@@ -2114,11 +2574,11 @@ func apply_knockback(from_x: float, force: float = 150.0) -> void:
 	GameState.trigger_screen_shake(3.6, Vector2(float(dir), 0.0))
 
 
-## V8 玄墨终结（旧机制 id: heavy_super_armor）：普攻第 4 段终结 / 空中下劈全程霸体不被打断。
+## V8 玄墨终结（旧机制 id: heavy_super_armor）：按「当前模板最后一段终结技 或 空中下劈」通用判定，自动适配 2/3/N 段任意新武器。
 func is_finisher_super_armor_active() -> bool:
 	if not _is_attacking:
 		return false
-	if _attack_id != "light_4" and _attack_id != "plunge":
+	if not _is_finisher_attack():
 		return false
 	return GameState.has_mechanic("heavy_super_armor")
 
@@ -2175,7 +2635,7 @@ func take_hit(damage: int, from_x: float, attacker: Node = null, is_red_glint: b
 		GameState.trigger_micro_zoom(1.045)
 		show_micro_hint("引魂障反震破韧！", 1.2)
 
-	var finisher_armor: bool = is_finisher_super_armor_active()
+	var finisher_armor: bool = is_finisher_super_armor_active() or (_is_attacking and bool(_attack_data.get("hyper_armor", false)))
 	if not finisher_armor:
 		if _is_attacking:
 			_finish_attack()

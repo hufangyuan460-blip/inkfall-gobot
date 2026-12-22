@@ -107,16 +107,17 @@ func _run_all() -> void:
 	player.call("set_facing", 1)
 	await _physics(4)
 
-	# ==================== 3. 三段/四段普攻、空中连击、下劈、蓄力重击、输入缓冲、Coyote ====================
+	# ==================== 3. 三段普攻（V9 长剑模板）/ 空中连击 / 下劈 / 输入缓冲 / Coyote ====================
 	var combo_ids: Array[String] = []
 	gs.set("stamina", 100.0)
-	for i in range(4):
+	var sword_steps_n: int = int((player.call("get_weapon_template") as Dictionary).get("combo_steps", []).size())
+	for i in range(sword_steps_n):
 		player.call("_queue_attack", "light", 0)
 		await _physics(3)
 		combo_ids.append(str(player.get("_attack_id")))
 		await _physics(17)
-	_check(combo_ids == ["light_1", "light_2", "light_3", "light_4"], "实际按键驱动 4 段地面普攻连段 %s" % str(combo_ids))
-	_check(is_equal_approx(float(gs.get("stamina")), 100.0), "普攻 4 段全程不消耗体力（%.1f）" % float(gs.get("stamina")))
+	_check(sword_steps_n == 3 and combo_ids == ["light_1", "light_2", "light_3"], "实际按键驱动长剑模板 3 段地面普攻连段 %s" % str(combo_ids))
+	_check(is_equal_approx(float(gs.get("stamina")), 100.0), "普攻 3 段全程不消耗体力（%.1f）" % float(gs.get("stamina")))
 	# 空中连击
 	player.call("_finish_attack")
 	player.global_position = Vector2(220.0, 96.0)

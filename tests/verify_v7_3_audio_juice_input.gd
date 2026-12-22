@@ -395,13 +395,14 @@ func _test_audio_pools_and_layers() -> void:
 	await _physics(4)
 	am.clear_sfx_log()
 	var combo_pitches: Array[float] = []
-	for i in range(4):
+	var sword_step_n: int = int((player.call("get_weapon_template") as Dictionary).get("combo_steps", []).size())
+	for i in range(sword_step_n):
 		player.call("_queue_attack", "light", 0)
 		await _physics(3)
 		combo_pitches.append(float(player.get("last_combo_pitch")))
 		await _physics(17)
-	var pitch_ok: bool = combo_pitches.size() == 4 and absf(combo_pitches[0] - 0.94) <= 0.001 and absf(combo_pitches[1] - 1.00) <= 0.001 and absf(combo_pitches[2] - 1.07) <= 0.001 and absf(combo_pitches[3] - 1.16) <= 0.001
-	_check(pitch_ok, "普攻 1→2→3→4 段传入连击音高递增 0.94 / 1.00 / 1.07 / 1.16（实际 %s）" % str(combo_pitches))
+	var pitch_ok: bool = combo_pitches.size() == 3 and absf(combo_pitches[0] - 0.94) <= 0.001 and absf(combo_pitches[1] - 1.00) <= 0.001 and absf(combo_pitches[2] - 1.07) <= 0.001
+	_check(pitch_ok, "普攻 1→2→3 段传入连击音高递增 0.94 / 1.00 / 1.07（实际 %s）" % str(combo_pitches))
 	var swing_logs: Array = []
 	for pname in ["swing_light", "swing_heavy"]:
 		for se in am.get_sfx_logs_for_pool(pname):
@@ -415,7 +416,7 @@ func _test_audio_pools_and_layers() -> void:
 		got_bases.append(base)
 		if absf(float((e as Dictionary).get("pitch_scale", 0.0)) - base) > 0.0701:
 			jitter_ok = false
-	_check(got_bases.size() == 4 and absf(got_bases[0] - 0.94) <= 0.001 and absf(got_bases[1] - 1.00) <= 0.001 and absf(got_bases[2] - 1.07) <= 0.001 and absf(got_bases[3] - 1.16) <= 0.001,
+	_check(got_bases.size() == 3 and absf(got_bases[0] - 0.94) <= 0.001 and absf(got_bases[1] - 1.00) <= 0.001 and absf(got_bases[2] - 1.07) <= 0.001,
 		"挥砍实际播放日志逐段记录连击基准音高（%s）" % str(got_bases))
 	_check(jitter_ok, "实际播放 pitch = 段位基准 ± jitter（±0.07 内叠加）")
 	await _close_room(room)

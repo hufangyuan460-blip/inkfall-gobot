@@ -1096,6 +1096,29 @@ func _format_stat_value(stat_key: String, val: float) -> String:
 	return "%d" % int(round(val))
 
 
+func _get_weapon_detail_text(def: Dictionary) -> String:
+	if str(def.get("slot", "")) != "weapon":
+		return ""
+	var iid: String = str(def.get("id", ""))
+	var wt: String = DataLoader.get_item_weapon_type(iid)
+	var tpl: Dictionary = DataLoader.get_weapon_template(wt)
+	if tpl.is_empty():
+		return ""
+	var steps: Array = tpl.get("combo_steps", []) as Array
+	return "武器种类：%s · 连击段数：%d 段 · 攻速：%s · 范围：%s" % [
+		str(tpl.get("display_name", wt)), steps.size(), str(tpl.get("speed_tag", "")), str(tpl.get("range_tag", ""))]
+
+
+func _rarity_badge_text(rarity: String) -> String:
+	match rarity:
+		"common": return "凡品"
+		"spirit": return "良品"
+		"rare": return "稀有"
+		"mystic": return "极品"
+		"unique": return "绝世朱砂"
+	return rarity
+
+
 func _render_inspector(entry: Dictionary, from_equipped_slot: String = "") -> void:
 	if entry.is_empty():
 		_inspector_rtl.text = "[color=#9ab0b6]此页签暂无物品。击杀墨妖或开启宝匣以获取战利品。[/color]"
@@ -1107,6 +1130,8 @@ func _render_inspector(entry: Dictionary, from_equipped_slot: String = "") -> vo
 	var rhex: String = rcol.to_html(false)
 	var rlabel: String = str(InventorySystem.RARITY_LABELS.get(rarity, ""))
 	var line1: String = "[color=#%s]%s[/color] [color=#8ca2a8](%s)[/color]" % [rhex, str(def.get("name", iid)), rlabel]
+	# V9 清晰品质亮框（5 阶精确色）+ 武器种类/连击段数/攻速/范围标签
+	line1 = "[color=#%s]【%s】[/color] " % [rhex, _rarity_badge_text(rarity)] + line1
 
 	if str(entry.get("kind", "")) == "equipment":
 		var uid: String = str(entry.get("uid", ""))
@@ -1158,9 +1183,15 @@ func _render_inspector(entry: Dictionary, from_equipped_slot: String = "") -> vo
 		var pas_def: Dictionary = DataLoader.get_passive(pas_id)
 		var pas_txt: String = "精通被动：%s（神识 %d）" % [str(pas_def.get("name", pas_id)), int(def.get("mind_cost", 1))]
 		var epi: String = str(def.get("epitaph", ""))
-		_inspector_rtl.text = "%s%s\n%s\n[color=#c9b07a]%s[/color]  [color=#8e9ea3]%s[/color]" % [
+		var weapon_line: String = ""
+		if str(def.get("slot", "")) == "weapon":
+			var wtxt: String = _get_weapon_detail_text(def)
+			if not wtxt.is_empty():
+				weapon_line = "\n[color=#d7c08a]%s[/color]" % wtxt
+		_inspector_rtl.text = "%s%s%s\n%s\n[color=#c9b07a]%s[/color]  [color=#8e9ea3]%s[/color]" % [
 			line1,
 			affix_tag,
+			weapon_line,
 			" · ".join(stat_parts),
 			pas_txt,
 			epi.left(24),
@@ -1275,6 +1306,21 @@ func _open_action_menu(entry: Dictionary, index: int) -> void:
 
 	var kind: String = str(entry.get("kind", "stack"))
 	var iid: String = str(entry.get("item_id", ""))
+	var weapon_info_line: String = ""
+	if kind == "equipment":
+		weapon_info_line = _get_weapon_detail_text(entry.get("def", {}) as Dictionary)
+	var menu_extra_h: float = 0.0
+	if not weapon_info_line.is_empty():
+		var info_lbl: Label = Label.new()
+		info_lbl.name = "InvActionWeaponInfo"
+		info_lbl.text = weapon_info_line
+		info_lbl.custom_minimum_size = Vector2(122.0, 0.0)
+		info_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info_lbl.add_theme_font_size_override("font_size", 6)
+		var wrcol: Color = InventorySystem.RARITY_COLORS.get(str((entry.get("def", {}) as Dictionary).get("rarity", "common")), COLOR_PAPER_WHITE) as Color
+		info_lbl.add_theme_color_override("font_color", wrcol)
+		vb.add_child(info_lbl)
+		menu_extra_h = 22.0
 	var specs: Array = []
 	if kind == "equipment":
 		var uid: String = str(entry.get("uid", ""))
@@ -1323,7 +1369,7 @@ func _open_action_menu(entry: Dictionary, index: int) -> void:
 		_action_menu_order.append(key)
 		if first_enabled == null and not btn.disabled:
 			first_enabled = btn
-	_action_menu_panel.size = Vector2(132.0, float(specs.size()) * 16.0 + 8.0)
+	_action_menu_panel.size = Vector2(132.0, float(specs.size()) * 16.0 + 8.0 + menu_extra_h)
 	_action_menu_panel.position = Vector2(320.0, clampf(84.0, 12.0, 152.0 - _action_menu_panel.size.y))
 	if first_enabled != null:
 		first_enabled.grab_focus()

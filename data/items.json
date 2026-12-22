@@ -22,7 +22,8 @@
       "dismantle_yield": {
         "ink_crystal": 2
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_iron_sword.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_iron_sword.png",
+      "weapon_type": "sword"
     },
     {
       "id": "wpn_ch1_bamboo_blade",
@@ -46,7 +47,8 @@
       "dismantle_yield": {
         "ink_crystal": 5
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_bamboo_blade.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_bamboo_blade.png",
+      "weapon_type": "sword"
     },
     {
       "id": "wpn_ch1_xuanmo_greatsword",
@@ -70,7 +72,8 @@
       "dismantle_yield": {
         "ink_crystal": 9
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_heavy_sword.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_heavy_sword.png",
+      "weapon_type": "greatsword"
     },
     {
       "id": "wpn_ch1_bridge_remnant",
@@ -95,7 +98,8 @@
       "dismantle_yield": {
         "ink_crystal": 15
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_bridge_remnant.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_bridge_remnant.png",
+      "weapon_type": "greatsword"
     },
     {
       "id": "arm_ch1_grey_shirt",
@@ -239,7 +243,8 @@
       "dismantle_yield": {
         "ink_crystal": 6
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c3.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c3.png",
+      "weapon_type": "spear"
     },
     {
       "id": "wpn_ch1_halberd",
@@ -263,7 +268,8 @@
       "dismantle_yield": {
         "ink_crystal": 10
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c1.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c1.png",
+      "weapon_type": "spear"
     },
     {
       "id": "wpn_ch1_warhammer",
@@ -287,7 +293,8 @@
       "dismantle_yield": {
         "ink_crystal": 10
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c3.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c3.png",
+      "weapon_type": "axe"
     },
     {
       "id": "arm_ch1_night_vest",
@@ -623,6 +630,254 @@
         "heal_ink": 35
       },
       "icon_path": "res://assets/sprites/ui/icons/gear/icon_ink_crystal.png"
+    },
+    {
+      "id": "wpn_v9_iron_greatsword",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "weapon_type": "greatsword",
+      "rarity": "common",
+      "name": "粗铁阔剑",
+      "icon_glyph": "阔剑",
+      "description": "山门杂役也能抡动的粗铁阔剑，刃口厚钝，两段劈砍势大力沉。",
+      "stats": {
+        "attack": 12,
+        "defense": 2
+      },
+      "mastery_max": 30,
+      "mastery_passive_id": "pas_ch1_steady_grip",
+      "mind_cost": 1,
+      "epitaph": "「砍柴的剑，也算剑。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 3
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c1.png"
+    },
+    {
+      "id": "wpn_v9_iron_axe",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "weapon_type": "axe",
+      "rarity": "common",
+      "name": "山户铁斧",
+      "icon_glyph": "铁斧",
+      "description": "山户劈柴的素铁斧，近身劈抡之间破甲削韧极强。",
+      "stats": {
+        "attack": 10,
+        "crit_chance": 0.02
+      },
+      "mastery_max": 30,
+      "mastery_passive_id": "pas_ch1_steady_grip",
+      "mind_cost": 1,
+      "epitaph": "「柴劈得直，路才走得稳。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 3
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_axe_iron.png"
+    },
+    {
+      "id": "wpn_v9_breaker_axe",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "weapon_type": "axe",
+      "rarity": "rare",
+      "name": "破阵战斧",
+      "icon_glyph": "破阵",
+      "description": "巡山旧卒破阵所用的阔刃战斧，斧背带钩，专破盾甲。",
+      "stats": {
+        "attack": 20,
+        "crit_chance": 0.05,
+        "defense": 2
+      },
+      "mastery_max": 60,
+      "mastery_passive_id": "pas_ch1_sweep_dust",
+      "mind_cost": 2,
+      "epitaph": "「阵破了，举斧的人却没回来。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 6
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_axe_breaker.png"
+    },
+    {
+      "id": "wpn_v9_crimson_axe",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "weapon_type": "axe",
+      "rarity": "unique",
+      "name": "朱砂·裂山斧",
+      "icon_glyph": "裂山",
+      "description": "卷一独一传说战斧。斧刃凝朱砂裂痕，沉劈之下山石俱裂。",
+      "stats": {
+        "attack": 33,
+        "crit_damage": 0.25,
+        "heavy_bonus_dmg": 0.2
+      },
+      "mastery_max": 100,
+      "mastery_passive_id": "pas_ch1_cleave_ferry",
+      "mind_cost": 3,
+      "epitaph": "「山被劈开那夜，雾里走出一个不肯回头的人。」",
+      "is_unique": true,
+      "dismantle_yield": {
+        "ink_crystal": 15
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_axe_crimson.png"
+    },
+    {
+      "id": "wpn_v9_bamboo_dart",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "weapon_type": "ranged_dart",
+      "rarity": "common",
+      "name": "青竹飞镖",
+      "icon_glyph": "竹镖",
+      "description": "青竹削成的薄刃飞镖，出手极快，耗墨意少许。",
+      "stats": {
+        "attack": 6,
+        "attack_speed": 0.04
+      },
+      "mastery_max": 30,
+      "mastery_passive_id": "pas_ch1_steady_grip",
+      "mind_cost": 1,
+      "epitaph": "「竹叶落时，镖已先到。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 2
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c4.png"
+    },
+    {
+      "id": "wpn_v9_ink_dart",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "weapon_type": "ranged_dart",
+      "rarity": "spirit",
+      "name": "墨羽镖囊",
+      "icon_glyph": "墨羽",
+      "description": "墨羽暗器囊，内藏十二枚寒铁薄镖，连发如飞白落纸。",
+      "stats": {
+        "attack": 9,
+        "attack_speed": 0.08,
+        "crit_chance": 0.04
+      },
+      "mastery_max": 60,
+      "mastery_passive_id": "pas_ch1_sweep_dust",
+      "mind_cost": 2,
+      "epitaph": "「十二枚镖，换十二声不问来路。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 5
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_dart_ink.png"
+    },
+    {
+      "id": "wpn_v9_frost_dart",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "weapon_type": "ranged_dart",
+      "rarity": "rare",
+      "name": "寒霜折扇镖",
+      "icon_glyph": "寒霜",
+      "description": "扇骨藏针的寒铁暗器，扇面一展，寒光成线。",
+      "stats": {
+        "attack": 12,
+        "attack_speed": 0.1,
+        "crit_chance": 0.06
+      },
+      "mastery_max": 60,
+      "mastery_passive_id": "pas_ch1_sweep_dust",
+      "mind_cost": 2,
+      "epitaph": "「扇合是书生，扇开是江湖。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 6
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_dart_frost.png"
+    },
+    {
+      "id": "wpn_v9_crimson_dart",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "weapon_type": "ranged_dart",
+      "rarity": "unique",
+      "name": "朱砂·血羽扇",
+      "icon_glyph": "血羽",
+      "description": "卷一独一传说暗器。扇骨凝朱砂余烬，出手间血羽如墨。",
+      "stats": {
+        "attack": 19,
+        "attack_speed": 0.14,
+        "crit_chance": 0.1,
+        "crit_damage": 0.2
+      },
+      "mastery_max": 100,
+      "mastery_passive_id": "pas_ch1_cleave_ferry",
+      "mind_cost": 3,
+      "epitaph": "「他说这扇只扇过一次，那一次之后，桥头再没人敢提灯。」",
+      "is_unique": true,
+      "dismantle_yield": {
+        "ink_crystal": 14
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_dart_crimson.png"
+    },
+    {
+      "id": "wpn_v9_crimson_sword",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "weapon_type": "sword",
+      "rarity": "unique",
+      "name": "朱砂·照夜剑",
+      "icon_glyph": "照夜",
+      "description": "卷一独一传说长剑。剑脊浮朱砂裂纹，三连斩快如夜火。",
+      "stats": {
+        "attack": 32,
+        "crit_chance": 0.1,
+        "crit_damage": 0.3
+      },
+      "mastery_max": 100,
+      "mastery_passive_id": "pas_ch1_cleave_ferry",
+      "mind_cost": 3,
+      "epitaph": "「灯灭之后，剑光照亮过整座断桥。」",
+      "is_unique": true,
+      "dismantle_yield": {
+        "ink_crystal": 15
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c2.png"
+    },
+    {
+      "id": "wpn_v9_crimson_spear",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "weapon_type": "spear",
+      "rarity": "unique",
+      "name": "朱砂·断江枪",
+      "icon_glyph": "断江",
+      "description": "卷一独一传说长枪。枪缨赤如朱砂，窄长枪芒可断江雾。",
+      "stats": {
+        "attack": 33,
+        "crit_chance": 0.08,
+        "attack_speed": 0.08
+      },
+      "mastery_max": 100,
+      "mastery_passive_id": "pas_ch1_cleave_ferry",
+      "mind_cost": 3,
+      "epitaph": "「一枪挑断江雾，雾散处只见故人旧旗。」",
+      "is_unique": true,
+      "dismantle_yield": {
+        "ink_crystal": 15
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c4.png"
     }
   ]
 }

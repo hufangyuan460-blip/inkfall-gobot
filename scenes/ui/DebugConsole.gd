@@ -28,6 +28,7 @@ var _status_label: Label
 var _chapter_ids: Array[String] = []
 var _room_ids: Array[String] = []
 var _refresh_boss_btn: Button = null
+var _weapon_pack_btn: Button = null
 
 
 func _ready() -> void:
@@ -311,6 +312,15 @@ func _build_ui() -> void:
 	refresh_btn.name = "DebugRefreshBossButton"
 	boss_restart_row.add_child(refresh_btn)
 	_refresh_boss_btn = refresh_btn
+	# V9 多武器模板：一键发放 5 类×多品质示例武器 + 墨意回满（仅调试构建可见可用）
+	var weapon_pack_row: HBoxContainer = HBoxContainer.new()
+	weapon_pack_row.add_theme_constant_override("separation", 3)
+	rv.add_child(weapon_pack_row)
+	var weapon_pack_btn: Button = _make_btn("发放 5 类武器测试包", func() -> void: grant_weapon_test_pack(), 15.0)
+	weapon_pack_btn.name = "DebugGrantWeaponPackButton"
+	weapon_pack_btn.visible = OS.is_debug_build()
+	weapon_pack_row.add_child(weapon_pack_btn)
+	_weapon_pack_btn = weapon_pack_btn
 
 	var quick_labels: Array = [
 		["pro_01", "序1"], ["pro_02", "序2"], ["pro_03", "序3"], ["pro_04", "序4"],
@@ -421,6 +431,34 @@ func _log_action(msg: String, emit_toast: bool = true) -> void:
 # ==============================================================================
 # 1. 资源发放（复用 GameState / InventorySystem / DataLoader 正式接口）
 # ==============================================================================
+
+func is_weapon_test_pack_available() -> bool:
+	return OS.is_debug_build()
+
+
+func get_weapon_test_pack_button() -> Button:
+	return _weapon_pack_btn
+
+
+## V9 GM 测试包：发放 5 类武器×多品质示例（每类≥2 品质，含 unique）+ 墨意回满；重复发放不重复叠加。
+func grant_weapon_test_pack() -> Dictionary:
+	if not is_weapon_test_pack_available():
+		return {"ok": false, "reason": "release_build", "granted": []}
+	var granted: Array[String] = []
+	var skipped: Array[String] = []
+	var ids: Array[String] = DataLoader.get_weapon_test_pack_item_ids()
+	for iid in ids:
+		if InventorySystem.has_owned_item_id(iid):
+			skipped.append(iid)
+			continue
+		var created: Array = InventorySystem.add_item(iid, 1, true) as Array
+		if not created.is_empty():
+			granted.append(iid)
+	GameState.refill_ink_intent()
+	InventorySystem.inventory_updated.emit()
+	_log_action("已发放 5 类武器测试包（新发 %d 件 · 已有跳过 %d 件 · 墨意回满）" % [granted.size(), skipped.size()])
+	return {"ok": true, "granted": granted, "skipped": skipped, "ink_intent": GameState.ink_intent, "total_ids": ids.size()}
+
 
 func grant_all_energies(amount: int = 50) -> void:
 	if not OS.is_debug_build():

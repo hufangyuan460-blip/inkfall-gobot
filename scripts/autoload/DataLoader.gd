@@ -57,6 +57,15 @@ var _npcs_doc: Dictionary = {}
 var _npcs_by_id: Dictionary = {}
 var _npc_order: Array[String] = []
 
+# ---- V9 两层武器模板（第一层：武器种类模板 / 投射物 / 刀光 / 品质特效） ----
+var _weapon_template_doc: Dictionary = {}
+var _weapon_templates_by_id: Dictionary = {}
+var _weapon_template_order: Array[String] = []
+var _weapon_projectiles_by_id: Dictionary = {}
+var _weapon_vfx_arcs_by_id: Dictionary = {}
+var _weapon_rarity_fx: Dictionary = {}
+var _weapon_template_revision: int = 0
+
 
 func _ready() -> void:
 	reload_all()
@@ -65,6 +74,7 @@ func _ready() -> void:
 func reload_all() -> void:
 	_load_rooms()
 	_load_items()
+	_load_weapon_templates()
 	_load_skills()
 	_load_skins()
 	_load_story()
@@ -168,6 +178,234 @@ func _load_items() -> void:
 		if not iid.is_empty():
 			_items_by_id[iid] = item
 			_item_order.append(iid)
+
+
+## V9 第一层：武器种类模板（weapon_templates.json）——数据驱动、可动态热注册第 6+ 种武器。
+func _load_weapon_templates() -> void:
+	_weapon_template_doc = _read_json("res://data/weapon_templates.json")
+	_weapon_templates_by_id.clear()
+	_weapon_template_order.clear()
+	_weapon_projectiles_by_id.clear()
+	_weapon_vfx_arcs_by_id.clear()
+	_weapon_rarity_fx.clear()
+	for entry in _weapon_template_doc.get("templates", []):
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var tpl: Dictionary = (entry as Dictionary).duplicate(true)
+		var tid: String = str(tpl.get("type_id", ""))
+		if tid.is_empty():
+			continue
+		_weapon_templates_by_id[tid] = tpl
+		if not _weapon_template_order.has(tid):
+			_weapon_template_order.append(tid)
+	var proj_v: Variant = _weapon_template_doc.get("projectiles", {})
+	if typeof(proj_v) == TYPE_DICTIONARY:
+		for pid in (proj_v as Dictionary).keys():
+			var pd: Variant = (proj_v as Dictionary)[pid]
+			if typeof(pd) == TYPE_DICTIONARY:
+				_weapon_projectiles_by_id[str(pid)] = (pd as Dictionary).duplicate(true)
+	var arcs_v: Variant = _weapon_template_doc.get("vfx_arcs", {})
+	if typeof(arcs_v) == TYPE_DICTIONARY:
+		for tag in (arcs_v as Dictionary).keys():
+			var ad: Variant = (arcs_v as Dictionary)[tag]
+			if typeof(ad) == TYPE_DICTIONARY:
+				_weapon_vfx_arcs_by_id[str(tag)] = (ad as Dictionary).duplicate(true)
+	var rfx_v: Variant = _weapon_template_doc.get("rarity_fx", {})
+	if typeof(rfx_v) == TYPE_DICTIONARY:
+		for rar in (rfx_v as Dictionary).keys():
+			var rd: Variant = (rfx_v as Dictionary)[rar]
+			if typeof(rd) == TYPE_DICTIONARY:
+				_weapon_rarity_fx[str(rar)] = (rd as Dictionary).duplicate(true)
+	_weapon_template_revision += 1
+
+
+func get_weapon_template_revision() -> int:
+	return _weapon_template_revision
+
+
+## 读取武器种类模板；未知/缺失 type_id 回退到默认 "sword" 模板（保证旧档/旧测零崩溃）。
+func get_weapon_template(type_id: String) -> Dictionary:
+	if _weapon_templates_by_id.has(type_id):
+		return (_weapon_templates_by_id[type_id] as Dictionary).duplicate(true)
+	if _weapon_templates_by_id.has("sword"):
+		return (_weapon_templates_by_id["sword"] as Dictionary).duplicate(true)
+	return {}
+
+
+## 返回全部已注册武器模板（type_id -> template 字典副本，保持注册顺序可通过 get_weapon_template_ids() 获取）。
+func get_weapon_templates() -> Dictionary:
+	var out: Dictionary = {}
+	for tid in _weapon_template_order:
+		out[tid] = (_weapon_templates_by_id[tid] as Dictionary).duplicate(true)
+	return out
+
+
+func get_weapon_template_ids() -> Array[String]:
+	var out: Array[String] = []
+	for tid in _weapon_template_order:
+		out.append(tid)
+	return out
+
+
+func has_weapon_template(type_id: String) -> bool:
+	return _weapon_templates_by_id.has(type_id)
+
+
+## 校验模板结构（type_id / 必填字段 / combo_steps 每段必填字段）。
+func validate_weapon_template(template: Dictionary) -> bool:
+	var tid: String = str(template.get("type_id", "")).strip_edges()
+	if tid.is_empty():
+		return false
+	for k in ["display_name", "category", "speed_tag", "range_tag", "resource_type", "resource_cost", "combo_reset_time", "air_attack_step"]:
+		if not template.has(k):
+			return false
+	var cat: String = str(template.get("category", ""))
+	if cat != "melee" and cat != "ranged":
+		return false
+	var steps_v: Variant = template.get("combo_steps", [])
+	if typeof(steps_v) != TYPE_ARRAY or (steps_v as Array).is_empty():
+		return false
+	for st_v in (steps_v as Array):
+		if typeof(st_v) != TYPE_DICTIONARY:
+			return false
+		var st: Dictionary = st_v as Dictionary
+		for f in ["step_id", "windup", "active", "recovery", "cancel_window", "lunge_vx", "hitbox_size", "hitbox_offset", "dmg_mult", "posture_mult", "hitstop_ms", "shake", "knockback", "hyper_armor", "breaks_shield", "projectile_id", "animation", "pose_style", "sfx_tag", "vfx_arc_tag"]:
+			if not st.has(f):
+				return false
+	var air_v: Variant = template.get("air_attack_step")
+	if typeof(air_v) != TYPE_DICTIONARY:
+		return false
+	for f2 in ["step_id", "windup", "active", "recovery", "hitbox_size", "hitbox_offset", "dmg_mult", "posture_mult", "hitstop_ms", "knockback"]:
+		if not (air_v as Dictionary).has(f2):
+			return false
+	return true
+
+
+## 纯数据动态注册第 6+ 种武器（不改 Player 状态机）；可覆盖同名模板。返回是否成功。
+func register_weapon_template(template: Dictionary) -> bool:
+	if not validate_weapon_template(template):
+		return false
+	var tpl: Dictionary = template.duplicate(true)
+	var tid: String = str(tpl.get("type_id", "")).strip_edges()
+	tpl["type_id"] = tid
+	_weapon_templates_by_id[tid] = tpl
+	if not _weapon_template_order.has(tid):
+		_weapon_template_order.append(tid)
+	# 允许模板内联注册投射物（可选）
+	var proj_v: Variant = tpl.get("projectiles", {})
+	if typeof(proj_v) == TYPE_DICTIONARY:
+		for pid in (proj_v as Dictionary).keys():
+			var pd: Variant = (proj_v as Dictionary)[pid]
+			if typeof(pd) == TYPE_DICTIONARY:
+				_weapon_projectiles_by_id[str(pid)] = (pd as Dictionary).duplicate(true)
+	var arcs_v: Variant = tpl.get("vfx_arcs", {})
+	if typeof(arcs_v) == TYPE_DICTIONARY:
+		for tag in (arcs_v as Dictionary).keys():
+			var ad: Variant = (arcs_v as Dictionary)[tag]
+			if typeof(ad) == TYPE_DICTIONARY:
+				_weapon_vfx_arcs_by_id[str(tag)] = (ad as Dictionary).duplicate(true)
+	_weapon_template_revision += 1
+	return true
+
+
+## 仅重载武器模板（清空动态注册，保留 items 等其它数据）。
+func reload_weapon_templates() -> void:
+	_load_weapon_templates()
+
+
+func get_projectile_def(projectile_id: String) -> Dictionary:
+	if _weapon_projectiles_by_id.has(projectile_id):
+		return (_weapon_projectiles_by_id[projectile_id] as Dictionary).duplicate(true)
+	return {}
+
+
+func register_projectile_def(projectile_id: String, def: Dictionary) -> bool:
+	if projectile_id.strip_edges().is_empty() or def.is_empty():
+		return false
+	var out: Dictionary = def.duplicate(true)
+	_weapon_projectiles_by_id[projectile_id] = out
+	_weapon_template_revision += 1
+	return true
+
+
+func get_vfx_arc_def(tag: String) -> Dictionary:
+	if _weapon_vfx_arcs_by_id.has(tag):
+		return (_weapon_vfx_arcs_by_id[tag] as Dictionary).duplicate(true)
+	return {}
+
+
+func get_rarity_fx(rarity: String) -> Dictionary:
+	if _weapon_rarity_fx.has(rarity):
+		return (_weapon_rarity_fx[rarity] as Dictionary).duplicate(true)
+	return {"trail_mult": 1.0, "glow": 0.0, "crimson_cracks": false, "embers": false}
+
+
+## 物品武器种类解析：优先 items.json 的 weapon_type；缺失/非法自动回退 "sword"（旧档兼容）。
+func get_item_weapon_type(item_id: String) -> String:
+	var def: Dictionary = get_item(item_id)
+	return resolve_weapon_type_id(str(def.get("weapon_type", "")), str(def.get("slot", "")))
+
+
+func resolve_weapon_type_id(raw_type: String, slot: String = "weapon") -> String:
+	var t: String = raw_type.strip_edges()
+	if not t.is_empty() and _weapon_templates_by_id.has(t):
+		return t
+	if slot == "weapon" or slot.is_empty():
+		return "sword"
+	return t
+
+
+## 动态注册具体武器/物品实例（供扩展与测试注入第 6 种武器实例；reload_all() 会恢复磁盘数据）。
+func register_item(def: Dictionary) -> bool:
+	var iid: String = str(def.get("id", "")).strip_edges()
+	if iid.is_empty() or str(def.get("category", "")).is_empty():
+		return false
+	var item: Dictionary = def.duplicate(true)
+	item["id"] = iid
+	if not _items_by_id.has(iid):
+		_item_order.append(iid)
+	_items_by_id[iid] = item
+	return true
+
+
+func unregister_item(item_id: String) -> bool:
+	if not _items_by_id.has(item_id):
+		return false
+	_items_by_id.erase(item_id)
+	_item_order.erase(item_id)
+	return true
+
+
+## GM 测试包：按模板从 items.json 自动挑选每类武器（覆盖多品质，至少 2 品质/类）。
+func get_weapon_test_pack_item_ids() -> Array[String]:
+	var out: Array[String] = []
+	var rank: Dictionary = {"common": 1, "spirit": 2, "rare": 3, "mystic": 4, "unique": 5}
+	for tid in _weapon_template_order:
+		var by_rarity: Dictionary = {}
+		for iid in _item_order:
+			var it: Dictionary = _items_by_id[iid] as Dictionary
+			if str(it.get("slot", "")) != "weapon" or str(it.get("category", "")) != "equipment":
+				continue
+			if get_item_weapon_type(iid) != tid:
+				continue
+			var rar: String = str(it.get("rarity", "common"))
+			if not by_rarity.has(rar):
+				by_rarity[rar] = iid
+		var rarities: Array = by_rarity.keys()
+		rarities.sort_custom(func(a: Variant, b: Variant) -> bool: return int(rank.get(str(a), 0)) < int(rank.get(str(b), 0)))
+		if rarities.is_empty():
+			continue
+		# 低/中/高三档各取一件（每类至少 2 件不同品质，最多 3 件）
+		var picks: Array = []
+		picks.append(by_rarity[rarities[0]])
+		if rarities.size() >= 3:
+			picks.append(by_rarity[rarities[rarities.size() / 2]])
+		if rarities.size() >= 2 and not picks.has(by_rarity[rarities[rarities.size() - 1]]):
+			picks.append(by_rarity[rarities[rarities.size() - 1]])
+		for pid in picks:
+			if not out.has(str(pid)):
+				out.append(str(pid))
+	return out
 
 
 func _load_skills() -> void:
