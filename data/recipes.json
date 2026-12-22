@@ -5,14 +5,16 @@
       "common": 0,
       "spirit": 1,
       "mystic": 2,
-      "unique": 2
+      "unique": 2,
+      "rare": 2
     },
     "reforge_material_id": "ink_crystal",
     "reforge_cost_by_rarity": {
       "common": 1,
       "spirit": 2,
       "mystic": 4,
-      "unique": 6
+      "unique": 6,
+      "rare": 3
     },
     "chapter_id": "shared"
   },

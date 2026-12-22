@@ -222,7 +222,7 @@
       "chapter_id": "ch1",
       "category": "equipment",
       "slot": "weapon",
-      "rarity": "spirit",
+      "rarity": "rare",
       "name": "巡山铁枪",
       "icon_glyph": "铁枪",
       "description": "巡山旧卒所遗长枪，枪缨褪色，枪尖仍亮。",
@@ -294,7 +294,7 @@
       "chapter_id": "ch1",
       "category": "equipment",
       "slot": "armor",
-      "rarity": "spirit",
+      "rarity": "rare",
       "name": "巡夜短褐",
       "icon_glyph": "短褐",
       "description": "短褐束袖，夜行山道不沾露水。",
@@ -412,7 +412,7 @@
       "chapter_id": "ch1",
       "category": "equipment",
       "slot": "trinket",
-      "rarity": "mystic",
+      "rarity": "rare",
       "name": "守桥铜铃",
       "icon_glyph": "铜铃",
       "description": "断桥旧铃，铃声能引迷途的灯。",
@@ -595,6 +595,34 @@
       "icon_glyph": "玉谱",
       "description": "苍青分支解锁的灵饰图谱，可在引魂灯锻造青玉环佩。",
       "icon_path": "res://assets/sprites/ui/icons/gear/icon_scroll.png"
+    },
+    {
+      "id": "med_blood_pill",
+      "chapter_id": "ch1",
+      "category": "consumable",
+      "slot": "",
+      "rarity": "common",
+      "name": "凝血丹",
+      "icon_glyph": "血丹",
+      "description": "失名铸匠随手搓成的止血丹丸，含服可复气血 45 点。",
+      "use_effect": {
+        "heal_hp": 45
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_ink_amber_bead.png"
+    },
+    {
+      "id": "med_ink_pill",
+      "chapter_id": "ch1",
+      "category": "consumable",
+      "slot": "",
+      "rarity": "spirit",
+      "name": "回墨丹",
+      "icon_glyph": "墨丹",
+      "description": "以残墨晶冷萃的青色丹丸，服下回复墨意 35 点。",
+      "use_effect": {
+        "heal_ink": 35
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_ink_crystal.png"
     }
   ]
 }

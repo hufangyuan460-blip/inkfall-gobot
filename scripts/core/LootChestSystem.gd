@@ -7,6 +7,7 @@ extends Node
 
 signal enemy_loot_rolled(chapter_id: String, enemy_tier: String, bundle: Dictionary)
 signal chest_opened(chest_id: String, reward: Dictionary)
+signal chest_reward_show_requested(payload: Dictionary)
 signal key_crafted(from_key_id: String, to_key_id: String)
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -167,10 +168,28 @@ func open_chest(chest_id: String, chapter_id: String = "") -> Dictionary:
 			chosen_item_id = str(candidates[pick_idx2].get("id", ""))
 
 	var created_uids: Array[String] = []
+	var display_items: Array[Dictionary] = []
 	if not chosen_item_id.is_empty():
 		var res: Array = inv.call("add_item", chosen_item_id, 1, true) as Array
 		for r in res:
 			created_uids.append(str(r))
+		display_items.append(_make_display_item(chosen_item_id, 1))
+
+	# V8.3 宝箱附带素材（数据驱动 bonus_items），同时进入战利品展示，确保多件物品也能清晰呈现
+	var bonus_rewards: Array[Dictionary] = []
+	for b_v in (chest_def.get("bonus_items", []) as Array):
+		if typeof(b_v) != TYPE_DICTIONARY:
+			continue
+		var bd: Dictionary = b_v as Dictionary
+		var bid: String = str(bd.get("item_id", ""))
+		if bid.is_empty():
+			continue
+		var bmin: int = maxi(1, int(bd.get("min", 1)))
+		var bmax: int = maxi(bmin, int(bd.get("max", bmin)))
+		var bqty: int = _rng.randi_range(bmin, bmax)
+		inv.call("add_item", bid, bqty, true)
+		bonus_rewards.append({"item_id": bid, "quantity": bqty})
+		display_items.append(_make_display_item(bid, bqty))
 
 	# 附赠少量随机分支墨能
 	var e_min: int = maxi(0, int(chest_def.get("bonus_energy_min", 1)))
@@ -188,19 +207,77 @@ func open_chest(chest_id: String, chapter_id: String = "") -> Dictionary:
 	var reward: Dictionary = {
 		"ok": true,
 		"chest_id": chest_id,
+		"chest_name": str(chest_def.get("name", chest_id)),
 		"key_consumed": req_key,
 		"item_id": chosen_item_id,
 		"equipment_uids": created_uids,
+		"bonus_items": bonus_rewards,
+		"display_items": display_items,
 		"bonus_branch": bonus_branch,
 		"bonus_energy": bonus_energy,
 	}
 	chest_opened.emit(chest_id, reward)
 
-	var st: Node = get_node_or_null("/root/StoryToast")
-	if st != null and not chosen_item_id.is_empty():
-		var idef: Dictionary = DataLoader.get_item(chosen_item_id)
-		st.call("show_notice", "开启【%s】→ 获得「%s」" % [str(chest_def.get("name", chest_id)), str(idef.get("name", chosen_item_id))])
+	# V8.3 结构化战利品展示信号：标题 + 每件物品（id/中文名/图标/稀有度/亮色/数量）
+	var payload: Dictionary = {
+		"chest_id": chest_id,
+		"chest_name": str(chest_def.get("name", chest_id)),
+		"title": "%s · 战利品" % str(chest_def.get("name", chest_id)),
+		"chest_rarity": str(chest_def.get("rarity", "common")),
+		"chest_color_hex": _rarity_hex(str(chest_def.get("rarity", "common"))),
+		"items": display_items,
+		"bonus_energy": bonus_energy,
+		"bonus_branch": bonus_branch,
+		"bonus_branch_name": _branch_cn_name(bonus_branch),
+		"guaranteed_unique": bool(chest_def.get("guaranteed_chapter_unique", false)),
+		"opened_at_ms": Time.get_ticks_msec(),
+	}
+	chest_reward_show_requested.emit(payload)
+
 	return reward
+
+
+func _rarity_hex(rarity: String) -> String:
+	var inv_sys: Node = get_node_or_null("/root/InventorySystem")
+	var col: Color = Color(0.541176, 0.560784, 0.588235, 1.0)
+	if inv_sys != null:
+		var map: Dictionary = inv_sys.get("RARITY_COLORS") as Dictionary
+		if map.has(rarity):
+			col = map[rarity] as Color
+	return col.to_html(false)
+
+
+func _branch_cn_name(branch_id: String) -> String:
+	match branch_id:
+		"xuanmo": return "玄墨"
+		"feibai": return "飞白"
+		"cangqing": return "苍青"
+		"hupo": return "琥珀"
+		"zhusha": return "朱砂"
+	return "墨能"
+
+
+func _make_display_item(item_id: String, qty: int) -> Dictionary:
+	var def: Dictionary = DataLoader.get_item(item_id)
+	var rarity: String = str(def.get("rarity", "common"))
+	return {
+		"item_id": item_id,
+		"name": str(def.get("name", item_id)),
+		"icon_path": str(def.get("icon_path", "")),
+		"rarity": rarity,
+		"rarity_label": _rarity_label(rarity),
+		"color_hex": _rarity_hex(rarity),
+		"quantity": maxi(1, qty),
+	}
+
+
+func _rarity_label(rarity: String) -> String:
+	match rarity:
+		"spirit": return "良品"
+		"rare": return "稀有"
+		"mystic": return "极品"
+		"unique": return "绝世"
+	return "凡品"
 
 
 func can_craft_key(from_key_id: String) -> Dictionary:

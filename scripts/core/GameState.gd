@@ -27,6 +27,7 @@ signal gourd_changed(charges: int, max_charges: int)
 signal lore_collected(lore_id: String)
 signal shortcut_unlocked(shortcut_id: String)
 signal skill_wheel_changed(active: bool)
+signal quick_item_used(item_id: String, item_name: String, effect_text: String)
 signal skill_iframe_changed(active: bool)
 signal world_object_consumed(world_id: String)
 signal save_blocked(reason: String)
@@ -48,6 +49,10 @@ const SAVE_VERSION: int = 5
 const SAVE_BLOCKED_BOSS_REASON: String = "劫战未歇，不可落灯"
 const SAVE_BLOCKED_COMBAT_REASON: String = "激战正酣，不可落灯"
 const EXECUTION_GUARD_TIMEOUT_MS: int = 3000
+## V8.3 平滑时停缓动参数
+const TIME_STOP_TARGET_SCALE: float = 0.04
+const TIME_STOP_BLEND_IN_SEC: float = 0.11
+const TIME_STOP_BLEND_OUT_SEC: float = 0.16
 const EXECUTE_CONFIG_DEFAULTS: Dictionary = {
 	"execute_boss_pct": 0.15,
 	"execute_mob_kill": false,
@@ -120,6 +125,12 @@ var last_saved_at: int = 0
 var skill_wheel_active: bool = false
 var last_skill_cast_id: String = ""
 var last_skill_cast_slot: int = -1
+var quick_consumable_index: int = 0
+var last_quick_item_result: Dictionary = {}
+var _time_stop_scale_current: float = 1.0
+var _time_stop_restoring: bool = false
+var _time_stop_last_ms: int = 0
+var _slowmo_active: bool = false
 # V8 精确坐标恢复（读档 100% 还原角色位置）
 var pending_restore_pos: Vector2 = Vector2.ZERO
 var has_pending_restore_pos: bool = false
@@ -186,15 +197,17 @@ var _exec_guard_started_ms: int = 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_time_stop_last_ms = Time.get_ticks_msec()
 	call_deferred("_post_ready_sync")
 
 
 func _process(delta: float) -> void:
-	if skill_wheel_active:
-		if get_tree().paused or current_hp <= 0 or execution_active:
-			set_skill_wheel_active(false)
-		else:
-			Engine.time_scale = 0.04
+	var ts_now_ms: int = Time.get_ticks_msec()
+	var real_dt: float = clampf(float(ts_now_ms - _time_stop_last_ms) / 1000.0, 0.0, 0.05)
+	_time_stop_last_ms = ts_now_ms
+	if skill_wheel_active and (get_tree().paused or current_hp <= 0 or execution_active):
+		set_skill_wheel_active(false)
+	_process_time_stop_blend(real_dt)
 	# V8.1 GameState.execution_active 硬保底超时：即便演出被异常中断也强制复位
 	if execution_active:
 		var now_ms: int = Time.get_ticks_msec()
@@ -322,6 +335,8 @@ func start_new_journey(start_room_id: String = "") -> void:
 	combat_active = false
 	gourd_max_charges = 3
 	gourd_charges = 3
+	quick_consumable_index = 0
+	last_quick_item_result = {}
 	if DataLoader.get_difficulty(difficulty_id).is_empty():
 		difficulty_id = DataLoader.get_default_difficulty()
 
@@ -438,6 +453,7 @@ func save_game(path: String = "", ignore_combat_guard: bool = false) -> bool:
 		"difficulty_id": difficulty_id,
 		"gourd_charges": gourd_charges,
 		"gourd_max_charges": gourd_max_charges,
+		"quick_consumable_index": quick_consumable_index,
 		"collected_lore_ids": collected_lore_ids,
 		"unlocked_shortcuts": unlocked_shortcuts,
 		"consumed_world_ids": consumed_world_ids,
@@ -605,6 +621,7 @@ func load_game(path: String = "") -> bool:
 	var saved_gourd_charges: int = clampi(int(data.get("gourd_charges", saved_gourd_max)), 0, saved_gourd_max)
 	gourd_max_charges = saved_gourd_max
 	gourd_charges = saved_gourd_charges
+	quick_consumable_index = maxi(0, int(data.get("quick_consumable_index", 0)))
 	collected_lore_ids = (data.get("collected_lore_ids", {}) as Dictionary).duplicate()
 	unlocked_shortcuts = (data.get("unlocked_shortcuts", {}) as Dictionary).duplicate()
 	_sync_shortcut_dual_state()
@@ -992,7 +1009,6 @@ func get_execute_mob_damage_pct() -> float:
 func set_skill_wheel_active(active: bool) -> void:
 	if active:
 		if skill_wheel_active:
-			Engine.time_scale = 0.04
 			return
 		if current_hp <= 0 or execution_active:
 			return
@@ -1003,25 +1019,69 @@ func set_skill_wheel_active(active: bool) -> void:
 		if router != null and bool(router.get("is_transitioning")):
 			return
 		skill_wheel_active = true
-		Engine.time_scale = 0.04
+		_time_stop_restoring = false
+		if _is_hitstop_active:
+			_time_stop_scale_current = 0.04
+		elif not _slowmo_active:
+			_time_stop_scale_current = clampf(Engine.time_scale, TIME_STOP_TARGET_SCALE, 1.0)
+		_set_time_stop_audio(true)
 		skill_wheel_changed.emit(true)
 		return
 	var was: bool = skill_wheel_active
 	skill_wheel_active = false
-	_restore_time_scale()
 	if was:
+		_time_stop_restoring = true
+		_set_time_stop_audio(false)
+		_restore_time_scale()
 		skill_wheel_changed.emit(false)
 
 
+func _process_time_stop_blend(real_dt: float) -> void:
+	if _is_hitstop_active or _slowmo_active:
+		return
+	if skill_wheel_active:
+		var step_in: float = (1.0 - TIME_STOP_TARGET_SCALE) / TIME_STOP_BLEND_IN_SEC * real_dt
+		_time_stop_scale_current = move_toward(_time_stop_scale_current, TIME_STOP_TARGET_SCALE, step_in)
+		Engine.time_scale = _time_stop_scale_current
+	elif _time_stop_restoring:
+		var step_out: float = (1.0 - TIME_STOP_TARGET_SCALE) / TIME_STOP_BLEND_OUT_SEC * real_dt
+		_time_stop_scale_current = move_toward(_time_stop_scale_current, 1.0, step_out)
+		if _time_stop_scale_current >= 0.999:
+			_time_stop_scale_current = 1.0
+			_time_stop_restoring = false
+		Engine.time_scale = _time_stop_scale_current
+
+
+func _set_time_stop_audio(active: bool) -> void:
+	var am: Node = get_node_or_null("/root/AudioManager")
+	if am != null and am.has_method("set_time_stop_audio_active"):
+		am.call("set_time_stop_audio_active", active)
+
+
 func _restore_time_scale() -> void:
-	if skill_wheel_active or _is_hitstop_active:
-		Engine.time_scale = 0.04
+	if _is_hitstop_active or skill_wheel_active:
+		Engine.time_scale = TIME_STOP_TARGET_SCALE
+		return
+	if _time_stop_restoring:
+		Engine.time_scale = _time_stop_scale_current
 		return
 	Engine.time_scale = 1.0
 
 
 func is_skill_wheel_active() -> bool:
 	return skill_wheel_active
+
+
+func is_time_stop_active() -> bool:
+	return skill_wheel_active
+
+
+func is_time_stop_restoring() -> bool:
+	return _time_stop_restoring
+
+
+func get_time_stop_blend_scale() -> float:
+	return _time_stop_scale_current
 
 
 # ---- Difficulty / Gourd / Lore / Shortcuts (V7) ----
@@ -1124,6 +1184,137 @@ func use_gourd() -> int:
 	gourd_changed.emit(gourd_charges, gourd_max_charges)
 	save_game()
 	return current_hp - before
+
+
+func get_quick_consumable_defs() -> Array[Dictionary]:
+	return DataLoader.get_consumable_items()
+
+
+func get_current_quick_consumable_def() -> Dictionary:
+	var defs: Array[Dictionary] = get_quick_consumable_defs()
+	if defs.is_empty():
+		return {}
+	var idx: int = clampi(quick_consumable_index, 0, defs.size() - 1)
+	quick_consumable_index = idx
+	return defs[idx]
+
+
+func get_current_quick_consumable_info() -> Dictionary:
+	var def: Dictionary = get_current_quick_consumable_def()
+	if def.is_empty():
+		return {"item_id": "", "name": "无丹药", "count": 0, "rarity": "common"}
+	var iid: String = str(def.get("id", ""))
+	var inv: Node = _get_inventory_system()
+	var cnt: int = int(inv.call("get_stack_count", iid)) if inv != null else 0
+	return {
+		"item_id": iid,
+		"name": str(def.get("name", iid)),
+		"count": cnt,
+		"rarity": str(def.get("rarity", "common")),
+		"description": str(def.get("description", "")),
+	}
+
+
+func cycle_quick_consumable(dir: int) -> String:
+	var defs: Array[Dictionary] = get_quick_consumable_defs()
+	if defs.is_empty():
+		return ""
+	var n: int = defs.size()
+	quick_consumable_index = posmod(clampi(quick_consumable_index, 0, n - 1) + (1 if dir >= 0 else -1), n)
+	return str(defs[quick_consumable_index].get("id", ""))
+
+
+## V8.3 时停/快捷栏消耗品：dir=0 用当前；dir=±1 切换并优先使用有库存的下一枚丹药。
+func use_quick_consumable(dir: int = 0) -> Dictionary:
+	var defs: Array[Dictionary] = get_quick_consumable_defs()
+	if defs.is_empty():
+		return {"ok": false, "reason": "无可用丹药"}
+	var inv: Node = _get_inventory_system()
+	if inv == null:
+		return {"ok": false, "reason": "无可用丹药"}
+	var n: int = defs.size()
+	var base_idx: int = clampi(quick_consumable_index, 0, n - 1)
+	var target_idx: int = -1
+	if dir == 0:
+		var cur_def: Dictionary = defs[base_idx]
+		if int(inv.call("get_stack_count", str(cur_def.get("id", "")))) > 0:
+			target_idx = base_idx
+	else:
+		var step_dir: int = 1 if dir > 0 else -1
+		for k in range(1, n + 1):
+			var probe: int = posmod(base_idx + step_dir * k, n)
+			var probe_id: String = str(defs[probe].get("id", ""))
+			if int(inv.call("get_stack_count", probe_id)) > 0:
+				target_idx = probe
+				break
+		if target_idx < 0:
+			quick_consumable_index = posmod(base_idx + step_dir, n)
+			return {"ok": false, "reason": "无可用丹药", "item_id": str(defs[quick_consumable_index].get("id", ""))}
+	if target_idx < 0:
+		return {"ok": false, "reason": "无可用丹药"}
+	quick_consumable_index = target_idx
+	var def: Dictionary = defs[target_idx]
+	var iid: String = str(def.get("id", ""))
+	var item_name: String = str(def.get("name", iid))
+	if not bool(inv.call("remove_stack_item", iid, 1, true)):
+		return {"ok": false, "reason": "无可用丹药", "item_id": iid, "name": item_name}
+	var eff: Dictionary = def.get("use_effect", {}) as Dictionary
+	var effect_parts: Array[String] = []
+	var healed_amt: int = 0
+	var ink_amt: int = 0
+	if eff.has("heal_hp"):
+		var before_hp: int = current_hp
+		heal_player(int(eff.get("heal_hp", 0)))
+		healed_amt = current_hp - before_hp
+		effect_parts.append("气血 +%d" % healed_amt)
+	if eff.has("heal_ink"):
+		var before_ink: float = ink_intent
+		ink_intent = clampf(ink_intent + float(eff.get("heal_ink", 0)), 0.0, max_ink_intent)
+		ink_amt = int(round(ink_intent - before_ink))
+		ink_intent_changed.emit(ink_intent, max_ink_intent)
+		effect_parts.append("墨意 +%d" % ink_amt)
+	if eff.has("heal_stamina"):
+		var before_st: float = stamina
+		stamina = clampf(stamina + float(eff.get("heal_stamina", 0)), 0.0, max_stamina)
+		stamina_changed.emit(stamina, max_stamina)
+		effect_parts.append("耐力 +%d" % int(round(stamina - before_st)))
+	var effect_text: String = " · ".join(effect_parts)
+	if effect_text.is_empty():
+		effect_text = "药力已散"
+	var remaining: int = int(inv.call("get_stack_count", iid))
+	var result: Dictionary = {
+		"ok": true,
+		"item_id": iid,
+		"name": item_name,
+		"effect_text": effect_text,
+		"healed": healed_amt,
+		"ink_gained": ink_amt,
+		"remaining": remaining,
+		"quantity_after": remaining,
+	}
+	last_quick_item_result = result
+	save_game()
+	quick_item_used.emit(iid, item_name, effect_text)
+	return result
+
+
+func use_consumable_item(item_id: String) -> Dictionary:
+	var def: Dictionary = DataLoader.get_item(item_id)
+	if def.is_empty():
+		return {"ok": false, "reason": "无可用丹药"}
+	var cat: String = str(def.get("category", ""))
+	if cat != "consumable" and cat != "medicine" and cat != "pill":
+		return {"ok": false, "reason": "无可用丹药"}
+	var inv: Node = _get_inventory_system()
+	if inv == null or int(inv.call("get_stack_count", item_id)) <= 0:
+		return {"ok": false, "reason": "无可用丹药", "item_id": item_id}
+	# 找到对应快捷栏索引并复用 use_quick_consumable，保证真实扣背包与一致反馈
+	var defs: Array[Dictionary] = get_quick_consumable_defs()
+	for i in range(defs.size()):
+		if str(defs[i].get("id", "")) == item_id:
+			quick_consumable_index = i
+			break
+	return use_quick_consumable(0)
 
 
 func refill_gourd() -> void:
@@ -1502,8 +1693,10 @@ func trigger_slowmo(duration_sec: float = 0.15, scale_val: float = 0.24) -> void
 	var my_token: int = _slowmo_token
 	Engine.time_scale = clampf(scale_val, 0.08, 0.85)
 	var timer: SceneTreeTimer = get_tree().create_timer(duration_sec, true, false, true)
+	_slowmo_active = true
 	timer.timeout.connect(func() -> void:
 		if _slowmo_token == my_token and not _is_hitstop_active:
+			_slowmo_active = false
 			_restore_time_scale()
 	)
 
@@ -1716,9 +1909,11 @@ func trigger_hitstop_then_slowmo(duration_ms: int, slowmo_sec: float = 0.15, slo
 			_restore_time_scale()
 			return
 		Engine.time_scale = clampf(slowmo_scale, 0.08, 0.85)
+		_slowmo_active = true
 		var slow_timer: SceneTreeTimer = get_tree().create_timer(slowmo_sec, true, false, true)
 		slow_timer.timeout.connect(func() -> void:
 			if _slowmo_token == my_slow and not _is_hitstop_active:
+				_slowmo_active = false
 				_restore_time_scale()
 		)
 	)
@@ -1728,6 +1923,9 @@ func cancel_hitstop() -> void:
 	_hitstop_token += 1
 	_slowmo_token += 1
 	_is_hitstop_active = false
+	_slowmo_active = false
+	if not skill_wheel_active and not _time_stop_restoring:
+		_time_stop_scale_current = 1.0
 	_restore_time_scale()
 
 

@@ -1433,7 +1433,7 @@ func _test_8_keys_skill_wheel_iframes_categories() -> void:
 	ics.call("load_bindings")
 	ics.call("reset_defaults")
 	ics.call("_apply_all_to_inputmap")
-	# 组合键/单键行为 + 技能无敌帧
+	# 组合键/单键行为 + 技能无敌帧（V8.3：Q/RT + Y/X/B/A / 1-4 / I/J/K/L + 平滑时停）
 	var room: Node = await _open_room("camp_temple", true, "normal")
 	var player: Node = room.get("player") as Node
 	player.set("combat_enabled", true)
@@ -1447,32 +1447,39 @@ func _test_8_keys_skill_wheel_iframes_categories() -> void:
 	ask.call("clear_all_cooldowns")
 	gs.set("ink_intent", 100.0)
 	var cast_before: int = int(ask.get("cast_count"))
-	for e_key in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_R]:
+	for e_key in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_I, KEY_J, KEY_K, KEY_L, KEY_R]:
 		player.call("_unhandled_input", _key_event(e_key, true))
-	for e_btn in [JOY_BUTTON_GUIDE, JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK]:
+		player.call("_unhandled_input", _key_event(e_key, false))
+	for e_btn in [JOY_BUTTON_Y, JOY_BUTTON_X, JOY_BUTTON_B, JOY_BUTTON_A, JOY_BUTTON_GUIDE, JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK]:
 		player.call("_unhandled_input", _joy_button_event(e_btn, true))
+		player.call("_unhandled_input", _joy_button_event(e_btn, false))
 	_check(int(ask.get("cast_count")) == cast_before and not bool(player.get("_is_casting_skill")) and (ask.get("cooldowns") as Dictionary).is_empty() and is_equal_approx(float(gs.get("ink_intent")), 100.0),
-		"单键 1/2/3/4/R/Guide/L3/R3 均不触发任何技能/冷却/耗墨")
-	# 按住 Q 时停轮盘
+		"单键 1/2/3/4/I/J/K/L/Y/X/B/A/R/Guide/L3/R3 均不触发任何技能/冷却/耗墨（零单键直出）")
+	# 按住 Q 平滑时停轮盘
 	player.call("_unhandled_input", _key_event(KEY_Q, true))
-	_check(bool(player.call("is_skill_wheel_open")) and bool(gs.call("is_skill_wheel_active")) and is_equal_approx(Engine.time_scale, 0.04),
-		"按住 Q 进入时停技能轮盘（Engine.time_scale=0.04）")
+	_check(bool(player.call("is_skill_wheel_open")) and bool(gs.call("is_skill_wheel_active")) and bool(gs.call("is_time_stop_active")),
+		"按住 Q 进入时停技能轮盘（time stop active，平滑缓动开始）")
+	await _wait_real(0.22)
+	_check(absf(Engine.time_scale - 0.04) <= 0.015, "时停缓动切入后 Engine.time_scale≈0.04（实际 %.3f）" % Engine.time_scale)
 	await _frames(2)
 	var overlay: Node = room.get("skill_wheel_overlay") as Node
-	_check(overlay != null and bool(overlay.call("is_wheel_visible")) and bool(overlay.call("has_cold_ink_vignette")) and float(overlay.call("get_vignette_strength")) > 0.0,
-		"水墨冷墨暗角 + 技能轮盘 Overlay 显示")
+	_check(overlay != null and bool(overlay.call("is_wheel_visible")) and bool(overlay.call("has_cold_ink_vignette")) and bool(overlay.call("has_desaturate_shader")) and float(overlay.call("get_vignette_strength")) > 0.0,
+		"暗墨晕影 + 去色 shader + 技能轮盘 Overlay 显示")
 	var slot_data: Array = overlay.call("get_slot_data") as Array
-	_check(slot_data.size() == 4 and str((slot_data[0] as Dictionary).get("keystroke", "")) == "Q+W" and str((slot_data[3] as Dictionary).get("keystroke", "")) == "Q+A",
-		"轮盘四向按键提示为 Q+W/Q+D/Q+S/Q+A（无 1-4 数字键）")
+	_check(slot_data.size() == 4 and str((slot_data[0] as Dictionary).get("keystroke", "")) == "Q+1/I" and str((slot_data[3] as Dictionary).get("keystroke", "")) == "Q+4/L",
+		"轮盘四槽键鼠提示为 Q+1/I、Q+2/J、Q+3/K、Q+4/L（旧 Q+方向 已移除）")
 	_check(str((slot_data[0] as Dictionary).get("name", "")) == "墨波" and str((slot_data[0] as Dictionary).get("direction", "")) == "up",
-		"轮盘上方向对应 blade_wave 槽（墨波）")
-	# 按 W 释放槽 0
-	player.call("_unhandled_input", _key_event(KEY_W, true))
-	_check(not bool(player.call("is_skill_wheel_open")) and is_equal_approx(Engine.time_scale, 1.0) and str(player.get("last_cast_skill_id")) == "skill_ink_wave" and int(player.get("last_cast_slot")) == 0,
-		"Q+W 释放槽 0「墨波」并关闭轮盘恢复 time_scale=1.0")
+		"轮盘上槽对应 blade_wave 槽（墨波）")
+	# 按 1 释放槽 0（并验证松开 Q 后不误触）
+	player.call("_unhandled_input", _key_event(KEY_1, true))
+	_check(not bool(player.call("is_skill_wheel_open")) and str(player.get("last_cast_skill_id")) == "skill_ink_wave" and int(player.get("last_cast_slot")) == 0,
+		"Q+1 释放槽 0「墨波」并关闭轮盘")
 	_check(bool(player.call("is_skill_casting")) and bool(player.call("is_skill_iframe_active")), "技能起手即进入全程无敌帧")
 	_check(float(ask.call("get_remaining_cooldown", "skill_ink_wave")) > 0.0 and float(gs.get("ink_intent")) < 100.0, "组合键技能消耗墨意并进入冷却")
+	player.call("_unhandled_input", _key_event(KEY_1, false))
 	player.call("_unhandled_input", _key_event(KEY_Q, false))
+	await _wait_real(0.26)
+	_check(absf(Engine.time_scale - 1.0) <= 0.02, "施放/松开后时停缓动恢复 Engine.time_scale≈1.0（实际 %.3f）" % Engine.time_scale)
 	await _frames(2)
 	_check(not bool(overlay.call("is_wheel_visible")), "技能释放后轮盘关闭隐藏")
 	# 技能无敌帧：免疫伤害/红光/击退 + 描边/无敌中可读
@@ -1486,8 +1493,7 @@ func _test_8_keys_skill_wheel_iframes_categories() -> void:
 	var hit_red: bool = bool(player.call("take_hit", 50, (player as Node2D).global_position.x - 20.0, null, true))
 	_check(not hit_red and int(gs.get("current_hp")) == hp_before_if and (player.get("velocity") as Vector2) == vel_before_if and float(player.get("_hurt_timer")) <= 0.0,
 		"无敌帧免疫伤害/红光杀招/击退（take_hit 返回 false 且数据不变）")
-	# 等施法结束后恢复受击
-	for _w in range(45):
+	for _w in range(75):
 		await physics_frame
 		if not bool(player.call("is_skill_casting")):
 			break
@@ -1498,51 +1504,77 @@ func _test_8_keys_skill_wheel_iframes_categories() -> void:
 	var hit_after: bool = bool(player.call("take_hit", 10, (player as Node2D).global_position.x - 20.0, null, false))
 	_check(hit_after and int(gs.get("current_hp")) < hp_after_cast, "技能结束后恢复正常受击")
 	_clear_cast(player)
-	# 四向键盘轮盘循环 / 松开取消 / 恢复
-	for pair in [[KEY_W, 0], [KEY_D, 1], [KEY_S, 2], [KEY_A, 3]]:
+	# 键盘 Q + 1/2/3/4 四槽循环
+	for pair in [[KEY_1, 0], [KEY_2, 1], [KEY_3, 2], [KEY_4, 3]]:
 		_clear_cast(player)
 		ask.call("clear_all_cooldowns")
 		gs.set("ink_intent", 100.0)
+		player.set("_hurt_timer", 0.0)
 		player.set("velocity", Vector2.ZERO)
 		player.set("_is_dashing", false)
 		player.call("_unhandled_input", _key_event(KEY_Q, true))
 		player.call("_unhandled_input", _key_event(int(pair[0]), true))
-		_check(int(player.get("last_cast_slot")) == int(pair[1]) and is_equal_approx(Engine.time_scale, 1.0),
-			"Q+方向 %s → 槽 %d（%s）" % [OS.get_keycode_string(int(pair[0]) as Key), int(pair[1]), str(player.get("last_cast_skill_id"))])
+		_check(int(player.get("last_cast_slot")) == int(pair[1]), "Q+%d → 槽 %d（%s）" % [int(pair[1]) + 1, int(pair[1]), str(player.get("last_cast_skill_id"))])
+		player.call("_unhandled_input", _key_event(int(pair[0]), false))
 		player.call("_unhandled_input", _key_event(KEY_Q, false))
 		_clear_cast(player)
+	# Q 打开/松开取消 + 平滑恢复
 	player.call("_unhandled_input", _key_event(KEY_Q, true))
-	_check(bool(player.call("is_skill_wheel_open")) and is_equal_approx(Engine.time_scale, 0.04), "再次按住 Q 打开轮盘")
+	await _wait_real(0.2)
+	_check(bool(player.call("is_skill_wheel_open")) and Engine.time_scale <= 0.06, "再次按住 Q 打开轮盘并缓动至时停（%.3f）" % Engine.time_scale)
 	player.call("_unhandled_input", _key_event(KEY_Q, false))
-	_check(not bool(player.call("is_skill_wheel_open")) and is_equal_approx(Engine.time_scale, 1.0), "松开 Q 关闭轮盘并恢复 time_scale=1.0")
-	# 手柄 RT + 左摇杆/十字键四向
+	await _wait_real(0.26)
+	_check(not bool(player.call("is_skill_wheel_open")) and absf(Engine.time_scale - 1.0) <= 0.02, "松开 Q 关闭轮盘并平滑恢复 time_scale≈1.0（%.3f）" % Engine.time_scale)
+	# 手柄 RT + Y/X/B/A
 	ics.simulate_device_input(GP)
 	_clear_cast(player)
 	ask.call("clear_all_cooldowns")
 	gs.set("ink_intent", 100.0)
+	player.set("_hurt_timer", 0.0)
 	player.call("_unhandled_input", _joy_motion_event(JOY_AXIS_TRIGGER_RIGHT, 1.0))
-	_check(bool(player.call("is_skill_wheel_open")) and is_equal_approx(Engine.time_scale, 0.04), "按住手柄 RT 打开时停轮盘（time_scale=0.04）")
+	_check(bool(player.call("is_skill_wheel_open")) and bool(gs.call("is_time_stop_active")), "按住手柄 RT 打开时停轮盘")
+	await _wait_real(0.22)
+	_check(absf(Engine.time_scale - 0.04) <= 0.015, "手柄 RT 时停缓动至 0.04（%.3f）" % Engine.time_scale)
 	await _frames(2)
 	var slot_data_gp: Array = overlay.call("get_slot_data") as Array
-	_check(str((slot_data_gp[0] as Dictionary).get("keystroke", "")) == "RT+↑" and str((slot_data_gp[1] as Dictionary).get("keystroke", "")) == "RT+→"
-		and str((slot_data_gp[2] as Dictionary).get("keystroke", "")) == "RT+↓" and str((slot_data_gp[3] as Dictionary).get("keystroke", "")) == "RT+←",
-		"轮盘手柄按键提示动态切换为 RT+↑/→/↓/←")
-	player.call("_unhandled_input", _joy_motion_event(JOY_AXIS_LEFT_X, -1.0))
-	_check(int(player.get("last_cast_slot")) == 3 and str(player.get("last_cast_skill_id")) == "skill_soul_ward" and is_equal_approx(Engine.time_scale, 1.0),
-		"RT + 左摇杆左 → 槽 3（引魂障）并恢复时间流速")
+	_check(str((slot_data_gp[0] as Dictionary).get("keystroke", "")) == "RT+Y" and str((slot_data_gp[1] as Dictionary).get("keystroke", "")) == "RT+B"
+		and str((slot_data_gp[2] as Dictionary).get("keystroke", "")) == "RT+A" and str((slot_data_gp[3] as Dictionary).get("keystroke", "")) == "RT+X",
+		"轮盘手柄提示动态切换为 RT+Y/B/A/X")
+	player.call("_unhandled_input", _joy_button_event(JOY_BUTTON_A, true))
+	player.call("_unhandled_input", _joy_button_event(JOY_BUTTON_A, false))
 	player.call("_unhandled_input", _joy_motion_event(JOY_AXIS_TRIGGER_RIGHT, 0.0))
+	_check(int(player.get("last_cast_slot")) == 2 and str(player.get("last_cast_skill_id")) == "skill_zhenyue_seal", "RT+A → 槽 2（镇岳印）")
+	_check(float(player.get("_jump_buffer_timer")) <= 0.0, "RT+A 释放技能不触发跳跃（无 jump buffer）")
 	_clear_cast(player)
 	ask.call("clear_all_cooldowns")
 	gs.set("ink_intent", 100.0)
+	player.set("_hurt_timer", 0.0)
 	player.call("_unhandled_input", _joy_motion_event(JOY_AXIS_TRIGGER_RIGHT, 1.0))
-	player.call("_unhandled_input", _joy_button_event(JOY_BUTTON_DPAD_RIGHT, true))
-	_check(int(player.get("last_cast_slot")) == 1 and str(player.get("last_cast_skill_id")) == "skill_feibai_dash", "RT + 十字键右 → 槽 1（飞白掠）")
+	player.call("_unhandled_input", _joy_button_event(JOY_BUTTON_B, true))
+	player.call("_unhandled_input", _joy_button_event(JOY_BUTTON_B, false))
+	player.call("_unhandled_input", _joy_motion_event(JOY_AXIS_TRIGGER_RIGHT, 0.0))
+	_check(int(player.get("last_cast_slot")) == 1 and str(player.get("last_cast_skill_id")) == "skill_feibai_dash", "RT+B → 槽 1（飞白掠）而非闪避")
 	_clear_cast(player)
-	# 模态/暂停/失焦关闭轮盘恢复
+	# 旧摇杆/方向选技能已失效：左摇杆/方向键不再触发墨技
+	ask.call("clear_all_cooldowns")
+	gs.set("ink_intent", 100.0)
+	player.set("_hurt_timer", 0.0)
+	var cast_old_before: int = int(ask.get("cast_count"))
+	player.call("_unhandled_input", _joy_motion_event(JOY_AXIS_TRIGGER_RIGHT, 1.0))
+	await _wait_real(0.16)
+	player.call("_unhandled_input", _joy_motion_event(JOY_AXIS_LEFT_X, -1.0))
+	player.call("_unhandled_input", _key_event(KEY_W, true))
+	player.call("_unhandled_input", _key_event(KEY_W, false))
+	_check(int(ask.get("cast_count")) == cast_old_before and bool(player.call("is_skill_wheel_open")), "轮盘期间左摇杆/旧方向键不再选择技能也不误触技能")
+	player.call("_unhandled_input", _joy_motion_event(JOY_AXIS_TRIGGER_RIGHT, 0.0))
+	_clear_cast(player)
+	# 模态/暂停/失焦关闭轮盘平滑恢复
 	player.call("_unhandled_input", _key_event(KEY_Q, true))
-	_check(is_equal_approx(Engine.time_scale, 0.04), "轮盘再次打开")
+	await _wait_real(0.18)
 	gs.call("request_input_reset", "test_pause")
-	_check(not bool(player.call("is_skill_wheel_open")) and is_equal_approx(Engine.time_scale, 1.0), "受击/暂停/模态/失焦 request_input_reset 立即关闭轮盘并恢复 time_scale=1.0")
+	_check(not bool(player.call("is_skill_wheel_open")), "受击/暂停/模态/失焦 request_input_reset 立即关闭轮盘")
+	await _wait_real(0.28)
+	_check(absf(Engine.time_scale - 1.0) <= 0.02, "request_input_reset 关闭后平滑恢复 time_scale≈1.0（%.3f）" % Engine.time_scale)
 	# 技能分类严格单槽 + 旧档兼容 + GM 解锁
 	ask.call("reset")
 	_check((ask.call("get_unlocked_active_skills") as Array).size() == 1 and bool(ask.call("is_skill_unlocked", "skill_ink_wave")) and not bool(ask.call("is_skill_unlocked", "skill_feibai_dash"))
@@ -1594,16 +1626,16 @@ func _test_8_keys_skill_wheel_iframes_categories() -> void:
 	await _frames(2)
 	var hud: Node = room.get("hud") as Node
 	var labels: Array = hud.get("_skill_labels") as Array
-	_check(str((labels[0] as Label).text).contains("Q+W") and str((labels[3] as Label).text).contains("Q+A"), "HUD 技能槽显示组合键 Q+W/Q+A（键盘模式）")
+	_check(str((labels[0] as Label).text).contains("Q+1/I") and str((labels[3] as Label).text).contains("Q+4/L"), "HUD 技能槽显示组合键 Q+1/I、Q+4/L（键盘模式）")
 	_check(not str((labels[0] as Label).text).contains("[1]") and not _hud_has_persistent_key_hint(hud) and not str((labels[0] as Label).text).contains("重击"),
 		"HUD 无 1-4 单键/重击残留且无底部常驻键位栏")
 	ics.handle_input_event(_joy_button_event(JOY_BUTTON_X, true))
 	await _frames(2)
-	_check(str((labels[0] as Label).text).contains("RT+↑") and str((labels[3] as Label).text).contains("RT+←"), "HUD 技能槽手柄模式切为 RT+↑/RT+←")
+	_check(str((labels[0] as Label).text).contains("RT+Y") and str((labels[3] as Label).text).contains("RT+X"), "HUD 技能槽手柄模式切为 RT+Y/RT+X")
 	_check(str(ics.call("get_action_glyph", "skill_wheel")) == "[RT]" and str(ics.call("get_action_glyph", "parry")) == "[LT]" and str(ics.call("get_action_glyph", "execute")) == "[RB]",
 		"手柄 glyph：skill_wheel=[RT] / parry=[LT] / execute=[RB]")
-	_check(str(ics.call("get_wheel_combo_label", 0, KB)) == "Q+W" and str(ics.call("get_wheel_combo_label", 1, GP)) == "RT+→",
-		"组合键 glyph API：键鼠 Q+W / 手柄 RT+→")
+	_check(str(ics.call("get_wheel_combo_label", 0, KB)) == "Q+1/I" and str(ics.call("get_wheel_combo_label", 1, GP)) == "RT+B",
+		"组合键 glyph API：键鼠 Q+1/I / 手柄 RT+B")
 	ics.simulate_device_input(KB)
 	await _frames(1)
 	await _close_room(room)
@@ -1988,14 +2020,16 @@ func _test_12_title_and_gamepad_ui() -> void:
 	var tab_eq: Button = inv_panel.find_child("InvTab_equipment", true, false) as Button
 	var tab_ck: Button = inv_panel.find_child("InvTab_chest_key", true, false) as Button
 	_check(tab_eq != null and tab_ck != null and tab_eq.focus_mode == Control.FOCUS_ALL, "行囊 4 页签按钮可聚焦")
-	# LB/RB 切页签
+	# LB/RB 切页签（V8.3：切页后焦点落新页首个可用格）
 	var tab0: String = str(inv_panel.get("_current_tab"))
 	room.call("handle_modal_input", _joy_button_event(JOY_BUTTON_RIGHT_SHOULDER, true))
 	await _frames(2)
 	_check(str(inv_panel.get("_current_tab")) != tab0, "手柄 RB 切行囊页签")
-	_check(await _press_button_with_gamepad(tab_eq), "手柄 A 切换到装备页签")
+	_check(root.gui_get_focus_owner() != null and (inv_panel.get("_grid_cells") as Array).has(root.gui_get_focus_owner()), "手柄切页后焦点落到新页有效格")
+	room.call("handle_modal_input", _joy_button_event(JOY_BUTTON_LEFT_SHOULDER, true))
 	await _frames(2)
-	# 物品选择 + 穿戴 + 卸下
+	_check(str(inv_panel.get("_current_tab")) == "equipment", "手柄 LB 切回装备页")
+	# 物品选择 + A 弹操作菜单 + A 穿戴 + 卸下
 	var cells: Array = inv_panel.get("_grid_cells") as Array
 	var target_cell: Control = null
 	for c in cells:
@@ -2009,19 +2043,23 @@ func _test_12_title_and_gamepad_ui() -> void:
 		await _frames(1)
 		await _push_joy_tap(JOY_BUTTON_A)
 		await _frames(2)
-		var primary: Button = inv_panel.get("_btn_primary") as Button
-		_check(primary != null and not primary.disabled and primary.focus_mode == Control.FOCUS_ALL, "选中装备后主操作按钮可聚焦")
-		var equipped_ok: bool = await _press_button_with_gamepad(primary)
+		var menu_btns: Dictionary = inv_panel.call("get_action_menu_buttons") as Dictionary
+		var equip_btn: Button = menu_btns.get("equip", null) as Button
+		_check(bool(inv_panel.call("is_action_menu_open")) and equip_btn != null and equip_btn.text == "穿戴" and root.gui_get_focus_owner() == equip_btn,
+			"手柄 A 在装备格弹出操作子菜单且焦点自动落「穿戴」")
+		await _push_joy_tap(JOY_BUTTON_A)
 		await _frames(2)
 		var eq_w: Dictionary = inv.call("get_equipped_instance", "weapon") as Dictionary
-		_check(equipped_ok and str(eq_w.get("item_id", "")) == "wpn_ch1_bamboo_blade", "手柄 A 确认主操作按钮穿戴装备成功")
+		_check(str(eq_w.get("item_id", "")) == "wpn_ch1_bamboo_blade" and not bool(inv_panel.call("is_action_menu_open")),
+			"手柄再按 A 立刻穿戴装备并关闭子菜单")
+		_check(root.gui_get_focus_owner() != null and inv_panel.is_ancestor_of(root.gui_get_focus_owner()), "穿戴后焦点稳回背包内控件")
 		var wpn_slot: Control = (inv_panel.get("_equip_slots") as Dictionary).get("weapon", null) as Control
 		_check(wpn_slot != null and wpn_slot.focus_mode == Control.FOCUS_ALL, "装备槽可聚焦")
 		await _press_button_with_gamepad(wpn_slot)
 		await _frames(2)
 		var eq_w2: Dictionary = inv.call("get_equipped_instance", "weapon") as Dictionary
 		_check(eq_w2.is_empty(), "手柄 A 在装备槽点击卸下武器")
-	# 锁定
+	# X 快捷锁定
 	var lock_cell: Control = null
 	for c2 in cells:
 		var e2: Dictionary = (c2 as Node).get("entry") as Dictionary
@@ -2031,20 +2069,27 @@ func _test_12_title_and_gamepad_ui() -> void:
 	if lock_cell != null:
 		lock_cell.grab_focus()
 		await _frames(1)
-		await _push_joy_tap(JOY_BUTTON_A)
+		await _push_joy_tap(JOY_BUTTON_X)
 		await _frames(2)
-		var lock_btn: Button = inv_panel.get("_btn_lock") as Button
-		var lock_ok: bool = await _press_button_with_gamepad(lock_btn)
+		var inst_l: Dictionary = inv_panel.call("get_selected_entry") as Dictionary
+		_check(bool(inv.call("is_locked", str(inst_l.get("uid", "")))), "手柄 X 快捷切换装备锁定")
+		await _push_joy_tap(JOY_BUTTON_X)
 		await _frames(2)
-		var inst_l: Dictionary = inv_panel.get("_selected_entry") as Dictionary
-		_check(lock_ok and bool(inv.call("is_locked", str(inst_l.get("uid", "")))), "手柄 A 点击锁定按钮切换装备锁定")
-	# 分解凡品
+		_check(not bool(inv.call("is_locked", str((inv_panel.call("get_selected_entry") as Dictionary).get("uid", "")))), "手柄 X 再次切换解锁")
+	# B 逐层：子菜单开启时先关子菜单并回焦原格
+	await _push_joy_tap(JOY_BUTTON_A)
+	await _frames(2)
+	_check(bool(inv_panel.call("is_action_menu_open")), "再次按 A 打开操作子菜单用于 B 分层测试")
+	room.call("handle_modal_input", _action_event("ui_cancel", true))
+	await _frames(2)
+	_check(bool(inv_panel.call("is_open")) and not bool(inv_panel.call("is_action_menu_open")), "手柄 B 先只关闭操作子菜单（背包保持打开）")
+	_check(root.gui_get_focus_owner() != null and (inv_panel.get("_grid_cells") as Array).has(root.gui_get_focus_owner()), "关闭子菜单后焦点回到原背包格")
+	# 分解凡品 / 开箱仍可从操作菜单执行
 	var before_eq_count: int = int(inv.call("get_equipment_count"))
 	var dismantle_btn: Button = _find_button_by_text(inv_panel, "一键分解凡品")
 	var dismantle_ok: bool = await _press_button_with_gamepad(dismantle_btn)
 	await _frames(2)
 	_check(dismantle_ok and int(inv.call("get_equipment_count")) <= before_eq_count, "手柄 A 触发一键分解凡品（无崩溃）")
-	# 开箱（匣钥页签）
 	await _press_button_with_gamepad(tab_ck)
 	await _frames(3)
 	var chest_cell: Control = null
@@ -2059,11 +2104,12 @@ func _test_12_title_and_gamepad_ui() -> void:
 		await _frames(1)
 		await _push_joy_tap(JOY_BUTTON_A)
 		await _frames(2)
-		var primary2: Button = inv_panel.get("_btn_primary") as Button
 		var chest_before: int = int(inv.call("get_stack_count", "chest_wood"))
-		var open_ok: bool = await _press_button_with_gamepad(primary2)
+		var use_btn: Button = (inv_panel.call("get_action_menu_buttons") as Dictionary).get("use", null) as Button
+		_check(use_btn != null and use_btn.text == "开启宝匣" and not use_btn.disabled, "宝匣格 A 子菜单首项为「开启宝匣」")
+		await _push_joy_tap(JOY_BUTTON_A)
 		await _frames(2)
-		_check(open_ok and chest_before == 1 and int(inv.call("get_stack_count", "chest_wood")) == 0 and int(inv.call("get_stack_count", "key_iron")) < 5,
+		_check(chest_before == 1 and int(inv.call("get_stack_count", "chest_wood")) == 0 and int(inv.call("get_stack_count", "key_iron")) < 5,
 			"手柄 A 开箱成功消耗素木匣与铁钥")
 	room.call("handle_modal_input", _action_event("ui_cancel", true))
 	await _frames(3)

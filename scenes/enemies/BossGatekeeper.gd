@@ -71,6 +71,9 @@ var parry_stagger_exit_count: int = 0
 var kneel_exit_count: int = 0
 var last_execute_damage: int = 0
 var phase_roar_count: int = 0
+var _phase_invuln_timer: float = 0.0
+var phase2_transition_count: int = 0
+var skipped_phase_prevented_count: int = 0
 var sweep_wave_count: int = 0
 var red_parry_lunge_count: int = 0
 var roar_knockback_count: int = 0
@@ -118,6 +121,9 @@ func configure(cfg: Dictionary) -> void:
 	kneel_exit_count = 0
 	last_execute_damage = 0
 	phase_roar_count = 0
+	_phase_invuln_timer = 0.0
+	phase2_transition_count = 0
+	skipped_phase_prevented_count = 0
 	sweep_wave_count = 0
 	red_parry_lunge_count = 0
 	roar_knockback_count = 0
@@ -536,15 +542,44 @@ func _force_stagger_break(reason: String) -> void:
 		p.call("apply_knockback", global_position.x, 150.0)
 
 
+func is_phase_invulnerable() -> bool:
+	return _state == State.PHASE_ROAR and _phase_invuln_timer > 0.0
+
+
+func get_phase2_threshold_hp() -> int:
+	return int(floor(float(max_hp) * 0.5))
+
+
+func _activate_phase2() -> void:
+	if phase >= 2:
+		return
+	phase = 2
+	phase2_transition_count += 1
+	if _embers != null:
+		_embers.emitting = true
+	trigger_phase_roar()
+	phase_changed.emit(2)
+	hp_updated.emit(current_hp, max_hp, phase)
+
+
 func receive_execution(_exec_dir: int) -> void:
 	if _state == State.DEAD:
+		return
+	if is_phase_invulnerable():
 		return
 	wake_up()
 	was_executed = true
 	var pct: float = GameState.get_execute_boss_pct()
 	var dmg: int = maxi(1, int(round(float(max_hp) * pct)))
 	last_execute_damage = dmg
-	current_hp = maxi(0, current_hp - dmg)
+	var next_hp: int = current_hp - dmg
+	var threshold_hp: int = get_phase2_threshold_hp()
+	# 处决伤害跨过二阶段阈值时钳制在阈值线，绝不从一阶段直接击杀跳过二阶段演出
+	if phase == 1 and current_hp > threshold_hp and next_hp <= threshold_hp:
+		if not (OS.is_debug_build() and GameState.debug_one_hit_kill):
+			next_hp = threshold_hp
+			skipped_phase_prevented_count += 1
+	current_hp = maxi(0, next_hp)
 	_flash_timer = 0.08
 	_set_flash_amount(1.0)
 	start_hit_jitter(0.0, 3.0)
@@ -563,11 +598,14 @@ func receive_execution(_exec_dir: int) -> void:
 	_stagger_forced_reason = ""
 	_parry_chain = 0
 	_reset_posture_regen_delay()
-	_state = State.PHASE_ROAR
-	_state_timer = 0.42 / _spd_mult
 	_attack_dealt = false
 	set_physics_process(true)
-	_play_anim("idle")
+	if phase == 1 and get_hp_ratio() <= 0.5:
+		_activate_phase2()
+	else:
+		_state = State.PHASE_ROAR
+		_state_timer = 0.42 / _spd_mult
+		_play_anim("idle")
 
 
 func _fire_ember_wave(count: int = 3) -> void:
@@ -609,6 +647,7 @@ func start_sweep_wave() -> void:
 func trigger_phase_roar() -> void:
 	_reset_flash_state()
 	phase_roar_count += 1
+	_phase_invuln_timer = 0.35
 	_state = State.PHASE_ROAR
 	_state_timer = 0.58 / _spd_mult
 	current_poise = max_poise
@@ -645,6 +684,8 @@ func _physics_process(delta: float) -> void:
 		_flash_timer = maxf(0.0, _flash_timer - delta)
 		if _flash_timer <= 0.0:
 			_set_flash_amount(0.0)
+	if _phase_invuln_timer > 0.0:
+		_phase_invuln_timer = maxf(0.0, _phase_invuln_timer - delta)
 	if _poise_immune_timer > 0.0:
 		_poise_immune_timer = maxf(0.0, _poise_immune_timer - delta)
 	if awake:
@@ -876,9 +917,22 @@ func get_hit_jitter_offset() -> Vector2:
 func take_hit(damage: int, knockback: Vector2, is_crit: bool, _hit_dir: int) -> bool:
 	if _state == State.DEAD:
 		return false
+	# 转阶段短暂无敌：吼叫演出期间不接受伤害，避免跳过二阶段
+	if is_phase_invulnerable():
+		return false
 	wake_up()
 	_reset_posture_regen_delay()
+	var threshold_hp: int = get_phase2_threshold_hp()
+	if phase == 1 and current_hp <= threshold_hp:
+		_activate_phase2()
+		if is_phase_invulnerable():
+			return false
 	var next_hp: int = current_hp - damage
+	# 单次高伤害跨过二阶段阈值：钳制在 50% 阈值线，强制进入二阶段转场而不是跳过/直杀
+	if phase == 1 and current_hp > threshold_hp and next_hp <= threshold_hp:
+		if not (OS.is_debug_build() and GameState.debug_one_hit_kill):
+			next_hp = threshold_hp
+			skipped_phase_prevented_count += 1
 	if next_hp <= 0 and _state != State.KNEEL_EXECUTABLE and not (OS.is_debug_build() and GameState.debug_one_hit_kill):
 		current_hp = maxi(1, int(round(float(max_hp) * 0.10)))
 		current_poise = 0.0
@@ -911,12 +965,7 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, _hit_dir: int) -> 
 		return true
 
 	if phase == 1 and get_hp_ratio() <= 0.50:
-		phase = 2
-		if _embers != null:
-			_embers.emitting = true
-		trigger_phase_roar()
-		phase_changed.emit(2)
-		hp_updated.emit(current_hp, max_hp, phase)
+		_activate_phase2()
 	return true
 
 

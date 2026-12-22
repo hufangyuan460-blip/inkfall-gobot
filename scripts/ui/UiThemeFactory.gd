@@ -23,6 +23,25 @@ const BRONZE_BRIGHT: Color = Color(0.90, 0.73, 0.44, 0.98)
 const AMBER: Color = Color(0.99, 0.80, 0.45, 1.0)
 const PAPER: Color = Color(0.93, 0.90, 0.83, 1.0)
 const DISABLED_INK: Color = Color(0.045, 0.052, 0.060, 0.80)
+## V8.3 五阶稀有度精确色值
+const RARITY_COLORS: Dictionary = {
+	"common": Color(0.541176, 0.560784, 0.588235, 1.0), # #8a8f96
+	"spirit": Color(0.219608, 0.788235, 0.478431, 1.0), # #38c97a
+	"rare": Color(0.290196, 0.619608, 1.0, 1.0),        # #4a9eff
+	"mystic": Color(0.949020, 0.713725, 0.239216, 1.0), # #f2b63d
+	"unique": Color(0.937255, 0.294118, 0.247059, 1.0), # #ef4b3f
+}
+const RARITY_LABELS: Dictionary = {
+	"common": "凡品",
+	"spirit": "良品",
+	"rare": "稀有",
+	"mystic": "极品",
+	"unique": "绝世",
+}
+const RARITY_ORDER: Array[String] = ["common", "spirit", "rare", "mystic", "unique"]
+const FOCUS_AMBER: Color = Color(1.0, 0.78, 0.34, 1.0)
+const RARITY_BORDER_PX: int = 2
+const FOCUS_BORDER_PX: int = 3
 
 static var _texture_cache: Dictionary = {}
 static var _style_cache: Dictionary = {}
@@ -438,3 +457,91 @@ static func make_cell_style(focused: bool, occupied: bool) -> StyleBox:
 	else:
 		sb.modulate_color = Color(0.74, 0.80, 0.84, 0.78)
 	return sb
+
+
+## V8.3 五阶稀有度统一访问
+static func rarity_color(rarity: String) -> Color:
+	return RARITY_COLORS.get(rarity, RARITY_COLORS["common"]) as Color
+
+static func rarity_label(rarity: String) -> String:
+	return str(RARITY_LABELS.get(rarity, "凡品"))
+
+static func rarity_hex(rarity: String) -> String:
+	return rarity_color(rarity).to_html(false)
+
+## 稀有度边框卡片/格子样式：≥2px 亮色外框 + 内侧稀有度微光底色；选中/聚焦为高对比琥珀亮框。
+static func make_rarity_cell_style(rarity: String, focused: bool = false, occupied: bool = true, selected: bool = false) -> StyleBoxFlat:
+	var rcol: Color = rarity_color(rarity)
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 2.0
+	sb.content_margin_right = 2.0
+	sb.content_margin_top = 1.0
+	sb.content_margin_bottom = 1.0
+	sb.set_meta("ink_ui_skin", SKIN_ID)
+	sb.set_meta("rarity", rarity)
+	if focused or selected:
+		sb.border_color = FOCUS_AMBER
+		sb.set_border_width_all(FOCUS_BORDER_PX)
+		sb.bg_color = Color(0.075, 0.090, 0.108, 0.98).lerp(FOCUS_AMBER, 0.20).lerp(rcol, 0.10)
+		sb.shadow_color = Color(FOCUS_AMBER.r, FOCUS_AMBER.g, FOCUS_AMBER.b, 0.55)
+		sb.shadow_size = 3
+		sb.set_meta("focus_frame", true)
+		sb.set_meta("border_px", FOCUS_BORDER_PX)
+		sb.set_meta("inner_glow", true)
+	else:
+		sb.border_color = rcol if occupied else Color(rcol.r, rcol.g, rcol.b, 0.55)
+		sb.set_border_width_all(RARITY_BORDER_PX)
+		sb.bg_color = Color(0.050, 0.066, 0.082, 0.97).lerp(rcol, 0.16 if occupied else 0.07)
+		sb.shadow_color = Color(rcol.r, rcol.g, rcol.b, 0.34 if occupied else 0.16)
+		sb.shadow_size = 2 if occupied else 1
+		sb.set_meta("focus_frame", false)
+		sb.set_meta("border_px", RARITY_BORDER_PX)
+		sb.set_meta("inner_glow", true)
+	return sb
+
+## 装备槽 / 奖励卡使用的稍大圆角稀有度样式
+static func make_rarity_card_style(rarity: String, focused: bool = false) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = make_rarity_cell_style(rarity, focused, true, focused)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 5.0
+	sb.content_margin_right = 5.0
+	sb.content_margin_top = 3.0
+	sb.content_margin_bottom = 3.0
+	if not focused:
+		sb.set_border_width_all(2)
+	return sb
+
+## unique 朱砂赤红呼吸光边框层（挂在卡片/格子上，_process 中脉动 modulate.a）
+static func make_unique_breath_overlay() -> Panel:
+	var overlay: Panel = Panel.new()
+	overlay.name = "UniqueBreathBorder"
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0, 0, 0, 0)
+	sb.border_color = rarity_color("unique")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(3)
+	sb.shadow_color = Color(0.937255, 0.294118, 0.247059, 0.55)
+	sb.shadow_size = 4
+	overlay.add_theme_stylebox_override("panel", sb)
+	overlay.set_meta("breath_border", true)
+	overlay.set_meta("rarity", "unique")
+	return overlay
+
+## 统一图标底板：压暗/统一各来源图标背景方块（保留真实像素图标本体）
+static func make_icon_plate(size: Vector2) -> Panel:
+	var plate: Panel = Panel.new()
+	plate.name = "IconPlate"
+	plate.custom_minimum_size = size
+	plate.size = size
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.022, 0.030, 0.040, 0.62)
+	sb.border_color = Color(0.38, 0.44, 0.48, 0.38)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(2)
+	plate.add_theme_stylebox_override("panel", sb)
+	plate.set_meta("icon_plate", true)
+	return plate

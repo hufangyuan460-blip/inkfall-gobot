@@ -179,6 +179,12 @@ const BGM_DUCK_DEFAULT_DB: float = -5.5
 const BGM_DUCK_DEFAULT_RECOVER: float = 0.18
 const BGM_DUCK_ATTACK_DB_PER_SEC: float = 160.0
 const BGM_DUCK_RECOVER_DB_PER_SEC: float = 38.0
+## V8.3 时停 BGM 低通 + 压低参数
+const TIME_STOP_BGM_LOWPASS_HZ: float = 900.0
+const TIME_STOP_BGM_LOWPASS_OPEN_HZ: float = 20500.0
+const TIME_STOP_BGM_LOWPASS_IN_SEC: float = 0.12
+const TIME_STOP_BGM_LOWPASS_OUT_SEC: float = 0.24
+const TIME_STOP_BGM_GAIN_DB: float = -4.5
 
 var master_volume: float = 0.9
 var bgm_volume: float = 0.42
@@ -205,6 +211,11 @@ var bgm_duck_hold_timer: float = 0.0
 var bgm_duck_recover_delay: float = BGM_DUCK_DEFAULT_RECOVER
 var bgm_duck_requested_db: float = BGM_DUCK_DEFAULT_DB
 var bgm_duck_total_count: int = 0
+var _time_stop_audio_active: bool = false
+var _bgm_lowpass_effect: AudioEffectLowPassFilter = null
+var _bgm_lowpass_cutoff_hz: float = 20500.0
+var _bgm_time_stop_gain_db: float = 0.0
+var _bgm_lowpass_was_added: bool = false
 
 
 func _ready() -> void:
@@ -229,12 +240,13 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	# 动态 BGM Ducking：按真实时间（除以 time_scale）推进，顿帧/慢动作期间也保持 0.18s 回弹节奏
-	if bgm_duck_hold_timer <= 0.0 and is_equal_approx(bgm_duck_current_db, 0.0) and is_equal_approx(bgm_duck_target_db, 0.0):
-		return
 	var rdt: float = delta
 	var ts: float = Engine.time_scale
 	if ts > 0.001 and ts < 0.95:
 		rdt = delta / maxf(0.05, ts)
+	_process_time_stop_fx(rdt)
+	if bgm_duck_hold_timer <= 0.0 and is_equal_approx(bgm_duck_current_db, 0.0) and is_equal_approx(bgm_duck_target_db, 0.0):
+		return
 	if bgm_duck_hold_timer > 0.0:
 		bgm_duck_hold_timer = maxf(0.0, bgm_duck_hold_timer - rdt)
 		bgm_duck_target_db = bgm_duck_requested_db
@@ -251,6 +263,83 @@ func _process(delta: float) -> void:
 		bgm_duck_current_db = 0.0
 		bgm_duck_target_db = 0.0
 		_apply_bus_volumes()
+
+
+func set_time_stop_audio_active(active: bool) -> void:
+	if _time_stop_audio_active == active:
+		return
+	_time_stop_audio_active = active
+	if active:
+		_ensure_bgm_lowpass_effect()
+
+
+func _ensure_bgm_lowpass_effect() -> void:
+	if _bgm_lowpass_effect != null:
+		return
+	var bgm_idx: int = AudioServer.get_bus_index(&"BGM")
+	if bgm_idx < 0:
+		return
+	var eff: AudioEffectLowPassFilter = AudioEffectLowPassFilter.new()
+	eff.cutoff_hz = _bgm_lowpass_cutoff_hz
+	eff.resonance = 0.55
+	AudioServer.add_bus_effect(bgm_idx, eff)
+	_bgm_lowpass_effect = eff
+	_bgm_lowpass_was_added = true
+
+
+func _process_time_stop_fx(rdt: float) -> void:
+	if _bgm_lowpass_effect == null and not _time_stop_audio_active:
+		if _bgm_time_stop_gain_db != 0.0:
+			_bgm_time_stop_gain_db = 0.0
+			_apply_bus_volumes()
+		return
+	if _time_stop_audio_active and _bgm_lowpass_effect == null:
+		_ensure_bgm_lowpass_effect()
+	var target_cutoff: float = TIME_STOP_BGM_LOWPASS_HZ if _time_stop_audio_active else TIME_STOP_BGM_LOWPASS_OPEN_HZ
+	var rate: float = (TIME_STOP_BGM_LOWPASS_OPEN_HZ - TIME_STOP_BGM_LOWPASS_HZ) / maxf(0.01, TIME_STOP_BGM_LOWPASS_IN_SEC if _time_stop_audio_active else TIME_STOP_BGM_LOWPASS_OUT_SEC)
+	_bgm_lowpass_cutoff_hz = move_toward(_bgm_lowpass_cutoff_hz, target_cutoff, rate * rdt)
+	var target_gain: float = TIME_STOP_BGM_GAIN_DB if _time_stop_audio_active else 0.0
+	var prev_gain: float = _bgm_time_stop_gain_db
+	_bgm_time_stop_gain_db = move_toward(_bgm_time_stop_gain_db, target_gain, 80.0 * rdt)
+	if _bgm_lowpass_effect != null:
+		_bgm_lowpass_effect.cutoff_hz = clampf(_bgm_lowpass_cutoff_hz, 80.0, TIME_STOP_BGM_LOWPASS_OPEN_HZ)
+	if not _time_stop_audio_active and _bgm_lowpass_cutoff_hz >= TIME_STOP_BGM_LOWPASS_OPEN_HZ - 25.0:
+		_bgm_lowpass_cutoff_hz = TIME_STOP_BGM_LOWPASS_OPEN_HZ
+		_bgm_time_stop_gain_db = 0.0
+		_remove_bgm_lowpass_effect()
+		_apply_bus_volumes()
+		return
+	if not is_equal_approx(prev_gain, _bgm_time_stop_gain_db):
+		_apply_bus_volumes()
+
+
+func _remove_bgm_lowpass_effect() -> void:
+	if _bgm_lowpass_effect == null:
+		return
+	var bgm_idx: int = AudioServer.get_bus_index(&"BGM")
+	if bgm_idx >= 0:
+		for i in range(AudioServer.get_bus_effect_count(bgm_idx) - 1, -1, -1):
+			if AudioServer.get_bus_effect(bgm_idx, i) == _bgm_lowpass_effect:
+				AudioServer.remove_bus_effect(bgm_idx, i)
+				break
+	_bgm_lowpass_effect = null
+	_bgm_lowpass_was_added = false
+
+
+func is_time_stop_bgm_lowpass_active() -> bool:
+	return _bgm_lowpass_effect != null and _bgm_lowpass_cutoff_hz < 1600.0
+
+
+func has_time_stop_lowpass_effect() -> bool:
+	return _bgm_lowpass_effect != null
+
+
+func get_bgm_lowpass_cutoff_hz() -> float:
+	return _bgm_lowpass_cutoff_hz if _bgm_lowpass_effect != null else TIME_STOP_BGM_LOWPASS_OPEN_HZ
+
+
+func get_time_stop_bgm_gain_db() -> float:
+	return _bgm_time_stop_gain_db
 
 
 func _exit_tree() -> void:
@@ -612,7 +701,7 @@ func _apply_bus_volumes() -> void:
 		AudioServer.set_bus_volume_db(master_idx, linear_to_db(maxf(0.0001, master_volume)))
 	if bgm_idx >= 0:
 		# BGM 默认再压低 -8dB 做阴暮氛围垫底，突出冷兵器 SFX 打击感；叠加动态 ducking 偏移（不改用户设定）
-		AudioServer.set_bus_volume_db(bgm_idx, linear_to_db(maxf(0.0001, bgm_volume)) - 8.0 + bgm_duck_current_db)
+		AudioServer.set_bus_volume_db(bgm_idx, linear_to_db(maxf(0.0001, bgm_volume)) - 8.0 + bgm_duck_current_db + _bgm_time_stop_gain_db)
 	if sfx_idx >= 0:
 		AudioServer.set_bus_volume_db(sfx_idx, linear_to_db(maxf(0.0001, sfx_volume)))
 	if ui_idx >= 0:

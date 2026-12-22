@@ -388,6 +388,10 @@ func _run_all() -> void:
 		_check(int(boss_g.get("phase")) == 2, "焚门守卫血量过半进入二阶段")
 		_check(bool((boss_g.get("_embers") as CPUParticles2D).emitting), "二阶段燃起琥珀残火坠火星粒子")
 		_check(is_equal_approx(float(boss_g.get("arena_left")), 96.0) and is_equal_approx(float(boss_g.get("arena_right")), 864.0), "二阶段战场收紧 96..864")
+		for _w in range(60):
+			await physics_frame
+			if not bool(boss_g.call("is_phase_invulnerable")):
+				break
 		boss_g.call("take_hit", int(boss_g.get("current_hp")), Vector2(30, 0), true, 1)
 		_check(bool(boss_g.call("is_executable")), "焚门守卫残血跪地亮起朱砂处决印")
 		var pg: Node = room_pro4.get("player") as Node

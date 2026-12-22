@@ -833,7 +833,7 @@
         "name": "焚门守卫",
         "x": 610,
         "y": 230,
-        "max_hp": 14000,
+        "max_hp": 9500,
         "max_poise": 340,
         "attack_damage": 34,
         "arena_left": 36,
@@ -844,6 +844,7 @@
         "post_trigger": "prologue_gatekeeper_post",
         "cinematic_title_into": "camp_temple",
         "guaranteed_drops": [
+          "wpn_ch1_bamboo_blade",
           "chest_cyan",
           "key_bronze"
         ]
@@ -1991,6 +1992,7 @@
         "post_trigger": "ch1_boss_post",
         "drop_trigger": "ch1_boss_drop",
         "guaranteed_drops": [
+          "wpn_ch1_patrol_spear",
           "chest_vermilion",
           "key_seal",
           "ch1_torn_seal_strip"

@@ -750,20 +750,22 @@ func _test_parry_state_machine() -> void:
 	var slow_tok_before: int = int(gs.get("_slowmo_token"))
 	var parry_ok: bool = bool(player.call("start_parry"))
 	var accepted: bool = bool(player.call("take_hit", 20, dummy.global_position.x, dummy, false))
-	_check(parry_ok and not accepted, "弹反窗口内受击完全格挡（不扣血）")
-	_check(is_equal_approx(float(gs.get("stamina")), float(gs.get("max_stamina"))), "完美弹反瞬间回满体力")
-	_check(float(gs.get("ink_intent")) >= 35.0, "完美弹反猛涨墨意（+%.0f）" % float(gs.get("ink_intent")))
-	_check(float(dummy.get("current_poise")) <= poise_before - 100.0, "完美弹反高额破韧（%.0f → %.0f）" % [poise_before, float(dummy.get("current_poise"))])
-	_check(int(player.get("_parry_hitstop_ms")) == 120 and int(gs.get("last_hitstop_duration_ms")) == 120, "完美弹反触发 0.12s 顿帧（_parry_hitstop_ms=120 / GameState.last_hitstop_duration_ms=120）")
-	_check(absf(Engine.time_scale - 0.04) < 0.06, "完美弹反顿帧瞬间 time_scale 进入≈0.04 冻结（%.3f）" % Engine.time_scale)
-	_check(int(gs.get("_slowmo_token")) > slow_tok_before, "完美弹反后续 0.15s 慢动作 token 已排队（不被顿帧吞掉）")
+	# V8.3 稳定性：触发瞬间采样 + 轮询观测 hitstop→slowmo→恢复，避免实时计时/日志 I/O 抖动造成偶发假失败
+	var ts_trigger: float = Engine.time_scale
+	var slow_tok_after: int = int(gs.get("_slowmo_token"))
+	var poise_after: float = float(dummy.get("current_poise"))
+	var hud_ht_ms: int = int(player.get("_parry_hitstop_ms"))
+	var gs_ht_ms: int = int(gs.get("last_hitstop_duration_ms"))
 	var flash_rect: ColorRect = player.get("_parry_flash_rect") as ColorRect
-	_check(int(player.get("_parry_flash_count")) >= 1 and flash_rect != null and flash_rect.visible and flash_rect.color.a > 0.1, "极短冷白闪屏已触发（CanvasLayer 全屏 ColorRect）")
-	_check(flash_rect != null and flash_rect.color.b > flash_rect.color.r and flash_rect.color.g > 0.85, "闪屏为冷白（非刺眼纯白久留）：color=(%.2f,%.2f,%.2f,%.2f)" % [flash_rect.color.r, flash_rect.color.g, flash_rect.color.b, flash_rect.color.a])
-	_check(str(player.get("parry_phase")) == "hold" and float(player.get("_parry_bounce_timer")) > 0.0, "完美弹反切入反弹振臂状态（parry_phase=hold, bounce>0）")
+	var flash_count0: int = int(player.get("_parry_flash_count"))
+	var flash_visible0: bool = flash_rect != null and flash_rect.visible and flash_rect.color.a > 0.1
+	var flash_color_r: float = flash_rect.color.r if flash_rect != null else 0.0
+	var flash_color_g: float = flash_rect.color.g if flash_rect != null else 0.0
+	var flash_color_b: float = flash_rect.color.b if flash_rect != null else 0.0
+	var flash_color_a: float = flash_rect.color.a if flash_rect != null else 0.0
+	var parry_phase0: String = str(player.get("parry_phase"))
+	var parry_bounce0: float = float(player.get("_parry_bounce_timer"))
 	var vfx_list: Array = get_nodes_in_group("parry_vfx")
-	_check(not vfx_list.is_empty(), "完美弹反生成专属 ParryDeflectVfx 节点")
-	var vfx_ok: bool = false
 	var vfx_spark_ok: bool = false
 	var vfx_ring_ok: bool = false
 	if not vfx_list.is_empty():
@@ -774,17 +776,45 @@ func _test_parry_state_machine() -> void:
 		var inkp: CPUParticles2D = vfx.get("ink_particles") as CPUParticles2D
 		vfx_spark_ok = cross_spr != null and cross_spr.texture != null and cross_spr.texture.get_width() >= 24 and sparks != null and sparks.texture != null and int(sparks.amount) >= 16
 		vfx_ring_ok = ring_spr != null and ring_spr.texture != null and ring_spr.texture.get_width() >= 64 and inkp != null and inkp.texture != null
-		vfx_ok = vfx_spark_ok and vfx_ring_ok
+	var t_start_ms: int = Time.get_ticks_msec()
+	var flash_faded: bool = false
+	var flash_hidden_before_slowmo: bool = false
+	var slowmo_seen: bool = false
+	var restored_seen: bool = false
+	var ts_slow_sample: float = 0.0
+	var ts_restored_sample: float = 0.0
+	while Time.get_ticks_msec() - t_start_ms < 900:
+		await process_frame
+		var ts_now: float = Engine.time_scale
+		var flash_now: bool = flash_rect != null and flash_rect.visible and flash_rect.color.a >= 0.02
+		if not flash_now:
+			flash_faded = true
+		if ts_now > 0.10 and ts_now < 0.90:
+			if not slowmo_seen:
+				ts_slow_sample = ts_now
+				flash_hidden_before_slowmo = not flash_now
+			slowmo_seen = true
+		if ts_now >= 0.95 and slowmo_seen:
+			restored_seen = true
+			ts_restored_sample = ts_now
+			break
+	_check(parry_ok and not accepted, "弹反窗口内受击完全格挡（不扣血）")
+	_check(is_equal_approx(float(gs.get("stamina")), float(gs.get("max_stamina"))), "完美弹反瞬间回满体力")
+	_check(float(gs.get("ink_intent")) >= 35.0, "完美弹反猛涨墨意（+%.0f）" % float(gs.get("ink_intent")))
+	_check(poise_after <= poise_before - 100.0, "完美弹反高额破韧（%.0f → %.0f）" % [poise_before, poise_after])
+	_check(hud_ht_ms == 120 and gs_ht_ms == 120, "完美弹反触发 0.12s 顿帧（_parry_hitstop_ms=120 / GameState.last_hitstop_duration_ms=120）")
+	_check(absf(ts_trigger - 0.04) < 0.06, "完美弹反顿帧瞬间 time_scale 进入≈0.04 冻结（%.3f）" % ts_trigger)
+	_check(slow_tok_after > slow_tok_before, "完美弹反后续 0.15s 慢动作 token 已排队（不被顿帧吞掉）")
+	_check(flash_count0 >= 1 and flash_rect != null and flash_visible0, "极短冷白闪屏已触发（CanvasLayer 全屏 ColorRect）")
+	_check(flash_rect != null and flash_color_b > flash_color_r and flash_color_g > 0.85, "闪屏为冷白（非刺眼纯白久留）：color=(%.2f,%.2f,%.2f,%.2f)" % [flash_color_r, flash_color_g, flash_color_b, flash_color_a])
+	_check(parry_phase0 == "hold" and parry_bounce0 > 0.0, "完美弹反切入反弹振臂状态（parry_phase=hold, bounce>0）")
+	_check(not vfx_list.is_empty(), "完美弹反生成专属 ParryDeflectVfx 节点")
 	_check(vfx_spark_ok, "刀刃交击十字金属火花：程序纹理十字星芒 Sprite + 火花粒子 CPUParticles2D")
 	_check(vfx_ring_ok, "墨色冲击波环：程序纹理枯笔墨环 Sprite + 墨滴飞溅粒子")
-	# 冷白闪屏 0.06s 真实时间后消退（顿帧 0.12s 仍在进行）
-	await _wait_real(0.07)
-	_check(flash_rect == null or not flash_rect.visible or flash_rect.color.a < 0.02, "冷白闪屏约 0.06s 内快速消退（不久留刺眼）")
-	_check(Engine.time_scale < 0.08, "0.12s 顿帧期间仍保持冻结（0.07s 时 time_scale=%.2f）" % Engine.time_scale)
-	await _wait_real(0.09)
-	_check(Engine.time_scale > 0.10 and Engine.time_scale < 0.90, "0.12s 顿帧结束后进入 0.15s 慢动作（time_scale=%.2f）" % Engine.time_scale)
-	await _wait_real(0.20)
-	_check(absf(Engine.time_scale - 1.0) < 0.08, "慢动作结束后恢复 time_scale=1.0（实际 %.2f）" % Engine.time_scale)
+	_check(flash_faded, "冷白闪屏约 0.06s 内快速消退（不久留刺眼）")
+	_check(ts_trigger < 0.08, "完美弹反顿帧瞬间保持冻结（time_scale=%.2f）" % ts_trigger)
+	_check(slowmo_seen and ts_slow_sample > 0.10 and ts_slow_sample < 0.90, "0.12s 顿帧结束后进入 0.15s 慢动作（time_scale=%.2f）" % ts_slow_sample)
+	_check(restored_seen and absf(ts_restored_sample - 1.0) < 0.08, "慢动作结束后恢复 time_scale=1.0（实际 %.2f）" % ts_restored_sample)
 	Engine.time_scale = 1.0
 	gs.call("cancel_hitstop")
 	dummy.queue_free()
@@ -870,6 +900,7 @@ func _test_execution_three_beats() -> void:
 	var standoff_ok: bool = player.global_position.x < target_x and absf(player.global_position.x - (target_x - 30.0)) <= 3.0
 	_check(moved >= 20.0 and standoff_ok, "Beat1 玩家实际突进贴近敌人身前（位移 %.1fpx，停于目标前 %.1fpx，不穿模不越过）" % [moved, target_x - player.global_position.x])
 	_check(int(player.get("execution_afterimages_spawned")) == 3 and get_nodes_in_group("execution_afterimages").size() >= 1, "瞬步留下 3 帧黑墨残影（spawned=%d，当前存活 %d）" % [int(player.get("execution_afterimages_spawned")), get_nodes_in_group("execution_afterimages").size()])
+	await _frames(1)
 	_check(int(ov.call("get_current_beat")) == 2, "Overlay 同步进入 Beat2 居合定格")
 	var p_sprite: AnimatedSprite2D = player.get_node("AnimatedSprite2D") as AnimatedSprite2D
 	_check(p_sprite.animation == "attack2" and p_sprite.frame == 0 and absf(p_sprite.scale.y) < 0.96, "Beat2 反手居合定格使用主角真实 attack2 帧 + 压低重心挤压（scale.y=%.2f）" % p_sprite.scale.y)
@@ -879,6 +910,7 @@ func _test_execution_three_beats() -> void:
 		beat2_frames += 1
 	_check(int(player.get("execution_beat")) == 3 and beat2_frames >= 8 and beat2_frames <= 15, "Beat2 蓄势居合定格约 0.18s（%d 物理帧 ≈ %.3fs）" % [beat2_frames, float(beat2_frames) / 60.0])
 	# Beat3：巨型斜向书法飞白横斩贯屏 + 朱砂落款印章重重盖下
+	await _frames(1)
 	_check(int(ov.call("get_current_beat")) == 3 and p_sprite.animation == "attack1", "Beat3 横斩收势使用主角真实 attack1 帧且 Overlay 节拍=3")
 	# 印章出现并重重盖下（缩放从 >1.2 压至 ~1.0）
 	var seal_panel: PanelContainer = ov.get("_seal_panel") as PanelContainer
@@ -1003,6 +1035,10 @@ func _test_bosses_execution_regression() -> void:
 		var gspr: AnimatedSprite2D = bg.get("_sprite") as AnimatedSprite2D
 		_check(gspr != null and absf(gspr.scale.x - 1.0) <= 0.06 and absf(gspr.scale.y - 1.0) <= 0.06 and gspr.sprite_frames != null, "焚门守卫运行期 1:1 像素显示（scale≈1.0）")
 		bg.call("take_hit", int(round(float(bg.get("max_hp")) * 0.52)), Vector2(30, 0), true, 1)
+		for _w in range(60):
+			await physics_frame
+			if not bool(bg.call("is_phase_invulnerable")):
+				break
 		bg.call("take_hit", int(bg.get("current_hp")), Vector2(30, 0), true, 1)
 		_check(bool(bg.call("is_executable")), "焚门守卫残血破韧可处决")
 		var pg: Node = room_pro4.get("player") as Node

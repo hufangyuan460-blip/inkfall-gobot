@@ -155,6 +155,15 @@ var last_hitstop_ms: int = 0
 
 # ---- V8 技能轮盘 / 技能全程无敌帧 / 施法状态 ----
 var _skill_wheel_open: bool = false
+var _wheel_trigger_held: bool = false
+var _wheel_suppress_until_release: bool = false
+var _wheel_consumed_keys: Dictionary = {}
+var _wheel_consumed_buttons: Dictionary = {}
+var _wheel_feedback_text: String = ""
+var _wheel_feedback_until_ms: int = 0
+var _last_wheel_trigger_ms: int = 0
+var last_time_stop_gourd_use: Dictionary = {}
+var last_time_stop_item_use: Dictionary = {}
 var _is_casting_skill: bool = false
 var _skill_iframe_active: bool = false
 var _skill_cast_timer: float = 0.0
@@ -404,6 +413,12 @@ func clear_all_inputs() -> void:
 	if _skill_wheel_open or GameState.skill_wheel_active:
 		_skill_wheel_open = false
 		GameState.set_skill_wheel_active(false)
+	_wheel_trigger_held = false
+	_wheel_suppress_until_release = false
+	_wheel_consumed_keys.clear()
+	_wheel_consumed_buttons.clear()
+	_wheel_feedback_text = ""
+	_wheel_feedback_until_ms = 0
 	if _is_casting_skill or _skill_iframe_active:
 		_end_skill_cast()
 	_move_stack.clear()
@@ -471,6 +486,8 @@ func _sync_hitbox_transform() -> void:
 func _input(event: InputEvent) -> void:
 	if _is_dead or not controls_enabled or not combat_enabled or SceneRouter.is_transitioning or get_tree().paused:
 		return
+	if _skill_wheel_open or GameState.skill_wheel_active:
+		return
 	if InputConfigSystem.is_listening():
 		return
 	if event is InputEventMouseButton:
@@ -490,23 +507,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if InputConfigSystem.is_listening():
 		return
-
-	# ---- V8 时停技能轮盘：按住 Q / RT 开轮盘，方向键/WASD/左摇杆四向触发技能，松开即关 ----
-	if event.is_action_pressed("skill_wheel") and not event.is_echo():
-		if combat_enabled and not execution_active and _hurt_timer <= 0.0 and not _is_casting_skill:
-			open_skill_wheel()
-			get_viewport().set_input_as_handled()
-		return
-	if event.is_action_released("skill_wheel"):
-		if _skill_wheel_open:
-			close_skill_wheel()
-			get_viewport().set_input_as_handled()
-		return
-	if _skill_wheel_open:
-		var wheel_slot: int = _resolve_wheel_slot_from_event(event)
-		if wheel_slot >= 0:
-			trigger_skill_wheel_slot(wheel_slot)
-			get_viewport().set_input_as_handled()
+	# V8.3 RT/Q 时停轮盘 + 轮盘内 Y/X/B/A、1-4/I/J/K/L、LB/↑葫芦、←/→丹药 全部在此消费
+	if _handle_wheel_input(event):
 		return
 	if _is_casting_skill:
 		return
@@ -642,11 +644,17 @@ func try_use_gourd() -> int:
 	if _is_dead or not controls_enabled:
 		return 0
 	if GameState.gourd_charges <= 0:
-		show_micro_hint("灯油葫芦已空 · 回引魂灯休整补充", 1.4)
+		if not _skill_wheel_open:
+			show_micro_hint("灯油葫芦已空 · 回引魂灯休整补充", 1.4)
+		return 0
+	if GameState.current_hp >= GameState.max_hp:
+		if not _skill_wheel_open:
+			show_micro_hint("气血已满 · 无需饮用灯油", 1.1)
 		return 0
 	var healed: int = GameState.use_gourd()
 	if healed <= 0:
-		show_micro_hint("气血已满 · 无需饮用灯油", 1.1)
+		if not _skill_wheel_open:
+			show_micro_hint("气血已满 · 无需饮用灯油", 1.1)
 		return 0
 	_gourd_flash_timer = 0.42
 	_play_anim("attack2", true)
@@ -656,7 +664,8 @@ func try_use_gourd() -> int:
 		{"pool": "swing_charge", "delay_ms": 130, "volume_db": -8.0},
 		{"pool": "ui_equip", "delay_ms": 170, "volume_db": -6.0},
 	])
-	show_micro_hint("饮灯油葫芦 · 气血 +%d（余 %d/%d）" % [healed, GameState.gourd_charges, GameState.gourd_max_charges], 1.5)
+	if not _skill_wheel_open:
+		show_micro_hint("饮灯油葫芦 · 气血 +%d（余 %d/%d）" % [healed, GameState.gourd_charges, GameState.gourd_max_charges], 1.5)
 	var parent_node: Node = get_parent()
 	if parent_node != null:
 		var vfx: InkSkillVfx = InkSkillVfx.new()
@@ -1389,21 +1398,33 @@ func _draw() -> void:
 
 
 func open_skill_wheel() -> bool:
-	if _is_dead or not controls_enabled or not combat_enabled or _hurt_timer > 0.0 or execution_active:
+	# V8.3：攻击后摇/受击硬直中允许快速切入时停；仅死亡/处决演出/暂停/模态/切房拒绝
+	if _is_dead or not controls_enabled or not combat_enabled or execution_active:
 		return false
-	if _is_casting_skill:
+	if get_tree() != null and get_tree().paused:
+		return false
+	if SceneRouter.is_transitioning:
 		return false
 	if _skill_wheel_open:
 		return true
 	_skill_wheel_open = true
 	GameState.set_skill_wheel_active(true)
+	if not GameState.skill_wheel_active:
+		_skill_wheel_open = false
+		return false
+	_last_wheel_trigger_ms = Time.get_ticks_msec()
+	if _micro_hint_panel != null and is_instance_valid(_micro_hint_panel):
+		_micro_hint_panel.visible = false
 	return true
 
 
 func close_skill_wheel() -> void:
 	if not _skill_wheel_open and not GameState.skill_wheel_active:
 		return
+	var was_trigger_held: bool = _wheel_trigger_held
 	_skill_wheel_open = false
+	if was_trigger_held:
+		_wheel_suppress_until_release = true
 	if GameState.skill_wheel_active:
 		GameState.set_skill_wheel_active(false)
 
@@ -1412,81 +1433,236 @@ func is_skill_wheel_open() -> bool:
 	return _skill_wheel_open
 
 
-## 轮盘方向解析：上/右/下/左 → 槽位 0/1/2/3
-func _resolve_wheel_slot_from_event(event: InputEvent) -> int:
+func _wheel_set_feedback(text: String) -> void:
+	_wheel_feedback_text = text
+	_wheel_feedback_until_ms = Time.get_ticks_msec() + 1800
+	if _micro_hint_panel != null and is_instance_valid(_micro_hint_panel):
+		_micro_hint_panel.visible = false
+
+
+func get_wheel_feedback_text() -> String:
+	if Time.get_ticks_msec() <= _wheel_feedback_until_ms:
+		return _wheel_feedback_text
+	return ""
+
+
+func _wheel_key_code(kev: InputEventKey) -> int:
+	var code: int = int(kev.physical_keycode)
+	if code == 0:
+		code = int(kev.keycode)
+	return code
+
+
+func _wheel_slot_from_event(event: InputEvent) -> int:
 	if event is InputEventKey:
 		var kev: InputEventKey = event as InputEventKey
 		if not kev.pressed or kev.echo:
 			return -1
-		var code: int = int(kev.physical_keycode)
-		if code == 0:
-			code = int(kev.keycode)
-		match code:
-			KEY_W, KEY_UP:
-				return 0
-			KEY_D, KEY_RIGHT:
-				return 1
-			KEY_S, KEY_DOWN:
-				return 2
-			KEY_A, KEY_LEFT:
-				return 3
-		return -1
+		return InputConfigSystem.get_wheel_slot_for_key_code(_wheel_key_code(kev))
 	if event is InputEventJoypadButton:
 		var jb: InputEventJoypadButton = event as InputEventJoypadButton
 		if not jb.pressed:
 			return -1
-		match int(jb.button_index):
-			JOY_BUTTON_DPAD_UP:
-				return 0
-			JOY_BUTTON_DPAD_RIGHT:
-				return 1
-			JOY_BUTTON_DPAD_DOWN:
-				return 2
-			JOY_BUTTON_DPAD_LEFT:
-				return 3
-		return -1
-	if event is InputEventJoypadMotion:
-		var jm: InputEventJoypadMotion = event as InputEventJoypadMotion
-		if absf(jm.axis_value) < 0.5:
-			return -1
-		if int(jm.axis) == JOY_AXIS_LEFT_Y:
-			return 0 if jm.axis_value < 0.0 else 2
-		if int(jm.axis) == JOY_AXIS_LEFT_X:
-			return 1 if jm.axis_value > 0.0 else 3
-		return -1
-	if event is InputEventAction:
-		var act: String = str((event as InputEventAction).action)
-		if not (event as InputEventAction).pressed:
-			return -1
-		match act:
-			"jump", "ui_up", "move_up":
-				return 0
-			"move_right", "ui_right":
-				return 1
-			"move_down", "ui_down":
-				return 2
-			"move_left", "ui_left":
-				return 3
+		return InputConfigSystem.get_wheel_slot_for_joy_button(int(jb.button_index))
 	return -1
 
 
-## 轮盘槽位触发（组合键唯一入口）：先关轮盘恢复流速，再统一施法
+## 兼容旧名（测试/调试）：只识别 V8.3 新键位，旧方向/摇杆选技能已移除。
+func _resolve_wheel_slot_from_event(event: InputEvent) -> int:
+	return _wheel_slot_from_event(event)
+
+
+func _is_wheel_slot_related_event(event: InputEvent) -> bool:
+	if event is InputEventJoypadButton:
+		var jb: InputEventJoypadButton = event as InputEventJoypadButton
+		var b: int = int(jb.button_index)
+		return b == JOY_BUTTON_Y or b == JOY_BUTTON_X or b == JOY_BUTTON_B or b == JOY_BUTTON_A \
+			or b == JOY_BUTTON_LEFT_SHOULDER or b == JOY_BUTTON_DPAD_UP \
+			or b == JOY_BUTTON_DPAD_LEFT or b == JOY_BUTTON_DPAD_RIGHT
+	if event is InputEventKey:
+		var kev: InputEventKey = event as InputEventKey
+		var c: int = _wheel_key_code(kev)
+		if InputConfigSystem.is_wheel_slot_key_code(c):
+			return true
+		return c == KEY_H or c == KEY_5 or c == KEY_Z or c == KEY_C or c == KEY_BRACKETLEFT or c == KEY_BRACKETRIGHT
+	return false
+
+
+## V8.3 轮盘/时停输入统一入口：返回 true 表示已消费。
+func _handle_wheel_input(event: InputEvent) -> bool:
+	# 1) 先吞掉轮盘期间按下按键/按钮的释放事件（时停结束后也不漏到跳跃/普攻/闪避）
+	if event is InputEventKey:
+		var kre: InputEventKey = event as InputEventKey
+		if not kre.pressed:
+			var rc: int = _wheel_key_code(kre)
+			if _wheel_consumed_keys.has(rc):
+				_wheel_consumed_keys.erase(rc)
+				get_viewport().set_input_as_handled()
+				return true
+	if event is InputEventJoypadButton:
+		var jbr: InputEventJoypadButton = event as InputEventJoypadButton
+		if not jbr.pressed:
+			var rb: int = int(jbr.button_index)
+			if _wheel_consumed_buttons.has(rb):
+				_wheel_consumed_buttons.erase(rb)
+				get_viewport().set_input_as_handled()
+				return true
+
+	# 2) 触发键按下/松开
+	if event.is_action_pressed("skill_wheel") and not event.is_echo():
+		_wheel_trigger_held = true
+		_wheel_suppress_until_release = false
+		if combat_enabled and not execution_active and not _is_dead and open_skill_wheel():
+			get_viewport().set_input_as_handled()
+			return true
+		return false
+	if event.is_action_released("skill_wheel"):
+		_wheel_trigger_held = false
+		_wheel_suppress_until_release = false
+		if _skill_wheel_open:
+			close_skill_wheel()
+			get_viewport().set_input_as_handled()
+			return true
+		return false
+
+	# 3) 轮盘开启期间：严格消费全部相关输入
+	if _skill_wheel_open:
+		if event is InputEventJoypadButton:
+			var jb: InputEventJoypadButton = event as InputEventJoypadButton
+			var btn: int = int(jb.button_index)
+			if jb.pressed:
+				_wheel_consumed_buttons[btn] = true
+				var slot: int = InputConfigSystem.get_wheel_slot_for_joy_button(btn)
+				if slot >= 0:
+					trigger_skill_wheel_slot(slot)
+				elif btn == JOY_BUTTON_LEFT_SHOULDER or btn == JOY_BUTTON_DPAD_UP:
+					time_stop_use_gourd()
+				elif btn == JOY_BUTTON_DPAD_LEFT:
+					time_stop_use_consumable(-1)
+				elif btn == JOY_BUTTON_DPAD_RIGHT:
+					time_stop_use_consumable(1)
+			get_viewport().set_input_as_handled()
+			return true
+		if event is InputEventJoypadMotion:
+			# 旧左摇杆方向选技能彻底移除：轮盘期间摇杆输入直接消费不选技能
+			get_viewport().set_input_as_handled()
+			return true
+		if event is InputEventKey:
+			var kev: InputEventKey = event as InputEventKey
+			var code: int = _wheel_key_code(kev)
+			if kev.pressed and not kev.echo:
+				_wheel_consumed_keys[code] = true
+				var slot2: int = InputConfigSystem.get_wheel_slot_for_key_code(code)
+				if slot2 >= 0:
+					trigger_skill_wheel_slot(slot2)
+				elif code == KEY_H or code == KEY_5:
+					time_stop_use_gourd()
+				elif code == KEY_Z or code == KEY_BRACKETLEFT:
+					time_stop_use_consumable(-1)
+				elif code == KEY_C or code == KEY_BRACKETRIGHT:
+					time_stop_use_consumable(1)
+			get_viewport().set_input_as_handled()
+			return true
+		if event is InputEventMouseButton:
+			get_viewport().set_input_as_handled()
+			return true
+		return false
+
+	# 4) 施放/取消后仍按住 RT 的余键锁存：吞掉 Y/X/B/A 等，松开触发键后立即恢复正常动作
+	if _wheel_trigger_held or _wheel_suppress_until_release:
+		if _is_wheel_slot_related_event(event):
+			if event is InputEventKey and (event as InputEventKey).pressed:
+				_wheel_consumed_keys[_wheel_key_code(event as InputEventKey)] = true
+			elif event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed:
+				_wheel_consumed_buttons[int((event as InputEventJoypadButton).button_index)] = true
+			get_viewport().set_input_as_handled()
+			return true
+	return false
+
+
+## V8.3 时停态喝灯油葫芦：消耗真实次数 + 回血 + 独立 UI/音效/回复特效
+func time_stop_use_gourd() -> int:
+	last_time_stop_gourd_use = {"ok": false, "healed": 0, "remaining": GameState.gourd_charges}
+	if GameState.gourd_charges <= 0:
+		_wheel_set_feedback("灯油葫芦已空 · 回引魂灯休整补充")
+		return 0
+	if GameState.current_hp >= GameState.max_hp:
+		_wheel_set_feedback("气血已满 · 无需饮用灯油")
+		return 0
+	var charges_before: int = GameState.gourd_charges
+	var healed: int = int(try_use_gourd())
+	if healed > 0:
+		last_time_stop_gourd_use = {
+			"ok": true,
+			"healed": healed,
+			"charges_before": charges_before,
+			"remaining": GameState.gourd_charges,
+			"hp_after": GameState.current_hp,
+			"feedback": "饮灯油葫芦 · 气血 +%d（余 %d/%d）" % [healed, GameState.gourd_charges, GameState.gourd_max_charges],
+		}
+		_wheel_set_feedback(str(last_time_stop_gourd_use["feedback"]))
+	else:
+		last_time_stop_gourd_use = {"ok": false, "healed": 0, "remaining": GameState.gourd_charges}
+	return healed
+
+
+## V8.3 时停态切换并使用快捷栏消耗品（真实扣背包数量 + 回复特效 + 不退出时停）
+func time_stop_use_consumable(dir: int) -> Dictionary:
+	var res: Dictionary = GameState.use_quick_consumable(dir)
+	last_time_stop_item_use = res
+	if bool(res.get("ok", false)):
+		var txt: String = "服%s · %s（余 %d）" % [str(res.get("name", "丹药")), str(res.get("effect_text", "")), int(res.get("remaining", 0))]
+		_wheel_set_feedback(txt)
+		AudioManager.play_layered_sfx([
+			{"pool": "ui_equip", "delay_ms": 0, "volume_db": -3.0},
+			{"pool": "gourd_drink", "delay_ms": 40, "volume_db": -8.0},
+		])
+		_spawn_time_stop_recovery_fx(str(res.get("item_id", "")))
+		_gourd_flash_timer = 0.34
+	else:
+		_wheel_set_feedback("无可用丹药")
+	return res
+
+
+func _spawn_time_stop_recovery_fx(item_id: String) -> void:
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return
+	var vfx: InkSkillVfx = InkSkillVfx.new()
+	vfx.global_position = global_position + Vector2(0.0, -22.0)
+	if item_id == "med_ink_pill":
+		vfx.setup("ward_shield", facing, "#4a9eff", "#bfe4ff")
+	else:
+		vfx.setup("ward_shield", facing, "#38c97a", "#d8ffe8")
+	parent_node.add_child(vfx)
+
+
+## 轮盘槽位触发（组合键唯一入口）：不可施放时保持时停轮盘并提示；可施放时平滑关轮盘恢复流速再统一施法
 func trigger_skill_wheel_slot(slot_index: int) -> bool:
+	var ask_pre: Node = get_node_or_null("/root/ActiveSkillSystem")
+	if ask_pre == null:
+		return false
+	var pre_check: Dictionary = ask_pre.call("can_cast_slot", slot_index) as Dictionary
+	if not bool(pre_check.get("ok", false)):
+		var reason_pre: String = str(pre_check.get("reason", "招式不可施放"))
+		if not reason_pre.is_empty():
+			show_micro_hint(reason_pre, 1.1)
+			_wheel_set_feedback(reason_pre)
+		return false
 	if _skill_wheel_open:
 		close_skill_wheel()
 	var ok: bool = try_cast_active_skill(slot_index)
 	if not ok:
-		var ask: Node = get_node_or_null("/root/ActiveSkillSystem")
-		if ask != null:
-			var check: Dictionary = ask.call("can_cast_slot", slot_index) as Dictionary
-			var reason: String = str(check.get("reason", "招式不可施放"))
-			if not reason.is_empty():
-				show_micro_hint(reason, 1.1)
+		var check: Dictionary = ask_pre.call("can_cast_slot", slot_index) as Dictionary
+		var reason: String = str(check.get("reason", "招式不可施放"))
+		if not reason.is_empty():
+			show_micro_hint(reason, 1.1)
+			_wheel_set_feedback(reason)
 	return ok
 
 
 func try_cast_active_skill(slot_index: int) -> bool:
-	if _is_dead or not controls_enabled or not combat_enabled or _hurt_timer > 0.0 or execution_active:
+	if _is_dead or not controls_enabled or not combat_enabled or execution_active:
 		return false
 	if _skill_wheel_open:
 		close_skill_wheel()
@@ -1996,6 +2172,9 @@ func take_hit(damage: int, from_x: float, attacker: Node = null, is_red_glint: b
 
 	var defense: int = maxi(0, int(GameState.computed_stats.get("defense", 0)))
 	var mitigated: int = maxi(1, damage - int(floor(float(defense) * 0.5)))
+	if _skill_wheel_open:
+		# V8.3 受击即平滑退出时停轮盘（不误判为暂停/模态关闭）
+		close_skill_wheel()
 	var remaining: int = GameState.damage_player(mitigated)
 	if remaining <= 0:
 		_die()

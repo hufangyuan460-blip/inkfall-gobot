@@ -1,20 +1,21 @@
 extends CanvasLayer
 class_name SkillWheelOverlay
-## 《墨劫》V8 时停技能轮盘（按住 Q / 手柄 RT 触发）：
-## - 冷墨暗角（vignette shader）+ 主角周围淡出的水墨十字轮盘；
+## 《墨劫》V8.3 时停技能轮盘（按住 Q / 手柄 RT 触发）：
+## - 暗墨晕影 + 冷灰去色后处理（skill_wheel_vignette.gdshader）+ 平滑时停（GameState 缓动至 0.04）；
 ## - 四向对应 4 分类单槽位：上=blade_wave / 右=dash_step / 下=seal_break / 左=lantern_ward；
-## - 每槽显示真实技能图标、名称、耗墨意、剩余/最大冷却、按键提示（Q+W/D/S/A 或 RT+↑/→/↓/←）；
+## - 锁定映射：手柄 RT+Y/B/A/X（上Y/右B/下A/左X），键盘 Q+1/I、2/J、3/K、4/L；
+## - 每槽显示真实技能图标、名称、耗墨意、冷却、键位 glyph；底部提示 LB/↑ 葫芦、←/→ 丹药；反馈条显示时停嗑药 UI；
 ## - 冷却中 / 墨意不足灰显并变红提示但不可释放；暂停/模态/切房/死亡由 GameState 自动关闭。
 
 const SLOT_COUNT: int = 4
 const SLOT_DIR_NAMES: Array[String] = ["Up", "Right", "Down", "Left"]
 const SLOT_OFFSETS: Array[Vector2] = [
-	Vector2(0.0, -46.0),
-	Vector2(66.0, 0.0),
-	Vector2(0.0, 46.0),
-	Vector2(-66.0, 0.0),
+	Vector2(0.0, -44.0),
+	Vector2(68.0, 0.0),
+	Vector2(0.0, 44.0),
+	Vector2(-68.0, 0.0),
 ]
-const CARD_SIZE: Vector2 = Vector2(66.0, 32.0)
+const CARD_SIZE: Vector2 = Vector2(70.0, 32.0)
 
 var player_ref: Node2D = null
 var _root: Control = null
@@ -28,6 +29,11 @@ var _slot_cost_labels: Array[Label] = []
 var _slot_cd_labels: Array[Label] = []
 var _slot_key_labels: Array[Label] = []
 var _slot_data: Array[Dictionary] = []
+var _item_hint_panel: PanelContainer = null
+var _gourd_hint_label: Label = null
+var _consumable_hint_label: Label = null
+var _feedback_panel: PanelContainer = null
+var _feedback_label: Label = null
 var _wheel_center: Vector2 = Vector2(240.0, 135.0)
 var _active: bool = false
 var _time: float = 0.0
@@ -214,6 +220,56 @@ func _build_ui() -> void:
 		vb.add_child(key_lbl)
 		_slot_key_labels.append(key_lbl)
 
+	# 底部道具提示条：LB/↑ 葫芦 + ←/→ 丹药
+	_item_hint_panel = PanelContainer.new()
+	_item_hint_panel.name = "WheelItemHintPanel"
+	_item_hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_item_hint_panel.position = Vector2(86.0, 214.0)
+	_item_hint_panel.custom_minimum_size = Vector2(308.0, 24.0)
+	var item_sb: StyleBoxFlat = _style_card(Color(0.84, 0.63, 0.30, 0.90), false)
+	item_sb.bg_color = Color(0.035, 0.052, 0.065, 0.92)
+	item_sb.set_border_width_all(2)
+	_item_hint_panel.add_theme_stylebox_override("panel", item_sb)
+	_root.add_child(_item_hint_panel)
+	var hint_hb: HBoxContainer = HBoxContainer.new()
+	hint_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hint_hb.add_theme_constant_override("separation", 10)
+	hint_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_item_hint_panel.add_child(hint_hb)
+	_gourd_hint_label = Label.new()
+	_gourd_hint_label.name = "WheelGourdHint"
+	_gourd_hint_label.add_theme_font_size_override("font_size", 7)
+	_gourd_hint_label.add_theme_color_override("font_color", Color(0.98, 0.84, 0.54, 0.98))
+	_gourd_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint_hb.add_child(_gourd_hint_label)
+	_consumable_hint_label = Label.new()
+	_consumable_hint_label.name = "WheelConsumableHint"
+	_consumable_hint_label.add_theme_font_size_override("font_size", 7)
+	_consumable_hint_label.add_theme_color_override("font_color", Color(0.62, 0.92, 0.84, 0.98))
+	_consumable_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint_hb.add_child(_consumable_hint_label)
+
+	# 时停嗑药 / 空存量反馈条
+	_feedback_panel = PanelContainer.new()
+	_feedback_panel.name = "WheelFeedbackPanel"
+	_feedback_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_feedback_panel.position = Vector2(96.0, 242.0)
+	_feedback_panel.custom_minimum_size = Vector2(288.0, 20.0)
+	_feedback_panel.visible = false
+	var fb_sb: StyleBoxFlat = _style_card(Color(0.90, 0.74, 0.36, 0.95), false)
+	fb_sb.bg_color = Color(0.06, 0.075, 0.088, 0.94)
+	fb_sb.set_border_width_all(2)
+	_feedback_panel.add_theme_stylebox_override("panel", fb_sb)
+	_root.add_child(_feedback_panel)
+	_feedback_label = Label.new()
+	_feedback_label.name = "WheelFeedbackLabel"
+	_feedback_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_feedback_label.clip_text = true
+	_feedback_label.add_theme_font_size_override("font_size", 7)
+	_feedback_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.72, 1.0))
+	_feedback_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_feedback_panel.add_child(_feedback_label)
+
 
 func set_player_ref(p: Node2D) -> void:
 	player_ref = p
@@ -281,7 +337,7 @@ func _update_center() -> void:
 		# 主角坐标位于脚下的世界点，稍微上移作为轮盘中心
 		sp.y -= 22.0
 		c = sp
-	_wheel_center = Vector2(clampf(c.x, 102.0, 378.0), clampf(c.y, 66.0, 170.0))
+	_wheel_center = Vector2(clampf(c.x, 104.0, 376.0), clampf(c.y, 64.0, 146.0))
 	if _canvas != null:
 		_canvas.set("center", _wheel_center)
 
@@ -297,7 +353,16 @@ func _refresh() -> void:
 		var cd_lbl: Label = _slot_cd_labels[i]
 		var key_lbl: Label = _slot_key_labels[i]
 		key_lbl.text = InputConfigSystem.get_wheel_combo_label(i)
-		var data: Dictionary = {"slot": i, "skill_id": sid, "keystroke": key_lbl.text, "category": ActiveSkillSystem.get_slot_category(i)}
+		var data: Dictionary = {
+			"slot": i,
+			"skill_id": sid,
+			"keystroke": key_lbl.text,
+			"pad_key": InputConfigSystem.get_wheel_pad_label(i),
+			"kb_key": InputConfigSystem.get_wheel_kb_label(i),
+			"pad_combo": "RT+%s" % InputConfigSystem.get_wheel_pad_label(i),
+			"kb_combo": "Q+%s" % InputConfigSystem.get_wheel_kb_label(i),
+			"category": ActiveSkillSystem.get_slot_category(i),
+		}
 		if sid.is_empty():
 			name_lbl.text = "未装配"
 			cost_lbl.text = "—"
@@ -361,8 +426,29 @@ func _refresh() -> void:
 		data["direction"] = ["up", "right", "down", "left"][i]
 		_slot_data[i] = data
 	_layout_slots()
+	_refresh_item_hints()
 	if _canvas != null:
 		_canvas.queue_redraw()
+
+
+func _refresh_item_hints() -> void:
+	if _gourd_hint_label != null:
+		var gourd_mode: String = "LB/↑" if InputConfigSystem.last_input_device == InputConfigSystem.DEVICE_GP else "H"
+		_gourd_hint_label.text = "[%s] 灯油葫芦 %d/%d" % [gourd_mode, GameState.gourd_charges, GameState.gourd_max_charges]
+	if _consumable_hint_label != null:
+		var info: Dictionary = GameState.get_current_quick_consumable_info()
+		var cnt: int = int(info.get("count", 0))
+		var cons_mode: String = "←/→" if InputConfigSystem.last_input_device == InputConfigSystem.DEVICE_GP else "Z/C"
+		if cnt > 0:
+			_consumable_hint_label.text = "[%s] %s ×%d" % [cons_mode, str(info.get("name", "丹药")), cnt]
+		else:
+			_consumable_hint_label.text = "[%s] 无可用丹药" % cons_mode
+	if _feedback_panel != null and _feedback_label != null:
+		var txt: String = ""
+		if player_ref != null and is_instance_valid(player_ref) and player_ref.has_method("get_wheel_feedback_text"):
+			txt = str(player_ref.call("get_wheel_feedback_text"))
+		_feedback_panel.visible = not txt.is_empty()
+		_feedback_label.text = txt
 
 
 func slot_ready_reset() -> void:
@@ -441,3 +527,36 @@ func get_canvas_node() -> Control:
 
 func has_cold_ink_vignette() -> bool:
 	return _vignette != null and _vignette_mat != null
+
+
+func has_desaturate_shader() -> bool:
+	return _vignette_mat != null and _vignette_mat.shader != null and _vignette_mat.shader.code.contains("desaturate_amount")
+
+
+func get_vignette_alpha() -> float:
+	if _vignette_mat != null:
+		return float(_vignette_mat.get_shader_parameter("active"))
+	return 0.0
+
+
+func get_item_hint_texts() -> Dictionary:
+	return {
+		"gourd": _gourd_hint_label.text if _gourd_hint_label != null else "",
+		"consumable": _consumable_hint_label.text if _consumable_hint_label != null else "",
+	}
+
+
+func get_feedback_text() -> String:
+	return _feedback_label.text if _feedback_label != null and _feedback_panel != null and _feedback_panel.visible else ""
+
+
+func is_feedback_visible() -> bool:
+	return _feedback_panel != null and _feedback_panel.visible
+
+
+func get_item_hint_panel() -> PanelContainer:
+	return _item_hint_panel
+
+
+func get_feedback_panel() -> PanelContainer:
+	return _feedback_panel

@@ -315,8 +315,9 @@ func _run_all() -> void:
 	var pro_boss: Dictionary = (dl.call("get_room", "pro_04") as Dictionary).get("boss", {}) as Dictionary
 	var pro_boss_hp: float = float(pro_boss.get("max_hp", 0))
 	var pro_boss_ttk: float = _ttk_seconds(pro_boss_hp, pro_combo)
-	_check(pro_boss_ttk >= 90.0 and pro_boss_ttk <= 150.0, "normal 序章 Boss 焚门守卫 TTK %.1f 秒（1.5~2.5 分钟，血 %.0f）" % [pro_boss_ttk, pro_boss_hp])
-	_check(pro_boss_ttk * 0.5 >= 30.0 and pro_boss_ttk * 0.5 <= 90.0, "焚门守卫两阶段各约 %.0f 秒（50%% 转阶段）" % (pro_boss_ttk * 0.5))
+	_check(pro_boss_hp >= 9100.0 and pro_boss_hp <= 9800.0, "V8.3 下调后序章 Boss 基础血量在 9100~9800（血 %.0f）" % pro_boss_hp)
+	_check(pro_boss_ttk >= 55.0 and pro_boss_ttk <= 100.0, "normal 序章 Boss 焚门守卫 TTK %.1f 秒（约 1~1.6 分钟，血 %.0f）" % [pro_boss_ttk, pro_boss_hp])
+	_check(pro_boss_ttk * 0.5 >= 25.0 and pro_boss_ttk * 0.5 <= 55.0, "焚门守卫两阶段各约 %.0f 秒（50%% 转阶段）" % (pro_boss_ttk * 0.5))
 	var mojia_cfg: Dictionary = (dl.call("get_room", "ch1_04") as Dictionary).get("boss", {}) as Dictionary
 	var mojia_hp: float = float(mojia_cfg.get("max_hp", 0))
 	var mojia_ttk: float = _ttk_seconds(mojia_hp, ch_combo)

@@ -221,14 +221,14 @@ func _build_ui() -> void:
 	btn_dismantle.focus_mode = Control.FOCUS_ALL
 	btn_dismantle.pressed.connect(func() -> void:
 		var res: Dictionary = InventorySystem.dismantle_common_equipment()
-		var cnt: int = int(res.get("dismantled_count", 0))
-		_set_status("已分解凡品 %d 件，得墨晶 %s" % [cnt, str(res.get("gained", {}))])
+		_set_status(InventorySystem.format_dismantle_result_message(res))
 		refresh()
 	)
 	right_v.add_child(btn_dismantle)
 
 	var tip: Label = Label.new()
-	tip.text = "「墨晶给我，我替你把旧兵再淬一层。」\n分解 / 强化均严格走行囊与存档接口。"
+	tip.name = "SmithLoreTip"
+	tip.text = "「残铁回炉，去芜存菁。」\n「墨晶给我，我替你把旧兵再淬一层。」"
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip.add_theme_font_size_override("font_size", 7)
 	tip.add_theme_color_override("font_color", Color(0.68, 0.76, 0.78, 0.88))
@@ -334,8 +334,8 @@ func new_enhance_button(uid: String, lvl: int, max_lvl: int) -> Button:
 func _format_cost(cost: Dictionary) -> String:
 	var parts: Array[String] = []
 	for mid in cost.keys():
-		parts.append("%s×%d" % [str(mid).replace("ink_crystal", "墨晶").replace("ink_jade_shard", "玉片").replace("abyss_ink_core", "玄丹"), int(cost[mid])])
-	return " ".join(parts)
+		parts.append("%s ×%d" % [InventorySystem.get_material_display_name(str(mid)), int(cost[mid])])
+	return "、".join(parts)
 
 
 func enhance_uid(uid: String) -> bool:
@@ -352,7 +352,9 @@ func enhance_uid(uid: String) -> bool:
 func craft_key(from_key_id: String) -> bool:
 	var res: Dictionary = LootChestSystem.craft_key(from_key_id)
 	if bool(res.get("ok", false)):
-		_set_status("钥匙合炼成功：%s → %s" % [from_key_id, str(res.get("to_key_id", ""))])
+		var from_def: Dictionary = DataLoader.get_key_def(from_key_id)
+		var to_def: Dictionary = DataLoader.get_key_def(str(res.get("to_key", res.get("to_key_id", ""))))
+		_set_status("钥匙合炼成功：%s → %s" % [str(from_def.get("name", "低阶钥")), str(to_def.get("name", "高阶钥"))])
 		refresh()
 		return true
 	_set_status("合炼失败：%s" % str(res.get("reason", "")))
@@ -361,6 +363,15 @@ func craft_key(from_key_id: String) -> bool:
 
 func dismantle_commons() -> Dictionary:
 	var res: Dictionary = InventorySystem.dismantle_common_equipment()
-	_set_status("已分解凡品 %d 件" % int(res.get("dismantled_count", 0)))
+	_set_status(InventorySystem.format_dismantle_result_message(res))
 	refresh()
 	return res
+
+
+func get_status_text() -> String:
+	return _status_label.text if _status_label != null else ""
+
+
+func get_lore_tip_text() -> String:
+	var tip: Label = find_child("SmithLoreTip", true, false) as Label
+	return tip.text if tip != null else ""

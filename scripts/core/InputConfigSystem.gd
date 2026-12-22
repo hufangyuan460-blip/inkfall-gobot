@@ -126,6 +126,17 @@ const ACTIONS: Array[Dictionary] = [
 ]
 const LEGACY_ACTIONS_TO_ERASE: Array[String] = ["heavy_attack", "active_skill_1", "active_skill_2", "active_skill_3", "active_skill_4"]
 
+## V8.3 时停技能轮盘锁定映射（槽位 0上/1右/2下/3左）：
+## 手柄 RT + Y/X/B/A（上Y / 右B / 下A / 左X）；键盘 Q + 1/2/3/4 或 I/J/K/L
+const WHEEL_SLOT_PAD_BUTTONS: Array[int] = [JOY_BUTTON_Y, JOY_BUTTON_B, JOY_BUTTON_A, JOY_BUTTON_X]
+const WHEEL_SLOT_PAD_LABELS: Array[String] = ["Y", "B", "A", "X"]
+const WHEEL_SLOT_KB_PRIMARY: Array[int] = [KEY_1, KEY_2, KEY_3, KEY_4]
+const WHEEL_SLOT_KB_SECONDARY: Array[int] = [KEY_I, KEY_J, KEY_K, KEY_L]
+const WHEEL_SLOT_KB_LABELS: Array[String] = ["1/I", "2/J", "3/K", "4/L"]
+const WHEEL_TIME_STOP_GOURD_KEY: int = KEY_H
+const WHEEL_TIME_STOP_CONSUMABLE_PREV_KEY: int = KEY_Z
+const WHEEL_TIME_STOP_CONSUMABLE_NEXT_KEY: int = KEY_C
+
 const JOY_BUTTON_NAMES: Dictionary = {
 	JOY_BUTTON_A: "A",
 	JOY_BUTTON_B: "B",
@@ -690,15 +701,38 @@ func get_action_glyph_compound(action: String) -> String:
 	return get_action_glyph_for_device(action, DEVICE_KB)
 
 
-## 技能轮盘 4 向组合键提示（键鼠 Q+W/Q+D/Q+S/Q+A；手柄 RT+↑/→/↓/←）
+## 技能轮盘 4 槽组合键提示（V8.3：键鼠 Q+1/I、Q+2/J、Q+3/K、Q+4/L；手柄 RT+Y、RT+B、RT+A、RT+X）
 func get_wheel_combo_label(slot_index: int, device: String = "") -> String:
 	var dev: String = device if not device.is_empty() else last_input_device
-	var dirs_arrows: Array[String] = ["↑", "→", "↓", "←"]
-	var dirs_keys: Array[String] = ["W", "D", "S", "A"]
 	var idx: int = clampi(slot_index, 0, 3)
 	if dev == DEVICE_GP:
-		return "%s+%s" % [get_binding_display("skill_wheel", DEVICE_GP), dirs_arrows[idx]]
-	return "%s+%s" % [get_binding_display("skill_wheel", DEVICE_KB), dirs_keys[idx]]
+		return "%s+%s" % [get_binding_display("skill_wheel", DEVICE_GP), WHEEL_SLOT_PAD_LABELS[idx]]
+	return "%s+%s" % [get_binding_display("skill_wheel", DEVICE_KB), WHEEL_SLOT_KB_LABELS[idx]]
+
+func get_wheel_pad_label(slot_index: int) -> String:
+	return WHEEL_SLOT_PAD_LABELS[clampi(slot_index, 0, 3)]
+
+func get_wheel_kb_label(slot_index: int) -> String:
+	return WHEEL_SLOT_KB_LABELS[clampi(slot_index, 0, 3)]
+
+## 原始事件 → 轮盘槽位（仅 Y/X/B/A 与 1-4/I/J/K/L；旧方向键/摇杆彻底移除）
+func get_wheel_slot_for_joy_button(button_index: int) -> int:
+	for i in range(WHEEL_SLOT_PAD_BUTTONS.size()):
+		if WHEEL_SLOT_PAD_BUTTONS[i] == button_index:
+			return i
+	return -1
+
+func get_wheel_slot_for_key_code(code: int) -> int:
+	for i in range(WHEEL_SLOT_KB_PRIMARY.size()):
+		if WHEEL_SLOT_KB_PRIMARY[i] == code or WHEEL_SLOT_KB_SECONDARY[i] == code:
+			return i
+	return -1
+
+func is_wheel_slot_key_code(code: int) -> bool:
+	return get_wheel_slot_for_key_code(code) >= 0
+
+func is_wheel_slot_joy_button(button_index: int) -> bool:
+	return get_wheel_slot_for_joy_button(button_index) >= 0
 
 
 func get_wheel_combo_labels(device: String = "") -> Array[String]:
@@ -733,8 +767,8 @@ func glyphize(template: String) -> String:
 ## HUD 底部极简操作提示（随设备切换；480 宽内不溢出）。
 func get_hud_hint_line() -> String:
 	if last_input_device == DEVICE_GP:
-		return "摇杆移 · A跳 · B闪 · X攻 · LT弹 · RT+方向 墨技 · RB绝墨 · D↑交互 · D↓葫芦 · Back行囊 · Start暂停"
-	return "A/D移 · Space跳 · Shift闪 · J攻 · F弹 · Q+方向 墨技 · V绝墨 · H葫芦 · K灵盘 · Tab行囊"
+		return "摇杆移 · A跳 · B闪 · X攻 · LT弹 · RT+YBXA 墨技 · RB绝墨 · D↑交互 · D↓葫芦 · Back行囊 · Start暂停"
+	return "A/D移 · Space跳 · Shift闪 · J攻 · F弹 · Q+1/2/3/4 墨技 · V绝墨 · H葫芦 · K灵盘 · Tab行囊"
 
 
 # ==================== Listening / rebinding ====================

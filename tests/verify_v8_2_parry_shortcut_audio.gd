@@ -917,9 +917,11 @@ func _test_7_audio_manager_runtime_and_hooks() -> void:
 	# intro_roar 播放 + BGM duck -8dB + 冷却
 	_reset_duck()
 	am.call("clear_sfx_slot_log")
-	am.call("reset_sfx_slot_cooldowns")
 	var intro_ok: bool = bool(am.call("play_sfx_slot", "boss_mojia.intro_roar"))
 	var lg: Dictionary = am.call("get_last_sfx_slot_log") as Dictionary
+	# V8.3 测试稳定性：立即执行第二次同音播放（避免中间多条中文日志耗时越过 50ms 冷却窗），断言不变
+	var skip_ok: bool = bool(am.call("play_sfx_slot", "boss_mojia.intro_roar"))
+	var skip_lg: Dictionary = am.call("get_last_sfx_slot_log") as Dictionary
 	_check(intro_ok and bool(lg.get("loaded", false)) and str(lg.get("path", "")).ends_with("boss_mojia/mojia_intro_roar.ogg"),
 		"play_sfx_slot(boss_mojia.intro_roar) 加载真实录音")
 	_check(bool(lg.get("duck_triggered", false)) and absf(float(lg.get("duck_bgm_db", 0.0)) - (-8.0)) <= 0.01,
@@ -937,9 +939,7 @@ func _test_7_audio_manager_runtime_and_hooks() -> void:
 		"音量微调在 ±1.5dB 内（%+.2f dB）" % (float(lg.get("volume_db", 0.0)) - float(lg.get("volume_base_db", 0.0))))
 	var cd_val: float = float(lg.get("min_interval_sec", 0.0))
 	_check(cd_val >= 0.04 and cd_val <= 0.08, "槽位同音冷却 0.04~0.08s（%.2fs）" % cd_val)
-	# 同音冷却跳过
-	var skip_ok: bool = bool(am.call("play_sfx_slot", "boss_mojia.intro_roar"))
-	var skip_lg: Dictionary = am.call("get_last_sfx_slot_log") as Dictionary
+	# 同音冷却跳过（第二次调用已在首播后立即执行，结果存于 skip_ok / skip_lg）
 	_check(not skip_ok and bool(skip_lg.get("cooldown_skip", false)) and str(skip_lg.get("reason", "")) == "cooldown_skip" \
 		and int(am.get("sfx_slot_cooldown_skip_count")) >= 1,
 		"同音短间隔内第二次播放被冷却跳过（防刷屏）")

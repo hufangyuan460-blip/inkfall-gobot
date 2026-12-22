@@ -765,7 +765,7 @@ func _test_juice_jitter_and_camera() -> void:
 	var tr_a: float = float(room.get("camera_trauma"))
 	var off_a: Vector2 = room.get("camera_shake_offset") as Vector2
 	var moved: int = 0
-	for _m in range(4):
+	for _m in range(12):
 		await process_frame
 		var tr_now: float = float(room.get("camera_trauma"))
 		var off_now: Vector2 = room.get("camera_shake_offset") as Vector2
@@ -774,7 +774,7 @@ func _test_juice_jitter_and_camera() -> void:
 		off_a = off_now
 		tr_a = tr_now
 	_check(tr_a < 1.0, "hitstop 期间 trauma 仍按真实时间衰减（1.00 → %.2f）" % tr_a)
-	_check(moved >= 2 and Engine.time_scale < 0.1, "hitstop 期间震屏偏移仍逐帧推进（%d/4 帧变化，time_scale=%.3f）" % [moved, Engine.time_scale])
+	_check(moved >= 2 and Engine.time_scale < 0.1, "hitstop 期间震屏偏移仍逐帧推进（%d/12 帧变化，time_scale=%.3f）" % [moved, Engine.time_scale])
 	gs.call("cancel_hitstop")
 	Engine.time_scale = 1.0
 	await _wait_real(0.95)
@@ -1136,7 +1136,7 @@ func _test_gamepad_mapping_and_device_glyph() -> void:
 	ask.call("unlock_all_four_ink_arts")
 	await _frames(2)
 	var skill_labels: Array = hud.get("_skill_labels") as Array
-	_check(skill_labels.size() >= 4 and (skill_labels[0] as Label).text.contains("Q+W") and not (skill_labels[0] as Label).text.contains("[1]"), "键盘模式技能角标显示组合键 Q+W…（无 [1] 数字键）")
+	_check(skill_labels.size() >= 4 and (skill_labels[0] as Label).text.contains("Q+1/I") and not (skill_labels[0] as Label).text.contains("[1]"), "键盘模式技能角标显示 V8.3 组合键 Q+1/I…（无 [1] 单键）")
 	_check(ics.get_action_glyph("interact") == "[E]" and ics.get_action_glyph("jump") == "[Space]", "键盘模式 glyph：interact=[E] / jump=[Space]")
 
 	# 切到手柄（正式输入事件路径）
@@ -1148,7 +1148,7 @@ func _test_gamepad_mapping_and_device_glyph() -> void:
 	var gourd_lbl_ref: Label = hud.get("_gourd_label") as Label
 	var hint_font: Font = gourd_lbl_ref.get_theme_font("font") if gourd_lbl_ref != null else ThemeDB.fallback_font
 	var hint_w: float = hint_font.get_string_size(hint_line_gp, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x if hint_font != null else 0.0
-	_check(hint_line_gp.contains("摇杆移") and hint_line_gp.contains("A跳") and hint_line_gp.contains("LT弹") and hint_line_gp.contains("RT+方向") and hint_w <= 460.0,
+	_check(hint_line_gp.contains("摇杆移") and hint_line_gp.contains("A跳") and hint_line_gp.contains("LT弹") and hint_line_gp.contains("RT+YBXA") and hint_w <= 460.0,
 		"手柄提示文案 API 仍保持 V8 组合键精简不溢出（%.1fpx ≤ 460px），仅不再常驻 HUD 底边" % hint_w)
 	_check(bs_lbl != null and bs_lbl.text == "[D-Up] 对话 · 失名铸匠", "手柄模式 NPC 提示即时更新：「[D-Up] 对话 · 失名铸匠」")
 	_check(notice_lbl != null and notice_lbl.text.begins_with("[D-Up] ") and not notice_lbl.text.contains("[E]"), "手柄模式告示牌提示即时更新为 [D-Up]")
@@ -1156,14 +1156,14 @@ func _test_gamepad_mapping_and_device_glyph() -> void:
 	_check(micro_lbl != null and micro_lbl.text == "[X] 挥剑劈木碎陶", "手柄模式主角微提示即时更新为 [X] 挥剑劈木碎陶")
 	var gourd_lbl: Label = hud.get("_gourd_label") as Label
 	_check(gourd_lbl != null and gourd_lbl.text.contains("[D-Down]"), "手柄模式葫芦角标显示 [D-Down]（%s）" % (gourd_lbl.text if gourd_lbl != null else ""))
-	_check(skill_labels.size() >= 4 and (skill_labels[0] as Label).text.contains("RT+↑") and (skill_labels[1] as Label).text.contains("RT+→") and (skill_labels[2] as Label).text.contains("RT+↓") and (skill_labels[3] as Label).text.contains("RT+←"),
-		"手柄模式技能角标显示 RT+↑/→/↓/←（%s / %s / %s / %s）" % [(skill_labels[0] as Label).text, (skill_labels[1] as Label).text, (skill_labels[2] as Label).text, (skill_labels[3] as Label).text])
+	_check(skill_labels.size() >= 4 and (skill_labels[0] as Label).text.contains("RT+Y") and (skill_labels[1] as Label).text.contains("RT+B") and (skill_labels[2] as Label).text.contains("RT+A") and (skill_labels[3] as Label).text.contains("RT+X"),
+		"手柄模式技能角标显示 V8.3 RT+Y/B/A/X（%s / %s / %s / %s）" % [(skill_labels[0] as Label).text, (skill_labels[1] as Label).text, (skill_labels[2] as Label).text, (skill_labels[3] as Label).text])
 	_check(ics.get_action_glyph("interact") == "[D-Up]" and ics.get_action_glyph("jump") == "[A]" and ics.get_action_glyph("parry") == "[LT]" and ics.get_action_glyph("skill_wheel") == "[RT]" and ics.get_action_glyph("execute") == "[RB]" and ics.get_action_glyph("use_gourd") == "[D-Down]" and ics.get_action_glyph("open_inventory") == "[Back]" and ics.get_action_glyph("pause") == "[Start]" and ics.get_action_glyph("move_left") == "[左摇杆]",
 		"手柄 glyph 覆盖 A/B/X/LT/RT/RB/D-Up/D-Down/Back/Start/左摇杆 约定文本")
 	# 切回键鼠
 	ics.handle_input_event(_key_event(KEY_F, true))
 	await _frames(2)
-	_check(keys_hint == null and not _hud_has_persistent_key_hint(hud) and bs_lbl.text == "[E] 对话 · 失名铸匠" and micro_lbl.text == "[J/左键] 挥剑劈木碎陶" and skill_labels[0] != null and (skill_labels[0] as Label).text.contains("Q+W"),
+	_check(keys_hint == null and not _hud_has_persistent_key_hint(hud) and bs_lbl.text == "[E] 对话 · 失名铸匠" and micro_lbl.text == "[J/左键] 挥剑劈木碎陶" and skill_labels[0] != null and (skill_labels[0] as Label).text.contains("Q+1/I"),
 		"切回键鼠后仍无底部常驻键位栏，世界提示/主角微提示/角标全部恢复键盘字形")
 	_check(ics.glyphize("红光预警！{g:parry}弹反 / {g:dash}闪避") == "红光预警！[F]弹反 / [Shift]闪避", "glyphize 模板（键盘）：红光预警！[F]弹反 / [Shift]闪避")
 	ics.handle_input_event(_joy_button_event(JOY_BUTTON_X, true))

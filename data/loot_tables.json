@@ -60,7 +60,9 @@
           "item_weights": {
             "crimson_ink_seal": 50,
             "wpn_ch1_bamboo_blade": 25,
-            "arm_ch1_stop_raincoat": 25
+            "arm_ch1_stop_raincoat": 25,
+            "med_blood_pill": 18,
+            "med_ink_pill": 12
           },
           "chapter_id": "ch0_prologue",
           "tier": "elite"
@@ -85,7 +87,8 @@
           },
           "item_drop_chance": 1.0,
           "item_weights": {
-            "abyss_ink_core": 100
+            "abyss_ink_core": 80,
+            "wpn_ch1_bamboo_blade": 20
           },
           "chapter_id": "ch0_prologue",
           "tier": "boss"
@@ -152,7 +155,9 @@
           "item_weights": {
             "crimson_ink_seal": 40,
             "wpn_ch1_bamboo_blade": 30,
-            "arm_ch1_stop_raincoat": 30
+            "arm_ch1_stop_raincoat": 30,
+            "med_blood_pill": 18,
+            "med_ink_pill": 12
           },
           "chapter_id": "ch1",
           "tier": "elite"
@@ -177,7 +182,8 @@
           },
           "item_drop_chance": 1.0,
           "item_weights": {
-            "abyss_ink_core": 100
+            "abyss_ink_core": 80,
+            "wpn_ch1_patrol_spear": 20
           },
           "chapter_id": "ch1",
           "tier": "boss"

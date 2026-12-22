@@ -434,6 +434,16 @@ func get_equipment_items(chapter_id: String = "", rarity: String = "", slot: Str
 	return out
 
 
+func get_consumable_items() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for iid in _item_order:
+		var item: Dictionary = _items_by_id[iid] as Dictionary
+		var cat: String = str(item.get("category", ""))
+		if cat == "consumable" or cat == "medicine" or cat == "pill":
+			out.append(item)
+	return out
+
+
 func get_chapter_unique_items(chapter_id: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for iid in _item_order:

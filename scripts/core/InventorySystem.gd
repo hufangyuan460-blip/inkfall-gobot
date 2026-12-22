@@ -17,27 +17,39 @@ const GRID_COLS: int = 6
 const GRID_ROWS: int = 5
 const GRID_SIZE: int = GRID_COLS * GRID_ROWS
 
+const RARITY_ORDER: Array[String] = ["common", "spirit", "rare", "mystic", "unique"]
 const RARITY_RANK: Dictionary = {
 	"common": 1,
 	"spirit": 2,
-	"mystic": 3,
-	"unique": 4,
-	"rare": 2,
-	"epic": 3,
+	"rare": 3,
+	"mystic": 4,
+	"unique": 5,
+	"epic": 4,
 }
 
 const RARITY_LABELS: Dictionary = {
-	"common": "素白 · 凡",
-	"spirit": "苍青 · 灵",
-	"mystic": "琥珀 · 玄",
-	"unique": "朱砂金 · 绝",
+	"common": "凡品 · 素灰",
+	"spirit": "良品 · 青玉",
+	"rare": "稀有 · 靛青",
+	"mystic": "极品 · 琥珀",
+	"unique": "绝世 · 朱砂",
 }
 
+## V8.3 五阶稀有度精确色值（与 UiThemeFactory.RARITY_COLORS 保持一致）
 const RARITY_COLORS: Dictionary = {
-	"common": Color(0.84, 0.82, 0.77, 1.0),
-	"spirit": Color(0.36, 0.69, 0.66, 1.0),
-	"mystic": Color(0.85, 0.62, 0.27, 1.0),
-	"unique": Color(0.89, 0.31, 0.23, 1.0),
+	"common": Color(0.541176, 0.560784, 0.588235, 1.0), # #8a8f96 素灰
+	"spirit": Color(0.219608, 0.788235, 0.478431, 1.0), # #38c97a 青玉亮绿
+	"rare": Color(0.290196, 0.619608, 1.0, 1.0),        # #4a9eff 靛青亮蓝
+	"mystic": Color(0.949020, 0.713725, 0.239216, 1.0), # #f2b63d 琥珀亮金
+	"unique": Color(0.937255, 0.294118, 0.247059, 1.0), # #ef4b3f 朱砂赤红
+}
+
+## 分解产物中文名兜底（即使某素材暂未入 items 表也绝不输出英文 key）
+const MATERIAL_CN_FALLBACK: Dictionary = {
+	"ink_crystal": "残墨晶",
+	"ink_jade_shard": "残墨玉片",
+	"abyss_ink_core": "渊墨玄丹",
+	"crimson_ink_seal": "朱砂剑印",
 }
 
 var _next_uid: int = 1
@@ -110,6 +122,8 @@ func get_total_item_count() -> int:
 func get_item_category(item_id: String) -> String:
 	var def: Dictionary = DataLoader.get_item(item_id)
 	var cat: String = str(def.get("category", ""))
+	if cat == "consumable" or cat == "medicine" or cat == "pill":
+		return TAB_CHEST_KEY
 	if not cat.is_empty():
 		return cat
 	if not str(def.get("slot", "")).is_empty():
@@ -526,6 +540,38 @@ func sort_tab(tab_id: String) -> void:
 		)
 	inventory_updated.emit()
 
+
+
+## V8.3 纯中文分解/获得文案：解析字典并通过 items 表 / 兜底中文名逐项拼接，绝不输出 raw Dictionary 或英文 key。
+func get_material_display_name(mat_id: String) -> String:
+	var idef: Dictionary = DataLoader.get_item(mat_id)
+	var nm: String = str(idef.get("name", "")).strip_edges()
+	if not nm.is_empty():
+		return nm
+	if MATERIAL_CN_FALLBACK.has(mat_id):
+		return str(MATERIAL_CN_FALLBACK[mat_id])
+	return "残材"
+
+func format_gained_materials(gained: Dictionary, separator: String = "、") -> String:
+	var parts: Array[String] = []
+	for mat_id in gained.keys():
+		var amt: int = int(gained[mat_id])
+		if amt <= 0:
+			continue
+		parts.append("%s ×%d" % [get_material_display_name(str(mat_id)), amt])
+	if parts.is_empty():
+		return "无所得"
+	return separator.join(parts)
+
+func format_dismantle_result_message(res: Dictionary) -> String:
+	var cnt: int = int(res.get("dismantled_count", 0))
+	var gained: Dictionary = res.get("gained", {}) as Dictionary
+	if cnt <= 0:
+		return "无可分解的未锁定凡品装备"
+	return "已分解凡品 %d 件，获得 %s" % [cnt, format_gained_materials(gained)]
+
+func format_single_dismantle_message(gained: Dictionary) -> String:
+	return "已分解此器，获得 %s" % format_gained_materials(gained)
 
 func get_tab_entries(tab_id: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []

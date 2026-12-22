@@ -34,6 +34,7 @@ var breakable_walls: Array[BreakableWall] = []
 var skill_scrolls: Array[SkillScrollProp] = []
 var active_boss: CharacterBody2D = null
 var smith_menu: SmithMenu = null
+var chest_reward_popup: ChestRewardPopup = null
 var musician_dialog: MusicianDialog = null
 var lore_panel: LorePanel = null
 var npcs: Array[NpcActor] = []
@@ -1132,6 +1133,10 @@ func _build_hud_and_menus() -> void:
 	smith_menu.name = "SmithMenu"
 	add_child(smith_menu)
 
+	chest_reward_popup = ChestRewardPopup.new()
+	chest_reward_popup.name = "ChestRewardPopup"
+	add_child(chest_reward_popup)
+
 	musician_dialog = MusicianDialog.new()
 	musician_dialog.name = "MusicianDialog"
 	musician_dialog.lore_review_requested.connect(_on_musician_lore_review)
@@ -1215,6 +1220,9 @@ func handle_modal_input(event: InputEvent) -> void:
 		return
 	# 按键重绑监听态：全部输入交由 InputConfigSystem 捕获（Esc/B 取消不误关面板）
 	if InputConfigSystem.is_listening():
+		return
+	# V8.3 时停轮盘期间：除暂停外，全部输入交由 Player 轮盘消费（I/K/B/↑ 等不得误开背包/灵盘/交互）
+	if GameState.skill_wheel_active and not event.is_action_pressed("pause"):
 		return
 
 	# 手柄 LB/RB：切换当前模态面板的页签（设置/行囊/五墨灵盘/引魂灯）

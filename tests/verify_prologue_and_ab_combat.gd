@@ -223,8 +223,15 @@ func _run_checks() -> void:
 	_check(gate_boss != null and str(gate_boss.get("boss_id")) == "pro_boss_gatekeeper", "Act 5 spawns BossGatekeeper「焚门守卫」")
 	_check(gate_node != null, "Act 5 renders RuinedGrandGate with GateDoorPanels")
 
-	# 压低 Boss 血量至 ≤18% 触发跪地可处决，再由主角「一笔绝墨」收尾
+	# V8.3：单次超高伤害跨过 50% 阈值先钳制并强制二阶段转场（绝不跳阶段），待吼叫无敌结束后再打入跪地可处决
 	gate_boss.call("take_hit", int(round(float(gate_boss.get("max_hp")) * 0.9)), Vector2(30.0, 0.0), true, 1)
+	_check(int(gate_boss.get("phase")) == 2 and bool(gate_boss.call("is_phase_invulnerable")),
+		"Massive hit in phase 1 is clamped to 50%% and forces phase 2 roar (no phase skip)")
+	for _w in range(60):
+		await physics_frame
+		if not bool(gate_boss.call("is_phase_invulnerable")):
+			break
+	gate_boss.call("take_hit", int(gate_boss.get("current_hp")), Vector2(30.0, 0.0), true, 1)
 	_check(bool(gate_boss.call("is_executable")), "BossGatekeeper enters KNEEL_EXECUTABLE state at low HP")
 	p5.global_position = gate_boss.global_position + Vector2(-30.0, 0.0)
 	var boss_exec_ok: bool = bool(p5.call("try_execute_nearby"))

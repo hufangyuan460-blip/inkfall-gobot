@@ -413,6 +413,12 @@ func _run_all() -> void:
 	_check(int(boss.get("phase")) == 2, "焚门守卫血量过半进入二阶段·炽墨狂袭")
 	_check(is_equal_approx(float(boss.get("arena_left")), 96.0) and is_equal_approx(float(boss.get("arena_right")), 864.0),
 		"二阶段战场边界收紧（96..864）")
+	# V8.3 转阶段短暂无敌/吼叫演出结束再继续输出
+	for _w in range(60):
+		await physics_frame
+		if not bool(boss.call("is_phase_invulnerable")):
+			break
+	_check(not bool(boss.call("is_phase_invulnerable")), "转阶段吼叫结束后解除短暂无敌")
 	boss.call("take_hit", int(boss.get("current_hp")), Vector2(30.0, 0.0), true, 1)
 	_check(bool(boss.call("is_executable")), "残血/破韧后焚门守卫进入可处决状态")
 	p5.global_position = (boss as Node2D).global_position + Vector2(-30.0, 0.0)

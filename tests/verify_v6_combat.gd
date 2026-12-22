@@ -22,6 +22,10 @@ func _frames(n: int) -> void:
 		await process_frame
 
 
+func _wait_real_short(sec: float) -> void:
+	await create_timer(sec, true, false, true).timeout
+
+
 func _physics(n: int) -> void:
 	for _i in range(n):
 		await physics_frame
@@ -221,7 +225,9 @@ func _run_all() -> void:
 	_check(float(gs.get("stamina")) <= 85.0 and float(player.get("_parry_recover_timer")) > 0.0 and not bool(player.get("_is_blocking")),
 		"非完美格挡消耗体力并产生短后摇（stamina %.1f, recover %.2f）" % [float(gs.get("stamina")), float(player.get("_parry_recover_timer"))])
 	_check(int(gs.get("current_hp")) <= hp_before_block, "普通格挡仍承受少量削血")
-	# 完美闪避
+	# 完美闪避（V8.3 测试稳定性：避开 40ms 弹反奖励短间隔，防止无头快跑时被奖励门控吞掉体力回满）
+	await _wait_real_short(0.06)
+	player.set("_last_parry_reward_ms", -100000)
 	player.call("clear_all_inputs")
 	gs.set("stamina", 12.0)
 	gs.set("ink_intent", 5.0)
@@ -410,6 +416,10 @@ func _run_all() -> void:
 	gs.set("xp_to_next", 100)
 	gs.call("recalculate_player_stats")
 	gs.set("current_hp", 80)
+	# V8.3 测试隔离：将此前试靶移出 EXECUTE_RANGE，避免被墨波/反震破韧的旧试靶先于 exec_dummy 被处决导致偶发错选
+	for _old_e in get_nodes_in_group("enemies"):
+		if is_instance_valid(_old_e) and (_old_e as Node2D) != null:
+			(_old_e as Node2D).global_position = Vector2(820.0, 230.0)
 	var exec_cfg: Dictionary = {"id": "v6_exec_dummy", "name": "试斩墨影", "tier": "common", "archetype": "melee", "max_hp": 120, "max_poise": 40, "attack_damage": 5, "xp_reward": 30}
 	(stage.get("_enemy_cfg_by_id") as Dictionary)[str(exec_cfg["id"])] = exec_cfg
 	var exec_dummy: Node = _spawn_dummy(stage, exec_cfg)
