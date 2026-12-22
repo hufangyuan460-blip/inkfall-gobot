@@ -10,7 +10,7 @@
 - 小地图图标：引魂灯/Boss 前哨灯与配对传送点——已解锁/已连通=暖琥珀亮菱标+柔光（配对两端细虚线连通），未解锁/未到达/已到达未连通=暗灰空心菱 / 暗灰锁闭小标。
 - 小地图防遮挡：与顶行残卷/行囊/[M]音/难度/景名、左上血条、底部葫芦/提示条/技能槽、`ChestRewardPopup`(350,6,124×84) 坐标互不重叠；行囊/暂停/灵盘/引魂灯/铸匠/盲女/对话/存档/GM/技能轮盘/处决/标题演出/场景过渡时自动隐藏，关闭恢复。
 - 测试：新增 `tests/verify_v9_1_warps_minimap.gd`（160 checks，覆盖数据/校验/门禁、A 锁闭拒传与提示、B 开启持久化/旧档兼容/双源互齐、真实 E+SceneRouter A↔B 双向落点与短无敌、小地图节点/图标/玩家标记、全屏 UI 隐藏恢复、开箱 Toast 不重叠、切房/读档一致性、序章门禁与引魂灯规则）。
-- 回归：全套 21 套旧 verify + 新增 = 22 套全部 ALL PASS（0 FAIL / 0 SCRIPT ERROR，exit 0）。
+- 回归：全套 21 套旧 verify + 新增 `verify_v9_1_warps_minimap`（160 checks）= 22 套全部 ALL PASS，共 2963 条 [PASS] 断言（0 FAIL / 0 SCRIPT ERROR，exit 0）。
 - headless：`godot --headless --import` 与 `godot --headless --quit` 均 0 ERROR / exit 0。
 - 截图（1440×810，`artifacts/screenshots/`，已逐张目视）：`v9_1-point-a-locked.png`、`v9_1-point-b-lit.png`、`v9_1-point-a-lit.png`、`v9_1-warp-a-to-b.png`、`v9_1-warp-b-to-a.png`、`v9_1-minimap-ch1-locked.png`、`v9_1-minimap-ch1-connected.png`、`v9_1-minimap-prologue.png`、`v9_1-minimap-hidden-inventory.png`、`v9_1-minimap-hidden-pause.png`、`v9_1-minimap-no-overlap-chest-toast.png`。
 - 已知边界：本环境未挂载 `G:` 云盘（`G:\我的云端硬盘` 不可达），本文件 `docs/inkfall_status.md` 为同步副本；未新增第二章、未 push。
