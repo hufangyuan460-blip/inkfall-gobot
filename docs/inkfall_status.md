@@ -1,0 +1,16 @@
+# 《墨劫》V9 / T-031 多武器攻击模板两层可扩展架构 —— 验收状态
+- 分支/基线：`feat/T-031-v9-weapon-templates`（基线 `main@765f6d2`，V9 commit `87f1bd4`），未 push、未合 main、零 ch2 新增。
+- 架构：第一层 `data/weapon_templates.json`（5 类模板 + `projectiles` + `vfx_arcs` + `rarity_fx`），第二层 `items.json` 每把武器以 `weapon_type` 绑定；`Player.gd` 零 `weapon_type` 分支，段数/时序/判定框/位移/倍率/削韧/顿帧/霸体/破盾/投射物/音效/刀光全部读表驱动。
+- DataLoader：`get_weapon_template(s)` / `register_weapon_template`（schema 校验 + 动态热注册第 6+ 类）/ `get_projectile_def` / `get_vfx_arc_def` / `get_rarity_fx` / `register_item` / `reload_weapon_templates`；未知类型与旧档缺 `weapon_type` 回退 `sword`。
+- 5 类差异：`sword` 3 段轻快连斩；`spear` 3 段（2 窄长突刺横向 1.6×剑/纵向收窄 + 回挑横扫）；`greatsword` 2 段慢前摇大弧重劈、顿帧 68~78ms、`hyper_armor: true`；`axe` 3 段全段破盾/高削韧/重击退；`ranged_dart` 3 段零前冲零近战框、`posture_mult` 0.05~0.08、每次耗墨意 4、发 `ink_dart` 弹道。
+- 品质（招式归种类、强度归品质）：同模板共享完全一致 `combo_steps`；品质仅改武器面板/词条/精通/图标与 `rarity_fx` 拖尾强度，`unique` 叠加朱砂裂痕 + 余烬粒子；5 阶精确色保持。
+- 物品/掉落：既有 7 武器归类 + 新增 10 件 `wpn_v9_*`（5 类各 2~4 品质，共 17 武器 / 28 装备）；新增绝世仅入朱砂匣章节独一池，Boss 过渡武器与掉落分层保留；新武器接入普通/精英掉落池。
+- 美术：新增 6 个同密度像素图标（现有武器图标冷灰/青玉/寒霜/朱砂调色）；`InkSlashArc` 数据化水墨刀光（剑弧/窄长枪芒/巨弧金边/斧弧/飞镖寒光+拖尾）；56px 主角帧 + `pose_style` 程序化姿态；`normalize_pixel_art.py --check` ALL PASS。
+- 音频：模板 `sfx_tag` 与投射物 `hit_sfx_tag` 全部复用现有真实录音池（零新增合成/金属挥剑音），旧音频断言保持通过。
+- UI：`InventoryPanel` 武器详情与手柄操作子菜单展示 武器种类 / 连击段数 / 攻速 / 范围 + 5 阶品质亮框；`equipment_changed` 热切换即时生效，无需重载场景，出招中切换安全复位。
+- GM：F1 面板新增「发放 5 类武器测试包」（`OS.is_debug_build()` 门控），一键发齐 5 类×多品质 + 墨意回满，重复发放不叠加。
+- 兼容：玄墨终结霸体改为通用「模板末段或空中下劈」（2/3/N 段及第 6 类自动适配）；`heavy_super_armor`/13 动作/`execute=V/Y`/`skill_wheel=Q/RT`/`parry=F/LT`/V8.4 全部保留。
+- 测试：新增 `tests/verify_v9_weapon_templates.gd`（107 checks）；全套 21 套 verify 全部 ALL PASS 0 FAIL / 0 SCRIPT ERROR；旧测仅按 V9 新契约适配（装备 18→28、剑 4→3 段音高、独一池预置新增 unique），无净删断言。
+- headless：`godot --headless --import` 与 `godot --headless --quit` 均 0 ERROR / exit 0。
+- 截图（1440×810，`artifacts/screenshots/`）：`v9-sword-slash.png`、`v9-spear-thrust.png`、`v9-greatsword-armor.png`、`v9-axe-cleave.png`、`v9-ranged-dart-projectile.png`、`v9-inventory-weapon-detail.png`、`v9-gm-test-pack.png`（已逐张目视）。
+- 已知边界：本执行环境未挂载 `G:` 盘（`G:\我的云端硬盘` 不可达），status 同步副本见仓库 `docs/inkfall_status.md`；琥珀匣沿用既有 10% 绝世权重；第 6 类仅测试注入（`reload_weapon_templates` 清除）；未新增第二章。
