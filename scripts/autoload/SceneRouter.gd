@@ -11,6 +11,8 @@ const STAGE_SCENE: String = "res://scenes/stages/StageScene.tscn"
 const INK_SHADER_PATH: String = "res://shaders/ink_wash_grade.gdshader"
 const INK_TRANSITION_SHADER_PATH: String = "res://shaders/ink_transition.gdshader"
 
+signal transition_finished()
+
 var is_transitioning: bool = false
 
 var _atmosphere_layer: CanvasLayer
@@ -210,3 +212,5 @@ func _transition_to_scene(scene_path: String) -> void:
 	tw_in.tween_method(set_ink_transition_progress, 1.0, 0.0, 0.34).set_trans(Tween.TRANS_SINE)
 	await tw_in.finished
 	is_transitioning = false
+	# V9.1 场景过渡全完成（淡入结束）：供配对传送落点在此刻续上 ~0.45s 短无敌
+	transition_finished.emit()

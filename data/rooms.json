@@ -13,6 +13,27 @@
     "bamboo_mist": "ch1_02",
     "stone_bridge": "ch1_04"
   },
+  "paired_warp_points": [
+    {
+      "pair_id": "ch1_yidao_dukou_pair",
+      "chapter_id": "ch1",
+      "label": "驿道古渡 · 双生回碑",
+      "point_a": {
+        "room_id": "ch1_01",
+        "x": 1690,
+        "y": 230,
+        "label": "驿道回碑",
+        "landing_offset_x": -38
+      },
+      "point_b": {
+        "room_id": "ch1_03",
+        "x": 150,
+        "y": 230,
+        "label": "古渡渡碑",
+        "landing_offset_x": 38
+      }
+    }
+  ],
   "rooms": [
     {
       "id": "pro_01",

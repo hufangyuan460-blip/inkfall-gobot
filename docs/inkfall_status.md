@@ -1,16 +1,16 @@
-# 《墨劫》V9 / T-031 多武器攻击模板两层可扩展架构 —— 验收状态
-- 提交/状态：V9 代码提交 `87f1bd4` 已 ff 合入本地 `main`（基线 `765f6d2`；分支 docs `42cf9e3`、根目录 docs 修正 `f863234` 及本行后续 docs 提交；工作区 clean、未 push；G: 云盘暂未挂载，本文件 `docs/inkfall_status.md` 为状态同步副本）。
-- 架构：第一层 `data/weapon_templates.json`（5 类模板 + `projectiles` + `vfx_arcs` + `rarity_fx`），第二层 `items.json` 每把武器以 `weapon_type` 绑定；`Player.gd` 零 `weapon_type` 分支，段数/时序/判定框/位移/倍率/削韧/顿帧/霸体/破盾/投射物/音效/刀光全部读表驱动。
-- DataLoader：`get_weapon_template(s)` / `register_weapon_template`（schema 校验 + 动态热注册第 6+ 类）/ `get_projectile_def` / `get_vfx_arc_def` / `get_rarity_fx` / `register_item` / `reload_weapon_templates`；未知类型与旧档缺 `weapon_type` 回退 `sword`。
-- 5 类差异：`sword` 3 段轻快连斩；`spear` 3 段（2 窄长突刺横向 1.6×剑/纵向收窄 + 回挑横扫）；`greatsword` 2 段慢前摇大弧重劈、顿帧 68~78ms、`hyper_armor: true`；`axe` 3 段全段破盾/高削韧/重击退；`ranged_dart` 3 段零前冲零近战框、`posture_mult` 0.05~0.08、每次耗墨意 4、发 `ink_dart` 弹道。
-- 品质（招式归种类、强度归品质）：同模板共享完全一致 `combo_steps`；品质仅改武器面板/词条/精通/图标与 `rarity_fx` 拖尾强度，`unique` 叠加朱砂裂痕 + 余烬粒子；5 阶精确色保持。
-- 物品/掉落：既有 7 武器归类 + 新增 10 件 `wpn_v9_*`（5 类各 2~4 品质，共 17 武器 / 28 装备）；新增绝世仅入朱砂匣章节独一池，Boss 过渡武器与掉落分层保留；新武器接入普通/精英掉落池。
-- 美术：新增 6 个同密度像素图标（现有武器图标冷灰/青玉/寒霜/朱砂调色）；`InkSlashArc` 数据化水墨刀光（剑弧/窄长枪芒/巨弧金边/斧弧/飞镖寒光+拖尾）；56px 主角帧 + `pose_style` 程序化姿态；`normalize_pixel_art.py --check` ALL PASS。
-- 音频：模板 `sfx_tag` 与投射物 `hit_sfx_tag` 全部复用现有真实录音池（零新增合成/金属挥剑音），旧音频断言保持通过。
-- UI：`InventoryPanel` 武器详情与手柄操作子菜单展示 武器种类 / 连击段数 / 攻速 / 范围 + 5 阶品质亮框；`equipment_changed` 热切换即时生效，无需重载场景，出招中切换安全复位。
-- GM：F1 面板新增「发放 5 类武器测试包」（`OS.is_debug_build()` 门控），一键发齐 5 类×多品质 + 墨意回满，重复发放不叠加。
-- 兼容：玄墨终结霸体改为通用「模板末段或空中下劈」（2/3/N 段及第 6 类自动适配）；`heavy_super_armor`/13 动作/`execute=V/Y`/`skill_wheel=Q/RT`/`parry=F/LT`/V8.4 全部保留。
-- 测试：新增 `tests/verify_v9_weapon_templates.gd`（107 checks）；全套 21 套 verify 全部 ALL PASS 0 FAIL / 0 SCRIPT ERROR；旧测仅按 V9 新契约适配（装备 18→28、剑 4→3 段音高、独一池预置新增 unique），无净删断言。
+# 《墨劫》V9.1 / T-032 配对双向便捷传送点 + 角落紧凑小地图 —— 交付状态
+- 分支/基线：`feat/T-032-paired-warps-minimap`（基线 `main@f863234`，V9 已合入）；未 push、暂未合 main（待 QA 独立验收后 ff 合入）；未新增第二章。
+- 数据层：`data/rooms.json` 顶层新增 `paired_warp_points[]`（`pair_id`/`chapter_id`/`label`/`point_a`/`point_b`，各含 `room_id,x,y,label,landing_offset_x`）；配对 `ch1_yidao_dukou_pair`：`ch1_01`(1690,230,驿道回碑) ↔ `ch1_03`(150,230,古渡渡碑)，两端均在第一章内。
+- DataLoader：`get_warp_pairs` / `get_warp_pair` / `get_warp_pair_ids` / `get_warp_points_for_room` / `get_warp_endpoint` / `validate_warp_pair`（拒绝同房、未知房、跨章及任何含序章的配对）；`reload_all` 重载。
+- GameState：新增 `unlocked_warp_pairs` + 存档字段 + 旧档兼容空集合 + 双写 `consumed_world_ids["warp:<pair_id>"]` + 双源读档互齐；`unlock_warp_pair` / `is_warp_pair_unlocked` / `get_unlocked_warp_pair_ids` / `get_warp_pair_status` / `request_warp_pair` / `consume_pending_warp_landing` / `is_warp_passage_allowed`；与 `unlocked_teleport_ids` 完全独立。
+- 门禁红线：`is_warp_passage_allowed` 硬拒任何序章相关/跨章通行；全部配对不落 `pro_*`；序章 `pro_01..pro_04` 无任何传送实体；`prologue_cleared` 不凭空解锁；`pro_04` 焚门守卫 / 右出口 / 左退雾门保持原样。
+- 实体 `scenes/stages/PairedWarpPoint.gd`：双端像素石碑（新切图 `warp_stele_locked.png` / `warp_stele_lit.png`，由 `old_stele.png` 派生，`tools/gen_warp_stele_assets.py` 可复现）+ 加法径向呼吸辉光 + `WarmPointLight` + 暖金余烬 + 靠近提示；未连通 `point_a` 暗淡锁闭、靠近仅提示「需先在另一端开启」、按 E 拒传；`point_b` 按 E 开启即点亮并永久持久；解锁后两端暖琥珀点亮可双向互传。
+- 传送表现：`RoomSceneBase` 挂载两端实体并接管交互（E / 手柄交互），落点=`另一端坐标.x + landing_offset_x`（ch1_03 落点 188、ch1_01 落点 1652，均在可走地面避开墙/崖/裂隙），经 `SceneRouter` 水墨淡入淡出 + 落点 ~0.45s 短无敌（`Player.grant_landing_invulnerability`，淡入结束续满）。
+- 小地图 `scenes/ui/MiniMapWidget.gd` 挂 `GameHud` 右上安全区 (372,96) 尺寸 104×54：`UiThemeFactory` 暗墨细铜框 inset 半透明九宫格底 + 自绘节点/连线；已探索暗墨铜框、未探索虚线暗格、当前房暖琥珀高亮 + 节点内玩家相对位置脉动圆点。
+- 小地图图标：引魂灯/Boss 前哨灯与配对传送点——已解锁/已连通=暖琥珀亮菱标+柔光（配对两端细虚线连通），未解锁/未到达/已到达未连通=暗灰空心菱 / 暗灰锁闭小标。
+- 小地图防遮挡：与顶行残卷/行囊/[M]音/难度/景名、左上血条、底部葫芦/提示条/技能槽、`ChestRewardPopup`(350,6,124×84) 坐标互不重叠；行囊/暂停/灵盘/引魂灯/铸匠/盲女/对话/存档/GM/技能轮盘/处决/标题演出/场景过渡时自动隐藏，关闭恢复。
+- 测试：新增 `tests/verify_v9_1_warps_minimap.gd`（160 checks，覆盖数据/校验/门禁、A 锁闭拒传与提示、B 开启持久化/旧档兼容/双源互齐、真实 E+SceneRouter A↔B 双向落点与短无敌、小地图节点/图标/玩家标记、全屏 UI 隐藏恢复、开箱 Toast 不重叠、切房/读档一致性、序章门禁与引魂灯规则）。
+- 回归：全套 21 套旧 verify + 新增 = 22 套全部 ALL PASS（0 FAIL / 0 SCRIPT ERROR，exit 0）。
 - headless：`godot --headless --import` 与 `godot --headless --quit` 均 0 ERROR / exit 0。
-- 截图（1440×810，`artifacts/screenshots/`）：`v9-sword-slash.png`、`v9-spear-thrust.png`、`v9-greatsword-armor.png`、`v9-axe-cleave.png`、`v9-ranged-dart-projectile.png`、`v9-inventory-weapon-detail.png`、`v9-gm-test-pack.png`（已逐张目视）。
-- 已知边界：本执行环境未挂载 `G:` 盘（`G:\我的云端硬盘` 不可达），status 同步副本见仓库 `docs/inkfall_status.md`；琥珀匣沿用既有 10% 绝世权重；第 6 类仅测试注入（`reload_weapon_templates` 清除）；未新增第二章。
+- 截图（1440×810，`artifacts/screenshots/`，已逐张目视）：`v9_1-point-a-locked.png`、`v9_1-point-b-lit.png`、`v9_1-point-a-lit.png`、`v9_1-warp-a-to-b.png`、`v9_1-warp-b-to-a.png`、`v9_1-minimap-ch1-locked.png`、`v9_1-minimap-ch1-connected.png`、`v9_1-minimap-prologue.png`、`v9_1-minimap-hidden-inventory.png`、`v9_1-minimap-hidden-pause.png`、`v9_1-minimap-no-overlap-chest-toast.png`。
+- 已知边界：本环境未挂载 `G:` 云盘（`G:\我的云端硬盘` 不可达），本文件 `docs/inkfall_status.md` 为同步副本；未新增第二章、未 push。

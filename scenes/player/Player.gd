@@ -2561,6 +2561,21 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 			_spawn_slash_arc(true)
 
 
+## V9.1 配对传送落点短无敌：落地后 ~0.45s 免疫伤害与击退，防止落点受击（复用受击无敌计时）
+func grant_landing_invulnerability(duration: float = 0.45) -> void:
+	if _is_dead:
+		return
+	_invuln_timer = maxf(_invuln_timer, maxf(0.0, duration))
+
+
+func is_invulnerable() -> bool:
+	return _invuln_timer > 0.0
+
+
+func get_invulnerability_remaining() -> float:
+	return maxf(0.0, _invuln_timer)
+
+
 ## Boss 霸体震退 / 反击强制脱离：推退主角（技能无敌帧期间免疫击退）
 func apply_knockback(from_x: float, force: float = 150.0) -> void:
 	if _is_dead or execution_active or _skill_iframe_active or _is_casting_skill or _is_dashing:

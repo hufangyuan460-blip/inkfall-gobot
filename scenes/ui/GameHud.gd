@@ -52,6 +52,9 @@ var _save_menu: SaveMenuPanel = null
 var _btn_pause_save: Button = null
 var _btn_pause_quick_save: Button = null
 var _pause_boss_save_hint: Label = null
+# V9.1 角落紧凑水墨小地图（右上安全区，与顶行 HUD / ChestRewardPopup 互不重叠）
+var _minimap: MiniMapWidget = null
+var _minimap_blocker_provider: Callable = Callable()
 
 
 func _ready() -> void:
@@ -497,6 +500,23 @@ func _build_hud() -> void:
 	_prologue_guide_label.add_theme_color_override("font_color", Color(1.0, 0.90, 0.66, 1.0))
 	_prologue_guide_panel.add_child(_prologue_guide_label)
 	root.add_child(_prologue_guide_panel)
+
+	# V9.1 角落紧凑水墨小地图（右上安全区，避开顶行残卷/行囊/[M]音与 ChestRewardPopup）
+	_minimap = MiniMapWidget.new()
+	_minimap.name = "MiniMapWidget"
+	_minimap.position = MiniMapWidget.PANEL_POS
+	_minimap.set_blocked_checker(_minimap_blocker_provider)
+	root.add_child(_minimap)
+
+
+func set_minimap_blocker(provider: Callable) -> void:
+	_minimap_blocker_provider = provider
+	if _minimap != null:
+		_minimap.set_blocked_checker(provider)
+
+
+func get_minimap() -> MiniMapWidget:
+	return _minimap
 
 
 func _build_pause_overlay() -> void:

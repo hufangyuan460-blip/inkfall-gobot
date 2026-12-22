@@ -34,6 +34,9 @@ signal save_blocked(reason: String)
 signal save_slots_changed()
 signal prologue_guide_requested(key: String, text: String, duration: float)
 signal teleport_unlocked(room_id: String)
+## V9.1 配对双向便捷传送点：point_b 开启写入 unlocked_warp_pairs 并广播
+signal warp_pair_unlocked(pair_id: String)
+signal warp_pair_used(pair_id: String, from_end: String, to_room: String)
 signal execution_force_reset(reason: String)
 
 ## V8: 3 独立存档槽位（旧 user://inkfall_save.json 自动无损迁移至 slot_1）
@@ -48,6 +51,10 @@ const SAVE_PATH: String = "user://inkfall_save_slot_1.json"
 const SAVE_VERSION: int = 5
 const SAVE_BLOCKED_BOSS_REASON: String = "劫战未歇，不可落灯"
 const SAVE_BLOCKED_COMBAT_REASON: String = "激战正酣，不可落灯"
+## V9.1 配对传送点常量：未开启提示 / 门禁拒传 / 落点短无敌
+const WARP_LOCKED_REASON: String = "需先在另一端开启"
+const WARP_GATE_BLOCKED_REASON: String = "山门未开，此途不通"
+const WARP_LANDING_INVULN_SEC: float = 0.45
 const EXECUTION_GUARD_TIMEOUT_MS: int = 3000
 ## V8.3 慢动作旧参数（V8.4 技能轮盘已改用 SceneTree.paused 真时停，常量保留兼容读取）
 const TIME_STOP_TARGET_SCALE: float = 0.04
@@ -106,6 +113,12 @@ var prologue_guides_seen: Dictionary = {}
 ## V8.1 传送严格解锁制：仅记录实际到达/点亮/激活过的引魂灯房间 id
 var unlocked_teleport_ids: Dictionary = {}
 var last_teleport_blocked_reason: String = ""
+## V9.1 配对双向便捷传送点：仅记录已在后侧 point_b 开启的 pair_id（与引魂灯 unlocked_teleport_ids 完全独立）
+var unlocked_warp_pairs: Dictionary = {}
+var last_warp_blocked_reason: String = ""
+## 配对传送落地：请求成功时写入目标落点，由下一房间 _spawn_player 消费（淡入淡出 + 短无敌）
+var pending_warp_landing: Vector2 = Vector2.ZERO
+var has_pending_warp_landing: bool = false
 
 # V7 系统状态
 var difficulty_id: String = "normal"
@@ -342,6 +355,10 @@ func start_new_journey(start_room_id: String = "") -> void:
 	prologue_guides_seen.clear()
 	unlocked_teleport_ids.clear()
 	last_teleport_blocked_reason = ""
+	unlocked_warp_pairs.clear()
+	last_warp_blocked_reason = ""
+	has_pending_warp_landing = false
+	pending_warp_landing = Vector2.ZERO
 	execution_active = false
 	_exec_guard_active = false
 	collected_lore_ids.clear()
@@ -506,6 +523,7 @@ func save_game(path: String = "", ignore_combat_guard: bool = false, pos_overrid
 		"seen_micro_hints": seen_micro_hints,
 		"prologue_guides_seen": prologue_guides_seen,
 		"unlocked_teleport_ids": unlocked_teleport_ids,
+		"unlocked_warp_pairs": unlocked_warp_pairs,
 		"unlocked_mechanics": unlocked_mechanics,
 		"unlocked_skills": unlocked_skills,
 		"unlocked_blueprints": unlocked_blueprints,
@@ -621,6 +639,21 @@ func load_game(path: String = "") -> bool:
 			if not cid_s.begins_with("chest:"):
 				consumed_world_ids["chest:%s" % cid_s] = true
 			consumed_world_ids[str(cid)] = true
+
+	# V9.1 配对传送点永久状态：旧档缺字段自动兼容为空集合；与 consumed_world_ids("warp:") 双源互齐
+	unlocked_warp_pairs.clear()
+	var saved_warp: Variant = data.get("unlocked_warp_pairs", null)
+	if typeof(saved_warp) == TYPE_DICTIONARY:
+		for wid_p in (saved_warp as Dictionary).keys():
+			if bool((saved_warp as Dictionary)[wid_p]) and is_warp_pair_valid(str(wid_p)):
+				unlocked_warp_pairs[str(wid_p)] = true
+	elif typeof(saved_warp) == TYPE_ARRAY:
+		for wid_p2 in (saved_warp as Array):
+			if is_warp_pair_valid(str(wid_p2)):
+				unlocked_warp_pairs[str(wid_p2)] = true
+	_sync_warp_dual_state()
+	has_pending_warp_landing = false
+	pending_warp_landing = Vector2.ZERO
 
 	_reset_energies()
 	var saved_energies: Variant = data.get("ink_energies", {})
@@ -1058,6 +1091,153 @@ func get_teleport_status(room_id: String) -> Dictionary:
 	if cur:
 		return {"ok": false, "reason": "已在当前灯位", "unlocked": true, "is_current": true}
 	return {"ok": true, "reason": "", "unlocked": true, "is_current": false}
+
+
+# ---- V9.1 配对双向便捷传送点（先到 point_b 开启 → 两端永久双向互传；与引魂灯规则互相独立） ----
+
+func get_warp_world_id(pair_id: String) -> String:
+	return "warp:%s" % pair_id
+
+
+func is_warp_pair_valid(pair_id: String) -> bool:
+	if pair_id.is_empty():
+		return false
+	var pair: Dictionary = DataLoader.get_warp_pair(pair_id)
+	if pair.is_empty():
+		return false
+	return DataLoader.validate_warp_pair(pair)
+
+
+## 硬门禁：序章/第一章之间绝不允许任何配对传送（未击败焚门守卫前无提前通行或跨章回退）
+func is_warp_passage_allowed(room_a: String, room_b: String) -> bool:
+	var ra: String = DataLoader.resolve_room_id(room_a)
+	var rb: String = DataLoader.resolve_room_id(room_b)
+	if DataLoader.get_room(ra).is_empty() or DataLoader.get_room(rb).is_empty():
+		return false
+	if ra == rb:
+		return false
+	if DataLoader.is_prologue_room(ra) or DataLoader.is_prologue_room(rb):
+		return false
+	if ra.begins_with("pro_") or rb.begins_with("pro_"):
+		return false
+	return DataLoader.get_room_chapter_id(ra) == DataLoader.get_room_chapter_id(rb)
+
+
+## 在 point_b 开启配对传送点：永久写入 unlocked_warp_pairs + consumed_world_ids("warp:<pair_id>")
+func unlock_warp_pair(pair_id: String, save_now: bool = true) -> bool:
+	if not is_warp_pair_valid(pair_id):
+		return false
+	if is_warp_pair_unlocked(pair_id):
+		return false
+	unlocked_warp_pairs[pair_id] = true
+	consumed_world_ids[get_warp_world_id(pair_id)] = true
+	warp_pair_unlocked.emit(pair_id)
+	if save_now and bool(can_save_now().get("ok", false)):
+		save_game()
+	return true
+
+
+func is_warp_pair_unlocked(pair_id: String) -> bool:
+	if pair_id.is_empty():
+		return false
+	if bool(unlocked_warp_pairs.get(pair_id, false)):
+		return true
+	if bool(consumed_world_ids.get(get_warp_world_id(pair_id), false)):
+		return true
+	return false
+
+
+func get_unlocked_warp_pair_ids() -> Array[String]:
+	var out: Array[String] = []
+	for pid_v in unlocked_warp_pairs.keys():
+		if bool(unlocked_warp_pairs[pid_v]) and is_warp_pair_valid(str(pid_v)) and not out.has(str(pid_v)):
+			out.append(str(pid_v))
+	for wid_v in consumed_world_ids.keys():
+		var wid: String = str(wid_v)
+		if bool(consumed_world_ids[wid_v]) and wid.begins_with("warp:"):
+			var pid2: String = wid.substr("warp:".length())
+			if is_warp_pair_valid(pid2) and not out.has(pid2):
+				out.append(pid2)
+	out.sort()
+	return out
+
+
+func _sync_warp_dual_state() -> void:
+	# 双源互齐：unlocked_warp_pairs ↔ consumed_world_ids("warp:<pair_id>")，非法/跨序章条目剔除
+	for pid_v in unlocked_warp_pairs.keys():
+		var pid: String = str(pid_v)
+		if bool(unlocked_warp_pairs[pid_v]) and is_warp_pair_valid(pid):
+			consumed_world_ids[get_warp_world_id(pid)] = true
+		elif not is_warp_pair_valid(pid):
+			unlocked_warp_pairs.erase(pid_v)
+	for wid_v in consumed_world_ids.keys():
+		var wid: String = str(wid_v)
+		if not bool(consumed_world_ids[wid_v]) or not wid.begins_with("warp:"):
+			continue
+		var pid2: String = wid.substr("warp:".length())
+		if is_warp_pair_valid(pid2):
+			unlocked_warp_pairs[pid2] = true
+
+
+func get_warp_pair_status(pair_id: String) -> Dictionary:
+	if not is_warp_pair_valid(pair_id):
+		return {"valid": false, "unlocked": false, "reason": WARP_GATE_BLOCKED_REASON}
+	var unlocked: bool = is_warp_pair_unlocked(pair_id)
+	return {"valid": true, "unlocked": unlocked, "reason": "" if unlocked else WARP_LOCKED_REASON}
+
+
+## 配对传送请求：from_end = "a"/"b"；成功时登记当前房间 + 目标落点，由 SceneRouter 接管墨水淡入淡出
+func request_warp_pair(pair_id: String, from_end: String) -> bool:
+	last_warp_blocked_reason = ""
+	var end_key: String = "point_a" if from_end == "a" else ("point_b" if from_end == "b" else "")
+	if end_key.is_empty() or not is_warp_pair_valid(pair_id):
+		last_warp_blocked_reason = WARP_GATE_BLOCKED_REASON
+		return false
+	if boss_fight_active:
+		last_warp_blocked_reason = SAVE_BLOCKED_BOSS_REASON
+		toast_requested.emit(SAVE_BLOCKED_BOSS_REASON)
+		return false
+	if not is_warp_pair_unlocked(pair_id):
+		last_warp_blocked_reason = WARP_LOCKED_REASON
+		return false
+	var pair: Dictionary = DataLoader.get_warp_pair(pair_id)
+	var from_ep: Dictionary = pair.get(end_key, {}) as Dictionary
+	var to_ep: Dictionary = pair.get("point_b" if from_end == "a" else "point_a", {}) as Dictionary
+	var from_room: String = DataLoader.resolve_room_id(str(from_ep.get("room_id", "")))
+	var to_room: String = DataLoader.resolve_room_id(str(to_ep.get("room_id", "")))
+	if DataLoader.resolve_room_id(current_room_id) != from_room:
+		last_warp_blocked_reason = "位置不符"
+		return false
+	# 红线门禁：严禁跨越序章↔第一章；未击败焚门守卫前绝无提前通行或跨章回退
+	if not is_warp_passage_allowed(from_room, to_room):
+		last_warp_blocked_reason = WARP_GATE_BLOCKED_REASON
+		return false
+	if not prologue_cleared and (DataLoader.is_prologue_room(from_room) or DataLoader.is_prologue_room(to_room)):
+		last_warp_blocked_reason = WARP_GATE_BLOCKED_REASON
+		return false
+	var target_x: float = float(to_ep.get("x", 0.0)) + float(to_ep.get("landing_offset_x", 0.0))
+	var target_y: float = float(to_ep.get("y", 230.0))
+	pending_warp_landing = Vector2(target_x, target_y)
+	has_pending_warp_landing = true
+	current_room_id = to_room
+	visited_rooms[to_room] = true
+	pending_spawn_key = "default"
+	var ch_id: String = DataLoader.get_room_chapter_id(to_room)
+	if not ch_id.is_empty() and ch_id != current_chapter_id:
+		current_chapter_id = ch_id
+		chapter_changed.emit(current_chapter_id)
+	last_warp_blocked_reason = ""
+	warp_pair_used.emit(pair_id, from_end, to_room)
+	return true
+
+
+func consume_pending_warp_landing(room_id: String) -> Variant:
+	if not has_pending_warp_landing:
+		return null
+	has_pending_warp_landing = false
+	if DataLoader.resolve_room_id(room_id) != DataLoader.resolve_room_id(current_room_id):
+		return null
+	return pending_warp_landing
 
 
 ## V8.1 序章事件驱动微引导：只在序章房间显示，首次触发后记录，离开序章不再显示

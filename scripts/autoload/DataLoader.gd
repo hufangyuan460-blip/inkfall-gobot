@@ -46,6 +46,10 @@ var _forge_recipe_order: Array[String] = []
 var _affix_pool: Array[Dictionary] = []
 
 var _room_aliases: Dictionary = {}
+# V9.1 配对双向便捷传送点（顶层 paired_warp_points）：按对 + 按房间索引
+var _paired_warp_points: Array[Dictionary] = []
+var _warp_pairs_by_id: Dictionary = {}
+var _warp_points_by_room: Dictionary = {}
 var _difficulty: Dictionary = {}
 var _difficulties_by_id: Dictionary = {}
 var _difficulty_order: Array[String] = []
@@ -120,6 +124,43 @@ func _load_rooms() -> void:
 			continue
 		_rooms_by_id[rid] = room
 		_room_order.append(rid)
+	_load_paired_warp_points(doc)
+
+
+## V9.1 读取顶层 paired_warp_points（两端实体传送点：point_a 前侧锁闭端 / point_b 后侧解锁端）
+func _load_paired_warp_points(doc: Dictionary) -> void:
+	_paired_warp_points.clear()
+	_warp_pairs_by_id.clear()
+	_warp_points_by_room.clear()
+	var pairs_v: Variant = doc.get("paired_warp_points", [])
+	if typeof(pairs_v) != TYPE_ARRAY:
+		return
+	for pv in (pairs_v as Array):
+		if typeof(pv) != TYPE_DICTIONARY:
+			continue
+		var pair: Dictionary = (pv as Dictionary).duplicate(true)
+		if not validate_warp_pair(pair):
+			push_warning("DataLoader: skipped invalid paired_warp_points entry: %s" % str(pair.get("pair_id", "?")))
+			continue
+		var pid: String = str(pair.get("pair_id", ""))
+		if _warp_pairs_by_id.has(pid):
+			continue
+		_paired_warp_points.append(pair)
+		_warp_pairs_by_id[pid] = pair
+		for end_key in ["a", "b"]:
+			var ep: Dictionary = (pair.get("point_a" if end_key == "a" else "point_b", {}) as Dictionary)
+			var rid_ep: String = resolve_room_id(str(ep.get("room_id", "")))
+			if not _warp_points_by_room.has(rid_ep):
+				_warp_points_by_room[rid_ep] = []
+			(_warp_points_by_room[rid_ep] as Array).append({
+				"pair_id": pid,
+				"end": end_key,
+				"room_id": rid_ep,
+				"x": float(ep.get("x", 0.0)),
+				"y": float(ep.get("y", 230.0)),
+				"label": str(ep.get("label", pair.get("label", "传送点"))),
+				"landing_offset_x": float(ep.get("landing_offset_x", 0.0)),
+			} )
 
 
 func _load_difficulty() -> void:
@@ -639,6 +680,121 @@ func is_prologue_room(room_id: String) -> bool:
 	if get_room(rid).is_empty():
 		return false
 	return get_room_chapter_id(rid) == "ch0_prologue"
+
+
+# ---- V9.1 配对双向便捷传送点（rooms.json 顶层 paired_warp_points） ----
+
+func _warp_room_chapter(room_id: String) -> String:
+	var rid: String = resolve_room_id(room_id)
+	var r: Dictionary = _rooms_by_id.get(rid, {}) as Dictionary
+	if r.is_empty():
+		return ""
+	var ch: String = str(r.get("chapter_id", ""))
+	if not ch.is_empty():
+		return ch
+	return get_room_chapter_id(rid)
+
+
+## 校验单条配对传送点：schema 完整、两端房间存在且互异、同章且绝不跨序章↔第一章边界
+func validate_warp_pair(pair: Dictionary) -> bool:
+	if pair.is_empty():
+		return false
+	if str(pair.get("pair_id", "")).is_empty():
+		return false
+	for end_key in ["point_a", "point_b"]:
+		var ep_v: Variant = pair.get(end_key, null)
+		if typeof(ep_v) != TYPE_DICTIONARY:
+			return false
+		var ep: Dictionary = ep_v as Dictionary
+		if str(ep.get("room_id", "")).is_empty():
+			return false
+		if not ep.has("x") or not ep.has("label"):
+			return false
+	var ra: String = resolve_room_id(str((pair.get("point_a", {}) as Dictionary).get("room_id", "")))
+	var rb: String = resolve_room_id(str((pair.get("point_b", {}) as Dictionary).get("room_id", "")))
+	if ra == rb:
+		return false
+	var ca: String = _warp_room_chapter(ra)
+	var cb: String = _warp_room_chapter(rb)
+	if ca.is_empty() or cb.is_empty() or ca != cb:
+		return false
+	# 红线：任何配对传送点严禁跨越序章（ch0_prologue）与第一章边界，亦不得落在序章内
+	if ca == "ch0_prologue" or cb == "ch0_prologue":
+		return false
+	if is_prologue_room(ra) or is_prologue_room(rb):
+		return false
+	var pair_ch: String = str(pair.get("chapter_id", ca))
+	if not pair_ch.is_empty() and pair_ch != ca:
+		return false
+	return true
+
+
+func get_warp_pairs() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for p in _paired_warp_points:
+		out.append(p.duplicate(true))
+	return out
+
+
+func get_warp_pair(pair_id: String) -> Dictionary:
+	if _warp_pairs_by_id.has(pair_id):
+		return (_warp_pairs_by_id[pair_id] as Dictionary).duplicate(true)
+	return {}
+
+
+func get_warp_pair_ids() -> Array[String]:
+	var out: Array[String] = []
+	for p in _paired_warp_points:
+		out.append(str(p.get("pair_id", "")))
+	return out
+
+
+## 指定房间内的全部配对传送点端点（含配对端信息，供实体生成/小地图/测试共用）
+func get_warp_points_for_room(room_id: String) -> Array[Dictionary]:
+	var rid: String = resolve_room_id(room_id)
+	var out: Array[Dictionary] = []
+	if not _warp_points_by_room.has(rid):
+		return out
+	for entry_v in (_warp_points_by_room[rid] as Array):
+		var entry: Dictionary = (entry_v as Dictionary).duplicate(true)
+		var pid: String = str(entry.get("pair_id", ""))
+		var other_end: String = "b" if str(entry.get("end", "a")) == "a" else "a"
+		var partner: Dictionary = get_warp_endpoint(pid, other_end)
+		if partner.is_empty():
+			continue
+		entry["chapter_id"] = str((_warp_pairs_by_id.get(pid, {}) as Dictionary).get("chapter_id", ""))
+		entry["pair_label"] = str((_warp_pairs_by_id.get(pid, {}) as Dictionary).get("label", ""))
+		entry["target_room"] = str(partner.get("room_id", ""))
+		entry["target_x"] = float(partner.get("x", 0.0))
+		entry["target_y"] = float(partner.get("y", 230.0))
+		entry["target_label"] = str(partner.get("label", ""))
+		entry["target_landing_offset_x"] = float(partner.get("landing_offset_x", 0.0))
+		out.append(entry)
+	return out
+
+
+## 取配对端点原始定义（end: "a" 前侧锁闭端 / "b" 后侧解锁端）
+func get_warp_endpoint(pair_id: String, end: String) -> Dictionary:
+	if not _warp_pairs_by_id.has(pair_id):
+		return {}
+	var pair: Dictionary = _warp_pairs_by_id[pair_id] as Dictionary
+	var key: String = "point_a" if end == "a" else ("point_b" if end == "b" else "")
+	if key.is_empty():
+		return {}
+	var ep: Dictionary = pair.get(key, {}) as Dictionary
+	if ep.is_empty():
+		return {}
+	return {
+		"pair_id": pair_id,
+		"end": end,
+		"chapter_id": str(pair.get("chapter_id", "")),
+		"pair_label": str(pair.get("label", "")),
+		"room_id": resolve_room_id(str(ep.get("room_id", ""))),
+		"x": float(ep.get("x", 0.0)),
+		"y": float(ep.get("y", 230.0)),
+		"label": str(ep.get("label", pair.get("label", "传送点"))),
+		"landing_offset_x": float(ep.get("landing_offset_x", 0.0)),
+	}
 
 
 # ---- Items ----

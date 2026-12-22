@@ -40,6 +40,8 @@ var lore_panel: LorePanel = null
 var npcs: Array[NpcActor] = []
 var lore_tablets: Array[LoreTablet] = []
 var shortcut_gates: Array[ShortcutGate] = []
+## V9.1 配对双向便捷传送点（双端实体石碑：point_a 前侧锁闭端 / point_b 后侧解锁端）
+var paired_warp_points: Array[PairedWarpPoint] = []
 var chapter_gate: ChapterGate = null
 var boss_checkpoint_lamp: BossCheckpointLamp = null
 var save_menu: SaveMenuPanel = null
@@ -132,6 +134,7 @@ func _ready() -> void:
 	_spawn_player()
 	_build_prologue_elements()
 	_build_v7_room_elements()
+	_build_paired_warp_points()
 	_build_boss_checkpoint_if_needed()
 	_snap_camera_to_player()
 	_spawn_enemies()
@@ -351,10 +354,30 @@ func _spawn_player() -> void:
 		var rp: Vector2 = restored as Vector2
 		player.global_position = Vector2(clampf(rp.x, 20.0, maxf(40.0, room_width - 20.0)), clampf(rp.y, 40.0, ground_y + 40.0))
 		player.velocity = Vector2.ZERO
+	# V9.1 配对传送落点：精准落于另一端安全坐标（避开墙体/悬崖）+ ~0.45s 落地短无敌
+	var warped: Variant = GameState.consume_pending_warp_landing(GameState.current_room_id)
+	var warp_landed: bool = false
+	if typeof(warped) == TYPE_VECTOR2:
+		var wpos: Vector2 = warped as Vector2
+		player.global_position = Vector2(clampf(wpos.x, 24.0, maxf(48.0, room_width - 24.0)), clampf(wpos.y, 40.0, ground_y))
+		player.velocity = Vector2.ZERO
+		warp_landed = true
 	if GameState.pending_spawn_key == "from_right":
 		player.set_facing(-1)
 	else:
 		player.set_facing(1)
+	if warp_landed:
+		player.set_facing(1)
+		# 立即短无敌 + 若正处于墨水淡入过渡，则淡入结束瞬间再续满 ~0.45s（保证落地现身起全程防落点受击）
+		player.grant_landing_invulnerability(GameState.WARP_LANDING_INVULN_SEC)
+		if SceneRouter.is_transitioning:
+			if not SceneRouter.transition_finished.is_connected(_on_transition_finished_warp_invuln):
+				SceneRouter.transition_finished.connect(_on_transition_finished_warp_invuln, CONNECT_ONE_SHOT)
+
+
+func _on_transition_finished_warp_invuln() -> void:
+	if player != null and is_instance_valid(player):
+		player.grant_landing_invulnerability(GameState.WARP_LANDING_INVULN_SEC)
 
 
 func _build_prologue_elements() -> void:
@@ -509,6 +532,32 @@ func get_shortcut_gate(gate_id: String) -> ShortcutGate:
 	for g in shortcut_gates:
 		if g != null and is_instance_valid(g) and g.gate_id == gate_id:
 			return g
+	return null
+
+
+## V9.1 按当前房间数据挂出所有配对传送点实体（两端均必须可见可交互，严禁隐形空气墙）
+func _build_paired_warp_points() -> void:
+	paired_warp_points.clear()
+	var entries: Array[Dictionary] = DataLoader.get_warp_points_for_room(GameState.current_room_id)
+	for entry in entries:
+		var pid: String = str(entry.get("pair_id", ""))
+		var end_key: String = str(entry.get("end", "a"))
+		if pid.is_empty():
+			continue
+		var wp: PairedWarpPoint = PairedWarpPoint.new()
+		wp.name = "PairedWarp_%s_%s" % [pid, end_key]
+		wp.z_index = 7
+		wp.configure(entry)
+		add_child(wp)
+		paired_warp_points.append(wp)
+
+
+func get_paired_warp_point(pair_id: String, end_key: String = "") -> PairedWarpPoint:
+	for wp in paired_warp_points:
+		if wp == null or not is_instance_valid(wp):
+			continue
+		if wp.pair_id == pair_id and (end_key.is_empty() or wp.warp_end == end_key):
+			return wp
 	return null
 
 
@@ -1174,6 +1223,7 @@ func _build_hud_and_menus() -> void:
 	hud.name = "GameHud"
 	add_child(hud)
 	hud.set_room_info(str(room_data.get("name", "荒灯亭")), bool(room_data.get("is_hub", false)))
+	hud.set_minimap_blocker(Callable(self, "is_minimap_blocked"))
 
 	inventory_panel = INVENTORY_PANEL_SCENE.instantiate() as InventoryPanel
 	inventory_panel.name = "InventoryPanel"
@@ -1244,6 +1294,23 @@ func _build_skill_wheel_overlay() -> void:
 	add_child(skill_wheel_overlay)
 	if GameState.skill_wheel_active:
 		skill_wheel_overlay.call("_on_wheel_changed", true)
+
+
+## V9.1 小地图自动隐藏条件：任意全屏/模态 UI、技能轮盘时停、处决/标题演出、场景过渡
+func is_minimap_blocked() -> bool:
+	if is_any_modal_open():
+		return true
+	if GameState.skill_wheel_active:
+		return true
+	if GameState.execution_active:
+		return true
+	if SceneRouter.is_transitioning:
+		return true
+	var ov: Node = get_node_or_null("/root/InkExecutionOverlay")
+	if ov != null:
+		if bool(ov.call("is_execution_active")) or bool(ov.call("is_title_reveal_active")):
+			return true
+	return false
 
 
 func is_any_modal_open() -> bool:
@@ -1376,6 +1443,10 @@ func handle_modal_input(event: InputEvent) -> void:
 			return
 		if is_any_modal_open():
 			return
+		for wp in paired_warp_points:
+			if wp != null and is_instance_valid(wp) and wp.try_interact():
+				get_viewport().set_input_as_handled()
+				return
 		if boss_checkpoint_lamp != null and boss_checkpoint_lamp.try_interact():
 			get_viewport().set_input_as_handled()
 			return
@@ -1607,6 +1678,12 @@ func _process(delta: float) -> void:
 	for gate in shortcut_gates:
 		var gdist: float = absf(player.global_position.x - gate.global_position.x)
 		gate.set_player_near(gdist <= ShortcutGate.INTERACT_RADIUS and not modal_open, player.global_position.x)
+
+	for wp in paired_warp_points:
+		if wp == null or not is_instance_valid(wp):
+			continue
+		var wdist: float = absf(player.global_position.x - wp.global_position.x)
+		wp.set_player_near(wdist <= PairedWarpPoint.INTERACT_RADIUS and not modal_open)
 
 	if chapter_gate != null:
 		var cdist: float = absf(player.global_position.x - chapter_gate.global_position.x)
