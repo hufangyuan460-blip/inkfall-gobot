@@ -13,7 +13,7 @@ const DETECT_RANGE: float = 195.0
 const RANGED_DETECT_RANGE: float = 300.0
 const ATTACK_VERTICAL_TOLERANCE: float = 44.0
 
-enum AiState { PATROL, CHASE, WINDUP, ATTACK, RECOVER, HURT, POISE_BROKEN, DEAD }
+enum AiState { PATROL, CHASE, WINDUP, ATTACK, RECOVER, HURT, POISE_BROKEN, DEAD, PARRY_STAGGER }
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var attack_area: Area2D = $AttackArea
@@ -76,6 +76,14 @@ var _stagger_damage_taken: float = 0.0
 var _stagger_forced_breaks: int = 0
 var _stagger_forced_reason: String = ""
 var _last_boss_audio_slot: String = ""
+# V8.2 精英统一弹反硬直 / 韧性冷却 / 血量阶梯
+var posture_regen_delay: float = 0.0
+var posture_regen_delay_max: float = 4.5
+var parry_stagger_sec: float = 1.1
+var _parry_chain: int = 0
+var on_perfect_parry_count: int = 0
+var _last_parry_result: Dictionary = {}
+var parry_stagger_exit_count: int = 0
 
 # V7.3 受击顿帧微振（Per-Target Hit-Jitter）
 var hit_jitter: HitJitterState = HitJitterState.new()
@@ -154,6 +162,14 @@ func configure(cfg: Dictionary, ground_y: float) -> void:
 	var spawn_y: float = float(cfg.get("y", ground_y))
 	global_position = Vector2(_spawn_x, spawn_y)
 	_is_floating = (_behavior == "wraith")
+	posture_regen_delay_max = GameState.get_posture_regen_delay()
+	posture_regen_delay = posture_regen_delay_max
+	_poise_regen_delay = posture_regen_delay
+	parry_stagger_sec = GameState.get_parry_stagger_sec()
+	_parry_chain = 0
+	on_perfect_parry_count = 0
+	_last_parry_result = {}
+	parry_stagger_exit_count = 0
 
 
 func _ready() -> void:
@@ -293,6 +309,10 @@ func get_stagger_state() -> Dictionary:
 		"reason": _stagger_forced_reason,
 		"poise": current_poise,
 		"max_poise": max_poise,
+		"is_parry_stagger": _state == AiState.PARRY_STAGGER,
+		"posture_regen_delay": posture_regen_delay,
+		"posture_regen_delay_max": posture_regen_delay_max,
+		"parry_stagger_sec": parry_stagger_sec,
 	}
 
 
@@ -303,6 +323,8 @@ func _elite_force_stagger_break(reason: String) -> void:
 	_stagger_forced_reason = reason
 	current_poise = max_poise
 	_poise_immune_timer = ELITE_POISE_IMMUNE_SEC
+	_parry_chain = 0
+	_reset_posture_regen_delay()
 	_state = AiState.HURT
 	_state_timer = 0.28
 	_is_red_glint_windup = false
@@ -313,30 +335,95 @@ func _elite_force_stagger_break(reason: String) -> void:
 		p.call("apply_knockback", global_position.x, 150.0)
 
 
+func _reset_posture_regen_delay() -> void:
+	posture_regen_delay = maxf(posture_regen_delay_max, GameState.get_posture_regen_delay())
+	_poise_regen_delay = posture_regen_delay
+
+
+func _enter_poise_broken() -> void:
+	_reset_flash_state()
+	_state = AiState.POISE_BROKEN
+	_state_timer = 2.0 if _is_elite_boss() else 2.6
+	_stagger_hits = 0
+	_stagger_damage_taken = 0.0
+	_stagger_forced_reason = ""
+	_is_red_glint_windup = false
+	_alerted = true
+	_parry_chain = 0
+	_poise_immune_timer = 0.0
+	_reset_posture_regen_delay()
+	_play_mob_audio("stagger")
+	AudioManager.duck_bgm()
+	GameState.trigger_micro_zoom(1.05)
+	var ic: Node = get_node_or_null("/root/InputConfigSystem")
+	if ic != null:
+		ic.call("vibrate", 0.5, 0.9, 0.18, "poise_break", 60)
+	start_hit_jitter(0.0, 2.5)
+	_play_anim("hurt", true)
+	GameState.request_prologue_guide("execute", "破韧！按 {gc:execute} 施展一笔绝墨处决", 2.8)
+	queue_redraw()
+
+
 func take_poise_damage(amount: float) -> void:
 	if _state == AiState.DEAD or amount <= 0.0:
 		return
-	if _state == AiState.POISE_BROKEN or _poise_immune_timer > 0.0:
+	_reset_posture_regen_delay()
+	if _state == AiState.POISE_BROKEN or _state == AiState.PARRY_STAGGER or _poise_immune_timer > 0.0:
 		return
 	current_poise = maxf(0.0, current_poise - amount)
-	_poise_regen_delay = 2.6
 	if current_poise <= 0.0 and _state != AiState.POISE_BROKEN:
+		_enter_poise_broken()
+	queue_redraw()
+
+
+## V8.2 完美弹反统一入口：Boss 按难度 pct*max；普通/精英至少保留既有高额破韧下限
+func on_perfect_parry(legacy_poise: float = 150.0) -> Dictionary:
+	if _state == AiState.DEAD or _state == AiState.POISE_BROKEN:
+		_last_parry_result = {"ok": false, "reason": "dead_or_poise_broken", "state": int(_state)}
+		return _last_parry_result
+	var pct: float = GameState.get_parry_boss_poise_pct()
+	var chain_bonus: float = 0.06 * float(_parry_chain)
+	var scaled_dmg: float = (pct + chain_bonus) * max_poise
+	var poise_dmg: float = scaled_dmg if _is_elite_boss() else maxf(legacy_poise, scaled_dmg)
+	var before: float = current_poise
+	current_poise = maxf(0.0, current_poise - poise_dmg)
+	on_perfect_parry_count += 1
+	_parry_chain += 1
+	_reset_posture_regen_delay()
+	_poise_immune_timer = 0.0
+	_alerted = true
+	var broke: bool = current_poise <= 0.0
+	if broke:
+		_enter_poise_broken()
+	else:
 		_reset_flash_state()
-		_state = AiState.POISE_BROKEN
-		_state_timer = 2.0 if _is_elite_boss() else 2.6
+		_state = AiState.PARRY_STAGGER
+		_state_timer = parry_stagger_sec
 		_stagger_hits = 0
 		_stagger_damage_taken = 0.0
+		_stagger_forced_reason = ""
 		_is_red_glint_windup = false
-		_alerted = true
-		_play_mob_audio("stagger")
-		AudioManager.duck_bgm()
-		GameState.trigger_micro_zoom(1.05)
-		var ic: Node = get_node_or_null("/root/InputConfigSystem")
-		if ic != null:
-			ic.call("vibrate", 0.5, 0.9, 0.18, "poise_break", 60)
-		start_hit_jitter(0.0, 2.5)
 		_play_anim("hurt", true)
-		GameState.request_prologue_guide("execute", "破韧！按 {gc:execute} 施展一笔绝墨处决", 2.8)
+	_last_parry_result = {
+		"ok": true, "broke_poise": broke, "poise_before": before, "poise_after": current_poise,
+		"poise_damage": before - current_poise, "base_poise_damage": pct * max_poise,
+		"parry_pct": pct, "chain_index": _parry_chain - 1,
+		"state": int(_state), "stagger_sec": parry_stagger_sec,
+	}
+	return _last_parry_result
+
+
+func apply_short_stagger(duration: float) -> void:
+	if _state == AiState.DEAD or _state == AiState.POISE_BROKEN or _state == AiState.PARRY_STAGGER or _poise_immune_timer > 0.0:
+		return
+	_reset_flash_state()
+	_state = AiState.PARRY_STAGGER
+	_state_timer = clampf(duration, 0.2, ELITE_STAGGER_MAX)
+	_stagger_hits = 0
+	_stagger_damage_taken = 0.0
+	_is_red_glint_windup = false
+	_reset_posture_regen_delay()
+	_play_anim("hurt", true)
 	queue_redraw()
 
 
@@ -368,6 +455,8 @@ func receive_execution(exec_dir: int) -> void:
 	_stagger_hits = 0
 	_stagger_damage_taken = 0.0
 	_stagger_forced_reason = ""
+	_parry_chain = 0
+	_reset_posture_regen_delay()
 	_is_red_glint_windup = false
 	_alerted = true
 	_state = AiState.HURT
@@ -418,10 +507,17 @@ func _physics_process(delta: float) -> void:
 			_set_flash_amount(0.0)
 	if _poise_immune_timer > 0.0:
 		_poise_immune_timer = maxf(0.0, _poise_immune_timer - delta)
-	if _poise_regen_delay > 0.0:
-		_poise_regen_delay = maxf(0.0, _poise_regen_delay - delta)
-	elif _state != AiState.POISE_BROKEN and _state != AiState.DEAD and current_poise < max_poise:
-		current_poise = minf(max_poise, current_poise + 14.0 * delta)
+	if _state == AiState.POISE_BROKEN or _state == AiState.PARRY_STAGGER:
+		_reset_posture_regen_delay()
+	elif posture_regen_delay > 0.0:
+		posture_regen_delay = maxf(0.0, posture_regen_delay - delta)
+		_poise_regen_delay = posture_regen_delay
+	elif _state != AiState.DEAD and current_poise < max_poise:
+		var hp_r: float = clampf(float(current_hp) / float(maxi(1, max_hp)), 0.0, 1.0)
+		var regen_rate: float = GameState.get_poise_regen_rate_for(max_poise, hp_r)
+		current_poise = minf(max_poise, current_poise + regen_rate * delta)
+		_poise_regen_delay = 0.0
+	posture_regen_delay = maxf(posture_regen_delay, _poise_regen_delay)
 
 	if _state == AiState.DEAD:
 		if not _is_floating:
@@ -608,6 +704,18 @@ func _physics_process(delta: float) -> void:
 			if _state_timer <= 0.0:
 				_state = AiState.CHASE if dist_x <= detect_range * 1.35 else AiState.PATROL
 
+		AiState.PARRY_STAGGER:
+			velocity.x = move_toward(velocity.x, 0.0, 460.0 * delta)
+			_state_timer -= delta
+			if _state_timer <= 0.0:
+				_stagger_hits = 0
+				_stagger_damage_taken = 0.0
+				_stagger_forced_reason = ""
+				_poise_immune_timer = ELITE_POISE_IMMUNE_SEC
+				parry_stagger_exit_count += 1
+				_reset_posture_regen_delay()
+				_state = AiState.CHASE if _alerted else AiState.PATROL
+
 		AiState.HURT:
 			velocity.x = move_toward(velocity.x, 0.0, 460.0 * delta)
 			_state_timer -= delta
@@ -784,10 +892,12 @@ func force_recover_after_execution() -> void:
 		return
 	set_physics_process(true)
 	_reset_flash_state()
-	if _state == AiState.POISE_BROKEN or _state == AiState.HURT:
+	if _state == AiState.POISE_BROKEN or _state == AiState.HURT or _state == AiState.PARRY_STAGGER:
 		current_poise = max_poise
 		_poise_immune_timer = ELITE_POISE_IMMUNE_SEC
 		_stagger_hits = 0
+		_parry_chain = 0
+		_reset_posture_regen_delay()
 		_is_red_glint_windup = false
 		_state = AiState.CHASE
 		_state_timer = 0.2
@@ -797,9 +907,11 @@ func force_recover_after_execution() -> void:
 
 
 func apply_poise_stagger(duration: float) -> void:
-	if _state == AiState.DEAD or _state == AiState.POISE_BROKEN:
+	if _state == AiState.DEAD or _state == AiState.POISE_BROKEN or _state == AiState.PARRY_STAGGER:
 		return
 	_reset_flash_state()
+	_poise_immune_timer = 0.0
+	_reset_posture_regen_delay()
 	_state = AiState.HURT
 	_state_timer = maxf(_state_timer, duration)
 	_play_anim("hurt", true)
@@ -852,6 +964,7 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, hit_dir: int) -> b
 		AudioManager.play_sfx("hit_crit_metal", 0.08, -3.5)
 	current_hp = maxi(0, current_hp - effective_dmg)
 	_alerted = true
+	_reset_posture_regen_delay()
 	_set_facing(-hit_dir)
 	velocity = knockback * (0.45 if _shield_intact else 1.0)
 	_set_flash_amount(1.0)
@@ -866,6 +979,8 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, hit_dir: int) -> b
 		_stagger_hits += 1
 		if _stagger_hits >= ELITE_STAGGER_HIT_BREAK:
 			_elite_force_stagger_break("hit_count")
+	elif _state == AiState.PARRY_STAGGER:
+		pass
 	elif _state != AiState.POISE_BROKEN:
 		_state = AiState.HURT
 		_state_timer = 0.30 if is_crit else 0.22

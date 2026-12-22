@@ -54,6 +54,15 @@ const EXECUTE_CONFIG_DEFAULTS: Dictionary = {
 	"execute_mob_hp_pct": 0.20,
 	"execute_mob_damage_pct": 0.35,
 }
+## V8.2 弹反韧性衰减 / 硬直 / 韧性回复冷却与血量阶梯
+const PARRY_CONFIG_DEFAULTS: Dictionary = {
+	"parry_boss_poise_pct": 0.32,
+	"parry_stagger_sec": 1.1,
+	"posture_regen_delay": 4.5,
+}
+const POSTURE_REGEN_DELAY_DEFAULT: float = 4.5
+const POSTURE_REGEN_FULL_SECONDS: float = 16.0
+const PARRY_CHAIN_BONUS_PCT: float = 0.06
 const BASE_MAX_HP: int = 120
 const BASE_MAX_STAMINA: float = 100.0
 const STAMINA_REGEN_RATE: float = 52.0
@@ -598,6 +607,7 @@ func load_game(path: String = "") -> bool:
 	gourd_charges = saved_gourd_charges
 	collected_lore_ids = (data.get("collected_lore_ids", {}) as Dictionary).duplicate()
 	unlocked_shortcuts = (data.get("unlocked_shortcuts", {}) as Dictionary).duplicate()
+	_sync_shortcut_dual_state()
 	chapter2_seal_opened = bool(data.get("chapter2_seal_opened", false))
 	combat_active = false
 	stamina = max_stamina
@@ -1025,6 +1035,41 @@ func get_difficulty_mult(key: String, default_value: float = 1.0) -> float:
 	return float(def.get(key, default_value)) if not def.is_empty() else default_value
 
 
+## V8.2 弹反 Boss 韧性单次立扣比例（按难度外置 data/difficulty.json）
+func get_parry_boss_poise_pct() -> float:
+	var def: Dictionary = get_difficulty_def()
+	return clampf(float(def.get("parry_boss_poise_pct", PARRY_CONFIG_DEFAULTS["parry_boss_poise_pct"])), 0.05, 1.0)
+
+
+## V8.2 完美弹反硬直窗口（story 1.4 / normal 1.1 / hard 1.0 / nightmare 0.85）
+func get_parry_stagger_sec() -> float:
+	var def: Dictionary = get_difficulty_def()
+	return clampf(float(def.get("parry_stagger_sec", PARRY_CONFIG_DEFAULTS["parry_stagger_sec"])), 0.3, 2.2)
+
+
+## V8.2 韧性回复冷却秒数（弹反/受击/硬直后重置，默认 4.5s）
+func get_posture_regen_delay() -> float:
+	var def: Dictionary = get_difficulty_def()
+	return clampf(float(def.get("posture_regen_delay", POSTURE_REGEN_DELAY_DEFAULT)), 0.0, 12.0)
+
+
+## V8.2 韧性回复速率血量阶梯：>75% 正常；<=75% 0.75x；<=50% 0.5x；<=25% 0.05x（几乎不回）
+func get_poise_regen_mult_for_hp(hp_ratio: float) -> float:
+	var r: float = clampf(hp_ratio, 0.0, 1.0)
+	if r <= 0.25:
+		return 0.05
+	if r <= 0.50:
+		return 0.5
+	if r <= 0.75:
+		return 0.75
+	return 1.0
+
+
+## V8.2 统一韧性缓回速率（满管约 16 秒；再乘血量阶梯）
+func get_poise_regen_rate_for(max_poise_value: float, hp_ratio: float) -> float:
+	return (maxf(1.0, max_poise_value) / POSTURE_REGEN_FULL_SECONDS) * get_poise_regen_mult_for_hp(hp_ratio)
+
+
 func can_switch_difficulty(context: String = "") -> Dictionary:
 	# 标题页 / 引魂灯 / 营地 / GM 菜单等显式非战斗上下文允许（兼容旧 V7 契约）
 	if context in ["title", "shrine", "camp", "menu"]:
@@ -1122,17 +1167,69 @@ func get_lore_total() -> int:
 	return DataLoader.get_lore_entries().size()
 
 
-func unlock_shortcut(shortcut_id: String) -> bool:
+## V8.2 捷径门永久双向通行：解锁时同时双写 unlocked_shortcuts 与 consumed_world_ids
+func get_shortcut_world_id(shortcut_id: String, room_id: String = "") -> String:
+	if room_id.is_empty():
+		return "shortcut:%s" % shortcut_id
+	return make_world_id("shortcut", shortcut_id, room_id)
+
+
+func unlock_shortcut(shortcut_id: String, room_id: String = "", save_now: bool = true) -> bool:
 	if shortcut_id.is_empty() or bool(unlocked_shortcuts.get(shortcut_id, false)):
 		return false
+	if bool(consumed_world_ids.get("shortcut:%s" % shortcut_id, false)):
+		return false
 	unlocked_shortcuts[shortcut_id] = true
+	consumed_world_ids["shortcut:%s" % shortcut_id] = true
+	if not room_id.is_empty():
+		consumed_world_ids[get_shortcut_world_id(shortcut_id, room_id)] = true
 	shortcut_unlocked.emit(shortcut_id)
-	save_game()
+	if save_now:
+		save_game()
 	return true
 
 
 func is_shortcut_unlocked(shortcut_id: String) -> bool:
-	return bool(unlocked_shortcuts.get(shortcut_id, false))
+	if shortcut_id.is_empty():
+		return false
+	if bool(unlocked_shortcuts.get(shortcut_id, false)):
+		return true
+	if bool(consumed_world_ids.get("shortcut:%s" % shortcut_id, false)):
+		return true
+	for k in consumed_world_ids.keys():
+		var ks: String = str(k)
+		if ks.begins_with("shortcut:") and ks.ends_with(":%s" % shortcut_id) and bool(consumed_world_ids[k]):
+			return true
+	return false
+
+
+func is_shortcut_world_consumed(shortcut_id: String, room_id: String = "") -> bool:
+	if shortcut_id.is_empty():
+		return false
+	if bool(consumed_world_ids.get("shortcut:%s" % shortcut_id, false)):
+		return true
+	if room_id.is_empty():
+		return false
+	return bool(consumed_world_ids.get(get_shortcut_world_id(shortcut_id, room_id), false))
+
+
+func _sync_shortcut_dual_state() -> void:
+	# 旧档兼容：仅 unlocked_shortcuts 或仅 consumed_world_ids 的捷径均补齐双写并永久双向通行
+	for sid_v in unlocked_shortcuts.keys():
+		var sid: String = str(sid_v)
+		if bool(unlocked_shortcuts[sid_v]) and not sid.is_empty():
+			consumed_world_ids["shortcut:%s" % sid] = true
+	for wid_v in consumed_world_ids.keys():
+		var wid: String = str(wid_v)
+		if not bool(consumed_world_ids[wid_v]) or not wid.begins_with("shortcut:"):
+			continue
+		var rest: String = wid.substr("shortcut:".length())
+		var parts: PackedStringArray = rest.split(":")
+		if parts.size() >= 2:
+			unlocked_shortcuts[parts[parts.size() - 1]] = true
+			consumed_world_ids["shortcut:%s" % parts[parts.size() - 1]] = true
+		elif not rest.is_empty():
+			unlocked_shortcuts[rest] = true
 
 
 func mark_chapter2_seal_opened() -> void:

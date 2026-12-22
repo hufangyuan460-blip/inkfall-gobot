@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "schema": "boss_audio_v1",
   "required_slots": [
     "telegraph",
@@ -14,7 +14,7 @@
   "default_bus": "SFX",
   "default_pitch_jitter": 0.06,
   "missing_policy": "静默降级：槽位 paths 为空或文件缺失时不播放、不合成、不报错",
-  "notes": "全部为真实 CC0 录音文件（assets/audio/sfx），严禁金属刀剑池与程序合成波；缺真实龙吟/闷雷录音的槽位 paths 留空并标 TODO。",
+  "notes": "V8.2：三 Boss × 8 槽位 + 墨蛟 intro_roar 新槽；墨蛟全部槽位改绑 assets/audio/boss_mojia/mojia_*.ogg（真实 CC0/CC-BY 录音），零合成波、零金属刀剑池；缺文件静默降级。",
   "bosses": {
     "pro_boss_gatekeeper": {
       "display_name": "焚门守卫",
@@ -192,37 +192,44 @@
       "slots": {
         "telegraph": {
           "paths": [
-            "res://assets/audio/sfx/enemy-ink-wraith-telegraph.ogg",
-            "res://assets/audio/sfx/enemy-iron-golem-telegraph.ogg"
+            "res://assets/audio/boss_mojia/mojia_telegraph.ogg"
           ],
-          "pitch_min": 0.55,
-          "pitch_max": 0.68,
+          "pitch_min": 0.78,
+          "pitch_max": 0.92,
           "volume_db": -1.0,
-          "bus": "SFX"
+          "bus": "SFX",
+          "trim_start_sec": 0.0,
+          "source": "freesound:bevibeldesign:315800:CC0",
+          "sfx_slot": "boss_mojia.telegraph"
         },
         "roar": {
-          "paths": [],
-          "pitch_min": 0.55,
-          "pitch_max": 0.75,
-          "volume_db": 0.8,
+          "paths": [
+            "res://assets/audio/boss_mojia/mojia_roar.ogg"
+          ],
+          "pitch_min": 0.72,
+          "pitch_max": 0.85,
+          "volume_db": 0.5,
           "bus": "SFX",
-          "todo": "TODO 真实龙吟/蛟吼录音缺失，待主人亲手替换 paths"
+          "trim_start_sec": 0.0,
+          "source": "freesound:Breviceps:466830:CC0",
+          "sfx_slot": "boss_mojia.roar"
         },
         "sweep": {
           "paths": [
-            "res://assets/audio/sfx/dash-whoosh-1.ogg",
-            "res://assets/audio/sfx/enemy-bamboo-thorn-attack.ogg"
+            "res://assets/audio/boss_mojia/mojia_sweep.ogg"
           ],
-          "pitch_min": 0.58,
-          "pitch_max": 0.74,
+          "pitch_min": 0.65,
+          "pitch_max": 0.78,
           "volume_db": 0.0,
-          "bus": "SFX"
+          "bus": "SFX",
+          "trim_start_sec": 0.7,
+          "source": "freesound:Qvantor:877977:CC0",
+          "sfx_slot": "boss_mojia.sweep"
         },
         "slam": {
           "paths": [
             "res://assets/audio/sfx/hit-heavy-thud-1.ogg",
-            "res://assets/audio/sfx/land-stone-2.ogg",
-            "res://assets/audio/sfx/enemy-iron-golem-attack.ogg"
+            "res://assets/audio/sfx/land-stone-2.ogg"
           ],
           "pitch_min": 0.55,
           "pitch_max": 0.72,
@@ -251,26 +258,49 @@
         },
         "stagger": {
           "paths": [
-            "res://assets/audio/sfx/hit-poise-break-2.ogg",
-            "res://assets/audio/sfx/hit-heavy-thud-2.ogg"
+            "res://assets/audio/boss_mojia/mojia_death_cave.ogg"
           ],
-          "pitch_min": 0.55,
-          "pitch_max": 0.72,
-          "volume_db": 0.6,
-          "bus": "SFX"
+          "pitch_min": 0.8,
+          "pitch_max": 0.95,
+          "volume_db": 0.2,
+          "bus": "SFX",
+          "trim_start_sec": 24.8,
+          "source": "freesound:Thimblerig:640706:CC-BY-4.0",
+          "sfx_slot": "boss_mojia.stagger",
+          "shared_file_with": "death"
         },
         "death": {
           "paths": [
-            "res://assets/audio/sfx/enemy-ink-wraith-death.ogg",
-            "res://assets/audio/sfx/enemy-iron-golem-death.ogg",
-            "res://assets/audio/sfx/hit-heavy-thud-4.ogg"
+            "res://assets/audio/boss_mojia/mojia_death_cave.ogg"
           ],
-          "pitch_min": 0.55,
-          "pitch_max": 0.7,
-          "volume_db": 1.0,
-          "bus": "SFX"
+          "pitch_min": 0.8,
+          "pitch_max": 0.95,
+          "volume_db": 0.8,
+          "bus": "SFX",
+          "trim_start_sec": 24.8,
+          "source": "freesound:Thimblerig:640706:CC-BY-4.0",
+          "sfx_slot": "boss_mojia.death",
+          "shared_file_with": "stagger"
+        },
+        "intro_roar": {
+          "paths": [
+            "res://assets/audio/boss_mojia/mojia_intro_roar.ogg"
+          ],
+          "pitch_min": 0.78,
+          "pitch_max": 0.88,
+          "volume_db": 0.5,
+          "bus": "SFX",
+          "trim_start_sec": 2.0,
+          "duck_bgm_db": -8.0,
+          "duck_hold_sec": 1.2,
+          "source": "freesound:Mateusz_Chenc:504747:CC0",
+          "sfx_slot": "boss_mojia.intro_roar"
         }
-      }
+      },
+      "optional_slots": [
+        "intro_roar"
+      ]
     }
-  }
+  },
+  "sfx_config_path": "res://data/sfx_config.json"
 }

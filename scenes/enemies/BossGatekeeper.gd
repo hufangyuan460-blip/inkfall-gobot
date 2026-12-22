@@ -16,7 +16,10 @@ const STAGGER_HIT_BREAK_THRESHOLD: int = 3
 const STAGGER_DAMAGE_BREAK_RATIO: float = 0.12
 const STAGGER_IMMUNE_DURATION: float = 1.5
 
-enum State { STALK, RED_WINDUP, CLEAVE, RECOVER, KNEEL_EXECUTABLE, DEAD, PHASE_ROAR, SWEEP_WAVE }
+enum State { STALK, RED_WINDUP, CLEAVE, RECOVER, KNEEL_EXECUTABLE, DEAD, PHASE_ROAR, SWEEP_WAVE, PARRY_STAGGER }
+const STATE_KNEEL_EXECUTABLE: int = 4
+const STATE_PARRY_STAGGER: int = 8
+const PARRY_CHAIN_BONUS_PCT: float = 0.06
 
 var boss_id: String = "pro_boss_gatekeeper"
 var display_name: String = "焚门守卫"
@@ -54,6 +57,18 @@ var _stagger_hits: int = 0
 var _stagger_damage_taken: float = 0.0
 var _stagger_forced_breaks: int = 0
 var _stagger_forced_reason: String = ""
+# V8.2 独立弹反硬直 + 韧性回复冷却 / 血量阶梯 / 连锁
+var posture_regen_delay: float = 0.0
+var posture_regen_delay_max: float = 4.5
+var parry_stagger_sec: float = 1.1
+var parry_stagger_max_duration: float = 1.4
+var _parry_chain: int = 0
+var parry_chain_best: int = 0
+var on_perfect_parry_count: int = 0
+var _last_parry_result: Dictionary = {}
+var last_poise_regen_amount: float = 0.0
+var parry_stagger_exit_count: int = 0
+var kneel_exit_count: int = 0
 var last_execute_damage: int = 0
 var phase_roar_count: int = 0
 var sweep_wave_count: int = 0
@@ -90,6 +105,17 @@ func configure(cfg: Dictionary) -> void:
 	_stagger_damage_taken = 0.0
 	_stagger_forced_breaks = 0
 	_stagger_forced_reason = ""
+	posture_regen_delay_max = GameState.get_posture_regen_delay()
+	posture_regen_delay = posture_regen_delay_max
+	parry_stagger_sec = GameState.get_parry_stagger_sec()
+	parry_stagger_max_duration = parry_stagger_sec
+	_parry_chain = 0
+	parry_chain_best = 0
+	on_perfect_parry_count = 0
+	_last_parry_result = {}
+	last_poise_regen_amount = 0.0
+	parry_stagger_exit_count = 0
+	kneel_exit_count = 0
 	last_execute_damage = 0
 	phase_roar_count = 0
 	sweep_wave_count = 0
@@ -225,17 +251,162 @@ func get_flash_shader_amount() -> float:
 	return 0.0
 
 
+func _reset_posture_regen_delay() -> void:
+	posture_regen_delay = maxf(posture_regen_delay_max, GameState.get_posture_regen_delay())
+
+
+func is_parry_stagger() -> bool:
+	return _state == State.PARRY_STAGGER
+
+
+func is_poise_stagger() -> bool:
+	return _state == State.KNEEL_EXECUTABLE
+
+
+func get_poise_regen_rate() -> float:
+	return GameState.get_poise_regen_rate_for(max_poise, get_hp_ratio())
+
+
+func get_current_poise_regen_rate() -> float:
+	if posture_regen_delay > 0.0 or _state == State.DEAD or _state == State.KNEEL_EXECUTABLE or _state == State.PARRY_STAGGER or GameState.execution_active:
+		return 0.0
+	if current_poise >= max_poise or current_poise <= 0.0:
+		return 0.0
+	return get_poise_regen_rate()
+
+
+func get_poise_state() -> Dictionary:
+	return {
+		"state": int(_state),
+		"state_kind": "parry_stagger" if _state == State.PARRY_STAGGER else ("poise_stagger" if _state == State.KNEEL_EXECUTABLE else ("dead" if _state == State.DEAD else "normal")),
+		"poise": current_poise,
+		"max_poise": max_poise,
+		"poise_ratio": clampf(current_poise / maxf(1.0, max_poise), 0.0, 1.0),
+		"posture_regen_delay": posture_regen_delay,
+		"posture_regen_delay_max": posture_regen_delay_max,
+		"parry_stagger_sec": parry_stagger_sec,
+		"parry_chain": _parry_chain,
+		"immune_timer": _poise_immune_timer,
+		"executable": is_executable(),
+		"hp_ratio": get_hp_ratio(),
+		"hp_regen_mult": GameState.get_poise_regen_mult_for_hp(get_hp_ratio()),
+		"poise_regen_rate": get_current_poise_regen_rate(),
+		"on_perfect_parry_count": on_perfect_parry_count,
+		"parry_stagger_exit_count": parry_stagger_exit_count,
+	}
+
+
+func tick_posture_regen(delta: float) -> float:
+	last_poise_regen_amount = 0.0
+	if _state == State.DEAD:
+		return 0.0
+	if _state == State.KNEEL_EXECUTABLE or _state == State.PARRY_STAGGER or GameState.execution_active:
+		_reset_posture_regen_delay()
+		return 0.0
+	if posture_regen_delay > 0.0:
+		posture_regen_delay = maxf(0.0, posture_regen_delay - delta)
+		return 0.0
+	if current_poise >= max_poise or current_poise <= 0.0:
+		return 0.0
+	var rate: float = get_poise_regen_rate()
+	if rate <= 0.0:
+		return 0.0
+	var before: float = current_poise
+	current_poise = minf(max_poise, current_poise + rate * delta)
+	last_poise_regen_amount = current_poise - before
+	return last_poise_regen_amount
+
+
+func on_perfect_parry(_legacy_poise: float = 0.0) -> Dictionary:
+	if _state == State.DEAD or _state == State.KNEEL_EXECUTABLE:
+		_last_parry_result = {"ok": false, "reason": "dead_or_poise_broken", "state": int(_state)}
+		return _last_parry_result
+	wake_up()
+	_reset_flash_state()
+	_play_slot("stagger")
+	GameState.trigger_micro_zoom(1.05)
+	var pct: float = GameState.get_parry_boss_poise_pct()
+	var chain_idx: int = _parry_chain
+	var chain_bonus: float = PARRY_CHAIN_BONUS_PCT * float(chain_idx)
+	var poise_dmg: float = (pct + chain_bonus) * max_poise
+	var before: float = current_poise
+	current_poise = maxf(0.0, current_poise - poise_dmg)
+	var actual_dmg: float = before - current_poise
+	on_perfect_parry_count += 1
+	_parry_chain += 1
+	parry_chain_best = maxi(parry_chain_best, _parry_chain)
+	_reset_posture_regen_delay()
+	_poise_immune_timer = 0.0
+	var broke: bool = current_poise <= 0.0
+	if broke:
+		_enter_kneel_executable()
+	else:
+		_enter_parry_stagger()
+	_last_parry_result = {
+		"ok": true,
+		"broke_poise": broke,
+		"poise_before": before,
+		"poise_after": current_poise,
+		"poise_damage": actual_dmg,
+		"configured_poise_damage": poise_dmg,
+		"base_poise_damage": pct * max_poise,
+		"parry_pct": pct,
+		"chain_index": chain_idx,
+		"chain_bonus_pct": chain_bonus,
+		"state": int(_state),
+		"state_kind": "poise_stagger" if broke else "parry_stagger",
+		"executable": is_executable(),
+		"stagger_sec": parry_stagger_sec,
+	}
+	return _last_parry_result
+
+
+func get_last_parry_result() -> Dictionary:
+	return _last_parry_result.duplicate(true)
+
+
+func _enter_parry_stagger() -> void:
+	_reset_flash_state()
+	_state = State.PARRY_STAGGER
+	_state_timer = parry_stagger_sec
+	_stagger_hits = 0
+	_stagger_damage_taken = 0.0
+	_stagger_forced_reason = ""
+	velocity.x = 0.0
+	_attack_dealt = false
+	_poise_immune_timer = 0.0
+	_reset_posture_regen_delay()
+	_play_anim("hurt", true)
+
+
+func apply_short_stagger(duration: float) -> void:
+	if _state == State.DEAD or _state == State.KNEEL_EXECUTABLE or _state == State.PARRY_STAGGER or _poise_immune_timer > 0.0:
+		return
+	_state = State.PARRY_STAGGER
+	_state_timer = clampf(duration, 0.2, stagger_max_duration)
+	_reset_flash_state()
+	_stagger_hits = 0
+	_stagger_damage_taken = 0.0
+	_stagger_forced_reason = ""
+	velocity.x = 0.0
+	_attack_dealt = false
+	_reset_posture_regen_delay()
+	_play_anim("hurt", true)
+
+
 func force_recover_after_execution() -> void:
 	if _state == State.DEAD:
 		return
 	set_physics_process(true)
 	_reset_flash_state()
-	if _state == State.KNEEL_EXECUTABLE or _state == State.RECOVER:
+	if _state == State.KNEEL_EXECUTABLE or _state == State.RECOVER or _state == State.PARRY_STAGGER:
 		current_poise = max_poise
 		_poise_immune_timer = stagger_immune_duration
 		_stagger_hits = 0
 		_stagger_damage_taken = 0.0
 		_stagger_forced_reason = ""
+		_parry_chain = 0
+		_reset_posture_regen_delay()
 		_state = State.PHASE_ROAR
 		_state_timer = 0.36 / _spd_mult
 		_play_anim("idle")
@@ -250,7 +421,7 @@ func is_executable() -> bool:
 
 
 func is_stagger_protected() -> bool:
-	return _state == State.KNEEL_EXECUTABLE or _poise_immune_timer > 0.0
+	return _state == State.KNEEL_EXECUTABLE or _state == State.PARRY_STAGGER or _poise_immune_timer > 0.0
 
 
 func get_stagger_state() -> Dictionary:
@@ -267,6 +438,12 @@ func get_stagger_state() -> Dictionary:
 		"immune_duration": stagger_immune_duration,
 		"poise": current_poise,
 		"max_poise": max_poise,
+		"is_parry_stagger": _state == State.PARRY_STAGGER,
+		"is_poise_stagger": _state == State.KNEEL_EXECUTABLE,
+		"parry_stagger_sec": parry_stagger_sec,
+		"posture_regen_delay": posture_regen_delay,
+		"posture_regen_delay_max": posture_regen_delay_max,
+		"parry_chain": _parry_chain,
 	}
 
 
@@ -290,7 +467,8 @@ func get_boss_mechanic_state() -> Dictionary:
 func take_poise_damage(amount: float) -> void:
 	if _state == State.DEAD or amount <= 0.0:
 		return
-	if _state == State.KNEEL_EXECUTABLE or _poise_immune_timer > 0.0:
+	_reset_posture_regen_delay()
+	if _state == State.KNEEL_EXECUTABLE or _state == State.PARRY_STAGGER or _poise_immune_timer > 0.0:
 		return
 	wake_up()
 	current_poise = maxf(0.0, current_poise - amount)
@@ -306,6 +484,9 @@ func _enter_kneel_executable() -> void:
 	_stagger_hits = 0
 	_stagger_damage_taken = 0.0
 	_stagger_forced_reason = ""
+	_parry_chain = 0
+	_poise_immune_timer = 0.0
+	_reset_posture_regen_delay()
 	start_hit_jitter(0.0, 2.5)
 	_play_anim("hurt", true)
 	_play_slot("stagger")
@@ -321,9 +502,11 @@ func _enter_kneel_executable() -> void:
 
 
 func apply_poise_stagger(duration: float) -> void:
-	if _state == State.DEAD or _state == State.KNEEL_EXECUTABLE or _poise_immune_timer > 0.0:
+	if _state == State.DEAD or _state == State.KNEEL_EXECUTABLE or _state == State.PARRY_STAGGER or _poise_immune_timer > 0.0:
 		return
 	_reset_flash_state()
+	_poise_immune_timer = 0.0
+	_reset_posture_regen_delay()
 	_state = State.RECOVER
 	_state_timer = clampf(maxf(_state_timer, duration), 0.2, stagger_max_duration)
 	_play_anim("hurt", true)
@@ -339,6 +522,8 @@ func _force_stagger_break(reason: String) -> void:
 	_poise_immune_timer = stagger_immune_duration
 	_stagger_hits = 0
 	_stagger_damage_taken = 0.0
+	_parry_chain = 0
+	_reset_posture_regen_delay()
 	_state = State.PHASE_ROAR
 	_state_timer = 0.44 / _spd_mult
 	_attack_dealt = false
@@ -376,6 +561,8 @@ func receive_execution(_exec_dir: int) -> void:
 	_stagger_hits = 0
 	_stagger_damage_taken = 0.0
 	_stagger_forced_reason = ""
+	_parry_chain = 0
+	_reset_posture_regen_delay()
 	_state = State.PHASE_ROAR
 	_state_timer = 0.42 / _spd_mult
 	_attack_dealt = false
@@ -427,6 +614,8 @@ func trigger_phase_roar() -> void:
 	current_poise = max_poise
 	_stagger_hits = 0
 	_stagger_damage_taken = 0.0
+	_parry_chain = 0
+	_reset_posture_regen_delay()
 	velocity = Vector2.ZERO
 	_play_slot("roar")
 	GameState.trigger_screen_shake(7.0, Vector2(0.0, -1.0))
@@ -458,6 +647,8 @@ func _physics_process(delta: float) -> void:
 			_set_flash_amount(0.0)
 	if _poise_immune_timer > 0.0:
 		_poise_immune_timer = maxf(0.0, _poise_immune_timer - delta)
+	if awake:
+		tick_posture_regen(delta)
 
 	if _state == State.DEAD:
 		velocity.x = move_toward(velocity.x, 0.0, 280.0 * delta)
@@ -566,14 +757,32 @@ func _physics_process(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, 0.0, 480.0 * delta)
 			_state_timer = minf(_state_timer - delta, stagger_max_duration)
 			if _state_timer <= 0.0:
-				# 硬直上限到期：回满韧性 + 1.5s 霸体免疫 + 起身反击
+				# 破韧硬直上限到期：回满韧性 + 1.5s 霸体免疫 + 起身反击
 				current_poise = max_poise
 				_poise_immune_timer = stagger_immune_duration
 				_stagger_hits = 0
 				_stagger_damage_taken = 0.0
+				_parry_chain = 0
+				kneel_exit_count += 1
+				_reset_posture_regen_delay()
 				_state = State.PHASE_ROAR
 				_state_timer = 0.38 / _spd_mult
 				_play_slot("roar")
+				_play_anim("idle")
+
+		State.PARRY_STAGGER:
+			# 单次完美弹反硬直：结束绝不回满黄条，只清锁 + 1.5s 霸气护窗
+			velocity.x = move_toward(velocity.x, 0.0, 480.0 * delta)
+			_state_timer = minf(_state_timer - delta, maxf(parry_stagger_max_duration, stagger_max_duration))
+			if _state_timer <= 0.0:
+				_stagger_hits = 0
+				_stagger_damage_taken = 0.0
+				_stagger_forced_reason = ""
+				_poise_immune_timer = stagger_immune_duration
+				parry_stagger_exit_count += 1
+				_reset_posture_regen_delay()
+				_state = State.STALK
+				_state_timer = 0.35
 				_play_anim("idle")
 
 	velocity.y += GRAVITY * delta
@@ -605,7 +814,7 @@ func _update_pose(_delta: float) -> void:
 			sy = 1.10
 		State.RECOVER:
 			sy = 0.96
-		State.KNEEL_EXECUTABLE:
+		State.KNEEL_EXECUTABLE, State.PARRY_STAGGER:
 			sy = 0.80
 			sx = 1.08
 			rot = deg_to_rad(7.0 * float(_facing))
@@ -668,6 +877,7 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, _hit_dir: int) -> 
 	if _state == State.DEAD:
 		return false
 	wake_up()
+	_reset_posture_regen_delay()
 	var next_hp: int = current_hp - damage
 	if next_hp <= 0 and _state != State.KNEEL_EXECUTABLE and not (OS.is_debug_build() and GameState.debug_one_hit_kill):
 		current_hp = maxi(1, int(round(float(max_hp) * 0.10)))
@@ -696,6 +906,8 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, _hit_dir: int) -> 
 			_force_stagger_break("hit_count")
 		elif _stagger_damage_taken >= dmg_threshold:
 			_force_stagger_break("damage_threshold")
+		return true
+	if _state == State.PARRY_STAGGER:
 		return true
 
 	if phase == 1 and get_hp_ratio() <= 0.50:

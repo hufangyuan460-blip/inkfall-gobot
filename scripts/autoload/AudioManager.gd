@@ -1,11 +1,19 @@
 extends Node
-## 《墨劫》独立 AudioBus 音频管家（Master / BGM / SFX）：
-## - BGM 压低作为阴暮氛围垫底，支持平滑淡入淡出与循环；
+## 《墨劫》独立 AudioBus 音频管家（Master / BGM / SFX / UI / Ambience 五总线）：
+## - BGM 压低作为阴暮氛围垫底，支持平滑淡入淡出、循环与动态 ducking；
 ## - SFX 清晰靠前，支持 play_sfx(pool, pitch_jitter=0.06) 多变体防机械重复；
-## - 缺失文件静默降级，绝不报错或播放廉价电子音。
+## - V8.2 sfx_config.json 外置槽位：±6% 音高抖动 / ±1.5dB 音量微调 / 0.04~0.08s 同音冷却 / Boss 开场吼 -8dB duck；
+## - 缺失文件静默降级，绝不报错或播放廉价电子音/合成波。
 
 const SETTINGS_PATH: String = "user://inkfall_settings.json"
 const SFX_PLAYER_POOL_SIZE: int = 12
+const SFX_CONFIG_PATH: String = "res://data/sfx_config.json"
+const SFX_CONFIG_DEFAULT_JITTER: float = 0.06
+const SFX_CONFIG_DEFAULT_VOL_JITTER_DB: float = 1.5
+const SFX_CONFIG_DEFAULT_MIN_INTERVAL: float = 0.05
+const SFX_SLOT_LOG_MAX: int = 256
+const SFX_SLOT_MIN_COOLDOWN_SEC: float = 0.04
+const SFX_SLOT_MAX_COOLDOWN_SEC: float = 0.08
 
 const BGM_PATHS: Dictionary = {
 	"camp": "res://assets/audio/bgm/camp-temple.ogg",
@@ -23,6 +31,14 @@ var boss_slot_log: Array = []
 var last_boss_slot_log: Dictionary = {}
 var boss_slot_call_count: int = 0
 var boss_slot_missing_count: int = 0
+var _sfx_config_cache: Dictionary = {}
+var _sfx_config_loaded: bool = false
+var sfx_slot_log: Array = []
+var last_sfx_slot_log: Dictionary = {}
+var sfx_slot_call_count: int = 0
+var sfx_slot_missing_count: int = 0
+var sfx_slot_cooldown_skip_count: int = 0
+var _sfx_slot_last_ms: Dictionary = {}
 
 const SFX_POOLS: Dictionary = {
 	"swing_light": [
@@ -254,17 +270,31 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _ensure_buses() -> void:
-	if AudioServer.get_bus_index(&"BGM") == -1:
-		AudioServer.add_bus()
-		var idx: int = AudioServer.bus_count - 1
-		AudioServer.set_bus_name(idx, &"BGM")
-		AudioServer.set_bus_send(idx, &"Master")
-	if AudioServer.get_bus_index(&"SFX") == -1:
-		AudioServer.add_bus()
-		var idx2: int = AudioServer.bus_count - 1
-		AudioServer.set_bus_name(idx2, &"SFX")
-		AudioServer.set_bus_send(idx2, &"Master")
+	_ensure_named_bus(&"Master", &"")
+	_ensure_named_bus(&"BGM", &"Master")
+	_ensure_named_bus(&"SFX", &"Master")
+	_ensure_named_bus(&"UI", &"Master")
+	_ensure_named_bus(&"Ambience", &"Master")
 	_ensure_sfx_limiter()
+
+
+func _ensure_named_bus(bus_name: StringName, send_name: StringName) -> int:
+	var idx: int = AudioServer.get_bus_index(bus_name)
+	if idx < 0:
+		AudioServer.add_bus()
+		idx = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(idx, bus_name)
+	if not send_name.is_empty() and String(send_name) != String(bus_name):
+		AudioServer.set_bus_send(idx, send_name)
+	return idx
+
+
+## V8.2 五总线验收辅助
+func has_required_buses() -> bool:
+	for bn in [&"Master", &"BGM", &"SFX", &"UI", &"Ambience"]:
+		if AudioServer.get_bus_index(bn) < 0:
+			return false
+	return true
 
 
 ## SFX 总线挂 Godot 原生 AudioEffectLimiter（幂等：不重复叠加）
@@ -575,6 +605,8 @@ func _apply_bus_volumes() -> void:
 	var master_idx: int = AudioServer.get_bus_index(&"Master")
 	var bgm_idx: int = AudioServer.get_bus_index(&"BGM")
 	var sfx_idx: int = AudioServer.get_bus_index(&"SFX")
+	var ui_idx: int = AudioServer.get_bus_index(&"UI")
+	var amb_idx: int = AudioServer.get_bus_index(&"Ambience")
 	if master_idx >= 0:
 		AudioServer.set_bus_mute(master_idx, muted)
 		AudioServer.set_bus_volume_db(master_idx, linear_to_db(maxf(0.0001, master_volume)))
@@ -583,6 +615,10 @@ func _apply_bus_volumes() -> void:
 		AudioServer.set_bus_volume_db(bgm_idx, linear_to_db(maxf(0.0001, bgm_volume)) - 8.0 + bgm_duck_current_db)
 	if sfx_idx >= 0:
 		AudioServer.set_bus_volume_db(sfx_idx, linear_to_db(maxf(0.0001, sfx_volume)))
+	if ui_idx >= 0:
+		AudioServer.set_bus_volume_db(ui_idx, linear_to_db(maxf(0.0001, sfx_volume)) - 2.0)
+	if amb_idx >= 0:
+		AudioServer.set_bus_volume_db(amb_idx, linear_to_db(maxf(0.0001, bgm_volume)) - 6.0 + bgm_duck_current_db * 0.5)
 
 
 
@@ -671,6 +707,10 @@ func play_boss_slot(boss_id: String, slot: String, extra: Dictionary = {}) -> bo
 		"pitch_max": float(def.get("pitch_max", 0.75)),
 		"volume_db": float(def.get("volume_db", 0.0)) + float(extra.get("volume_db", 0.0)),
 		"bus": str(def.get("bus", BOSS_AUDIO_DEFAULT_BUS)),
+		"trim_start_sec": float(def.get("trim_start_sec", 0.0)),
+		"duck_bgm_db": float(def.get("duck_bgm_db", 0.0)),
+		"duck_triggered": false,
+		"source": str(def.get("source", "")),
 	}
 	if def.is_empty():
 		log_entry["reason"] = "missing_slot_config"
@@ -736,6 +776,10 @@ func play_boss_slot(boss_id: String, slot: String, extra: Dictionary = {}) -> bo
 		log_entry["loaded"] = true
 		log_entry["missing"] = false
 		log_entry["reason"] = "ok" if not any_missing else "partial_missing_files"
+		var duck_db: float = float(def.get("duck_bgm_db", 0.0))
+		if duck_db < 0.0:
+			duck_bgm(duck_db, maxf(0.1, float(def.get("duck_hold_sec", 0.9))))
+			log_entry["duck_triggered"] = true
 		_finalize_boss_log(log_entry)
 		return true
 	boss_slot_missing_count += 1
@@ -750,6 +794,229 @@ func _finalize_boss_log(entry: Dictionary) -> void:
 	boss_slot_log.append(entry)
 	if boss_slot_log.size() > BOSS_SFX_LOG_MAX:
 		boss_slot_log = boss_slot_log.slice(boss_slot_log.size() - BOSS_SFX_LOG_MAX)
+
+
+# ==================== V8.2 SFX 外置配置表（data/sfx_config.json） ====================
+
+func _ensure_sfx_config() -> void:
+	if _sfx_config_loaded:
+		return
+	_sfx_config_loaded = true
+	_sfx_config_cache.clear()
+	if not FileAccess.file_exists(SFX_CONFIG_PATH):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(SFX_CONFIG_PATH))
+	if typeof(parsed) == TYPE_DICTIONARY:
+		_sfx_config_cache = parsed as Dictionary
+
+
+func reload_sfx_config() -> Dictionary:
+	_sfx_config_loaded = false
+	_ensure_sfx_config()
+	return _sfx_config_cache.duplicate(true)
+
+
+func get_sfx_config_data() -> Dictionary:
+	_ensure_sfx_config()
+	return _sfx_config_cache.duplicate(true)
+
+
+func get_sfx_slot_def(slot: String) -> Dictionary:
+	_ensure_sfx_config()
+	var slots: Dictionary = _sfx_config_cache.get("slots", {}) as Dictionary
+	return (slots.get(slot, {}) as Dictionary).duplicate(true)
+
+
+func get_sfx_slot_ids() -> Array[String]:
+	_ensure_sfx_config()
+	var out: Array[String] = []
+	for k in (_sfx_config_cache.get("slots", {}) as Dictionary).keys():
+		out.append(str(k))
+	return out
+
+
+func get_sfx_category_slot(category: String) -> String:
+	_ensure_sfx_config()
+	var map: Dictionary = _sfx_config_cache.get("skill_category_slots", {}) as Dictionary
+	return str(map.get(category, ""))
+
+
+func get_sfx_defaults() -> Dictionary:
+	_ensure_sfx_config()
+	return (_sfx_config_cache.get("defaults", {}) as Dictionary).duplicate(true)
+
+
+func get_sfx_slot_log() -> Array:
+	return sfx_slot_log.duplicate(true)
+
+
+func get_last_sfx_slot_log() -> Dictionary:
+	return last_sfx_slot_log.duplicate(true)
+
+
+func get_sfx_slot_logs_for(slot: String) -> Array:
+	var out: Array = []
+	for e in sfx_slot_log:
+		if str((e as Dictionary).get("slot", "")) == slot:
+			out.append((e as Dictionary).duplicate(true))
+	return out
+
+
+func clear_sfx_slot_log() -> void:
+	sfx_slot_log.clear()
+	last_sfx_slot_log = {}
+	sfx_slot_call_count = 0
+	sfx_slot_missing_count = 0
+	sfx_slot_cooldown_skip_count = 0
+
+
+func reset_sfx_slot_cooldowns() -> void:
+	_sfx_slot_last_ms.clear()
+
+
+func _finalize_sfx_slot_log(entry: Dictionary) -> void:
+	last_sfx_slot_log = entry
+	sfx_slot_log.append(entry)
+	if sfx_slot_log.size() > SFX_SLOT_LOG_MAX:
+		sfx_slot_log = sfx_slot_log.slice(sfx_slot_log.size() - SFX_SLOT_LOG_MAX)
+
+
+## V8.2 按 sfx_config.json 槽位播放：
+## - ±6% pitch jitter / ±1.5dB volume jitter / 0.04~0.08s 同音冷却 / 可选 duck_bgm_db；
+## - 缺文件/缺槽静默降级（不合成、不报错）。
+func play_sfx_slot(slot: String, extra: Dictionary = {}) -> bool:
+	_ensure_sfx_config()
+	var defaults: Dictionary = _sfx_config_cache.get("defaults", {}) as Dictionary
+	var def: Dictionary = get_sfx_slot_def(slot)
+	sfx_slot_call_count += 1
+	var log_entry: Dictionary = {
+		"slot": slot,
+		"time_ms": Time.get_ticks_msec(),
+		"loaded": false,
+		"missing": true,
+		"reason": "",
+		"path": "",
+		"paths": [],
+		"pitch_min": 1.0,
+		"pitch_max": 1.0,
+		"pitch_base": 1.0,
+		"pitch_scale": 1.0,
+		"pitch_jitter": clampf(float(defaults.get("pitch_jitter", SFX_CONFIG_DEFAULT_JITTER)), 0.0, 0.3),
+		"volume_base_db": 0.0,
+		"volume_jitter_db": clampf(float(defaults.get("volume_jitter_db", SFX_CONFIG_DEFAULT_VOL_JITTER_DB)), 0.0, 6.0),
+		"volume_delta_db": 0.0,
+		"volume_db": 0.0,
+		"bus": str(defaults.get("default_bus", "SFX")),
+		"min_interval_sec": clampf(float(defaults.get("min_interval_sec", SFX_CONFIG_DEFAULT_MIN_INTERVAL)), SFX_SLOT_MIN_COOLDOWN_SEC, SFX_SLOT_MAX_COOLDOWN_SEC),
+		"cooldown_skip": false,
+		"played": false,
+		"duck_bgm_db": 0.0,
+		"duck_triggered": false,
+		"trim_start_sec": 0.0,
+		"status": "",
+		"source": {},
+	}
+	if def.is_empty():
+		log_entry["reason"] = "missing_slot_config"
+		_finalize_sfx_slot_log(log_entry)
+		return false
+	var raw_paths: Array = []
+	if typeof(def.get("paths")) == TYPE_ARRAY:
+		raw_paths = (def.get("paths") as Array).duplicate()
+	if raw_paths.is_empty() and def.has("path"):
+		raw_paths = [str(def.get("path", ""))]
+	var pmin: float = clampf(float(def.get("pitch_min", 1.0)), 0.1, 2.0)
+	var pmax: float = clampf(float(def.get("pitch_max", pmin)), pmin, 2.0)
+	var jitter_amount: float = clampf(float(def.get("pitch_jitter", log_entry["pitch_jitter"])), 0.0, 0.3)
+	var vol_base: float = float(def.get("volume_db", 0.0)) + float(extra.get("volume_db", 0.0))
+	var vol_jitter_cfg: float = clampf(float(def.get("volume_jitter_db", log_entry["volume_jitter_db"])), 0.0, 6.0)
+	var cd_sec: float = clampf(float(def.get("min_interval_sec", log_entry["min_interval_sec"])), SFX_SLOT_MIN_COOLDOWN_SEC, SFX_SLOT_MAX_COOLDOWN_SEC)
+	log_entry["paths"] = raw_paths.duplicate()
+	log_entry["pitch_min"] = pmin
+	log_entry["pitch_max"] = pmax
+	log_entry["pitch_jitter"] = jitter_amount
+	log_entry["volume_base_db"] = vol_base
+	log_entry["volume_jitter_db"] = vol_jitter_cfg
+	log_entry["min_interval_sec"] = cd_sec
+	log_entry["trim_start_sec"] = float(def.get("trim_start_sec", 0.0))
+	log_entry["status"] = str(def.get("status", ""))
+	log_entry["source"] = def.get("source", {})
+	if raw_paths.is_empty():
+		sfx_slot_missing_count += 1
+		log_entry["reason"] = str(def.get("todo", "empty_slot"))
+		_finalize_sfx_slot_log(log_entry)
+		return false
+	# 同音防刷屏冷却（0.04~0.08s）
+	var cd_ms: int = int(round(cd_sec * 1000.0))
+	if _sfx_slot_last_ms.has(slot) and Time.get_ticks_msec() - int(_sfx_slot_last_ms[slot]) < cd_ms:
+		sfx_slot_cooldown_skip_count += 1
+		log_entry["cooldown_skip"] = true
+		log_entry["missing"] = false
+		log_entry["reason"] = "cooldown_skip"
+		_finalize_sfx_slot_log(log_entry)
+		return false
+	var chosen_path: String = ""
+	for p_v in raw_paths:
+		var p: String = str(p_v)
+		if ResourceLoader.exists(p) or FileAccess.file_exists(p):
+			chosen_path = p
+			break
+	if chosen_path.is_empty():
+		sfx_slot_missing_count += 1
+		log_entry["reason"] = "missing_file"
+		_finalize_sfx_slot_log(log_entry)
+		return false
+	var stream: AudioStream = _get_cached_stream(chosen_path)
+	if stream == null:
+		sfx_slot_missing_count += 1
+		log_entry["reason"] = "missing_resource"
+		_finalize_sfx_slot_log(log_entry)
+		return false
+	log_entry["path"] = chosen_path
+	var base_pitch: float = _rng.randf_range(pmin, pmax)
+	var jitter_ratio: float = _rng.randf_range(-jitter_amount, jitter_amount)
+	var final_pitch: float = clampf(base_pitch * (1.0 + jitter_ratio), 0.1, 2.0)
+	var vol_delta: float = _rng.randf_range(-vol_jitter_cfg, vol_jitter_cfg)
+	var final_vol: float = clampf(vol_base + vol_delta, -40.0, 12.0)
+	log_entry["pitch_base"] = base_pitch
+	log_entry["pitch_scale"] = final_pitch
+	log_entry["volume_delta_db"] = vol_delta
+	log_entry["volume_db"] = final_vol
+	var duck_db: float = float(def.get("duck_bgm_db", 0.0))
+	if duck_db < 0.0 and not bool(extra.get("suppress_duck", false)):
+		duck_bgm(duck_db, maxf(0.1, float(def.get("duck_hold_sec", 0.9))))
+		log_entry["duck_bgm_db"] = duck_db
+		log_entry["duck_triggered"] = true
+	var bus_name: String = str(def.get("bus", defaults.get("default_bus", "SFX")))
+	if bus_name.is_empty() or AudioServer.get_bus_index(StringName(bus_name)) < 0:
+		bus_name = "SFX"
+	log_entry["bus"] = bus_name
+	if muted or DisplayServer.get_name() == "headless":
+		log_entry["played"] = not muted
+	else:
+		var player: AudioStreamPlayer = _acquire_sfx_player()
+		if player != null:
+			player.stream = stream
+			player.bus = StringName(bus_name)
+			player.volume_db = final_vol
+			player.pitch_scale = final_pitch
+			player.play()
+			log_entry["played"] = true
+	_sfx_slot_last_ms[slot] = Time.get_ticks_msec()
+	log_entry["loaded"] = true
+	log_entry["missing"] = false
+	log_entry["reason"] = "ok"
+	_record_sfx("sfx_slot:%s" % slot, 0, chosen_path, final_pitch, final_vol, jitter_amount, false, 0, "sfx_slot", base_pitch)
+	_finalize_sfx_slot_log(log_entry)
+	return true
+
+
+## 4 类主动墨技技能音：读取 sfx_config.json 的 skill_category_slots 映射
+func play_sfx_slot_for_category(category: String, extra: Dictionary = {}) -> bool:
+	var slot: String = get_sfx_category_slot(category)
+	if slot.is_empty():
+		return false
+	return play_sfx_slot(slot, extra)
 
 
 func _save_settings() -> void:

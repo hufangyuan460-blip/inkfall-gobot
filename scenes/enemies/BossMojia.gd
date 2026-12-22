@@ -18,7 +18,10 @@ const STAGGER_HIT_BREAK_THRESHOLD: int = 3
 const STAGGER_DAMAGE_BREAK_RATIO: float = 0.12
 const STAGGER_IMMUNE_DURATION: float = 1.5
 
-enum State { IDLE_COIL, ROAR_TELEGRAPH, LUNGE_SWEEP, RECOVER, STAGGER, DEAD, PHASE_ROAR, SWEEP_WAVE, MIST_SUBMERGE, MIST_AMBUSH }
+enum State { IDLE_COIL, ROAR_TELEGRAPH, LUNGE_SWEEP, RECOVER, STAGGER, DEAD, PHASE_ROAR, SWEEP_WAVE, MIST_SUBMERGE, MIST_AMBUSH, PARRY_STAGGER }
+const STATE_POISE_STAGGER: int = 4
+const STATE_PARRY_STAGGER: int = 10
+const PARRY_CHAIN_BONUS_PCT: float = 0.06
 
 var boss_id: String = "ch1_boss_mojia"
 var display_name: String = "守桥人 · 墨蛟"
@@ -60,6 +63,19 @@ var _stagger_hits: int = 0
 var _stagger_damage_taken: float = 0.0
 var _stagger_forced_breaks: int = 0
 var _stagger_forced_reason: String = ""
+# V8.2 独立双状态 + 韧性回复冷却 / 血量阶梯 / 弹反连锁
+var posture_regen_delay: float = 0.0
+var posture_regen_delay_max: float = 4.5
+var parry_stagger_sec: float = 1.1
+var parry_stagger_max_duration: float = 1.4
+var _parry_chain: int = 0
+var parry_chain_best: int = 0
+var on_perfect_parry_count: int = 0
+var _last_parry_result: Dictionary = {}
+var last_poise_regen_amount: float = 0.0
+var intro_roar_count: int = 0
+var parry_stagger_exit_count: int = 0
+var poise_stagger_exit_count: int = 0
 var last_execute_damage: int = 0
 var phase_roar_count: int = 0
 var sweep_wave_count: int = 0
@@ -103,6 +119,18 @@ func configure(cfg: Dictionary) -> void:
 	_stagger_damage_taken = 0.0
 	_stagger_forced_breaks = 0
 	_stagger_forced_reason = ""
+	posture_regen_delay_max = GameState.get_posture_regen_delay()
+	posture_regen_delay = posture_regen_delay_max
+	parry_stagger_sec = GameState.get_parry_stagger_sec()
+	parry_stagger_max_duration = parry_stagger_sec
+	_parry_chain = 0
+	parry_chain_best = 0
+	on_perfect_parry_count = 0
+	_last_parry_result = {}
+	last_poise_regen_amount = 0.0
+	intro_roar_count = 0
+	parry_stagger_exit_count = 0
+	poise_stagger_exit_count = 0
 	last_execute_damage = 0
 	phase_roar_count = 0
 	sweep_wave_count = 0
@@ -137,6 +165,9 @@ func wake_up() -> void:
 		return
 	awake = true
 	GameState.set_boss_fight_active(true)
+	# V8.2 Boss 开场吼：墨蛟专属 intro_roar 真实录音 + BGM duck -8.0dB（由 boss_audio.json 槽位驱动）
+	intro_roar_count += 1
+	_play_slot("intro_roar")
 
 
 func _play_slot(slot: String) -> void:
@@ -260,7 +291,7 @@ func force_recover_after_execution() -> void:
 		return
 	set_physics_process(true)
 	_reset_flash_state()
-	if _state == State.STAGGER:
+	if _state == State.STAGGER or _state == State.PARRY_STAGGER:
 		_submerged = false
 		_ripple_warning_active = false
 		current_poise = max_poise
@@ -268,6 +299,8 @@ func force_recover_after_execution() -> void:
 		_stagger_hits = 0
 		_stagger_damage_taken = 0.0
 		_stagger_forced_reason = ""
+		_parry_chain = 0
+		_reset_posture_regen_delay()
 		_state = State.RECOVER
 		_state_timer = 0.36 / _spd_mult
 	if _state_timer <= 0.0 or is_nan(_state_timer):
@@ -280,8 +313,16 @@ func is_executable() -> bool:
 	return _state != State.DEAD and (current_poise <= 0.0 or get_hp_ratio() <= 0.14)
 
 
+func is_parry_stagger() -> bool:
+	return _state == State.PARRY_STAGGER
+
+
+func is_poise_stagger() -> bool:
+	return _state == State.STAGGER
+
+
 func is_stagger_protected() -> bool:
-	return _state == State.STAGGER or _poise_immune_timer > 0.0
+	return _state == State.STAGGER or _state == State.PARRY_STAGGER or _poise_immune_timer > 0.0
 
 
 func get_stagger_state() -> Dictionary:
@@ -298,6 +339,12 @@ func get_stagger_state() -> Dictionary:
 		"immune_duration": stagger_immune_duration,
 		"poise": current_poise,
 		"max_poise": max_poise,
+		"is_parry_stagger": _state == State.PARRY_STAGGER,
+		"is_poise_stagger": _state == State.STAGGER,
+		"parry_stagger_sec": parry_stagger_sec,
+		"posture_regen_delay": posture_regen_delay,
+		"posture_regen_delay_max": posture_regen_delay_max,
+		"parry_chain": _parry_chain,
 	}
 
 
@@ -337,24 +384,193 @@ func get_ripple_warning_state() -> Dictionary:
 	}
 
 
+func get_poise_state() -> Dictionary:
+	return {
+		"state": int(_state),
+		"state_kind": "parry_stagger" if _state == State.PARRY_STAGGER else ("poise_stagger" if _state == State.STAGGER else ("dead" if _state == State.DEAD else "normal")),
+		"poise": current_poise,
+		"max_poise": max_poise,
+		"poise_ratio": clampf(current_poise / maxf(1.0, max_poise), 0.0, 1.0),
+		"posture_regen_delay": posture_regen_delay,
+		"posture_regen_delay_max": posture_regen_delay_max,
+		"parry_stagger_sec": parry_stagger_sec,
+		"parry_chain": _parry_chain,
+		"immune_timer": _poise_immune_timer,
+		"executable": is_executable(),
+		"hp_ratio": get_hp_ratio(),
+		"hp_regen_mult": GameState.get_poise_regen_mult_for_hp(get_hp_ratio()),
+		"poise_regen_rate": get_current_poise_regen_rate(),
+		"on_perfect_parry_count": on_perfect_parry_count,
+		"parry_stagger_exit_count": parry_stagger_exit_count,
+	}
+
+
+func _reset_posture_regen_delay() -> void:
+	posture_regen_delay = maxf(posture_regen_delay_max, GameState.get_posture_regen_delay())
+
+
+func get_poise_regen_rate() -> float:
+	return GameState.get_poise_regen_rate_for(max_poise, get_hp_ratio())
+
+
+func get_current_poise_regen_rate() -> float:
+	if posture_regen_delay > 0.0 or _state == State.DEAD or _state == State.STAGGER or _state == State.PARRY_STAGGER or GameState.execution_active:
+		return 0.0
+	if current_poise >= max_poise or current_poise <= 0.0:
+		return 0.0
+	return get_poise_regen_rate()
+
+
+## V8.2 韧性回复冷却与血量阶梯（确定性可测入口；_physics_process 每帧调用）
+func tick_posture_regen(delta: float) -> float:
+	last_poise_regen_amount = 0.0
+	if _state == State.DEAD:
+		return 0.0
+	# 处于任何硬直态或被处决：持续重置冷却，零回复
+	if _state == State.STAGGER or _state == State.PARRY_STAGGER or GameState.execution_active:
+		_reset_posture_regen_delay()
+		return 0.0
+	if posture_regen_delay > 0.0:
+		posture_regen_delay = maxf(0.0, posture_regen_delay - delta)
+		return 0.0
+	if current_poise >= max_poise or current_poise <= 0.0:
+		return 0.0
+	var rate: float = get_poise_regen_rate()
+	if rate <= 0.0:
+		return 0.0
+	var before: float = current_poise
+	current_poise = minf(max_poise, current_poise + rate * delta)
+	last_poise_regen_amount = current_poise - before
+	return last_poise_regen_amount
+
+
+## V8.2 完美弹反：立即按难度 pct*max + 连锁加成扣韧；进入独立 PARRY_STAGGER（不回满黄条）
+func on_perfect_parry(_legacy_poise: float = 0.0) -> Dictionary:
+	if _state == State.DEAD or _state == State.STAGGER:
+		_last_parry_result = {"ok": false, "reason": "dead_or_poise_broken", "state": int(_state)}
+		return _last_parry_result
+	wake_up()
+	_reset_flash_state()
+	_on_parry_extra_feedback()
+	var pct: float = GameState.get_parry_boss_poise_pct()
+	var chain_idx: int = _parry_chain
+	var chain_bonus: float = PARRY_CHAIN_BONUS_PCT * float(chain_idx)
+	var poise_dmg: float = (pct + chain_bonus) * max_poise
+	var before: float = current_poise
+	current_poise = maxf(0.0, current_poise - poise_dmg)
+	var actual_dmg: float = before - current_poise
+	on_perfect_parry_count += 1
+	_parry_chain += 1
+	parry_chain_best = maxi(parry_chain_best, _parry_chain)
+	_reset_posture_regen_delay()
+	# 完美弹反可穿透短暂受击霸体（但仍尊重破韧/死亡锁），防止 1.5s 窗吞掉弹反正反馈
+	_poise_immune_timer = 0.0
+	var broke: bool = current_poise <= 0.0
+	if broke:
+		_enter_poise_break()
+	else:
+		_enter_parry_stagger()
+	_last_parry_result = {
+		"ok": true,
+		"broke_poise": broke,
+		"poise_before": before,
+		"poise_after": current_poise,
+		"poise_damage": actual_dmg,
+		"configured_poise_damage": poise_dmg,
+		"base_poise_damage": pct * max_poise,
+		"parry_pct": pct,
+		"chain_index": chain_idx,
+		"chain_bonus_pct": chain_bonus,
+		"state": int(_state),
+		"state_kind": "poise_stagger" if broke else "parry_stagger",
+		"executable": is_executable(),
+		"stagger_sec": parry_stagger_sec,
+	}
+	return _last_parry_result
+
+
+func get_last_parry_result() -> Dictionary:
+	return _last_parry_result.duplicate(true)
+
+
+func _on_parry_extra_feedback() -> void:
+	_play_slot("stagger")
+	GameState.trigger_micro_zoom(1.05)
+
+
+func _enter_parry_stagger() -> void:
+	_reset_flash_state()
+	_state = State.PARRY_STAGGER
+	_state_timer = parry_stagger_sec
+	_stagger_hits = 0
+	_stagger_damage_taken = 0.0
+	_stagger_forced_reason = ""
+	_submerged = false
+	_ripple_warning_active = false
+	velocity.x = 0.0
+	_attack_dealt = false
+	_poise_immune_timer = 0.0
+	_reset_posture_regen_delay()
+	if _sprite != null:
+		_sprite.frame = 3
+
+
+## 技能/闪避造成的短暂削韧硬直：走独立 PARRY_STAGGER 语义，退出不回满黄条（不冒充满韧硬直）
+func apply_short_stagger(duration: float) -> void:
+	if _state == State.DEAD or _state == State.STAGGER or _state == State.PARRY_STAGGER or _poise_immune_timer > 0.0:
+		return
+	_state = State.PARRY_STAGGER
+	_state_timer = clampf(duration, 0.2, stagger_max_duration)
+	_reset_flash_state()
+	_stagger_hits = 0
+	_stagger_damage_taken = 0.0
+	_stagger_forced_reason = ""
+	_submerged = false
+	_ripple_warning_active = false
+	velocity.x = 0.0
+	_attack_dealt = false
+	_reset_posture_regen_delay()
+	if _sprite != null:
+		_sprite.frame = 3
+
+
+func _enter_poise_break() -> void:
+	_reset_flash_state()
+	_state = State.STAGGER
+	_state_timer = clampf(2.8 * 0.75, 0.4, stagger_max_duration)
+	_stagger_hits = 0
+	_stagger_damage_taken = 0.0
+	_stagger_forced_reason = ""
+	_submerged = false
+	_ripple_warning_active = false
+	velocity.x = 0.0
+	_attack_dealt = false
+	_parry_chain = 0
+	_poise_immune_timer = 0.0
+	_reset_posture_regen_delay()
+	start_hit_jitter(0.0, 2.5)
+	_play_slot("stagger")
+	AudioManager.duck_bgm()
+	GameState.trigger_micro_zoom(1.06)
+	var ic: Node = get_node_or_null("/root/InputConfigSystem")
+	if ic != null:
+		ic.call("vibrate", 0.55, 0.95, 0.2, "poise_break", 60)
+	if _sprite != null:
+		_sprite.frame = 3
+
+
 func take_poise_damage(amount: float) -> void:
 	if _state == State.DEAD or amount <= 0.0:
 		return
-	# 硬直中/起身霸体免疫期不可再次触发破韧（防止持续攻击无限刷硬直）
-	if _state == State.STAGGER or _poise_immune_timer > 0.0:
+	_reset_posture_regen_delay()
+	# 破韧硬直 / 弹反硬直 / 起身霸体免疫期不可再次削韧（防止持续攻击无限刷硬直）
+	if _state == State.STAGGER or _state == State.PARRY_STAGGER or _poise_immune_timer > 0.0:
 		return
 	wake_up()
 	var had_poise: bool = current_poise > 0.0
 	current_poise = maxf(0.0, current_poise - amount)
 	if had_poise and current_poise <= 0.0:
-		start_hit_jitter(0.0, 2.5)
-		apply_poise_stagger(2.8)
-		_play_slot("stagger")
-		AudioManager.duck_bgm()
-		GameState.trigger_micro_zoom(1.06)
-		var ic: Node = get_node_or_null("/root/InputConfigSystem")
-		if ic != null:
-			ic.call("vibrate", 0.55, 0.95, 0.2, "poise_break", 60)
+		_enter_poise_break()
 
 
 func receive_execution(exec_dir: int) -> void:
@@ -384,6 +600,8 @@ func receive_execution(exec_dir: int) -> void:
 	_stagger_hits = 0
 	_stagger_damage_taken = 0.0
 	_stagger_forced_reason = ""
+	_parry_chain = 0
+	_reset_posture_regen_delay()
 	_state = State.RECOVER
 	_state_timer = 0.36 / _spd_mult
 	_attack_dealt = false
@@ -392,8 +610,9 @@ func receive_execution(exec_dir: int) -> void:
 		_sprite.frame = 3
 
 
+## 兼容旧契约：破韧硬直入口（保持计时 <=2.2s 与起身回满韧性 + 1.5s 免疫）
 func apply_poise_stagger(duration: float) -> void:
-	if _state == State.DEAD or _state == State.STAGGER or _poise_immune_timer > 0.0:
+	if _state == State.DEAD or _state == State.STAGGER or _state == State.PARRY_STAGGER or _poise_immune_timer > 0.0:
 		return
 	_reset_flash_state()
 	_state = State.STAGGER
@@ -405,6 +624,7 @@ func apply_poise_stagger(duration: float) -> void:
 	_ripple_warning_active = false
 	velocity.x = 0.0
 	_attack_dealt = false
+	_reset_posture_regen_delay()
 	if _sprite != null:
 		_sprite.frame = 3
 
@@ -422,6 +642,8 @@ func _force_stagger_break(reason: String) -> void:
 	_poise_immune_timer = stagger_immune_duration
 	_stagger_hits = 0
 	_stagger_damage_taken = 0.0
+	_parry_chain = 0
+	_reset_posture_regen_delay()
 	velocity.x = 0.0
 	_play_slot("roar")
 	GameState.trigger_screen_shake(6.4, Vector2(float(_facing), -0.2))
@@ -463,6 +685,8 @@ func _trigger_phase_roar(new_phase: int) -> void:
 	_stagger_hits = 0
 	_stagger_damage_taken = 0.0
 	_attack_dealt = false
+	_parry_chain = 0
+	_reset_posture_regen_delay()
 	_submerged = false
 	_ripple_warning_active = false
 	velocity = Vector2.ZERO
@@ -551,6 +775,8 @@ func _physics_process(delta: float) -> void:
 			_set_flash_amount(0.0)
 	if _poise_immune_timer > 0.0:
 		_poise_immune_timer = maxf(0.0, _poise_immune_timer - delta)
+	if awake:
+		tick_posture_regen(delta)
 
 	if _state == State.DEAD:
 		velocity.x = move_toward(velocity.x, 0.0, 260.0 * delta)
@@ -712,11 +938,14 @@ func _physics_process(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, 0.0, 420.0 * delta)
 			_state_timer = minf(_state_timer - delta, stagger_max_duration)
 			if _state_timer <= 0.0:
-				# 起身：回满韧性 + 1.5s 起身霸体（免疫削韧），顺势进入反击起手
+				# 破韧硬直（POISE_STAGGER）彻底结束：回满韧性 + 1.5s 起身霸体（免疫削韧），顺势进入反击起手
 				current_poise = max_poise
 				_poise_immune_timer = stagger_immune_duration
 				_stagger_hits = 0
 				_stagger_damage_taken = 0.0
+				_parry_chain = 0
+				poise_stagger_exit_count += 1
+				_reset_posture_regen_delay()
 				if player != null:
 					_set_facing(dir_to_p)
 				_wave_cd = maxf(_wave_cd, 0.5)
@@ -724,6 +953,24 @@ func _physics_process(delta: float) -> void:
 				_state_timer = 0.32 / p2_speed
 				_sprite.frame = 1
 				_play_slot("telegraph")
+
+		State.PARRY_STAGGER:
+			# 单次完美弹反硬直：结束绝不回满黄条，只清锁 + 1.5s 短暂霸体，随后恢复普通 AI
+			_sprite.frame = 3
+			velocity.x = move_toward(velocity.x, 0.0, 420.0 * delta)
+			_state_timer = minf(_state_timer - delta, maxf(parry_stagger_max_duration, stagger_max_duration))
+			if _state_timer <= 0.0:
+				_stagger_hits = 0
+				_stagger_damage_taken = 0.0
+				_stagger_forced_reason = ""
+				_poise_immune_timer = stagger_immune_duration
+				parry_stagger_exit_count += 1
+				_reset_posture_regen_delay()
+				if player != null:
+					_set_facing(dir_to_p)
+				_state = State.IDLE_COIL
+				_state_timer = 0.34 / p2_speed
+				_sprite.frame = 3
 
 	velocity.y += GRAVITY * delta
 	move_and_slide()
@@ -756,7 +1003,7 @@ func _update_pose(_delta: float) -> void:
 			sx *= 1.08 + 0.04 * sin(_anim_clock * 22.0)
 			sy *= 1.10
 			off_y = -4.0
-		State.STAGGER:
+		State.STAGGER, State.PARRY_STAGGER:
 			sy *= 0.84
 			sx *= 1.05
 			rot = deg_to_rad(5.0 * float(_facing))
@@ -807,6 +1054,7 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, _hit_dir: int) -> 
 	if _state == State.DEAD:
 		return false
 	wake_up()
+	_reset_posture_regen_delay()
 	current_hp = maxi(0, current_hp - damage)
 	velocity.x += knockback.x * 0.28
 	_set_flash_amount(1.0)
@@ -818,7 +1066,7 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, _hit_dir: int) -> 
 		_die()
 		return true
 
-	# 硬直期间受击计数 / 累计伤害达阈值：霸体震退强制脱离（三重保护②）
+	# 破韧硬直期间受击计数 / 累计伤害达阈值：霸体震退强制脱离（三重保护②）
 	if _state == State.STAGGER:
 		_stagger_hits += 1
 		_stagger_damage_taken += float(damage)
@@ -828,16 +1076,23 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, _hit_dir: int) -> 
 		elif _stagger_damage_taken >= dmg_threshold:
 			_force_stagger_break("damage_threshold")
 		return true
+	# 完美弹反硬直：稳定吃满 3 下平 A / 2 平A+墨技，不被击退打断、不提前破韧锁
+	if _state == State.PARRY_STAGGER:
+		return true
 
 	if phase == 1 and get_hp_ratio() <= 0.50:
 		phase = 2
 		_wave_cd = 0.8
+		_parry_chain = 0
+		_reset_posture_regen_delay()
 		_trigger_phase_roar(2)
 		phase_changed.emit(2)
 		hp_updated.emit(current_hp, max_hp, phase)
 	elif phase == 2 and get_hp_ratio() <= phase3_threshold:
 		phase = 3
 		_wave_cd = 0.3
+		_parry_chain = 0
+		_reset_posture_regen_delay()
 		_trigger_phase_roar(3)
 		phase_changed.emit(3)
 		hp_updated.emit(current_hp, max_hp, phase)

@@ -44,3 +44,24 @@
 
 **新池 → 游戏事件挂点**：`parry_clang` 完美弹反；`guard_block` 普通格挡/弹反叠层；`hit_heavy_thud` 重击终结/暴击/破韧低频层；
 `gourd_drink` 饮灯油葫芦回血；`level_up_gong` 升级钟震；`red_glint_warn` 敌人红光危险前摇（含 520ms 冷却防刷屏）。
+
+---
+
+## V8.2 锁定真实录音 10 条 / 11 槽 + 7 预留热替换槽（`assets/audio/boss_mojia/` + `assets/audio/sfx_custom/`）
+
+> 更新：T-028 V8.2 —— 全部经 Freesound 公开页面/公开预览 URL（无需登录）获取 HQ 预览流，FFmpeg 9.0.2 转 48 kHz 立体声 OGG Vorbis（`-c:a libvorbis -q:a 5`）。零合成正弦波；墨蛟 Boss 槽位零金属刀剑池引用。
+
+| 槽位 | 文件 | Freesound 作者 / ID | 许可 | 裁剪 / 转换 |
+| --- | --- | --- | --- | --- |
+| `boss_mojia.roar` | `assets/audio/boss_mojia/mojia_roar.ogg` | Breviceps / 466830《Dragon: Snarl, Roar + Attack》 | CC0 1.0 | 原速 48k；pitch 0.72~0.85 |
+| `boss_mojia.sweep` | `assets/audio/boss_mojia/mojia_sweep.ogg` | Qvantor / 877977《Whoosh Deep Heavy》 | CC0 1.0 | 裁前 0.7s；pitch 0.65~0.78 |
+| `boss_mojia.telegraph` | `assets/audio/boss_mojia/mojia_telegraph.ogg` | bevibeldesign / 315800《dragon roar breathy 3.aiff》 | CC0 1.0 | 原速 48k；pitch 0.78~0.92 |
+| `boss_mojia.stagger` & `boss_mojia.death` | `assets/audio/boss_mojia/mojia_death_cave.ogg` | Thimblerig / 640706《Chained Monster 1 - SEA CAVE.wav》 | CC-BY 4.0 | 源 24.8s 起裁 6.0s；pitch 0.80~0.95（共用） |
+| `boss_mojia.intro_roar` | `assets/audio/boss_mojia/mojia_intro_roar.ogg` | Mateusz_Chenc / 504747《Dragon Roar》 | CC0 1.0 | 裁前 2.0s；pitch 0.78~0.88；BGM duck -8.0dB |
+| `skill.blade_wave` | `assets/audio/sfx_custom/skill_blade_wave.ogg` | qubodup / 184422《Sword Slash Attack》 | CC-BY 4.0 | 原速 48k；pitch 1.05~1.20 |
+| `skill.dash_step` | `assets/audio/sfx_custom/skill_dash.ogg` | Robinhood76 / 640210《11204 ghostly pass whoosh.wav》（Packs 6417 Swoosh WHOOSH air effects） | CC-BY-NC 4.0 | 源 0.3s 起裁 2.6s；pitch 0.95~1.12 |
+| `skill.seal_break` | `assets/audio/sfx_custom/skill_seal_break.ogg` | Qvantor / 879267《Metal Impact》 | CC0 1.0 | 原速 48k；pitch 0.85~1.00 |
+| `skill.lantern_ward` | `assets/audio/sfx_custom/skill_ward_gong.ogg` | kevp888 / 710760《CD_VIE_009FX_Gong_3》 | CC-BY 4.0 | 原速 48k；pitch 0.90~1.05 |
+| `combat.parry_perfect` | `assets/audio/sfx_custom/parry_perfect.ogg` | ethanchase7744 / 439508《Badass Sword Clang!.wav》 | CC0 1.0 | 原速 48k；pitch 0.96~1.08 |
+
+预留热替换槽（`data/sfx_config.json`，`reserved: true`，当前指向既有真实 CC0 占位音，改 `path`/`paths` 即可热替换）：`combat.execute`、`ui.level_up`、`ui.mastery_chime`、`world.chest_open_t1..t4`（共 7 槽）。

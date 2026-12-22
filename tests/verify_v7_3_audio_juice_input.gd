@@ -515,6 +515,10 @@ func _test_audio_duck_and_events() -> void:
 	var duck_c1: int = int(am.bgm_duck_total_count)
 	var zoom_c1: int = int(gs.get("micro_zoom_count"))
 	am.bgm_duck_hold_timer = 0.0
+	# V8.2 完美弹反后进入独立 PARRY_STAGGER（期间不重复破韧锁）；本节单独验证破韧反馈，先将试靶复位为普通态
+	dummy.set("_state", 0)
+	dummy.set("_poise_immune_timer", 0.0)
+	dummy.set("posture_regen_delay", 0.0)
 	dummy.call("take_poise_damage", float(dummy.get("max_poise")) + 10.0)
 	await _frames(1)
 	var blog: Array = am.get_sfx_log()

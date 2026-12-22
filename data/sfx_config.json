@@ -1,0 +1,523 @@
+{
+  "version": 1,
+  "schema": "sfx_config_v1",
+  "notes": "V8.2 10 条锁定真实录音（11 槽，stagger/death 共用 mojia_death_cave.ogg）+ 7 热替换预留槽；全部 48kHz OGG；零合成波、Boss 墨蛟槽零金属刀剑池。",
+  "locked_file_count": 10,
+  "locked_slot_count": 11,
+  "reserved_slot_count": 7,
+  "locked_slots": [
+    "boss_mojia.roar",
+    "boss_mojia.sweep",
+    "boss_mojia.telegraph",
+    "boss_mojia.stagger",
+    "boss_mojia.death",
+    "boss_mojia.intro_roar",
+    "skill.blade_wave",
+    "skill.dash_step",
+    "skill.seal_break",
+    "skill.lantern_ward",
+    "combat.parry_perfect"
+  ],
+  "reserved_slots": [
+    "combat.execute",
+    "ui.level_up",
+    "ui.mastery_chime",
+    "world.chest_open_t1",
+    "world.chest_open_t2",
+    "world.chest_open_t3",
+    "world.chest_open_t4"
+  ],
+  "buses": [
+    "Master",
+    "BGM",
+    "SFX",
+    "UI",
+    "Ambience"
+  ],
+  "defaults": {
+    "pitch_jitter": 0.06,
+    "volume_jitter_db": 1.5,
+    "min_interval_sec": 0.05,
+    "min_interval_range_sec": [
+      0.04,
+      0.08
+    ],
+    "default_bus": "SFX",
+    "missing_policy": "silent_degrade"
+  },
+  "skill_category_slots": {
+    "blade_wave": "skill.blade_wave",
+    "dash_step": "skill.dash_step",
+    "seal_break": "skill.seal_break",
+    "lantern_ward": "skill.lantern_ward"
+  },
+  "slots": {
+    "boss_mojia.roar": {
+      "path": "res://assets/audio/boss_mojia/mojia_roar.ogg",
+      "paths": [
+        "res://assets/audio/boss_mojia/mojia_roar.ogg"
+      ],
+      "pitch_min": 0.72,
+      "pitch_max": 0.85,
+      "volume_db": 0.5,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.06,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "freesound",
+        "author": "Breviceps",
+        "id": 466830,
+        "title": "Dragon: Snarl, Roar + Attack",
+        "license": "CC0 1.0",
+        "url": "https://freesound.org/people/Breviceps/sounds/466830/"
+      },
+      "category": "locked",
+      "status": "landed",
+      "reserved": false
+    },
+    "boss_mojia.sweep": {
+      "path": "res://assets/audio/boss_mojia/mojia_sweep.ogg",
+      "paths": [
+        "res://assets/audio/boss_mojia/mojia_sweep.ogg"
+      ],
+      "pitch_min": 0.65,
+      "pitch_max": 0.78,
+      "volume_db": 0.0,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.05,
+      "trim_start_sec": 0.7,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "freesound",
+        "author": "Qvantor",
+        "id": 877977,
+        "title": "Whoosh Deep Heavy",
+        "license": "CC0 1.0",
+        "url": "https://freesound.org/people/Qvantor/sounds/877977/"
+      },
+      "category": "locked",
+      "status": "landed",
+      "reserved": false
+    },
+    "boss_mojia.telegraph": {
+      "path": "res://assets/audio/boss_mojia/mojia_telegraph.ogg",
+      "paths": [
+        "res://assets/audio/boss_mojia/mojia_telegraph.ogg"
+      ],
+      "pitch_min": 0.78,
+      "pitch_max": 0.92,
+      "volume_db": -1.0,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.05,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "freesound",
+        "author": "bevibeldesign",
+        "id": 315800,
+        "title": "dragon roar breathy 3.aiff",
+        "license": "CC0 1.0",
+        "url": "https://freesound.org/people/bevibeldesign/sounds/315800/"
+      },
+      "category": "locked",
+      "status": "landed",
+      "reserved": false
+    },
+    "boss_mojia.stagger": {
+      "path": "res://assets/audio/boss_mojia/mojia_death_cave.ogg",
+      "paths": [
+        "res://assets/audio/boss_mojia/mojia_death_cave.ogg"
+      ],
+      "pitch_min": 0.8,
+      "pitch_max": 0.95,
+      "volume_db": 0.2,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.08,
+      "trim_start_sec": 24.8,
+      "trim_duration_sec": 6.0,
+      "source": {
+        "site": "freesound",
+        "author": "Thimblerig",
+        "id": 640706,
+        "title": "Chained Monster 1 - SEA CAVE.wav",
+        "license": "CC-BY 4.0",
+        "url": "https://freesound.org/people/Thimblerig/sounds/640706/"
+      },
+      "category": "locked",
+      "status": "landed",
+      "reserved": false,
+      "shared_file_with": "boss_mojia.death"
+    },
+    "boss_mojia.death": {
+      "path": "res://assets/audio/boss_mojia/mojia_death_cave.ogg",
+      "paths": [
+        "res://assets/audio/boss_mojia/mojia_death_cave.ogg"
+      ],
+      "pitch_min": 0.8,
+      "pitch_max": 0.95,
+      "volume_db": 0.8,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.08,
+      "trim_start_sec": 24.8,
+      "trim_duration_sec": 6.0,
+      "source": {
+        "site": "freesound",
+        "author": "Thimblerig",
+        "id": 640706,
+        "title": "Chained Monster 1 - SEA CAVE.wav",
+        "license": "CC-BY 4.0",
+        "url": "https://freesound.org/people/Thimblerig/sounds/640706/"
+      },
+      "category": "locked",
+      "status": "landed",
+      "reserved": false,
+      "shared_file_with": "boss_mojia.stagger"
+    },
+    "boss_mojia.intro_roar": {
+      "path": "res://assets/audio/boss_mojia/mojia_intro_roar.ogg",
+      "paths": [
+        "res://assets/audio/boss_mojia/mojia_intro_roar.ogg"
+      ],
+      "pitch_min": 0.78,
+      "pitch_max": 0.88,
+      "volume_db": 0.5,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.08,
+      "trim_start_sec": 2.0,
+      "trim_duration_sec": 0.0,
+      "duck_bgm_db": -8.0,
+      "duck_hold_sec": 1.2,
+      "source": {
+        "site": "freesound",
+        "author": "Mateusz_Chenc",
+        "id": 504747,
+        "title": "Dragon Roar",
+        "license": "CC0 1.0",
+        "url": "https://freesound.org/people/Mateusz_Chenc/sounds/504747/"
+      },
+      "category": "locked",
+      "status": "landed",
+      "reserved": false
+    },
+    "skill.blade_wave": {
+      "path": "res://assets/audio/sfx_custom/skill_blade_wave.ogg",
+      "paths": [
+        "res://assets/audio/sfx_custom/skill_blade_wave.ogg"
+      ],
+      "pitch_min": 1.05,
+      "pitch_max": 1.2,
+      "volume_db": 0.0,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.05,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "freesound",
+        "author": "qubodup",
+        "id": 184422,
+        "title": "Sword Slash Attack",
+        "license": "CC-BY 4.0",
+        "url": "https://freesound.org/people/qubodup/sounds/184422/"
+      },
+      "category": "locked",
+      "status": "landed",
+      "reserved": false
+    },
+    "skill.dash_step": {
+      "path": "res://assets/audio/sfx_custom/skill_dash.ogg",
+      "paths": [
+        "res://assets/audio/sfx_custom/skill_dash.ogg"
+      ],
+      "pitch_min": 0.95,
+      "pitch_max": 1.12,
+      "volume_db": 0.0,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.05,
+      "trim_start_sec": 0.3,
+      "trim_duration_sec": 2.6,
+      "source": {
+        "site": "freesound",
+        "author": "Robinhood76",
+        "id": 640210,
+        "title": "11204 ghostly pass whoosh.wav (Swoosh WHOOSH air effects pack 6417)",
+        "license": "CC-BY-NC 4.0",
+        "url": "https://freesound.org/people/Robinhood76/sounds/640210/",
+        "pack": 6417,
+        "pack_url": "https://freesound.org/people/Robinhood76/packs/6417/"
+      },
+      "category": "locked",
+      "status": "landed",
+      "reserved": false
+    },
+    "skill.seal_break": {
+      "path": "res://assets/audio/sfx_custom/skill_seal_break.ogg",
+      "paths": [
+        "res://assets/audio/sfx_custom/skill_seal_break.ogg"
+      ],
+      "pitch_min": 0.85,
+      "pitch_max": 1.0,
+      "volume_db": 0.5,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.05,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "freesound",
+        "author": "Qvantor",
+        "id": 879267,
+        "title": "Metal Impact",
+        "license": "CC0 1.0",
+        "url": "https://freesound.org/people/Qvantor/sounds/879267/"
+      },
+      "category": "locked",
+      "status": "landed",
+      "reserved": false
+    },
+    "skill.lantern_ward": {
+      "path": "res://assets/audio/sfx_custom/skill_ward_gong.ogg",
+      "paths": [
+        "res://assets/audio/sfx_custom/skill_ward_gong.ogg"
+      ],
+      "pitch_min": 0.9,
+      "pitch_max": 1.05,
+      "volume_db": 0.5,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.05,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "freesound",
+        "author": "kevp888",
+        "id": 710760,
+        "title": "CD_VIE_009FX_Gong_3",
+        "license": "CC-BY 4.0",
+        "url": "https://freesound.org/people/kevp888/sounds/710760/"
+      },
+      "category": "locked",
+      "status": "landed",
+      "reserved": false
+    },
+    "combat.parry_perfect": {
+      "path": "res://assets/audio/sfx_custom/parry_perfect.ogg",
+      "paths": [
+        "res://assets/audio/sfx_custom/parry_perfect.ogg"
+      ],
+      "pitch_min": 0.96,
+      "pitch_max": 1.08,
+      "volume_db": 1.0,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.04,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "freesound",
+        "author": "ethanchase7744",
+        "id": 439508,
+        "title": "Badass Sword Clang!.wav",
+        "license": "CC0 1.0",
+        "url": "https://freesound.org/people/ethanchase7744/sounds/439508/"
+      },
+      "category": "locked",
+      "status": "landed",
+      "reserved": false
+    },
+    "combat.execute": {
+      "path": "res://assets/audio/sfx/execute-ink-1.ogg",
+      "paths": [
+        "res://assets/audio/sfx/execute-ink-1.ogg",
+        "res://assets/audio/sfx/execute-ink-2.ogg",
+        "res://assets/audio/sfx/execute-ink-3.ogg",
+        "res://assets/audio/sfx/execute-ink-4.ogg"
+      ],
+      "pitch_min": 0.96,
+      "pitch_max": 1.04,
+      "volume_db": 0.5,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.05,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "local",
+        "license": "CC0 1.0",
+        "note": "现有真实 CC0 池占位，可在热替换表中改 path 指向新录音"
+      },
+      "category": "reserved",
+      "status": "reserved",
+      "reserved": true,
+      "todo": "热替换预留槽：可改 path/paths 指向新真实录音"
+    },
+    "ui.level_up": {
+      "path": "res://assets/audio/sfx/level-up-gong-1.ogg",
+      "paths": [
+        "res://assets/audio/sfx/level-up-gong-1.ogg",
+        "res://assets/audio/sfx/level-up-gong-2.ogg",
+        "res://assets/audio/sfx/level-up-gong-3.ogg",
+        "res://assets/audio/sfx/level-up-gong-4.ogg"
+      ],
+      "pitch_min": 0.96,
+      "pitch_max": 1.04,
+      "volume_db": 0.5,
+      "bus": "UI",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.06,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "local",
+        "license": "CC0 1.0",
+        "note": "现有真实 CC0 升级钟震占位，可热替换"
+      },
+      "category": "reserved",
+      "status": "reserved",
+      "reserved": true,
+      "todo": "热替换预留槽：可改 path/paths 指向新真实录音"
+    },
+    "ui.mastery_chime": {
+      "path": "res://assets/audio/sfx/level-up-gong-3.ogg",
+      "paths": [
+        "res://assets/audio/sfx/level-up-gong-3.ogg",
+        "res://assets/audio/sfx/level-up-gong-4.ogg"
+      ],
+      "pitch_min": 1.0,
+      "pitch_max": 1.08,
+      "volume_db": 0.0,
+      "bus": "UI",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.06,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "local",
+        "license": "CC0 1.0",
+        "note": "现有真实 CC0 钟震占位，可热替换"
+      },
+      "category": "reserved",
+      "status": "reserved",
+      "reserved": true,
+      "todo": "热替换预留槽：可改 path/paths 指向新真实录音"
+    },
+    "world.chest_open_t1": {
+      "path": "res://assets/audio/sfx/loot-common.ogg",
+      "paths": [
+        "res://assets/audio/sfx/loot-common.ogg"
+      ],
+      "pitch_min": 0.9,
+      "pitch_max": 1.0,
+      "volume_db": 0.0,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.05,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "local",
+        "license": "CC0 1.0",
+        "note": "现有真实 CC0 掉落入袋音占位，可热替换"
+      },
+      "category": "reserved",
+      "status": "reserved",
+      "reserved": true,
+      "todo": "热替换预留槽：可改 path/paths 指向新真实录音"
+    },
+    "world.chest_open_t2": {
+      "path": "res://assets/audio/sfx/loot-common.ogg",
+      "paths": [
+        "res://assets/audio/sfx/loot-common.ogg"
+      ],
+      "pitch_min": 1.0,
+      "pitch_max": 1.1,
+      "volume_db": 0.0,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.05,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "local",
+        "license": "CC0 1.0",
+        "note": "现有真实 CC0 掉落入袋音占位，可热替换"
+      },
+      "category": "reserved",
+      "status": "reserved",
+      "reserved": true,
+      "todo": "热替换预留槽：可改 path/paths 指向新真实录音"
+    },
+    "world.chest_open_t3": {
+      "path": "res://assets/audio/sfx/loot-common.ogg",
+      "paths": [
+        "res://assets/audio/sfx/loot-common.ogg"
+      ],
+      "pitch_min": 1.08,
+      "pitch_max": 1.18,
+      "volume_db": 0.5,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.05,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "local",
+        "license": "CC0 1.0",
+        "note": "现有真实 CC0 掉落入袋音占位，可热替换"
+      },
+      "category": "reserved",
+      "status": "reserved",
+      "reserved": true,
+      "todo": "热替换预留槽：可改 path/paths 指向新真实录音"
+    },
+    "world.chest_open_t4": {
+      "path": "res://assets/audio/sfx/loot-common.ogg",
+      "paths": [
+        "res://assets/audio/sfx/loot-common.ogg"
+      ],
+      "pitch_min": 1.16,
+      "pitch_max": 1.28,
+      "volume_db": 1.0,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.05,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "local",
+        "license": "CC0 1.0",
+        "note": "现有真实 CC0 掉落入袋音占位，可热替换"
+      },
+      "category": "reserved",
+      "status": "reserved",
+      "reserved": true,
+      "todo": "热替换预留槽：可改 path/paths 指向新真实录音"
+    }
+  }
+}

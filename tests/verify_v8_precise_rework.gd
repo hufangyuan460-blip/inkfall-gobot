@@ -561,7 +561,8 @@ func _test_2_boss_audio_external() -> void:
 		var bid: String = str(bid_v)
 		var bdef: Dictionary = bosses[bid] as Dictionary
 		var slots: Dictionary = bdef.get("slots", {}) as Dictionary
-		if slots.size() != 8:
+		var expect_count: int = 9 if bid == "ch1_boss_mojia" else 8
+		if slots.size() != expect_count:
 			schema_ok = false
 		for slot_v in slots_req:
 			var slot: String = str(slot_v)
@@ -585,12 +586,18 @@ func _test_2_boss_audio_external() -> void:
 				for fb in forbidden:
 					if p.contains(fb):
 						no_metal_ok = false
-	_check(schema_ok, "三 Boss × 8 槽位均含 paths/pitch_min/pitch_max/volume_db/bus 完整 schema")
+	_check(schema_ok, "三 Boss × 8 槽位 + 墨蛟 intro_roar 均含 paths/pitch_min/pitch_max/volume_db/bus 完整 schema")
 	_check(files_ok and no_metal_ok, "boss_audio.json 全部 paths 指向真实存在非金属 CC0 录音文件（无刀剑池）")
 	_check(pitch_ok, "全部槽位 pitch_min <= pitch_max")
 	var mojia_slots: Dictionary = (bosses["ch1_boss_mojia"] as Dictionary).get("slots", {}) as Dictionary
-	_check(((mojia_slots["roar"] as Dictionary).get("paths", []) as Array).is_empty() and str((mojia_slots["roar"] as Dictionary).get("todo", "")).contains("TODO"),
-		"墨蛟 roar 真实龙吟录音缺失槽位留空并标 TODO（不合成假龙吟）")
+	var m_roar_paths: Array = (mojia_slots["roar"] as Dictionary).get("paths", []) as Array
+	_check(m_roar_paths.size() >= 1 and str(m_roar_paths[0]).ends_with("boss_mojia/mojia_roar.ogg") and FileAccess.file_exists(str(m_roar_paths[0])),
+		"V8.2 墨蛟 roar 已绑定真实录音 assets/audio/boss_mojia/mojia_roar.ogg")
+	var m_intro: Dictionary = mojia_slots.get("intro_roar", {}) as Dictionary
+	var m_intro_paths: Array = m_intro.get("paths", []) as Array
+	_check(not m_intro.is_empty() and m_intro_paths.size() >= 1 and str(m_intro_paths[0]).ends_with("boss_mojia/mojia_intro_roar.ogg")
+		and is_equal_approx(float(m_intro.get("duck_bgm_db", 0.0)), -8.0),
+		"V8.2 墨蛟新槽 intro_roar 指向 mojia_intro_roar.ogg 且 duck_bgm_db=-8.0dB")
 	print("[INFO] boss_audio 空槽/TODO 清单：", todo_missing)
 	# Boss 脚本无硬编码音效路径 / 无 play_sfx swing / 无合成波
 	for path in ["res://scenes/enemies/BossMojia.gd", "res://scenes/enemies/BossGatekeeper.gd"]:
@@ -610,7 +617,7 @@ func _test_2_boss_audio_external() -> void:
 	var cfg1: Dictionary = (mojia_slots["telegraph"] as Dictionary)
 	_check(ok1 and bool(lg1.get("loaded", false)) and not bool(lg1.get("missing", true)), "play_boss_slot 加载墨蛟 telegraph 槽位")
 	var tracks1: Array = lg1.get("tracks", []) as Array
-	_check(tracks1.size() == (cfg1.get("paths", []) as Array).size() and tracks1.size() >= 2, "多轨叠层：telegraph 槽位 %d 轨均写入日志" % tracks1.size())
+	_check(tracks1.size() == (cfg1.get("paths", []) as Array).size() and tracks1.size() >= 1, "telegraph 槽位 %d 轨全部写入日志（配置路径数一致）" % tracks1.size())
 	var track_ok: bool = true
 	for t_v in tracks1:
 		var t: Dictionary = t_v as Dictionary
@@ -624,11 +631,21 @@ func _test_2_boss_audio_external() -> void:
 			track_ok = false
 	_check(track_ok, "槽位日志 pitch 落在 pitch_min~pitch_max、volume_db/bus 与配置一致、文件真实存在")
 	var sfx_boss_logs: Array = am.call("get_sfx_logs_for_pool", "boss_slot:ch1_boss_mojia:telegraph") as Array
-	_check(sfx_boss_logs.size() >= 2 and bool((sfx_boss_logs[0] as Dictionary).get("layered", false)), "SFX 日志同步记录 Boss 多轨槽位（layered=true）")
-	var ok_empty: bool = bool(am.call("play_boss_slot", "ch1_boss_mojia", "roar"))
-	var lg_empty: Dictionary = am.call("get_last_boss_slot_log") as Dictionary
-	_check(not ok_empty and bool(lg_empty.get("missing", false)) and str(lg_empty.get("reason", "")).contains("TODO"),
-		"空槽（墨蛟 roar）静默降级、不崩、日志标 missing + TODO")
+	_check(sfx_boss_logs.size() >= 1 and bool((sfx_boss_logs[0] as Dictionary).get("layered", false)) == ((cfg1.get("paths", []) as Array).size() > 1),
+		"SFX 日志同步记录 Boss 槽位（layered 与多轨配置一致）")
+	# 多轨叠层仍由既有焚门守卫 2 轨槽位验证
+	am.call("clear_boss_slot_log")
+	am.call("clear_sfx_log")
+	var ok_gk: bool = bool(am.call("play_boss_slot", "pro_boss_gatekeeper", "telegraph"))
+	var gk_log: Dictionary = am.call("get_last_boss_slot_log") as Dictionary
+	var gk_tracks: Array = gk_log.get("tracks", []) as Array
+	var gk_sfx: Array = am.call("get_sfx_logs_for_pool", "boss_slot:pro_boss_gatekeeper:telegraph") as Array
+	_check(ok_gk and gk_tracks.size() >= 2 and gk_sfx.size() >= 2 and bool((gk_sfx[0] as Dictionary).get("layered", false)),
+		"多轨叠层保留：焚门守卫 telegraph %d 轨 layered=true" % gk_tracks.size())
+	var ok_roar: bool = bool(am.call("play_boss_slot", "ch1_boss_mojia", "roar"))
+	var lg_roar: Dictionary = am.call("get_last_boss_slot_log") as Dictionary
+	_check(ok_roar and bool(lg_roar.get("loaded", false)) and not bool(lg_roar.get("missing", true)),
+		"V8.2 墨蛟 roar 真实龙吟槽位可播放（不再空槽 TODO）")
 	var ok_bad: bool = bool(am.call("play_boss_slot", "not_a_boss", "telegraph"))
 	_check(not ok_bad and str((am.call("get_last_boss_slot_log") as Dictionary).get("reason", "")) == "missing_slot_config", "未配置 Boss 槽位静默降级")
 	_check(int(am.get("boss_slot_call_count")) >= 3, "boss_slot_call_count 记录调用次数")
@@ -1304,12 +1321,17 @@ func _test_7_shortcut_bidirectional() -> void:
 		router.set("is_transitioning", false)
 		_check(used and str(gs.get("current_room_id")) == target_room and int(gate.call("get_last_use_side")) == 1,
 			"%s 从右侧交互可通过至目标房间 %s" % [rid, target_room])
-		# 物理穿过门位（两侧无障碍碰撞）
+		# 物理穿过门位（两侧无障碍碰撞；清掉邻近敌怪干扰，仅校验门碰撞）
+		for en_n in get_nodes_in_group("enemies"):
+			if en_n != null and is_instance_valid(en_n) and not (en_n as Node).is_in_group("bosses"):
+				(en_n as Node).set_physics_process(false)
+				(en_n as Node).set("_alerted", false)
 		gs.call("set_current_room", rid)
 		(player as Node2D).global_position = (gate as Node2D).global_position + Vector2(-26.0, 0.0)
 		player.set("velocity", Vector2.ZERO)
 		player.set("controls_enabled", true)
 		player.set("_hurt_timer", 0.0)
+		player.set("_invuln_timer", 0.0)
 		await _physics(2)
 		Input.action_press("move_right")
 		for _p in range(26):
@@ -1318,6 +1340,8 @@ func _test_7_shortcut_bidirectional() -> void:
 		_check((player as Node2D).global_position.x > (gate as Node2D).global_position.x + 4.0, "%s 实机物理可从左向右自由穿过开启的铁门" % rid)
 		(player as Node2D).global_position = (gate as Node2D).global_position + Vector2(26.0, 0.0)
 		player.set("velocity", Vector2.ZERO)
+		player.set("_hurt_timer", 0.0)
+		player.set("_invuln_timer", 0.0)
 		Input.action_press("move_left")
 		for _p2 in range(26):
 			await physics_frame

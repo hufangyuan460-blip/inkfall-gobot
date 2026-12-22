@@ -25,6 +25,8 @@ const PARRY_RAISE_TIME: float = 0.08
 const PARRY_STANCE_TIME: float = 0.34
 const PARRY_RECOVER_TIME: float = 0.20
 const PARRY_HITSTOP_MS: int = 120
+## V8.2 弹反即时奖励（墨意/耐力）防刷屏最小间隔；资源本身仍受上限钳制
+const PARRY_REWARD_MIN_INTERVAL_MS: int = 40
 const PARRY_FLASH_TIME: float = 0.06
 const EXEC_DASH_TIME: float = 0.14
 const EXEC_IAIDO_HOLD: float = 0.18
@@ -90,6 +92,12 @@ var _parry_raise_timer: float = 0.0
 var _parry_bounce_timer: float = 0.0
 var _parry_flash_count: int = 0
 var _parry_hitstop_ms: int = 0
+# V8.2 完美弹反即时奖励记录（可测）
+var last_parry_ink_gain: float = 0.0
+var last_parry_stamina_gain: float = 0.0
+var parry_reward_count: int = 0
+var _last_parry_reward_ms: int = -100000
+var last_parry_feedback_ok: bool = false
 var _parry_blade_glint: Sprite2D = null
 var _parry_flash_layer: CanvasLayer = null
 var _parry_flash_rect: ColorRect = null
@@ -1515,7 +1523,10 @@ func try_cast_active_skill(slot_index: int) -> bool:
 	var anim_name: String = str(skill_def.get("animation", "attack2"))
 	if anim_name != "idle":
 		_play_anim(anim_name, true)
-	AudioManager.play_sfx(str(skill_def.get("sfx_pool", "swing_light")), 0.06)
+	var skill_cat: String = str(skill_def.get("category", ""))
+	var cat_slot_ok: bool = AudioManager.play_sfx_slot_for_category(skill_cat)
+	if not cat_slot_ok:
+		AudioManager.play_sfx(str(skill_def.get("sfx_pool", "swing_light")), 0.06)
 
 	var parent_node: Node = get_parent()
 	match behavior:
@@ -1994,24 +2005,45 @@ func take_hit(damage: int, from_x: float, attacker: Node = null, is_red_glint: b
 
 
 func _trigger_perfect_deflect(kind: String, attacker: Node, poise_damage: float) -> void:
-	GameState.refill_stamina()
+	var now_ms: int = Time.get_ticks_msec()
+	var reward_gate_ok: bool = (now_ms - _last_parry_reward_ms) >= PARRY_REWARD_MIN_INTERVAL_MS
+	var stamina_before: float = GameState.stamina
+	var ink_before: float = GameState.ink_intent
 	var ink_gain: float = 70.0 if GameState.has_mechanic("parry_double_ink") else 35.0
-	GameState.add_ink_intent(ink_gain)
+	var stamina_gain: float = 0.0
+	var ink_actual: float = 0.0
+	if reward_gate_ok:
+		GameState.refill_stamina()
+		GameState.add_ink_intent(ink_gain)
+		stamina_gain = maxf(0.0, GameState.stamina - stamina_before)
+		ink_actual = maxf(0.0, GameState.ink_intent - ink_before)
+		last_parry_stamina_gain = stamina_gain
+		last_parry_ink_gain = ink_actual
+		parry_reward_count += 1
+		_last_parry_reward_ms = now_ms
+	else:
+		last_parry_stamina_gain = 0.0
+		last_parry_ink_gain = 0.0
+	last_parry_feedback_ok = false
 	# 0.12s 顿帧后无缝接 0.15s 慢动作，随后恢复 1.0，互不干扰
 	if kind == "parry":
 		GameState.trigger_hitstop_then_slowmo(PARRY_HITSTOP_MS, 0.15, 0.24)
 		_parry_hitstop_ms = PARRY_HITSTOP_MS
 		_trigger_parry_cold_flash()
+		last_parry_feedback_ok = true
 	else:
 		GameState.trigger_slowmo(0.15, 0.24)
 		_parry_hitstop_ms = 0
-	# V7.3 完美弹反：清脆金铁鸣响 + 低频躯体闷响 + 金属尾音错峰叠层；BGM 动态压低 + 微推镜 + 双频震动
+	# V8.2 锁定真实弹反音（combat.parry_perfect）+ 既有 V7.3 分层金属/闷响兼容叠层；缺文件时自动走旧池
+	var parry_slot_ok: bool = false
 	if kind == "parry":
+		parry_slot_ok = AudioManager.play_sfx_slot("combat.parry_perfect", {"volume_db": 0.0})
+		var layer_trim: float = -4.0 if parry_slot_ok else 0.0
 		AudioManager.play_layered_sfx([
-			{"pool": "parry_clang", "delay_ms": 0, "volume_db": 2.0},
-			{"pool": "guard_block", "delay_ms": 7, "volume_db": -4.0},
-			{"pool": "hit_heavy_thud", "delay_ms": 10, "volume_db": -6.0},
-			{"pool": "hit_crit_metal", "delay_ms": 16, "volume_db": -3.0, "pitch_scale": 1.12},
+			{"pool": "parry_clang", "delay_ms": 0, "volume_db": 2.0 + layer_trim},
+			{"pool": "guard_block", "delay_ms": 7, "volume_db": -4.0 + layer_trim},
+			{"pool": "hit_heavy_thud", "delay_ms": 10, "volume_db": -6.0 + layer_trim},
+			{"pool": "hit_crit_metal", "delay_ms": 16, "volume_db": -3.0 + layer_trim, "pitch_scale": 1.12},
 		])
 		InputConfigSystem.vibrate(0.55, 0.9, 0.22, "parry", 0)
 	else:
@@ -2031,11 +2063,23 @@ func _trigger_perfect_deflect(kind: String, attacker: Node, poise_damage: float)
 	_spawn_parry_foot_dust()
 	if attacker != null and kind == "parry" and attacker.has_method("break_shield"):
 		attacker.call("break_shield")
-	if attacker != null and attacker.has_method("take_poise_damage"):
-		attacker.call("take_poise_damage", poise_damage)
-	if attacker != null and attacker.has_method("apply_poise_stagger"):
-		attacker.call("apply_poise_stagger", 0.45)
-	show_micro_hint(("完美弹反！+%d墨意" if kind == "parry" else "完美闪避！+%d墨意") % int(ink_gain), 1.3)
+	# V8.2 Boss 完美弹反：独立 PARRY_STAGGER（按难度扣 pct*max 韧 + 不回满黄条）；其它敌人兼容旧逻辑
+	if attacker != null and kind == "parry":
+		if attacker.has_method("on_perfect_parry"):
+			attacker.call("on_perfect_parry", poise_damage)
+		else:
+			if attacker.has_method("take_poise_damage"):
+				attacker.call("take_poise_damage", poise_damage)
+			if attacker.has_method("apply_poise_stagger"):
+				attacker.call("apply_poise_stagger", 0.45)
+	elif attacker != null:
+		if attacker.has_method("take_poise_damage"):
+			attacker.call("take_poise_damage", poise_damage)
+		if attacker.has_method("apply_short_stagger"):
+			attacker.call("apply_short_stagger", 0.45)
+		elif attacker.has_method("apply_poise_stagger"):
+			attacker.call("apply_poise_stagger", 0.45)
+	show_micro_hint(("完美弹反！+%d墨意 · 耐力回满" if kind == "parry" else "完美闪避！+%d墨意") % int(ink_gain if reward_gate_ok else 0.0), 1.3)
 	perfect_deflect_triggered.emit(kind, attacker)
 
 

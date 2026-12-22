@@ -1007,9 +1007,26 @@ func _test_8_retention_constraints() -> void:
 					var pp: String = str(pv)
 					if not ResourceLoader.exists(pp) and not FileAccess.file_exists(pp):
 						audio_files_ok = false
-	_check(req_slots.size() == 8 and bosses.size() == 3 and total_slots == 24, "boss_audio.json 3 Boss × 8 槽位 = 24 槽位表完整")
-	_check(empty_slots == ["ch1_boss_mojia.roar"], "仅 ch1_boss_mojia.roar 留空 TODO（%s）" % str(empty_slots))
-	_check(nonempty_paths == 23 and audio_files_ok, "23 个非空槽位全部指向真实存在的音频文件")
+	# V8.2 墨蛟新增 intro_roar 槽（真实录音 + -8dB duck）
+	var mojia_slots: Dictionary = (bosses["ch1_boss_mojia"] as Dictionary).get("slots", {}) as Dictionary
+	var intro_entry: Dictionary = mojia_slots.get("intro_roar", {}) as Dictionary
+	if not intro_entry.is_empty():
+		total_slots += 1
+		var intro_paths: Array = intro_entry.get("paths", []) as Array
+		if intro_paths.is_empty():
+			empty_slots.append("ch1_boss_mojia.intro_roar")
+		else:
+			nonempty_paths += 1
+			for pv2 in intro_paths:
+				var pp2: String = str(pv2)
+				if not ResourceLoader.exists(pp2) and not FileAccess.file_exists(pp2):
+					audio_files_ok = false
+	_check(req_slots.size() == 8 and bosses.size() == 3 and total_slots == 25, "boss_audio.json 3 Boss × 8 槽位 + 墨蛟 intro_roar = 25 槽位表完整")
+	_check(empty_slots.is_empty(), "全部 25 个 Boss 槽位均有真实录音路径（无空槽 TODO）")
+	_check(nonempty_paths == 25 and audio_files_ok, "25 个非空槽位全部指向真实存在的音频文件")
+	_check(not intro_entry.is_empty() and is_equal_approx(float(intro_entry.get("duck_bgm_db", 0.0)), -8.0)
+		and str((intro_entry.get("paths", []) as Array)[0]).ends_with("boss_mojia/mojia_intro_roar.ogg"),
+		"墨蛟 intro_roar 真实录音 + BGM duck -8.0dB 外置配置")
 	var am_src: String = FileAccess.get_file_as_string("res://scripts/autoload/AudioManager.gd")
 	_check(not am_src.contains("AudioStreamGenerator") and not am_src.contains("sine_wave") and not am_src.contains("TOURMALINE"), "AudioManager 零合成波实现")
 	var rooms_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms.json")) as Dictionary
