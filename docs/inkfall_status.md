@@ -1,5 +1,5 @@
 # 《墨劫》V9.1 / T-032 配对双向便捷传送点 + 角落紧凑小地图 —— 交付状态
-- 分支/基线：`feat/T-032-paired-warps-minimap`（基线 `main@f863234`，V9 已合入）；未 push、暂未合 main（待 QA 独立验收后 ff 合入）；未新增第二章。
+- 提交/状态：V9.1（T-032）已 ff 合入本地 `main`（代码提交 `6ac0b6c`，基线 V9 `f863234`/`a199855`；工作区 clean、未 push；G: 云盘暂未挂载，本文件为状态同步副本）；未新增第二章。
 - 数据层：`data/rooms.json` 顶层新增 `paired_warp_points[]`（`pair_id`/`chapter_id`/`label`/`point_a`/`point_b`，各含 `room_id,x,y,label,landing_offset_x`）；配对 `ch1_yidao_dukou_pair`：`ch1_01`(1690,230,驿道回碑) ↔ `ch1_03`(150,230,古渡渡碑)，两端均在第一章内。
 - DataLoader：`get_warp_pairs` / `get_warp_pair` / `get_warp_pair_ids` / `get_warp_points_for_room` / `get_warp_endpoint` / `validate_warp_pair`（拒绝同房、未知房、跨章及任何含序章的配对）；`reload_all` 重载。
 - GameState：新增 `unlocked_warp_pairs` + 存档字段 + 旧档兼容空集合 + 双写 `consumed_world_ids["warp:<pair_id>"]` + 双源读档互齐；`unlock_warp_pair` / `is_warp_pair_unlocked` / `get_unlocked_warp_pair_ids` / `get_warp_pair_status` / `request_warp_pair` / `consume_pending_warp_landing` / `is_warp_passage_allowed`；与 `unlocked_teleport_ids` 完全独立。
