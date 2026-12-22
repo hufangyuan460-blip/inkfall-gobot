@@ -1,8 +1,8 @@
 extends Node
 ## 《墨劫》V8 输入配置系统（Autoload，13 动作）：
 ## - 实时识别键鼠 / 手柄输入设备并切换 last_input_device（带死区防误切），发 input_device_changed；
-## - 13 项核心操作 × 键鼠/手柄双列 canonical 绑定（已移除旧蓄力重攻与单键技能；skill_wheel=Q/RT，parry=F/LT，execute=V/RB）；
-## - 手柄零冲突默认方案：A 跳 / B 闪 / X 轻击 / LT 格挡弹反 / RT 技能轮盘 / RB 绝墨 /
+## - 13 项核心操作 × 键鼠/手柄双列 canonical 绑定（已移除旧蓄力重攻与单键技能；skill_wheel=Q/RT，parry=F/LT，execute=V/Y）；
+## - 手柄零冲突默认方案：A 跳 / B 闪 / X 轻击 / LT 格挡弹反 / RT 技能轮盘 / Y 绝墨（按住 RT 时 Y 为上槽墨技） /
 ##   D-Up 交互 / D-Down 葫芦 / Back 行囊 / Start 暂停 / 左摇杆 X(死区0.22)+D-Pad 左右移动 /
 ##   MISC1(Share) 五墨灵盘（旧款手柄无此键时可在「设置→按键设置」重绑）；
 ## - 全功能重绑：监听态、Esc/B 取消、同设备冲突自动互换、持久化到 user://inkfall_input_bindings.json，
@@ -19,7 +19,7 @@ signal vibration_changed(enabled: bool)
 const BINDINGS_PATH: String = "user://inkfall_input_bindings.json"
 const DEVICE_KB: String = "kb_mouse"
 const DEVICE_GP: String = "gamepad"
-const BINDINGS_VERSION: int = 2
+const BINDINGS_VERSION: int = 3
 const STICK_DEADZONE: float = 0.22
 const TRIGGER_DEADZONE: float = 0.30
 const DEVICE_SWITCH_AXIS_THRESHOLD: float = 0.30
@@ -85,7 +85,7 @@ const ACTIONS: Array[Dictionary] = [
 		"id": "execute", "name": "一笔绝墨处决",
 		"kb": {"type": "key", "code": KEY_V},
 		"kb_extra": [],
-		"gp": {"type": "joy_button", "button": JOY_BUTTON_RIGHT_SHOULDER},
+		"gp": {"type": "joy_button", "button": JOY_BUTTON_Y},
 		"gp_extra": [],
 	},
 	{
@@ -357,12 +357,33 @@ func load_bindings() -> bool:
 		vibration_enabled = true
 	_load_device_section(d.get("keyboard", null), _kb, _kb_custom, DEVICE_KB)
 	_load_device_section(d.get("gamepad", null), _gp, _gp_custom, DEVICE_GP)
+	var loaded_version: int = int(d.get("version", 1))
 	# 旧 V7.3 (version 1) 兼容：旧默认 parry=LB 顺移为 V8 默认 LT；旧动作 heavy/active_skill_* 静默忽略；skill_wheel 自定义保留
-	if int(d.get("version", 1)) < 2:
+	if loaded_version < 2:
 		var parry_gp: Dictionary = _gp.get("parry", {}) as Dictionary
 		if str(parry_gp.get("type", "")) == "joy_button" and int(parry_gp.get("button", -1)) == JOY_BUTTON_LEFT_SHOULDER:
 			_gp["parry"] = _default_of("parry", DEVICE_GP)
 			_gp_custom["parry"] = false
+	# V8.3.1 (version <3) 手柄默认处决键 RB → Y 兼容迁移：
+	# - 仅当旧档 execute 仍为旧默认 RB（未自定义）时迁移到新默认 Y；
+	# - 若用户曾自定义 execute 为其它键（非 RB）则原样保留；
+	# - 若旧档其它自定义动作占用了 Y，则保留旧 RB 避免覆盖用户自定义（仍可恢复默认得到 Y）。
+	if loaded_version < 3:
+		var ex_gp: Dictionary = _gp.get("execute", {}) as Dictionary
+		if _desc_equals(ex_gp, {"type": "joy_button", "button": JOY_BUTTON_RIGHT_SHOULDER}):
+			var y_owner: String = ""
+			for aid_y in _gp.keys():
+				if str(aid_y) == "execute":
+					continue
+				var y_desc: Dictionary = _gp[aid_y] as Dictionary
+				if _desc_equals(y_desc, {"type": "joy_button", "button": JOY_BUTTON_Y}):
+					y_owner = str(aid_y)
+					break
+			if y_owner.is_empty():
+				_gp["execute"] = _default_of("execute", DEVICE_GP)
+				_gp_custom["execute"] = false
+			else:
+				_gp_custom["execute"] = true
 	# 防止任何旧档把 RT 轴/键位占用导致 skill_wheel 冲突：skill_wheel 自定义优先，其它动作若冲突则回落默认
 	var wheel_gp: Dictionary = _gp.get("skill_wheel", {}) as Dictionary
 	if not wheel_gp.is_empty():
@@ -370,8 +391,17 @@ func load_bindings() -> bool:
 			if str(aid_chk) == "skill_wheel":
 				continue
 			if _desc_equals(_gp.get(aid_chk, {}) as Dictionary, wheel_gp):
-				_gp[aid_chk] = _default_of(str(aid_chk), DEVICE_GP)
-				_gp_custom[aid_chk] = false
+				var fb_desc: Dictionary = _default_of(str(aid_chk), DEVICE_GP)
+				if _desc_equals(fb_desc, wheel_gp):
+					# 该动作的新默认本身与自定义 skill_wheel 冲突：execute 退回避让键 RB；其它动作解绑避免双触发
+					if str(aid_chk) == "execute":
+						_gp[aid_chk] = {"type": "joy_button", "button": JOY_BUTTON_RIGHT_SHOULDER}
+					else:
+						_gp[aid_chk] = {}
+					_gp_custom[aid_chk] = true
+				else:
+					_gp[aid_chk] = fb_desc
+					_gp_custom[aid_chk] = false
 	last_load_status = "loaded"
 	return true
 
@@ -767,7 +797,7 @@ func glyphize(template: String) -> String:
 ## HUD 底部极简操作提示（随设备切换；480 宽内不溢出）。
 func get_hud_hint_line() -> String:
 	if last_input_device == DEVICE_GP:
-		return "摇杆移 · A跳 · B闪 · X攻 · LT弹 · RT+YBXA 墨技 · RB绝墨 · D↑交互 · D↓葫芦 · Back行囊 · Start暂停"
+		return "摇杆移 · A跳 · B闪 · X攻 · LT弹 · RT+YBXA 墨技 · Y绝墨 · D↑交互 · D↓葫芦 · Back行囊 · Start暂停"
 	return "A/D移 · Space跳 · Shift闪 · J攻 · F弹 · Q+1/2/3/4 墨技 · V绝墨 · H葫芦 · K灵盘 · Tab行囊"
 
 

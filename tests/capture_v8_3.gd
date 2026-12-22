@@ -296,6 +296,35 @@ func _run() -> void:
 		await _save_shot("v8_3-pro-boss.png", 3)
 	await _close_room(room)
 
+	# ---------------- 7) 按键设置：execute = V / Y（V8.3.1 热修；同步重拍 v8-precise-keybind-13） ----------------
+	ics.call("reset_defaults")
+	ics.call("simulate_device_input", "gamepad")
+	if st != null:
+		st.call("dismiss_all")
+	await _wait_frames(3)
+	var title: Node = (load("res://scenes/title/TitleScene.tscn") as PackedScene).instantiate()
+	root.add_child(title)
+	await _wait_frames(6)
+	title.call("open_settings")
+	await _wait_frames(3)
+	title.call("set_settings_tab", "keybind")
+	await _wait_frames(6)
+	var kb_panel: Node = title.call("get_keybind_panel") as Node
+	if kb_panel != null:
+		var ex_gp_btn: Button = kb_panel.call("get_row_button", "execute", "gamepad") as Button
+		if ex_gp_btn != null:
+			ex_gp_btn.grab_focus()
+		await _wait_frames(4)
+		await _save_shot("v8-execute-y-keybind.png", 4)
+		var move_kb_btn: Button = kb_panel.call("get_row_button", "move_left", "kb_mouse") as Button
+		if move_kb_btn != null:
+			move_kb_btn.grab_focus()
+		await _wait_frames(4)
+		await _save_shot("v8-precise-keybind-13.png", 4)
+	title.call("close_settings")
+	title.queue_free()
+	await _wait_frames(4)
+
 	_restore_user_files()
 	ics.call("reset_defaults")
 	Engine.time_scale = 1.0

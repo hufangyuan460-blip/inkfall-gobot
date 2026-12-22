@@ -36,7 +36,7 @@ const EXPECT_DEFAULTS: Dictionary = {
 	"light_attack": {"kb": 74, "gp": {"type": "joy_button", "button": 2}},
 	"parry": {"kb": 70, "gp": {"type": "joy_axis", "axis": 4, "value": 1.0}},
 	"skill_wheel": {"kb": 81, "gp": {"type": "joy_axis", "axis": 5, "value": 1.0}},
-	"execute": {"kb": 86, "gp": {"type": "joy_button", "button": 10}},
+	"execute": {"kb": 86, "gp": {"type": "joy_button", "button": 3}},
 	"interact": {"kb": 69, "gp": {"type": "joy_button", "button": 11}},
 	"use_gourd": {"kb": 72, "gp": {"type": "joy_button", "button": 12}},
 	"open_inventory": {"kb": 4194306, "gp": {"type": "joy_button", "button": 4}},
@@ -1046,7 +1046,7 @@ func _test_gamepad_mapping_and_device_glyph() -> void:
 	_check(_action_has_joy_button("light_attack", JOY_BUTTON_X), "手柄默认：X = 轻击")
 	_check(_action_has_joy_axis_value("parry", JOY_AXIS_TRIGGER_LEFT, 1.0), "手柄默认：LT（轴4）= 格挡弹反")
 	_check(_action_has_joy_axis_value("skill_wheel", JOY_AXIS_TRIGGER_RIGHT, 1.0), "手柄默认：RT（轴5）= 技能轮盘")
-	_check(_action_has_joy_button("execute", JOY_BUTTON_RIGHT_SHOULDER), "手柄默认：RB = 一笔绝墨处决")
+	_check(_action_has_joy_button("execute", JOY_BUTTON_Y), "手柄默认：Y = 一笔绝墨处决（V8.3.1）")
 	_check(not InputMap.has_action("active_skill_1") and not InputMap.has_action("active_skill_3") and not InputMap.has_action("active_skill_4") and not InputMap.has_action("heavy_attack"), "手柄 Y/LB/L3/R3 旧重击与单键技能动作全部移除")
 	_check(_action_has_joy_button("interact", JOY_BUTTON_DPAD_UP), "手柄默认：D-Pad Up = 交互")
 	_check(_action_has_joy_button("use_gourd", JOY_BUTTON_DPAD_DOWN), "手柄默认：D-Pad Down = 灯油葫芦")
@@ -1158,7 +1158,7 @@ func _test_gamepad_mapping_and_device_glyph() -> void:
 	_check(gourd_lbl != null and gourd_lbl.text.contains("[D-Down]"), "手柄模式葫芦角标显示 [D-Down]（%s）" % (gourd_lbl.text if gourd_lbl != null else ""))
 	_check(skill_labels.size() >= 4 and (skill_labels[0] as Label).text.contains("RT+Y") and (skill_labels[1] as Label).text.contains("RT+B") and (skill_labels[2] as Label).text.contains("RT+A") and (skill_labels[3] as Label).text.contains("RT+X"),
 		"手柄模式技能角标显示 V8.3 RT+Y/B/A/X（%s / %s / %s / %s）" % [(skill_labels[0] as Label).text, (skill_labels[1] as Label).text, (skill_labels[2] as Label).text, (skill_labels[3] as Label).text])
-	_check(ics.get_action_glyph("interact") == "[D-Up]" and ics.get_action_glyph("jump") == "[A]" and ics.get_action_glyph("parry") == "[LT]" and ics.get_action_glyph("skill_wheel") == "[RT]" and ics.get_action_glyph("execute") == "[RB]" and ics.get_action_glyph("use_gourd") == "[D-Down]" and ics.get_action_glyph("open_inventory") == "[Back]" and ics.get_action_glyph("pause") == "[Start]" and ics.get_action_glyph("move_left") == "[左摇杆]",
+	_check(ics.get_action_glyph("interact") == "[D-Up]" and ics.get_action_glyph("jump") == "[A]" and ics.get_action_glyph("parry") == "[LT]" and ics.get_action_glyph("skill_wheel") == "[RT]" and ics.get_action_glyph("execute") == "[Y]" and ics.get_action_glyph("use_gourd") == "[D-Down]" and ics.get_action_glyph("open_inventory") == "[Back]" and ics.get_action_glyph("pause") == "[Start]" and ics.get_action_glyph("move_left") == "[左摇杆]",
 		"手柄 glyph 覆盖 A/B/X/LT/RT/RB/D-Up/D-Down/Back/Start/左摇杆 约定文本")
 	# 切回键鼠
 	ics.handle_input_event(_key_event(KEY_F, true))
@@ -1168,7 +1168,7 @@ func _test_gamepad_mapping_and_device_glyph() -> void:
 	_check(ics.glyphize("红光预警！{g:parry}弹反 / {g:dash}闪避") == "红光预警！[F]弹反 / [Shift]闪避", "glyphize 模板（键盘）：红光预警！[F]弹反 / [Shift]闪避")
 	ics.handle_input_event(_joy_button_event(JOY_BUTTON_X, true))
 	_check(ics.glyphize("红光预警！{g:parry}弹反 / {g:dash}闪避") == "红光预警！[LT]弹反 / [B]闪避", "glyphize 模板（手柄）：红光预警！[LT]弹反 / [B]闪避")
-	_check(ics.glyphize("破韧！按 {gc:execute} 施展一笔绝墨处决！") == "破韧！按 [RB] 施展一笔绝墨处决！", "glyphize 组合字形：破韧！按 [RB] 施展一笔绝墨处决！")
+	_check(ics.glyphize("破韧！按 {gc:execute} 施展一笔绝墨处决！") == "破韧！按 [Y] 施展一笔绝墨处决！", "glyphize 组合字形：破韧！按 [Y] 施展一笔绝墨处决！")
 	ics.simulate_device_input(KB)
 	await _close_room(room)
 
@@ -1270,11 +1270,11 @@ func _test_rebinding_and_persistence() -> void:
 	_check(str(rm_left.get("swapped_with", "")) == "light_attack" and light_got_prev and not _action_has_mouse("light_attack", MOUSE_BUTTON_LEFT),
 		"绑到轻击副键（鼠标左键）自动互换：轻击改绑原 parry 主键，不再残留左键冲突（light=%s）" % str(light_after))
 
-	# 6.6 手柄按键 / 扳机轴可绑，摇杆轴拒绝（V8：Y 空置；parry LT ↔ skill_wheel RT 可互换）
+	# 6.6 手柄按键 / 扳机轴可绑，摇杆轴拒绝（V8.3.1：execute=Y，RB 空置；parry LT ↔ skill_wheel RT 可互换）
 	ics.reset_defaults()
-	var rg1: Dictionary = ics.rebind("interact", GP, {"type": "joy_button", "button": JOY_BUTTON_Y})
-	_check(bool(rg1.get("ok", false)) and str(rg1.get("swapped_with", "x")) == "" and int(ics.get_binding("interact", GP).get("button", -1)) == JOY_BUTTON_Y and _action_has_joy_button("interact", JOY_BUTTON_Y),
-		"手柄按键可绑：interact → Y（Y 已空置，不产生冲突）")
+	var rg1: Dictionary = ics.rebind("interact", GP, {"type": "joy_button", "button": JOY_BUTTON_RIGHT_SHOULDER})
+	_check(bool(rg1.get("ok", false)) and str(rg1.get("swapped_with", "x")) == "" and int(ics.get_binding("interact", GP).get("button", -1)) == JOY_BUTTON_RIGHT_SHOULDER and _action_has_joy_button("interact", JOY_BUTTON_RIGHT_SHOULDER),
+		"手柄按键可绑：interact → RB（RB 已空置，不与 execute=Y 冲突）")
 	_check(not _action_has_joy_button("interact", JOY_BUTTON_DPAD_UP) and not InputMap.has_action("heavy_attack"),
 		"重绑后旧 D-Pad Up 从 interact 移除且 heavy_attack 不存在")
 	var rg2: Dictionary = ics.rebind("parry", GP, _joy_motion_event(JOY_AXIS_TRIGGER_RIGHT, 0.9))
@@ -1296,8 +1296,8 @@ func _test_rebinding_and_persistence() -> void:
 	_check(begun and bool(ics.is_listening()) and str(ics.get_listening_action()) == "interact" and str(ics.get_listening_device()) == GP, "begin_listen 进入监听态")
 	var cap_axis: Dictionary = ics.handle_capture_event(_joy_motion_event(JOY_AXIS_LEFT_X, 0.9))
 	_check(bool(cap_axis.get("ignored", false)) and bool(ics.is_listening()), "监听态摇杆轴移动被忽略且仍保持监听（不误绑）")
-	var cap_btn: Dictionary = ics.handle_capture_event(_joy_button_event(JOY_BUTTON_Y, true))
-	_check(bool(cap_btn.get("ok", false)) and not bool(ics.is_listening()) and int(ics.get_binding("interact", GP).get("button", -1)) == JOY_BUTTON_Y, "监听态按手柄 Y 完成绑定")
+	var cap_btn: Dictionary = ics.handle_capture_event(_joy_button_event(JOY_BUTTON_RIGHT_SHOULDER, true))
+	_check(bool(cap_btn.get("ok", false)) and not bool(ics.is_listening()) and int(ics.get_binding("interact", GP).get("button", -1)) == JOY_BUTTON_RIGHT_SHOULDER, "监听态按手柄 RB 完成绑定")
 	ics.reset_defaults()
 	ics.begin_listen("interact", GP)
 	await _frames(1)
@@ -1334,27 +1334,27 @@ func _test_rebinding_and_persistence() -> void:
 	# 6.8 持久化 → 重新加载
 	ics.reset_defaults()
 	ics.rebind("jump", KB, {"type": "key", "code": KEY_Y})
-	ics.rebind("interact", GP, {"type": "joy_button", "button": JOY_BUTTON_Y})
+	ics.rebind("interact", GP, {"type": "joy_button", "button": JOY_BUTTON_RIGHT_SHOULDER})
 	_check(FileAccess.file_exists(BINDINGS_PATH), "重绑后自动写入 user://inkfall_input_bindings.json")
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(BINDINGS_PATH))
 	var schema_ok: bool = typeof(parsed) == TYPE_DICTIONARY
 	if schema_ok:
 		var d: Dictionary = parsed as Dictionary
-		schema_ok = int(d.get("version", 0)) == 2 and typeof(d.get("keyboard", null)) == TYPE_DICTIONARY and typeof(d.get("gamepad", null)) == TYPE_DICTIONARY and d.has("vibration_enabled")
+		schema_ok = int(d.get("version", 0)) == 3 and typeof(d.get("keyboard", null)) == TYPE_DICTIONARY and typeof(d.get("gamepad", null)) == TYPE_DICTIONARY and d.has("vibration_enabled")
 		if schema_ok:
 			var kbs: Dictionary = d.get("keyboard", {}) as Dictionary
 			var gps: Dictionary = d.get("gamepad", {}) as Dictionary
-			schema_ok = kbs.size() == 13 and gps.size() == 13 and int((kbs.get("jump", {}) as Dictionary).get("code", 0)) == KEY_Y and int((gps.get("interact", {}) as Dictionary).get("button", -1)) == JOY_BUTTON_Y
-	_check(schema_ok, "绑定文件为版本化 schema {version:2, keyboard:13, gamepad:13, vibration_enabled}")
+			schema_ok = kbs.size() == 13 and gps.size() == 13 and int((kbs.get("jump", {}) as Dictionary).get("code", 0)) == KEY_Y and int((gps.get("interact", {}) as Dictionary).get("button", -1)) == JOY_BUTTON_RIGHT_SHOULDER
+	_check(schema_ok, "绑定文件为版本化 schema {version:3, keyboard:13, gamepad:13, vibration_enabled}")
 	var saved_jump: int = int(ics.get_binding("jump", KB).get("code", 0))
 	var saved_interact: int = int(ics.get_binding("interact", GP).get("button", -1))
 	(ics.get("_kb") as Dictionary)["jump"] = {"type": "key", "code": KEY_F1}
 	(ics.get("_gp") as Dictionary)["interact"] = {"type": "joy_button", "button": JOY_BUTTON_GUIDE}
 	var loaded: bool = bool(ics.load_bindings())
 	_check(loaded and str(ics.last_load_status) == "loaded" and int(ics.get_binding("jump", KB).get("code", 0)) == saved_jump and int(ics.get_binding("interact", GP).get("button", -1)) == saved_interact,
-		"load_bindings 从文件恢复保存的键鼠/手柄绑定（jump=Y / interact=Y）")
+		"load_bindings 从文件恢复保存的键鼠/手柄绑定（jump=Y / interact=RB）")
 	ics.call("_apply_all_to_inputmap")
-	_check(_action_has_key("jump", KEY_Y) and not _action_has_key("jump", KEY_SPACE) and _action_has_joy_button("interact", JOY_BUTTON_Y), "重新加载后 InputMap 立即按存档绑定生效（无需重启）")
+	_check(_action_has_key("jump", KEY_Y) and not _action_has_key("jump", KEY_SPACE) and _action_has_joy_button("interact", JOY_BUTTON_RIGHT_SHOULDER), "重新加载后 InputMap 立即按存档绑定生效（无需重启）")
 
 	# 6.9 损坏 / 非法 JSON / 缺失 → 回退默认不崩保持可玩
 	_write_text(BINDINGS_PATH, "{{{ not valid json !!!")

@@ -74,7 +74,7 @@ func _run_all() -> void:
 		"V8 技能仅组合键触发：无 1/2/3/4 单键动作，skill_wheel = Q / RT")
 	_check(_action_has_key("skill_wheel", KEY_Q) and _action_has_key("parry", KEY_F)
 		and _action_has_joy_axis_value("parry", JOY_AXIS_TRIGGER_LEFT, 1.0) and _action_has_key("execute", KEY_V),
-		"V8 组合键轮盘 Q / 弹反 F·LT / 处决 V·RB 就绪，无 1/2/3/4/R 单键冲突")
+		"V8 组合键轮盘 Q / 弹反 F·LT / 处决 V·Y 就绪，无 1/2/3/4/R 单键冲突")
 	_check(not _action_has_key("skill_wheel", KEY_I) and not _action_has_key("skill_wheel", KEY_K),
 		"技能轮盘快捷键不与背包 I / 灵盘 K 冲突")
 	for atk_key in ["light_1", "light_2", "light_3", "light_4", "air_1", "air_2", "plunge"]:

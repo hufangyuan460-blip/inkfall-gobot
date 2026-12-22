@@ -1375,8 +1375,8 @@ func _test_8_keys_skill_wheel_iframes_categories() -> void:
 		"默认键位：skill_wheel = Q / RT（轴5）")
 	_check(_action_has_key("parry", KEY_F) and _action_has_key("parry", KEY_C) and _action_has_joy_axis_value("parry", JOY_AXIS_TRIGGER_LEFT, 1.0),
 		"默认键位：parry = F/C / LT（轴4）")
-	_check(_action_has_key("execute", KEY_V) and _action_has_joy_button("execute", JOY_BUTTON_RIGHT_SHOULDER),
-		"默认键位：execute = V / RB")
+	_check(_action_has_key("execute", KEY_V) and _action_has_joy_button("execute", JOY_BUTTON_Y),
+		"默认键位：execute = V / Y（V8.3.1）")
 	_check(_action_has_key("move_left", KEY_A) and _action_has_key("move_right", KEY_D) and _action_has_key("jump", KEY_SPACE)
 		and _action_has_key("jump", KEY_W) and _action_has_key("dash", KEY_SHIFT) and _action_has_key("light_attack", KEY_J)
 		and _action_has_mouse("light_attack", MOUSE_BUTTON_LEFT) and _action_has_key("interact", KEY_E)
@@ -1632,8 +1632,8 @@ func _test_8_keys_skill_wheel_iframes_categories() -> void:
 	ics.handle_input_event(_joy_button_event(JOY_BUTTON_X, true))
 	await _frames(2)
 	_check(str((labels[0] as Label).text).contains("RT+Y") and str((labels[3] as Label).text).contains("RT+X"), "HUD 技能槽手柄模式切为 RT+Y/RT+X")
-	_check(str(ics.call("get_action_glyph", "skill_wheel")) == "[RT]" and str(ics.call("get_action_glyph", "parry")) == "[LT]" and str(ics.call("get_action_glyph", "execute")) == "[RB]",
-		"手柄 glyph：skill_wheel=[RT] / parry=[LT] / execute=[RB]")
+	_check(str(ics.call("get_action_glyph", "skill_wheel")) == "[RT]" and str(ics.call("get_action_glyph", "parry")) == "[LT]" and str(ics.call("get_action_glyph", "execute")) == "[Y]",
+		"手柄 glyph：skill_wheel=[RT] / parry=[LT] / execute=[Y]")
 	_check(str(ics.call("get_wheel_combo_label", 0, KB)) == "Q+1/I" and str(ics.call("get_wheel_combo_label", 1, GP)) == "RT+B",
 		"组合键 glyph API：键鼠 Q+1/I / 手柄 RT+B")
 	ics.simulate_device_input(KB)
