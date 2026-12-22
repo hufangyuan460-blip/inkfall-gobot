@@ -552,6 +552,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _exit_tree() -> void:
+	if is_open():
+		GameState.set_modal_pause(false)
 	if InventorySystem.inventory_updated.is_connected(_refresh_all):
 		InventorySystem.inventory_updated.disconnect(_refresh_all)
 	if GameState.stats_recalculated.is_connected(_on_stats_recalculated):
@@ -570,7 +572,7 @@ func open_panel() -> void:
 	if is_open():
 		return
 	_backdrop.visible = true
-	get_tree().paused = true
+	GameState.set_modal_pause(true)
 	GameState.request_input_reset("inventory_open")
 	AudioManager.play_sfx("ui_click", 0.04)
 	_refresh_all()
@@ -630,7 +632,7 @@ func close_panel(force: bool = false) -> void:
 	if _action_menu_open:
 		close_action_menu(false)
 	_backdrop.visible = false
-	get_tree().paused = false
+	GameState.set_modal_pause(false)
 	GameState.request_input_reset("inventory_close")
 	AudioManager.play_sfx("ui_click", 0.04)
 	InputConfigSystem.release_focus()

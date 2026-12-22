@@ -4,15 +4,15 @@ class_name ChestRewardPopup
 ## - 监听 LootChestSystem.chest_reward_show_requested(payload) 立即呈现宝箱标题与全部物品；
 ## - 每件物品展示真实像素图标（统一暗底图标板）、5 阶稀有度亮色边框 + 内侧微光、unique 赤红呼吸光边、
 ##   中文名称与「×数量」；多件并排展示，底部显示附赠墨能；
-## - 支持手柄 A / 空格 / 鼠标左键秒关；4.5 秒后自动淡出；连续开箱刷新内容不叠加错乱、空匣也可正常关闭。
+## - V8.4 精简为右上角紧凑 Toast 小卡：1.8s 自动淡出；连续开箱立刻中断旧展示并原地替换为新内容（单一展示槽）。
 
 signal reward_shown(payload: Dictionary)
 signal reward_dismissed()
 
-const BASE_PANEL_POS: Vector2 = Vector2(44.0, 26.0)
-const BASE_PANEL_SIZE: Vector2 = Vector2(392.0, 112.0)
-const DEFAULT_AUTO_DISMISS_SEC: float = 4.5
-const FADE_OUT_SEC: float = 0.35
+const BASE_PANEL_POS: Vector2 = Vector2(350.0, 6.0)
+const BASE_PANEL_SIZE: Vector2 = Vector2(124.0, 84.0)
+const DEFAULT_AUTO_DISMISS_SEC: float = 1.8
+const FADE_OUT_SEC: float = 0.22
 
 var _root: Control = null
 var _panel: PanelContainer = null
@@ -30,6 +30,9 @@ var _shown_at_ms: int = 0
 var _auto_dismiss_sec: float = DEFAULT_AUTO_DISMISS_SEC
 var _dismissed_by_input: int = 0
 var _time_sec: float = 0.0
+var _active_fade_tween: Tween = null
+var _tween_kill_count: int = 0
+var _replace_count: int = 0
 
 
 func _ready() -> void:
@@ -64,26 +67,30 @@ func _build_ui() -> void:
 
 	var vb: VBoxContainer = VBoxContainer.new()
 	vb.name = "ChestRewardBody"
-	vb.add_theme_constant_override("separation", 3)
+	vb.add_theme_constant_override("separation", 1)
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(vb)
 
 	var header: HBoxContainer = HBoxContainer.new()
-	header.add_theme_constant_override("separation", 6)
+	header.add_theme_constant_override("separation", 3)
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(header)
 
 	_title_label = Label.new()
 	_title_label.name = "ChestRewardTitle"
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title_label.add_theme_font_size_override("font_size", 10)
+	_title_label.custom_minimum_size = Vector2(0.0, 0.0)
+	_title_label.add_theme_font_size_override("font_size", 8)
+	_title_label.clip_text = true
 	_title_label.add_theme_color_override("font_color", Color(0.98, 0.92, 0.78, 1.0))
 	_title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.add_child(_title_label)
 
 	_sub_label = Label.new()
 	_sub_label.name = "ChestRewardSubtitle"
-	_sub_label.add_theme_font_size_override("font_size", 7)
+	_sub_label.visible = false
+	_sub_label.add_theme_font_size_override("font_size", 6)
+	_sub_label.clip_text = true
 	_sub_label.add_theme_color_override("font_color", Color(0.78, 0.86, 0.86, 0.92))
 	_sub_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.add_child(_sub_label)
@@ -91,7 +98,7 @@ func _build_ui() -> void:
 	_items_row = HBoxContainer.new()
 	_items_row.name = "ChestRewardItems"
 	_items_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_items_row.add_theme_constant_override("separation", 6)
+	_items_row.add_theme_constant_override("separation", 2)
 	_items_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_items_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(_items_row)
@@ -99,7 +106,10 @@ func _build_ui() -> void:
 	_footer_label = Label.new()
 	_footer_label.name = "ChestRewardFooter"
 	_footer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_footer_label.add_theme_font_size_override("font_size", 7)
+	_footer_label.custom_minimum_size = Vector2(0.0, 0.0)
+	_footer_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_footer_label.add_theme_font_size_override("font_size", 6)
+	_footer_label.clip_text = true
 	_footer_label.add_theme_color_override("font_color", Color(0.72, 0.90, 0.84, 0.95))
 	_footer_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(_footer_label)
@@ -107,8 +117,8 @@ func _build_ui() -> void:
 	_hint_label = Label.new()
 	_hint_label.name = "ChestRewardHint"
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint_label.text = "[A / 空格 / 点击] 收起 · 数秒后自动淡出"
-	_hint_label.add_theme_font_size_override("font_size", 6)
+	_hint_label.text = "[A/空格] 收起 · 自动淡出"
+	_hint_label.add_theme_font_size_override("font_size", 5)
 	_hint_label.add_theme_color_override("font_color", Color(0.62, 0.68, 0.70, 0.86))
 	_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(_hint_label)
@@ -119,14 +129,14 @@ func _apply_panel_style(chest_rarity: String) -> void:
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = Color(0.032, 0.045, 0.058, 0.95)
 	sb.border_color = chest_col
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(4)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(3)
 	sb.shadow_color = Color(chest_col.r, chest_col.g, chest_col.b, 0.42)
-	sb.shadow_size = 5
-	sb.content_margin_left = 8.0
-	sb.content_margin_right = 8.0
-	sb.content_margin_top = 5.0
-	sb.content_margin_bottom = 5.0
+	sb.shadow_size = 3
+	sb.content_margin_left = 5.0
+	sb.content_margin_right = 5.0
+	sb.content_margin_top = 3.0
+	sb.content_margin_bottom = 3.0
 	sb.set_meta("ink_ui_skin", UiThemeFactory.SKIN_ID)
 	sb.set_meta("chest_rarity", chest_rarity)
 	_panel.add_theme_stylebox_override("panel", sb)
@@ -137,11 +147,14 @@ func _on_reward_requested(payload: Dictionary) -> void:
 
 
 func show_rewards(payload: Dictionary) -> void:
+	# V8.4 新开即跳：中断/跳过上一条展示，原地替换为新宝箱内容（同一实例单一展示槽，无排队无叠层）
+	if _visible or _active_fade_tween != null:
+		_replace_count += 1
+	_kill_active_tween()
 	_payload = payload.duplicate(true)
 	_last_payload = _payload
 	_show_count += 1
 	_shown_at_ms = Time.get_ticks_msec()
-	_visible = true
 	_visible = true
 	_panel.visible = true
 	_root.visible = true
@@ -157,7 +170,25 @@ func show_rewards(payload: Dictionary) -> void:
 	else:
 		_footer_label.text = ""
 	_footer_label.visible = bonus_energy > 0
+	_start_lifecycle_tween()
 	reward_shown.emit(_payload)
+
+
+func _kill_active_tween() -> void:
+	if _active_fade_tween != null and _active_fade_tween.is_valid():
+		_active_fade_tween.kill()
+		_tween_kill_count += 1
+	_active_fade_tween = null
+
+
+func _start_lifecycle_tween() -> void:
+	_kill_active_tween()
+	_active_fade_tween = create_tween()
+	_active_fade_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	var hold_sec: float = maxf(0.01, _auto_dismiss_sec - FADE_OUT_SEC)
+	_active_fade_tween.tween_interval(hold_sec)
+	_active_fade_tween.tween_property(_root, "modulate:a", 0.0, FADE_OUT_SEC)
+	_active_fade_tween.tween_callback(dismiss)
 
 
 func _rebuild_item_cards(items: Array) -> void:
@@ -184,7 +215,7 @@ func _make_item_card(it: Dictionary) -> PanelContainer:
 	var rcol: Color = UiThemeFactory.rarity_color(rarity)
 	var card: PanelContainer = PanelContainer.new()
 	card.name = "RewardItem_%s" % str(it.get("item_id", "item"))
-	card.custom_minimum_size = Vector2(86.0, 66.0)
+	card.custom_minimum_size = Vector2(36.0, 44.0)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_theme_stylebox_override("panel", UiThemeFactory.make_rarity_card_style(rarity, false))
 	card.set_meta("rarity", rarity)
@@ -192,24 +223,24 @@ func _make_item_card(it: Dictionary) -> PanelContainer:
 	card.set_meta("icon_border_px", UiThemeFactory.RARITY_BORDER_PX)
 
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 1)
+	vb.add_theme_constant_override("separation", 0)
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(vb)
 
 	var icon_holder: Control = Control.new()
-	icon_holder.custom_minimum_size = Vector2(34.0, 30.0)
+	icon_holder.custom_minimum_size = Vector2(16.0, 15.0)
 	icon_holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	icon_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(icon_holder)
 
-	var plate: Panel = UiThemeFactory.make_icon_plate(Vector2(32.0, 30.0))
-	plate.position = Vector2(1.0, 0.0)
+	var plate: Panel = UiThemeFactory.make_icon_plate(Vector2(16.0, 15.0))
+	plate.position = Vector2(0.0, 0.0)
 	icon_holder.add_child(plate)
 
 	var icon: TextureRect = TextureRect.new()
 	icon.name = "RewardIcon"
-	icon.position = Vector2(4.0, 2.0)
-	icon.size = Vector2(26.0, 26.0)
+	icon.position = Vector2(1.5, 1.0)
+	icon.size = Vector2(13.0, 13.0)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -225,7 +256,7 @@ func _make_item_card(it: Dictionary) -> PanelContainer:
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_lbl.clip_text = true
 	name_lbl.text = str(it.get("name", "未知物"))
-	name_lbl.add_theme_font_size_override("font_size", 7)
+	name_lbl.add_theme_font_size_override("font_size", 6)
 	name_lbl.add_theme_color_override("font_color", rcol)
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(name_lbl)
@@ -234,7 +265,7 @@ func _make_item_card(it: Dictionary) -> PanelContainer:
 	qty_lbl.name = "RewardItemQty"
 	qty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	qty_lbl.text = "×%d" % maxi(1, int(it.get("quantity", 1)))
-	qty_lbl.add_theme_font_size_override("font_size", 7)
+	qty_lbl.add_theme_font_size_override("font_size", 6)
 	qty_lbl.add_theme_color_override("font_color", Color(0.96, 0.94, 0.86, 0.98))
 	qty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(qty_lbl)
@@ -249,6 +280,7 @@ func _make_item_card(it: Dictionary) -> PanelContainer:
 func dismiss() -> void:
 	if not _visible:
 		return
+	_kill_active_tween()
 	_visible = false
 	_panel.visible = false
 	_root.modulate.a = 1.0
@@ -290,17 +322,7 @@ func _process(delta: float) -> void:
 		var ov: Panel = _unique_overlays[i]
 		if ov != null and is_instance_valid(ov):
 			ov.modulate.a = 0.55 + 0.42 * (0.5 + 0.5 * sin(_time_sec * 4.2 + float(i) * 0.7))
-	var elapsed_ms: int = Time.get_ticks_msec() - _shown_at_ms
-	var total_ms: int = int(round(_auto_dismiss_sec * 1000.0))
-	var fade_ms: int = int(round(FADE_OUT_SEC * 1000.0))
-	if elapsed_ms >= total_ms:
-		dismiss()
-		return
-	var remaining: int = total_ms - elapsed_ms
-	if remaining < fade_ms:
-		_root.modulate.a = clampf(float(remaining) / float(maxi(1, fade_ms)), 0.0, 1.0)
-	else:
-		_root.modulate.a = 1.0
+	# 自动淡出由 TWEEN_PAUSE_PROCESS 生命周期 Tween 驱动；此处仅维护 unique 呼吸光相位
 
 
 # ---- 测试/调试接口 ----
@@ -349,8 +371,44 @@ func get_dismissed_by_input_count() -> int:
 	return _dismissed_by_input
 
 
+func get_panel_rect() -> Rect2:
+	if _panel == null:
+		return Rect2()
+	return Rect2(_panel.position, _panel.size)
+
+
+func get_panel_position() -> Vector2:
+	return _panel.position if _panel != null else Vector2.ZERO
+
+
+func get_panel_size() -> Vector2:
+	return _panel.size if _panel != null else Vector2.ZERO
+
+
+func get_default_auto_dismiss_sec() -> float:
+	return DEFAULT_AUTO_DISMISS_SEC
+
+
+func get_auto_dismiss_seconds() -> float:
+	return _auto_dismiss_sec
+
+
+func get_tween_kill_count() -> int:
+	return _tween_kill_count
+
+
+func get_replace_count() -> int:
+	return _replace_count
+
+
+func has_active_tween() -> bool:
+	return _active_fade_tween != null and _active_fade_tween.is_valid()
+
+
 func set_auto_dismiss_seconds(sec: float) -> void:
 	_auto_dismiss_sec = maxf(0.05, sec)
+	if _visible:
+		_start_lifecycle_tween()
 
 
 func is_unique_breath_active() -> bool:

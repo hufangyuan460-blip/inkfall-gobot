@@ -57,6 +57,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if is_open():
+		GameState.set_modal_pause(false)
 	if MasterySystem.passives_changed.is_connected(_on_data_changed):
 		MasterySystem.passives_changed.disconnect(_on_data_changed)
 	if InventorySystem.inventory_updated.is_connected(_on_data_changed):
@@ -73,7 +75,7 @@ func open_menu(initial_tab: String = "rest") -> void:
 	_current_tab = initial_tab
 	_selected_chapter_id = GameState.current_chapter_id
 	_backdrop.visible = true
-	get_tree().paused = true
+	GameState.set_modal_pause(true)
 	GameState.request_input_reset("shrine_menu_open")
 	AudioManager.play_sfx("ui_click", 0.04)
 	_refresh_all()
@@ -115,7 +117,7 @@ func close_menu() -> void:
 	if not is_open():
 		return
 	_backdrop.visible = false
-	get_tree().paused = false
+	GameState.set_modal_pause(false)
 	GameState.request_input_reset("shrine_menu_close")
 	AudioManager.play_sfx("ui_click", 0.04)
 	InputConfigSystem.release_focus()
@@ -176,7 +178,6 @@ func _build_ui() -> void:
 	btn_close.text = "离开 [E / Esc]"
 	btn_close.custom_minimum_size = Vector2(66.0, 16.0)
 	btn_close.add_theme_font_size_override("font_size", 7)
-	btn_close.focus_mode = Control.FOCUS_ALL
 	btn_close.focus_mode = Control.FOCUS_ALL
 	btn_close.pressed.connect(close_menu)
 	header.add_child(btn_close)
@@ -417,7 +418,7 @@ func _refresh_rest_tab() -> void:
 	var room: Dictionary = DataLoader.get_room(GameState.current_room_id)
 	var rname: String = str(room.get("name", GameState.current_room_id))
 	_rest_info_label.text = "当前所在：%s
-气血：%d / %d · 灯油葫芦：%d / %d · 残卷：%d / %d
+气血：%d / %d · 灯油葫芦：%d / %d（%s）· 残卷：%d / %d
 难度四档 / 音量已整合进「设置」面板（标题页或 [Esc] 暂停菜单进入；战斗中锁定）。
 铁律：重伤或休整均永久保留行囊战利品、五墨灵盘与装备精通。" % [
 		rname,
@@ -425,6 +426,7 @@ func _refresh_rest_tab() -> void:
 		GameState.max_hp,
 		GameState.gourd_charges,
 		GameState.gourd_max_charges,
+		GameState.get_gourd_description(),
 		GameState.get_collected_lore_count(),
 		GameState.get_lore_total(),
 	]
@@ -490,27 +492,30 @@ func _refresh_teleport_tab() -> void:
 		if r.is_empty():
 			continue
 		var rname: String = str(r.get("name", rid)).split(" · ")[0]
+		var is_here: bool = rid == DataLoader.resolve_room_id(GameState.current_room_id)
 		var rbtn: Button = Button.new()
 		rbtn.name = "TeleportRoom_%s" % rid
 		rbtn.set_meta("teleport_room_id", rid)
-		rbtn.text = ("◈ " + rname) if rid == GameState.current_room_id else rname
+		rbtn.set_meta("is_current_room", is_here)
+		rbtn.text = ("◈ 当前所在 · " + rname) if is_here else rname
 		rbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rbtn.custom_minimum_size = Vector2(0.0, 18.0)
 		rbtn.add_theme_font_size_override("font_size", 7)
 		rbtn.focus_mode = Control.FOCUS_ALL
+		# V8.4 已点亮节点全部保留展示；仅当前所在灯禁用自传，其余（含刚离开节点）均可双向互传
+		rbtn.disabled = is_here
 		rbtn.pressed.connect(func() -> void:
-			var was_here: bool = rid == GameState.current_room_id
+			if rid == DataLoader.resolve_room_id(GameState.current_room_id):
+				StoryToast.show_lamp_tip("当前已在「%s」" % rname)
+				return
 			if not GameState.request_teleport(rid):
 				StoryToast.show_lamp_tip(GameState.last_teleport_blocked_reason if not GameState.last_teleport_blocked_reason.is_empty() else "灯未点亮")
 				_refresh_teleport_tab()
 				return
 			AudioManager.play_sfx("ui_equip", 0.04)
 			close_menu()
-			if was_here:
-				StoryToast.show_lamp_tip("当前已在「%s」" % rname)
-			else:
-				room_teleport_requested.emit(rid)
-				SceneRouter.go_to_room(rid, "default")
+			room_teleport_requested.emit(rid)
+			SceneRouter.go_to_room(rid, "default")
 		)
 		_room_grid.add_child(rbtn)
 

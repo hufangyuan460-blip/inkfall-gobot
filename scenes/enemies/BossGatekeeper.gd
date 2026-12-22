@@ -32,6 +32,7 @@ var phase: int = 1
 var arena_left: float = 36.0
 var arena_right: float = 924.0
 var was_executed: bool = false
+var debug_test_reset: bool = false
 var awake: bool = true
 
 var _sprite: AnimatedSprite2D
@@ -103,6 +104,7 @@ func configure(cfg: Dictionary) -> void:
 	arena_right = float(cfg.get("arena_right", 924.0))
 	phase = 1
 	was_executed = false
+	debug_test_reset = false
 	_poise_immune_timer = 0.0
 	_stagger_hits = 0
 	_stagger_damage_taken = 0.0
@@ -142,6 +144,10 @@ func set_awake(v: bool) -> void:
 	if not v:
 		velocity = Vector2.ZERO
 		GameState.set_boss_fight_active(false)
+
+
+func set_debug_test_reset(v: bool = true) -> void:
+	debug_test_reset = v
 
 
 func wake_up() -> void:
@@ -569,8 +575,7 @@ func receive_execution(_exec_dir: int) -> void:
 		return
 	wake_up()
 	was_executed = true
-	var pct: float = GameState.get_execute_boss_pct()
-	var dmg: int = maxi(1, int(round(float(max_hp) * pct)))
+	var dmg: int = GameState.compute_execute_damage(max_hp, true, current_hp)
 	last_execute_damage = dmg
 	var next_hp: int = current_hp - dmg
 	var threshold_hp: int = get_phase2_threshold_hp()
@@ -981,8 +986,9 @@ func _die() -> void:
 	_play_slot("death")
 	GameState.set_boss_fight_active(false)
 	GameState.set_skill_wheel_active(false)
-	GameState.mark_permanent_enemy_defeated(boss_id)
-	GameState.add_xp(180 * (2 if was_executed else 1))
+	if not debug_test_reset:
+		GameState.mark_permanent_enemy_defeated(boss_id)
+		GameState.add_xp(180 * (2 if was_executed else 1))
 	hp_updated.emit(0, max_hp, phase)
 	boss_defeated.emit(boss_id, global_position + Vector2(0.0, -24.0))
 

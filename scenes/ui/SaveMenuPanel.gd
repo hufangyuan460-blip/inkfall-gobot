@@ -46,6 +46,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if is_open():
+		GameState.set_modal_pause(false)
 	if GameState.save_slots_changed.is_connected(_on_slots_changed):
 		GameState.save_slots_changed.disconnect(_on_slots_changed)
 
@@ -226,7 +228,7 @@ func open_menu(context: String = "pause", initial_slot: int = -1) -> void:
 		_selected_slot = clampi(GameState.active_save_slot, 1, GameState.SAVE_SLOT_COUNT)
 	_last_status = ""
 	_backdrop.visible = true
-	get_tree().paused = true
+	GameState.set_modal_pause(true)
 	GameState.request_input_reset("save_menu_open")
 	AudioManager.play_sfx("ui_click", 0.04)
 	refresh()
@@ -254,7 +256,7 @@ func close_menu() -> void:
 	if not is_open():
 		return
 	_backdrop.visible = false
-	get_tree().paused = false
+	GameState.set_modal_pause(false)
 	GameState.request_input_reset("save_menu_close")
 	AudioManager.play_sfx("ui_click", 0.04)
 	InputConfigSystem.release_focus()

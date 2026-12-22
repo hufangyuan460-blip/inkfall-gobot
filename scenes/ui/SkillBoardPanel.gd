@@ -252,6 +252,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if is_open():
+		GameState.set_modal_pause(false)
 	if SkillBoardSystem.board_changed.is_connected(_refresh_all):
 		SkillBoardSystem.board_changed.disconnect(_refresh_all)
 	if GameState.ink_energies_changed.is_connected(_on_energies_changed):
@@ -266,7 +268,7 @@ func open_panel() -> void:
 	if is_open():
 		return
 	_backdrop.visible = true
-	get_tree().paused = true
+	GameState.set_modal_pause(true)
 	GameState.request_input_reset("skill_board_open")
 	AudioManager.play_sfx("ui_click", 0.04)
 	if _selected_node_id.is_empty():
@@ -321,7 +323,7 @@ func close_panel() -> void:
 	if not is_open():
 		return
 	_backdrop.visible = false
-	get_tree().paused = false
+	GameState.set_modal_pause(false)
 	GameState.request_input_reset("skill_board_close")
 	AudioManager.play_sfx("ui_click", 0.04)
 	InputConfigSystem.release_focus()

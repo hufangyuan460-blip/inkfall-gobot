@@ -34,6 +34,7 @@ var phase: int = 1
 var arena_left: float = 30.0
 var arena_right: float = 930.0
 var was_executed: bool = false
+var debug_test_reset: bool = false
 var phase3_threshold: float = 0.18
 var awake: bool = true
 
@@ -114,6 +115,7 @@ func configure(cfg: Dictionary) -> void:
 	phase3_threshold = clampf(float(cfg.get("phase3_threshold", 0.18)), 0.05, 0.35)
 	phase = 1
 	was_executed = false
+	debug_test_reset = false
 	_poise_immune_timer = 0.0
 	_stagger_hits = 0
 	_stagger_damage_taken = 0.0
@@ -158,6 +160,10 @@ func set_awake(v: bool) -> void:
 		_submerged = false
 		_ripple_warning_active = false
 		GameState.set_boss_fight_active(false)
+
+
+func set_debug_test_reset(v: bool = true) -> void:
+	debug_test_reset = v
 
 
 func wake_up() -> void:
@@ -578,8 +584,7 @@ func receive_execution(exec_dir: int) -> void:
 		return
 	wake_up()
 	was_executed = true
-	var pct: float = GameState.get_execute_boss_pct()
-	var dmg: int = maxi(1, int(round(float(max_hp) * pct)))
+	var dmg: int = GameState.compute_execute_damage(max_hp, true, current_hp)
 	last_execute_damage = dmg
 	current_hp = maxi(0, current_hp - dmg)
 	_flash_timer = 0.08
@@ -1115,8 +1120,9 @@ func _die() -> void:
 	_play_slot("death")
 	GameState.set_boss_fight_active(false)
 	GameState.set_skill_wheel_active(false)
-	GameState.mark_permanent_enemy_defeated(boss_id)
-	GameState.add_xp(240 * (2 if was_executed else 1))
+	if not debug_test_reset:
+		GameState.mark_permanent_enemy_defeated(boss_id)
+		GameState.add_xp(240 * (2 if was_executed else 1))
 	hp_updated.emit(0, max_hp, phase)
 	boss_defeated.emit(boss_id, global_position + Vector2(0.0, -20.0))
 

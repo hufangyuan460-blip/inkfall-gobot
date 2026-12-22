@@ -36,12 +36,16 @@ func _ready() -> void:
 func is_open() -> bool:
 	return _backdrop != null and _backdrop.visible
 
+func _exit_tree() -> void:
+	if is_open():
+		GameState.set_modal_pause(false)
+
 
 func open_dialog() -> void:
 	if is_open():
 		return
 	_backdrop.visible = true
-	get_tree().paused = true
+	GameState.set_modal_pause(true)
 	GameState.request_input_reset("musician_open")
 	AudioManager.play_sfx("ui_click", 0.04)
 	_build_fragments()
@@ -73,7 +77,7 @@ func close_dialog() -> void:
 	if not is_open():
 		return
 	_backdrop.visible = false
-	get_tree().paused = false
+	GameState.set_modal_pause(false)
 	GameState.request_input_reset("musician_close")
 	AudioManager.play_sfx("ui_click", 0.04)
 	InputConfigSystem.release_focus()

@@ -1460,7 +1460,7 @@ func _test_8_keys_skill_wheel_iframes_categories() -> void:
 	_check(bool(player.call("is_skill_wheel_open")) and bool(gs.call("is_skill_wheel_active")) and bool(gs.call("is_time_stop_active")),
 		"按住 Q 进入时停技能轮盘（time stop active，平滑缓动开始）")
 	await _wait_real(0.22)
-	_check(absf(Engine.time_scale - 0.04) <= 0.015, "时停缓动切入后 Engine.time_scale≈0.04（实际 %.3f）" % Engine.time_scale)
+	_check(paused and absf(Engine.time_scale - 1.0) <= 0.02, "V8.4 时停轮盘真暂停 SceneTree.paused=true 且 time_scale=1.0（实际 %.3f）" % Engine.time_scale)
 	await _frames(2)
 	var overlay: Node = room.get("skill_wheel_overlay") as Node
 	_check(overlay != null and bool(overlay.call("is_wheel_visible")) and bool(overlay.call("has_cold_ink_vignette")) and bool(overlay.call("has_desaturate_shader")) and float(overlay.call("get_vignette_strength")) > 0.0,
@@ -1479,7 +1479,7 @@ func _test_8_keys_skill_wheel_iframes_categories() -> void:
 	player.call("_unhandled_input", _key_event(KEY_1, false))
 	player.call("_unhandled_input", _key_event(KEY_Q, false))
 	await _wait_real(0.26)
-	_check(absf(Engine.time_scale - 1.0) <= 0.02, "施放/松开后时停缓动恢复 Engine.time_scale≈1.0（实际 %.3f）" % Engine.time_scale)
+	_check(not paused and absf(Engine.time_scale - 1.0) <= 0.02, "施放/松开后解除真暂停并恢复 Engine.time_scale≈1.0（实际 %.3f）" % Engine.time_scale)
 	await _frames(2)
 	_check(not bool(overlay.call("is_wheel_visible")), "技能释放后轮盘关闭隐藏")
 	# 技能无敌帧：免疫伤害/红光/击退 + 描边/无敌中可读
@@ -1521,10 +1521,10 @@ func _test_8_keys_skill_wheel_iframes_categories() -> void:
 	# Q 打开/松开取消 + 平滑恢复
 	player.call("_unhandled_input", _key_event(KEY_Q, true))
 	await _wait_real(0.2)
-	_check(bool(player.call("is_skill_wheel_open")) and Engine.time_scale <= 0.06, "再次按住 Q 打开轮盘并缓动至时停（%.3f）" % Engine.time_scale)
+	_check(bool(player.call("is_skill_wheel_open")) and paused and absf(Engine.time_scale - 1.0) <= 0.02, "再次按住 Q 打开轮盘并真暂停（%.3f）" % Engine.time_scale)
 	player.call("_unhandled_input", _key_event(KEY_Q, false))
 	await _wait_real(0.26)
-	_check(not bool(player.call("is_skill_wheel_open")) and absf(Engine.time_scale - 1.0) <= 0.02, "松开 Q 关闭轮盘并平滑恢复 time_scale≈1.0（%.3f）" % Engine.time_scale)
+	_check(not bool(player.call("is_skill_wheel_open")) and not paused and absf(Engine.time_scale - 1.0) <= 0.02, "松开 Q 关闭轮盘并干净恢复 time_scale≈1.0（%.3f）" % Engine.time_scale)
 	# 手柄 RT + Y/X/B/A
 	ics.simulate_device_input(GP)
 	_clear_cast(player)
@@ -1534,7 +1534,7 @@ func _test_8_keys_skill_wheel_iframes_categories() -> void:
 	player.call("_unhandled_input", _joy_motion_event(JOY_AXIS_TRIGGER_RIGHT, 1.0))
 	_check(bool(player.call("is_skill_wheel_open")) and bool(gs.call("is_time_stop_active")), "按住手柄 RT 打开时停轮盘")
 	await _wait_real(0.22)
-	_check(absf(Engine.time_scale - 0.04) <= 0.015, "手柄 RT 时停缓动至 0.04（%.3f）" % Engine.time_scale)
+	_check(paused and absf(Engine.time_scale - 1.0) <= 0.02, "手柄 RT 时停真暂停（%.3f）" % Engine.time_scale)
 	await _frames(2)
 	var slot_data_gp: Array = overlay.call("get_slot_data") as Array
 	_check(str((slot_data_gp[0] as Dictionary).get("keystroke", "")) == "RT+Y" and str((slot_data_gp[1] as Dictionary).get("keystroke", "")) == "RT+B"
@@ -1574,7 +1574,7 @@ func _test_8_keys_skill_wheel_iframes_categories() -> void:
 	gs.call("request_input_reset", "test_pause")
 	_check(not bool(player.call("is_skill_wheel_open")), "受击/暂停/模态/失焦 request_input_reset 立即关闭轮盘")
 	await _wait_real(0.28)
-	_check(absf(Engine.time_scale - 1.0) <= 0.02, "request_input_reset 关闭后平滑恢复 time_scale≈1.0（%.3f）" % Engine.time_scale)
+	_check(not paused and absf(Engine.time_scale - 1.0) <= 0.02, "request_input_reset 关闭后解除暂停并恢复 time_scale≈1.0（%.3f）" % Engine.time_scale)
 	# 技能分类严格单槽 + 旧档兼容 + GM 解锁
 	ask.call("reset")
 	_check((ask.call("get_unlocked_active_skills") as Array).size() == 1 and bool(ask.call("is_skill_unlocked", "skill_ink_wave")) and not bool(ask.call("is_skill_unlocked", "skill_feibai_dash"))

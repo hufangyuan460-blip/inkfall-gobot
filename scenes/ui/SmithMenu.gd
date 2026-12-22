@@ -23,6 +23,8 @@ var _key_row: HBoxContainer
 var _status_label: Label
 var _selected_uid: String = ""
 var _btn_close: Button = null
+var _restore_focus_key: String = ""
+var _enhance_in_progress: bool = false
 
 
 func _ready() -> void:
@@ -34,12 +36,14 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if is_open():
+		GameState.set_modal_pause(false)
 	if InventorySystem.inventory_updated.is_connected(_on_inventory_updated):
 		InventorySystem.inventory_updated.disconnect(_on_inventory_updated)
 
 
 func _on_inventory_updated() -> void:
-	if is_open():
+	if is_open() and not _enhance_in_progress:
 		refresh()
 
 
@@ -51,7 +55,7 @@ func open_menu() -> void:
 	if is_open():
 		return
 	_backdrop.visible = true
-	get_tree().paused = true
+	GameState.set_modal_pause(true)
 	GameState.request_input_reset("smith_menu_open")
 	AudioManager.play_sfx("ui_click", 0.04)
 	refresh()
@@ -90,7 +94,7 @@ func close_menu() -> void:
 	if not is_open():
 		return
 	_backdrop.visible = false
-	get_tree().paused = false
+	GameState.set_modal_pause(false)
 	GameState.request_input_reset("smith_menu_close")
 	AudioManager.play_sfx("ui_click", 0.04)
 	InputConfigSystem.release_focus()
@@ -215,14 +219,13 @@ func _build_ui() -> void:
 	right_v.add_child(dh)
 
 	var btn_dismantle: Button = Button.new()
+	btn_dismantle.name = "SmithDismantleButton"
 	btn_dismantle.text = "一键分解凡品（未锁定）"
 	btn_dismantle.custom_minimum_size = Vector2(0.0, 18.0)
 	btn_dismantle.add_theme_font_size_override("font_size", 7)
 	btn_dismantle.focus_mode = Control.FOCUS_ALL
 	btn_dismantle.pressed.connect(func() -> void:
-		var res: Dictionary = InventorySystem.dismantle_common_equipment()
-		_set_status(InventorySystem.format_dismantle_result_message(res))
-		refresh()
+		dismantle_commons()
 	)
 	right_v.add_child(btn_dismantle)
 
@@ -256,7 +259,10 @@ func refresh() -> void:
 		int(InventorySystem.get_stack_count("ink_jade_shard")),
 		int(InventorySystem.get_stack_count("abyss_ink_core")),
 	]
-	var focus_was_in_list: bool = _equip_vbox.is_ancestor_of(get_viewport().gui_get_focus_owner()) if get_viewport().gui_get_focus_owner() != null else false
+	var keep_focus_key: String = _restore_focus_key
+	if keep_focus_key.is_empty():
+		keep_focus_key = _capture_focus_key()
+	_restore_focus_key = ""
 	for c in _equip_vbox.get_children():
 		c.queue_free()
 	var uids: Array[String] = InventorySystem.get_all_equipment_uids()
@@ -306,6 +312,7 @@ func refresh() -> void:
 		icons.add_child(_icon_rect(IconLibrary.get_key_icon(to_k), 16.0))
 		vb.add_child(icons)
 		var b: Button = Button.new()
+		b.name = "SmithKeyCraft_%s" % from_k
 		b.text = "%d合1" % int(rec.get("from_count", 3))
 		b.custom_minimum_size = Vector2(0.0, 15.0)
 		b.add_theme_font_size_override("font_size", 6)
@@ -314,8 +321,87 @@ func refresh() -> void:
 		b.pressed.connect(func() -> void: craft_key(from_k))
 		vb.add_child(b)
 		_key_row.add_child(vb)
-	if focus_was_in_list and is_open():
-		_focus_smith_default.call_deferred()
+	_wire_smith_focus_chain()
+	if is_open() and not keep_focus_key.is_empty():
+		_focus_after_refresh(keep_focus_key)
+
+
+func _capture_focus_key() -> String:
+	var fo: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
+	if fo == null or not is_instance_valid(fo):
+		return ""
+	var nm: String = str(fo.name)
+	if fo is Button and nm.begins_with("EnhanceBtn_"):
+		return "enhance:" + nm.trim_prefix("EnhanceBtn_")
+	if not nm.is_empty():
+		return "name:" + nm
+	return ""
+
+
+func _focus_after_refresh(key: String) -> void:
+	# 等待当前帧旧的已释放行真正移除后再回焦，保证手柄连按 A 焦点稳定落在新强化按钮
+	await get_tree().process_frame
+	if is_open():
+		_apply_focus_key(key)
+
+
+func _apply_focus_key(key: String) -> void:
+	if not is_open() or key.is_empty():
+		return
+	if key.begins_with("enhance:"):
+		var uid: String = key.trim_prefix("enhance:")
+		var target: Button = find_child("EnhanceBtn_%s" % uid, true, false) as Button
+		if target != null and is_instance_valid(target) and not target.disabled and target.is_visible_in_tree() and not target.is_queued_for_deletion():
+			target.grab_focus()
+			return
+		# 原按钮已满级禁用时：仍留在强化列表内最近的可强化按钮，绝不跳去「离开」
+		for c in _equip_vbox.get_children():
+			if c == null or c.is_queued_for_deletion():
+				continue
+			for cc in c.get_children():
+				if cc is Button and not (cc as Button).disabled and not cc.is_queued_for_deletion() and (cc as Button).is_visible_in_tree():
+					(cc as Button).grab_focus()
+					return
+		return
+	if key.begins_with("name:"):
+		var nname: String = key.trim_prefix("name:")
+		var n: Control = find_child(nname, true, false) as Control
+		if n != null and is_instance_valid(n) and n.is_visible_in_tree() and not n.is_queued_for_deletion():
+			if not (n is BaseButton) or not (n as BaseButton).disabled:
+				n.grab_focus()
+				return
+	_focus_smith_default()
+
+
+func _wire_smith_focus_chain() -> void:
+	var enh_btns: Array[Button] = []
+	for row in _equip_vbox.get_children():
+		if row == null or row.is_queued_for_deletion():
+			continue
+		for c in row.get_children():
+			if c is Button and not c.is_queued_for_deletion():
+				enh_btns.append(c as Button)
+	for i in range(enh_btns.size()):
+		if i > 0:
+			enh_btns[i].focus_neighbor_top = enh_btns[i].get_path_to(enh_btns[i - 1])
+		if i < enh_btns.size() - 1:
+			enh_btns[i].focus_neighbor_bottom = enh_btns[i].get_path_to(enh_btns[i + 1])
+	var key_btns: Array[Button] = []
+	for vb in _key_row.get_children():
+		if vb == null or vb.is_queued_for_deletion():
+			continue
+		for c in vb.get_children():
+			if c is Button and not c.is_queued_for_deletion():
+				key_btns.append(c as Button)
+	for i in range(key_btns.size()):
+		if i > 0:
+			key_btns[i].focus_neighbor_top = key_btns[i].get_path_to(key_btns[i - 1])
+		if i < key_btns.size() - 1:
+			key_btns[i].focus_neighbor_bottom = key_btns[i].get_path_to(key_btns[i + 1])
+
+
+func get_focus_key() -> String:
+	return _capture_focus_key()
 
 
 func new_enhance_button(uid: String, lvl: int, max_lvl: int) -> Button:
@@ -339,18 +425,28 @@ func _format_cost(cost: Dictionary) -> String:
 
 
 func enhance_uid(uid: String) -> bool:
+	# V8.4 强化前记录当前焦点键（装备 UID + 强化按钮），刷新后原地回焦，支持手柄连按 A 连续强化
+	_restore_focus_key = "enhance:%s" % uid
+	_enhance_in_progress = true
 	var res: Dictionary = InventorySystem.enhance_instance(uid)
+	_enhance_in_progress = false
 	if bool(res.get("ok", false)):
 		_set_status("淬火已成 —— %s +%d" % [str(res.get("name", "")), int(res.get("new_level", 0))])
 		AudioManager.play_sfx("hit_poise_break", 0.05, 1.5)
 		refresh()
 		return true
 	_set_status("无法强化：%s" % str(res.get("reason", "")))
+	var keep_key: String = _restore_focus_key
+	_restore_focus_key = ""
+	_focus_after_refresh(keep_key)
 	return false
 
 
 func craft_key(from_key_id: String) -> bool:
+	_restore_focus_key = "name:SmithKeyCraft_%s" % from_key_id
+	_enhance_in_progress = true
 	var res: Dictionary = LootChestSystem.craft_key(from_key_id)
+	_enhance_in_progress = false
 	if bool(res.get("ok", false)):
 		var from_def: Dictionary = DataLoader.get_key_def(from_key_id)
 		var to_def: Dictionary = DataLoader.get_key_def(str(res.get("to_key", res.get("to_key_id", ""))))
@@ -358,11 +454,17 @@ func craft_key(from_key_id: String) -> bool:
 		refresh()
 		return true
 	_set_status("合炼失败：%s" % str(res.get("reason", "")))
+	var keep_key: String = _restore_focus_key
+	_restore_focus_key = ""
+	_focus_after_refresh(keep_key)
 	return false
 
 
 func dismantle_commons() -> Dictionary:
+	_restore_focus_key = "name:SmithDismantleButton"
+	_enhance_in_progress = true
 	var res: Dictionary = InventorySystem.dismantle_common_equipment()
+	_enhance_in_progress = false
 	_set_status(InventorySystem.format_dismantle_result_message(res))
 	refresh()
 	return res

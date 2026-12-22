@@ -86,6 +86,7 @@ var _left_gate: MistGate = null
 var _right_gate: MistGate = null
 var _right_lock_enemy_id: String = ""
 var _boss_fight_active: bool = false
+var _debug_boss_test_active: bool = false
 var _boss_cfg: Dictionary = {}
 var _boss_barrier_node: Node2D = null
 var _boss_hud_layer: CanvasLayer = null
@@ -169,6 +170,7 @@ func _exit_tree() -> void:
 	if active_boss != null or _boss_fight_active or _elite_boss_fight_active:
 		GameState.set_boss_fight_active(false)
 	GameState.set_skill_wheel_active(false)
+	GameState.clear_pause_sources()
 	if GameState.screen_shake_requested.is_connected(_on_screen_shake_requested):
 		GameState.screen_shake_requested.disconnect(_on_screen_shake_requested)
 	if GameState.micro_zoom_requested.is_connected(_on_micro_zoom_requested):
@@ -617,6 +619,64 @@ func _spawn_boss_if_needed() -> void:
 	_rebuild_boss_barriers(al, ar, false)
 	_build_bridge_rails(al, ar)
 	_build_boss_hp_bar(str(_boss_cfg.get("name", "守桥人 · 墨蛟")), int(active_boss.get("max_hp")))
+	# V8.4 进入 Boss 房自动于门前灯台安全点存档（记录房间+近 Boss 坐标+玩家状态；战中手动存档仍禁）
+	var auto_safe: Vector2 = Vector2(clampf(float(_boss_cfg.get("x", 580.0)) - 120.0, 40.0, maxf(40.0, room_width - 40.0)), ground_y)
+	if boss_checkpoint_lamp != null:
+		auto_safe = Vector2(clampf(boss_checkpoint_lamp.global_position.x + 18.0, 24.0, maxf(24.0, room_width - 24.0)), ground_y)
+	GameState.auto_save_pre_boss(GameState.current_room_id, auto_safe, bid)
+
+
+func debug_refresh_boss(boss_id: String = "") -> bool:
+	# V8.4 开发期 GM「刷新 Boss」：仅 Debug 构建可用，重新生成满状态活体 Boss 且不污染正式进度
+	if not OS.is_debug_build():
+		return false
+	if _boss_cfg.is_empty():
+		return false
+	var bid: String = str(_boss_cfg.get("id", ""))
+	if not boss_id.is_empty() and boss_id != bid:
+		return false
+	if active_boss != null and is_instance_valid(active_boss):
+		if active_boss.get_parent() == self:
+			remove_child(active_boss)
+		active_boss.queue_free()
+	active_boss = null
+	var boss_kind: String = str(_boss_cfg.get("boss_kind", "mojia"))
+	if boss_kind == "gatekeeper":
+		active_boss = BOSS_GATEKEEPER_SCENE.instantiate() as BossGatekeeper
+	else:
+		active_boss = BOSS_MOJIA_SCENE.instantiate() as BossMojia
+	active_boss.name = "Boss_%s" % bid
+	active_boss.z_index = 9
+	active_boss.call("configure", _boss_cfg)
+	if active_boss.has_method("set_debug_test_reset"):
+		active_boss.call("set_debug_test_reset", true)
+	if not active_boss.is_connected("phase_changed", Callable(self, "_on_boss_phase_changed")):
+		active_boss.connect("phase_changed", _on_boss_phase_changed)
+	if not active_boss.is_connected("boss_defeated", Callable(self, "_on_boss_defeated")):
+		active_boss.connect("boss_defeated", _on_boss_defeated)
+	if not active_boss.is_connected("hp_updated", Callable(self, "_on_boss_hp_updated")):
+		active_boss.connect("hp_updated", _on_boss_hp_updated)
+	add_child(active_boss)
+	# 测试重置：满血/回韧/phase1/AI/门禁/临时击杀标记全部复位；不改正式 boss_killed 标记、不写存档
+	_debug_boss_test_active = true
+	_boss_fight_active = true
+	_boss_engaged = true
+	_boss_engaged_once_announced = true
+	_bridge_rails_shattered = false
+	_bridge_rail_debris_count = 0
+	GameState.set_boss_fight_active(true)
+	GameState.set_skill_wheel_active(false)
+	var al: float = float(_boss_cfg.get("arena_left", 24.0))
+	var ar: float = float(_boss_cfg.get("arena_right", 546.0))
+	_rebuild_boss_barriers(al, ar, false)
+	_build_bridge_rails(al, ar)
+	_build_boss_hp_bar(str(_boss_cfg.get("name", "守桥人 · 墨蛟")), int(active_boss.get("max_hp")))
+	_on_boss_hp_updated(int(active_boss.get("current_hp")), int(active_boss.get("max_hp")), int(active_boss.get("phase")))
+	return true
+
+
+func is_debug_boss_test_active() -> bool:
+	return _debug_boss_test_active
 
 
 func _build_bridge_rails(left_x: float, right_x: float) -> void:
@@ -701,6 +761,11 @@ func get_boss_arena_bounds() -> Dictionary:
 func engage_boss() -> bool:
 	if active_boss == null:
 		return false
+	if GameState.boss_checkpoint_room_id != GameState.current_room_id:
+		var safe_p: Vector2 = Vector2(clampf(float(_boss_cfg.get("x", 580.0)) - 120.0, 40.0, maxf(40.0, room_width - 40.0)), ground_y)
+		if boss_checkpoint_lamp != null:
+			safe_p = Vector2(clampf(boss_checkpoint_lamp.global_position.x + 18.0, 24.0, maxf(24.0, room_width - 24.0)), ground_y)
+		GameState.auto_save_pre_boss(GameState.current_room_id, safe_p, str(_boss_cfg.get("id", "")))
 	_boss_engaged = true
 	GameState.set_boss_fight_active(true)
 	if active_boss.has_method("wake_up"):
@@ -756,6 +821,11 @@ func _rebuild_boss_barriers(left_x: float, right_x: float, phase2_red: bool) -> 
 
 
 func _build_boss_hp_bar(boss_name: String, mx_hp: int) -> void:
+	if _boss_hud_layer != null and is_instance_valid(_boss_hud_layer):
+		_boss_hud_layer.queue_free()
+	_boss_hud_layer = null
+	_boss_hp_fill = null
+	_boss_hp_label = null
 	_boss_hud_layer = CanvasLayer.new()
 	_boss_hud_layer.name = "BossHudLayer"
 	_boss_hud_layer.layer = 42
@@ -836,6 +906,10 @@ func _on_boss_defeated(_boss_id: String, drop_pos: Vector2) -> void:
 	if _boss_hud_layer != null and is_instance_valid(_boss_hud_layer):
 		_boss_hud_layer.queue_free()
 		_boss_hud_layer = null
+	if _debug_boss_test_active:
+		_debug_boss_test_active = false
+		StoryToast.show_notice("[GM测试] 刷新 Boss 已击倒 · 正式进度与存档未改动", Color(0.86, 0.78, 0.62, 1.0))
+		return
 
 	MasterySystem.add_mastery_to_equipped(12)
 	var was_exec: bool = active_boss != null and bool(active_boss.get("was_executed"))

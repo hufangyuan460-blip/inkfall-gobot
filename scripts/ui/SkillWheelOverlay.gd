@@ -1,7 +1,7 @@
 extends CanvasLayer
 class_name SkillWheelOverlay
 ## 《墨劫》V8.3 时停技能轮盘（按住 Q / 手柄 RT 触发）：
-## - 暗墨晕影 + 冷灰去色后处理（skill_wheel_vignette.gdshader）+ 平滑时停（GameState 缓动至 0.04）；
+## - 暗墨晕影 + 冷灰去色后处理（skill_wheel_vignette.gdshader）+ V8.4 真·全时停（SceneTree.paused + 暂停源栈，time_scale 恒 1.0）；
 ## - 四向对应 4 分类单槽位：上=blade_wave / 右=dash_step / 下=seal_break / 左=lantern_ward；
 ## - 锁定映射：手柄 RT+Y/B/A/X（上Y/右B/下A/左X），键盘 Q+1/I、2/J、3/K、4/L；
 ## - 每槽显示真实技能图标、名称、耗墨意、冷却、键位 glyph；底部提示 LB/↑ 葫芦、←/→ 丹药；反馈条显示时停嗑药 UI；
@@ -434,7 +434,7 @@ func _refresh() -> void:
 func _refresh_item_hints() -> void:
 	if _gourd_hint_label != null:
 		var gourd_mode: String = "LB/↑" if InputConfigSystem.last_input_device == InputConfigSystem.DEVICE_GP else "H"
-		_gourd_hint_label.text = "[%s] 灯油葫芦 %d/%d" % [gourd_mode, GameState.gourd_charges, GameState.gourd_max_charges]
+		_gourd_hint_label.text = "[%s] 灯油葫芦 %d/%d · %s" % [gourd_mode, GameState.gourd_charges, GameState.gourd_max_charges, GameState.get_gourd_heal_short()]
 	if _consumable_hint_label != null:
 		var info: Dictionary = GameState.get_current_quick_consumable_info()
 		var cnt: int = int(info.get("count", 0))

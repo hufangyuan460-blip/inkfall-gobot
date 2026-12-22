@@ -1,7 +1,7 @@
 extends SceneTree
 ## 《墨劫》V8.3 实机体验精修验收（T-029，基线 V8.2 main @ 716ec59）：
 ## 1) 序章 Boss 焚门守卫基础血量 9500（-32.1%）、二阶段阈值钳制/强制转场/转阶段无敌/掉落正常；
-## 2) 技能轮盘锁定 RT+Y/X/B/A / Q+1-4 / Q+IJKL 映射 + 输入消费 + 旧方向失效 + 平滑时停 0.04；
+## 2) 技能轮盘锁定 RT+Y/X/B/A / Q+1-4 / Q+IJKL 映射 + 输入消费 + 旧方向失效 + V8.4 真·全时停（SceneTree.paused，time_scale 1.0）；
 ##    暗墨晕影+去色 shader + BGM 低通/压低并恢复 + 时停 LB/↑ 葫芦、←/→ 丹药（真实扣背包/次数）；
 ## 3) 手柄背包全链路：LB/RB 切页、高对比琥珀选中框、详情/已穿戴对比实时刷新、A 子菜单焦点首项、
 ##    A 穿戴刷新属性/槽/焦点、X 锁定、B 逐层返回且不丢焦点；
@@ -396,7 +396,7 @@ func _test_1_boss_hp_phase() -> void:
 
 # ==================== 2. 技能轮盘 RT+Y/X/B/A + 平滑时停 + 道具 ====================
 func _test_2_wheel_time_stop_items() -> void:
-	print("--- 2. 技能轮盘 RT+Y/X/B/A / Q+1-4 / Q+IJKL + 平滑时停 + BGM 低通 + 时停道具 ---")
+	print("--- 2. 技能轮盘 RT+Y/X/B/A / Q+1-4 / Q+IJKL + V8.4 真暂停时停 + BGM 低通 + 时停道具 ---")
 	_clean_user_saves()
 	ics.call("load_bindings")
 	ics.call("reset_defaults")
@@ -436,11 +436,11 @@ func _test_2_wheel_time_stop_items() -> void:
 	_check(bool(player.call("is_skill_wheel_open")) and bool(gs.call("is_time_stop_active")),
 		"按住 Q 进入时停态（is_time_stop_active=true）")
 	await _wait_real(0.045)
-	var ts_mid: float = Engine.time_scale
-	_check(ts_mid > 0.05 and ts_mid < 0.98, "时停切入为平滑缓动而非瞬跳（0.045s 时 time_scale=%.3f）" % ts_mid)
+	_check(paused and bool(gs.call("has_pause_source", "skill_wheel")) and absf(Engine.time_scale - 1.0) <= 0.02,
+		"V8.4 时停轮盘切入即真暂停 SceneTree.paused=true 且非 0.04 慢动作（time_scale=%.3f）" % Engine.time_scale)
 	await _wait_real(0.2)
-	_check(Engine.time_scale <= 0.055 and absf(Engine.time_scale - 0.04) <= 0.015,
-		"时停轮盘持续期间 Engine.time_scale 稳定缓动至 0.04 附近（%.3f）" % Engine.time_scale)
+	_check(paused and absf(Engine.time_scale - 1.0) <= 0.02 and absf(Engine.time_scale - 0.04) > 0.5,
+		"时停轮盘持续期间保持真暂停且 time_scale=1.0 无 0.04 残留（%.3f）" % Engine.time_scale)
 	await _frames(2)
 	_check(bool(overlay.call("is_wheel_visible")) and bool(overlay.call("has_cold_ink_vignette")) and bool(overlay.call("has_desaturate_shader")),
 		"轮盘叠加暗墨晕影 + 去色后处理 shader")
@@ -581,7 +581,7 @@ func _test_2_wheel_time_stop_items() -> void:
 	player.call("_unhandled_input", _key_event(KEY_Q, false))
 	_check(not bool(gs.call("is_time_stop_active")), "松开 Q 立即退出时停状态")
 	await _wait_real(0.3)
-	_check(absf(Engine.time_scale - 1.0) <= 0.02, "时停退出平滑恢复 Engine.time_scale≈1.0（%.3f）" % Engine.time_scale)
+	_check(absf(Engine.time_scale - 1.0) <= 0.02 and not paused, "时停退出干净解除暂停且 Engine.time_scale≈1.0（%.3f）" % Engine.time_scale)
 	_check((not bool(am.call("is_time_stop_bgm_lowpass_active"))) and float(am.call("get_bgm_lowpass_cutoff_hz")) >= 15000.0,
 		"时停退出 BGM 低通平滑恢复（cutoff=%.0fHz）" % float(am.call("get_bgm_lowpass_cutoff_hz")))
 	_check(absf(am.call("get_bgm_bus_volume_db") - bgm_vol_before) <= 0.6, "时停退出 BGM 总线音量恢复原值")

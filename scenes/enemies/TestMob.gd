@@ -39,6 +39,7 @@ var xp_reward: int = 40
 var patrol_range: float = 70.0
 var drop_item_id: String = "ink_jade_shard"
 var was_executed: bool = false
+var last_execute_damage: int = 0
 
 var _shield_intact: bool = false
 var _spawn_x: float = 320.0
@@ -435,18 +436,16 @@ func receive_execution(exec_dir: int) -> void:
 		AudioManager.play_boss_slot("ch1_elite_stele_warden", "death")
 	var mob_kill: bool = GameState.get_execute_mob_kill()
 	var hp_pct: float = GameState.get_execute_mob_hp_pct()
-	if mob_kill or get_hp_ratio() <= hp_pct:
+	# V8.4 斩杀伤害统一挂钩实际面板攻击：max(面板×倍率, 难度保底/最低比例, 单次平A下限)
+	var dmg: int = GameState.compute_execute_damage(max_hp, false, current_hp)
+	last_execute_damage = dmg
+	if mob_kill or get_hp_ratio() <= hp_pct or dmg >= current_hp:
 		current_hp = 0
 		velocity = Vector2(float(exec_dir) * 210.0, -75.0)
 		_die()
 		return
-	# V8 非秒杀档：非残血/普通小怪处决按难度比例重创但不直接抹除（仍计双倍掉落激励）
-	var dmg_pct: float = GameState.get_execute_mob_damage_pct()
-	var dmg: int = maxi(1, int(round(float(max_hp) * dmg_pct)))
-	var floor_hp: int = maxi(1, int(ceil(float(max_hp) * hp_pct * 0.5)))
-	current_hp = maxi(floor_hp, current_hp - dmg)
-	if current_hp <= 1:
-		current_hp = maxi(1, floor_hp)
+	# 非秒杀档：未达致死线时按统一斩杀伤害重创，仍计双倍掉落激励
+	current_hp = maxi(1, current_hp - dmg)
 	velocity = Vector2(float(exec_dir) * 170.0, -65.0)
 	# V8.1 非秒杀处决结束：强制退出破缩/白闪、回满韧性 + 1.5s 霸体，恢复正常 AI
 	_reset_flash_state()

@@ -28,6 +28,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if is_open():
+		GameState.set_modal_pause(false)
 	if GameState.lore_collected.is_connected(_on_lore_changed):
 		GameState.lore_collected.disconnect(_on_lore_changed)
 
@@ -45,7 +47,7 @@ func open_panel() -> void:
 	if is_open():
 		return
 	_backdrop.visible = true
-	get_tree().paused = true
+	GameState.set_modal_pause(true)
 	GameState.request_input_reset("lore_panel_open")
 	AudioManager.play_sfx("ui_click", 0.04)
 	refresh()
@@ -64,7 +66,7 @@ func close_panel() -> void:
 	if not is_open():
 		return
 	_backdrop.visible = false
-	get_tree().paused = false
+	GameState.set_modal_pause(false)
 	GameState.request_input_reset("lore_panel_close")
 	AudioManager.play_sfx("ui_click", 0.04)
 	InputConfigSystem.release_focus()

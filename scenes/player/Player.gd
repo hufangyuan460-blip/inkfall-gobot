@@ -4,7 +4,7 @@ class_name Player
 ## - 爽快基础连招：4 段地面普攻 + 2 段空中连击 + 空中下劈（S+攻），普攻零体力消耗（V8 仅保留轻击连段与下劈）；
 ## - 博弈机制：体力条 + 格挡/完美弹反（F/LT）+ 完美闪避（Shift）→ 瞬间回满体力 + 0.15s 慢动作 + 猛涨墨意 + 高额破韧；
 ## - 「一笔绝墨」处决（V/Y）：破韧亮朱砂印后触发全屏宣纸书法横斩 + 双倍掉落与爆量经验；
-## - V8.3 组合键时停技能轮盘（按住 Q / RT + 1-4/IJKL 或 Y/B/A/X，time_scale=0.04）+ 技能全程无敌帧；
+## - V8.4 组合键真·全时停技能轮盘（按住 Q / RT + 1-4/IJKL 或 Y/B/A/X，SceneTree.paused + 暂停源栈）+ 技能全程无敌帧；
 ## - 4 大分类单槽位主动墨技（blade_wave / dash_step / seal_break / lantern_ward）。
 
 signal attacked(attack_id: String, facing: int)
@@ -180,6 +180,8 @@ var _skill_iframe_tag_panel: PanelContainer = null
 
 
 func _ready() -> void:
+	# V8.4 真时停：Player 需在 SceneTree.paused 下继续接收轮盘输入；物理帧中对暂停自行收口
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("player")
 	_rng.randomize()
 	_flash_mat = CharacterSkinLoader.apply_skin(sprite, DataLoader.get_active_hero_skin_id())
@@ -194,6 +196,8 @@ func _ready() -> void:
 	GameState.leveled_up.connect(_on_leveled_up)
 	if not InputConfigSystem.input_device_changed.is_connected(_on_input_device_changed):
 		InputConfigSystem.input_device_changed.connect(_on_input_device_changed)
+	if not GameState.skill_wheel_changed.is_connected(_on_global_skill_wheel_changed):
+		GameState.skill_wheel_changed.connect(_on_global_skill_wheel_changed)
 	_build_micro_hint()
 	_play_anim("idle")
 
@@ -212,6 +216,16 @@ func _exit_tree() -> void:
 		GameState.leveled_up.disconnect(_on_leveled_up)
 	if InputConfigSystem.input_device_changed.is_connected(_on_input_device_changed):
 		InputConfigSystem.input_device_changed.disconnect(_on_input_device_changed)
+	if GameState.skill_wheel_changed.is_connected(_on_global_skill_wheel_changed):
+		GameState.skill_wheel_changed.disconnect(_on_global_skill_wheel_changed)
+
+
+func _on_global_skill_wheel_changed(active: bool) -> void:
+	if not active and _skill_wheel_open:
+		# GameState 因死亡/处决/异常强制清除时停暂停源时同步复位主角轮盘状态
+		_skill_wheel_open = false
+		if _wheel_trigger_held:
+			_wheel_suppress_until_release = true
 
 
 func _build_parry_fx() -> void:
@@ -298,6 +312,8 @@ func _real_delta(delta: float) -> float:
 
 
 func _process(delta: float) -> void:
+	if get_tree() != null and get_tree().paused:
+		return
 	var rdt: float = _real_delta(delta)
 	if _parry_screen_flash_timer > 0.0:
 		_parry_screen_flash_timer = maxf(0.0, _parry_screen_flash_timer - rdt)
@@ -507,6 +523,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if InputConfigSystem.is_listening():
 		return
+	# 模态暂停期间不响应世界操作；技能轮盘真时停期间仍由 Player 统一消费轮盘输入
+	if get_tree() != null and get_tree().paused and not GameState.skill_wheel_active:
+		return
 	# V8.3 RT/Q 时停轮盘 + 轮盘内 Y/X/B/A、1-4/I/J/K/L、LB/↑葫芦、←/→丹药 全部在此消费
 	if _handle_wheel_input(event):
 		return
@@ -665,7 +684,7 @@ func try_use_gourd() -> int:
 		{"pool": "ui_equip", "delay_ms": 170, "volume_db": -6.0},
 	])
 	if not _skill_wheel_open:
-		show_micro_hint("饮灯油葫芦 · 气血 +%d（余 %d/%d）" % [healed, GameState.gourd_charges, GameState.gourd_max_charges], 1.5)
+		show_micro_hint("饮灯油葫芦 · 气血 +%d（%s · 余 %d/%d）" % [healed, GameState.get_gourd_heal_short(), GameState.gourd_charges, GameState.gourd_max_charges], 1.5)
 	var parent_node: Node = get_parent()
 	if parent_node != null:
 		var vfx: InkSkillVfx = InkSkillVfx.new()
@@ -1125,6 +1144,10 @@ func _spawn_dash_ghost() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# V8.4 真时停：暂停期间世界物理彻底静止（模态）或仅保留轮盘输入（技能轮盘）
+	if get_tree() != null and get_tree().paused and not (_skill_wheel_open and GameState.skill_wheel_active):
+		velocity = Vector2.ZERO
+		return
 	if _is_dead:
 		velocity.x = move_toward(velocity.x, 0.0, 420.0 * delta)
 		velocity.y += GRAVITY * delta
@@ -1401,7 +1424,7 @@ func open_skill_wheel() -> bool:
 	# V8.3：攻击后摇/受击硬直中允许快速切入时停；仅死亡/处决演出/暂停/模态/切房拒绝
 	if _is_dead or not controls_enabled or not combat_enabled or execution_active:
 		return false
-	if get_tree() != null and get_tree().paused:
+	if GameState.has_other_pause_source("skill_wheel") or GameState.is_modal_paused():
 		return false
 	if SceneRouter.is_transitioning:
 		return false
@@ -1598,7 +1621,7 @@ func time_stop_use_gourd() -> int:
 			"charges_before": charges_before,
 			"remaining": GameState.gourd_charges,
 			"hp_after": GameState.current_hp,
-			"feedback": "饮灯油葫芦 · 气血 +%d（余 %d/%d）" % [healed, GameState.gourd_charges, GameState.gourd_max_charges],
+			"feedback": "饮灯油葫芦 · 气血 +%d（%s · 余 %d/%d）" % [healed, GameState.get_gourd_heal_short(), GameState.gourd_charges, GameState.gourd_max_charges],
 		}
 		_wheel_set_feedback(str(last_time_stop_gourd_use["feedback"]))
 	else:
@@ -1986,10 +2009,9 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 	if not enemy.has_method("take_hit"):
 		return
 	var st: Dictionary = GameState.computed_stats
-	var atk_pct_mult: float = 1.0 + maxf(0.0, float(st.get("attack_pct", 0.0)))
 	var is_heavy_atk: bool = (_attack_id == "light_4" or _attack_id == "plunge")
-	var heavy_mult: float = (1.0 + maxf(0.0, float(st.get("heavy_bonus_dmg", 0.0)))) if is_heavy_atk else 1.0
-	var base_damage: int = int(round(float(int(_attack_data.get("damage", 24)) + int(st.get("attack", 0))) * atk_pct_mult * heavy_mult))
+	# V8.4 与 GameState.compute_execute_damage 共用同一面板/普攻口径
+	var base_damage: int = GameState.compute_light_attack_damage(_attack_id, false)
 	var dash_crit: float = float(st.get("dash_crit_bonus", 0.0)) if _dash_crit_timer > 0.0 else 0.0
 	var crit_chance: float = clampf(float(_attack_data.get("crit_chance", 0.2)) + float(st.get("crit_chance", 0.0)) + dash_crit, 0.0, 0.95)
 	var crit_mult: float = float(_attack_data.get("crit_mult", 1.65)) + float(st.get("crit_damage", 0.0))

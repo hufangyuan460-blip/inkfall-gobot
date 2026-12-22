@@ -155,8 +155,8 @@ func _run_all() -> void:
 	gs.call("damage_player", 80)
 	var healed_fn: int = int(gs.call("use_gourd"))
 	_check(healed_fn > 0 and int(gs.get("gourd_charges")) == 2, "use_gourd 消耗 1 次并回复气血（+%d）" % healed_fn)
-	_check(healed_fn >= int(round(float(gs.get("max_hp")) * 0.34)) and healed_fn <= int(round(float(gs.get("max_hp")) * 0.42)),
-		"葫芦回血约 35%%~40%% 最大气血（%d / %d）" % [healed_fn, int(gs.get("max_hp"))])
+	_check(int(gs.get("current_hp")) == int(gs.get("max_hp")),
+		"V8.4 寻常难度灯油葫芦一口回满气血（%d / %d）" % [int(gs.get("current_hp")), int(gs.get("max_hp"))])
 	gs.set("gourd_charges", 0)
 	_check(int(gs.call("use_gourd")) == 0, "葫芦耗尽后不可再饮用")
 	gs.call("rest_at_shrine")

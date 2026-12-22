@@ -194,7 +194,7 @@ func _transition_to_scene(scene_path: String) -> void:
 	tw_out.tween_method(set_ink_transition_progress, 0.0, 1.0, 0.28).set_trans(Tween.TRANS_SINE)
 	await tw_out.finished
 
-	get_tree().paused = false
+	GameState.clear_pause_sources()
 	var err: Error = get_tree().change_scene_to_file(scene_path)
 	if err != OK:
 		push_error("SceneRouter: failed to load %s (err=%d)" % [scene_path, err])

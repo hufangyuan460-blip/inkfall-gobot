@@ -27,7 +27,11 @@
       "execute_mob_damage_pct": 0.6,
       "parry_boss_poise_pct": 0.45,
       "parry_stagger_sec": 1.4,
-      "posture_regen_delay": 4.5
+      "posture_regen_delay": 4.5,
+      "gourd_heal_ratio": 1.0,
+      "execute_mob_panel_mult": 3.0,
+      "execute_boss_panel_mult": 16.0,
+      "execute_boss_max_pct": 0.65
     },
     {
       "id": "normal",
@@ -48,7 +52,11 @@
       "execute_mob_damage_pct": 0.35,
       "parry_boss_poise_pct": 0.32,
       "parry_stagger_sec": 1.1,
-      "posture_regen_delay": 4.5
+      "posture_regen_delay": 4.5,
+      "gourd_heal_ratio": 1.0,
+      "execute_mob_panel_mult": 3.0,
+      "execute_boss_panel_mult": 16.0,
+      "execute_boss_max_pct": 0.35
     },
     {
       "id": "hard",
@@ -69,7 +77,11 @@
       "execute_mob_damage_pct": 0.3,
       "parry_boss_poise_pct": 0.25,
       "parry_stagger_sec": 1.0,
-      "posture_regen_delay": 4.5
+      "posture_regen_delay": 4.5,
+      "gourd_heal_ratio": 0.68,
+      "execute_mob_panel_mult": 3.0,
+      "execute_boss_panel_mult": 16.0,
+      "execute_boss_max_pct": 0.25
     },
     {
       "id": "nightmare",
@@ -91,7 +103,11 @@
       "execute_mob_damage_pct": 0.25,
       "parry_boss_poise_pct": 0.2,
       "parry_stagger_sec": 0.85,
-      "posture_regen_delay": 4.5
+      "posture_regen_delay": 4.5,
+      "gourd_heal_ratio": 0.52,
+      "execute_mob_panel_mult": 3.0,
+      "execute_boss_panel_mult": 16.0,
+      "execute_boss_max_pct": 0.2
     }
   ]
 }

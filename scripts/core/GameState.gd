@@ -49,7 +49,7 @@ const SAVE_VERSION: int = 5
 const SAVE_BLOCKED_BOSS_REASON: String = "劫战未歇，不可落灯"
 const SAVE_BLOCKED_COMBAT_REASON: String = "激战正酣，不可落灯"
 const EXECUTION_GUARD_TIMEOUT_MS: int = 3000
-## V8.3 平滑时停缓动参数
+## V8.3 慢动作旧参数（V8.4 技能轮盘已改用 SceneTree.paused 真时停，常量保留兼容读取）
 const TIME_STOP_TARGET_SCALE: float = 0.04
 const TIME_STOP_BLEND_IN_SEC: float = 0.11
 const TIME_STOP_BLEND_OUT_SEC: float = 0.16
@@ -58,7 +58,11 @@ const EXECUTE_CONFIG_DEFAULTS: Dictionary = {
 	"execute_mob_kill": false,
 	"execute_mob_hp_pct": 0.20,
 	"execute_mob_damage_pct": 0.35,
+	"execute_mob_panel_mult": 3.0,
+	"execute_boss_panel_mult": 16.0,
+	"execute_boss_max_pct": 0.35,
 }
+const GOURD_HEAL_RATIO_DEFAULT: float = 1.0
 ## V8.2 弹反韧性衰减 / 硬直 / 韧性回复冷却与血量阶梯
 const PARRY_CONFIG_DEFAULTS: Dictionary = {
 	"parry_boss_poise_pct": 0.32,
@@ -121,6 +125,12 @@ var last_save_blocked_reason: String = ""
 var active_save_slot: int = 1
 var playtime_seconds: float = 0.0
 var last_saved_at: int = 0
+# V8.4 多源暂停栈：区分模态菜单暂停与技能轮盘时停，恢复时仅当无其它暂停源才解除 SceneTree 暂停
+var _pause_sources: Dictionary = {}
+# V8.4 Boss 战前自动存档 / 门前附近复活点
+var boss_checkpoint_room_id: String = ""
+var boss_checkpoint_pos: Vector2 = Vector2.ZERO
+var last_auto_save_info: Dictionary = {}
 # V8 时停技能轮盘 / 技能无敌帧状态
 var skill_wheel_active: bool = false
 var last_skill_cast_id: String = ""
@@ -131,6 +141,7 @@ var _time_stop_scale_current: float = 1.0
 var _time_stop_restoring: bool = false
 var _time_stop_last_ms: int = 0
 var _slowmo_active: bool = false
+var _slowmo_active_scale: float = 1.0
 # V8 精确坐标恢复（读档 100% 还原角色位置）
 var pending_restore_pos: Vector2 = Vector2.ZERO
 var has_pending_restore_pos: bool = false
@@ -205,7 +216,7 @@ func _process(delta: float) -> void:
 	var ts_now_ms: int = Time.get_ticks_msec()
 	var real_dt: float = clampf(float(ts_now_ms - _time_stop_last_ms) / 1000.0, 0.0, 0.05)
 	_time_stop_last_ms = ts_now_ms
-	if skill_wheel_active and (get_tree().paused or current_hp <= 0 or execution_active):
+	if skill_wheel_active and (is_modal_paused() or current_hp <= 0 or execution_active):
 		set_skill_wheel_active(false)
 	_process_time_stop_blend(real_dt)
 	# V8.1 GameState.execution_active 硬保底超时：即便演出被异常中断也强制复位
@@ -291,6 +302,10 @@ func start_new_journey(start_room_id: String = "") -> void:
 	pending_spawn_key = "default"
 	execution_active = false
 	cancel_hitstop()
+	clear_pause_sources()
+	boss_checkpoint_room_id = ""
+	boss_checkpoint_pos = Vector2.ZERO
+	last_auto_save_info = {}
 	defeated_enemies.clear()
 	defeated_permanent_enemies.clear()
 	opened_chests.clear()
@@ -426,7 +441,7 @@ func consume_pending_restore_position(room_id: String) -> Variant:
 	return pending_restore_pos
 
 
-func save_game(path: String = "", ignore_combat_guard: bool = false) -> bool:
+func save_game(path: String = "", ignore_combat_guard: bool = false, pos_override: Variant = null) -> bool:
 	if path.is_empty():
 		path = get_active_save_path()
 	if not ignore_combat_guard:
@@ -443,6 +458,8 @@ func save_game(path: String = "", ignore_combat_guard: bool = false) -> bool:
 	var ms: Node = _get_mastery_system()
 	var ask: Node = _get_active_skill_system()
 	var ppos: Vector2 = _capture_player_position()
+	if typeof(pos_override) == TYPE_VECTOR2:
+		ppos = pos_override as Vector2
 	last_player_pos = ppos
 	var now_ts: int = int(Time.get_unix_time_from_system())
 	last_saved_at = now_ts
@@ -464,6 +481,9 @@ func save_game(path: String = "", ignore_combat_guard: bool = false) -> bool:
 		"current_room_id": current_room_id,
 		"shrine_checkpoint_room_id": shrine_checkpoint_room_id,
 		"prologue_checkpoint_room_id": prologue_checkpoint_room_id,
+		"boss_checkpoint_room_id": boss_checkpoint_room_id,
+		"boss_checkpoint_pos_x": boss_checkpoint_pos.x,
+		"boss_checkpoint_pos_y": boss_checkpoint_pos.y,
 		"pending_spawn_key": pending_spawn_key,
 		"player_pos_x": ppos.x,
 		"player_pos_y": ppos.y,
@@ -543,6 +563,14 @@ func load_game(path: String = "") -> bool:
 	pending_spawn_key = str(data.get("pending_spawn_key", "default"))
 	if pending_spawn_key.is_empty():
 		pending_spawn_key = "default"
+	var saved_boss_cp: String = str(data.get("boss_checkpoint_room_id", ""))
+	if not saved_boss_cp.is_empty() and not DataLoader.get_room(saved_boss_cp).is_empty():
+		boss_checkpoint_room_id = DataLoader.resolve_room_id(saved_boss_cp)
+		boss_checkpoint_pos = Vector2(float(data.get("boss_checkpoint_pos_x", 0.0)), float(data.get("boss_checkpoint_pos_y", 230.0)))
+	else:
+		boss_checkpoint_room_id = ""
+		boss_checkpoint_pos = Vector2.ZERO
+	last_auto_save_info = {}
 	execution_active = false
 	boss_fight_active = false
 	last_save_blocked_reason = ""
@@ -837,6 +865,64 @@ func set_boss_fight_active(active: bool) -> void:
 		last_save_blocked_reason = ""
 
 
+# ---- V8.4 多源暂停栈（SceneTree.paused 真时停） ----
+func push_pause_source(source: String) -> void:
+	if source.is_empty():
+		return
+	_pause_sources[source] = true
+	_sync_tree_paused()
+
+
+func pop_pause_source(source: String) -> void:
+	if source.is_empty():
+		return
+	_pause_sources.erase(source)
+	_sync_tree_paused()
+
+
+func has_pause_source(source: String) -> bool:
+	return bool(_pause_sources.get(source, false))
+
+
+func has_other_pause_source(source: String) -> bool:
+	for k in _pause_sources.keys():
+		if str(k) != source and bool(_pause_sources[k]):
+			return true
+	return false
+
+
+func get_pause_sources() -> Array[String]:
+	var out: Array[String] = []
+	for k in _pause_sources.keys():
+		if bool(_pause_sources[k]):
+			out.append(str(k))
+	return out
+
+
+func is_modal_paused() -> bool:
+	return has_pause_source("modal")
+
+
+func set_modal_pause(active: bool) -> void:
+	if active:
+		push_pause_source("modal")
+	else:
+		pop_pause_source("modal")
+
+
+func _sync_tree_paused() -> void:
+	var tree: SceneTree = get_tree()
+	if tree != null:
+		tree.paused = not _pause_sources.is_empty()
+
+
+func clear_pause_sources() -> void:
+	_pause_sources.clear()
+	var tree: SceneTree = get_tree()
+	if tree != null:
+		tree.paused = false
+
+
 func is_boss_fight_active() -> bool:
 	return boss_fight_active
 
@@ -940,6 +1026,14 @@ func request_teleport(room_id: String) -> bool:
 		last_teleport_blocked_reason = "灯未点亮"
 		toast_requested.emit("灯未点亮 · 尚不可传送")
 		return false
+	var from_rid: String = DataLoader.resolve_room_id(current_room_id)
+	if rid == from_rid:
+		last_teleport_blocked_reason = "已在当前灯位"
+		return false
+	# V8.4 双向互传：出发/目标两盏已点亮引魂灯均保持登记，往返永不失效
+	if _room_has_teleport_lamp(from_rid):
+		unlocked_teleport_ids[from_rid] = true
+	unlocked_teleport_ids[rid] = true
 	last_teleport_blocked_reason = ""
 	current_room_id = rid
 	visited_rooms[rid] = true
@@ -949,6 +1043,21 @@ func request_teleport(room_id: String) -> bool:
 		current_chapter_id = ch_id
 		chapter_changed.emit(current_chapter_id)
 	return true
+
+
+## V8.4 传送可达性查询（UI/测试共用：当前所在灯禁用自传，未点亮拒传，其余已点亮节点均可互传）
+func get_teleport_status(room_id: String) -> Dictionary:
+	var rid: String = DataLoader.resolve_room_id(room_id)
+	if DataLoader.get_room(rid).is_empty():
+		return {"ok": false, "reason": "未知的引魂灯", "unlocked": false, "is_current": false}
+	var cur: bool = rid == DataLoader.resolve_room_id(current_room_id)
+	if boss_fight_active:
+		return {"ok": false, "reason": SAVE_BLOCKED_BOSS_REASON, "unlocked": is_teleport_unlocked(rid), "is_current": cur}
+	if not is_teleport_unlocked(rid):
+		return {"ok": false, "reason": "灯未点亮", "unlocked": false, "is_current": cur}
+	if cur:
+		return {"ok": false, "reason": "已在当前灯位", "unlocked": true, "is_current": true}
+	return {"ok": true, "reason": "", "unlocked": true, "is_current": false}
 
 
 ## V8.1 序章事件驱动微引导：只在序章房间显示，首次触发后记录，离开序章不再显示
@@ -1006,50 +1115,108 @@ func get_execute_mob_damage_pct() -> float:
 	return clampf(float(def.get("execute_mob_damage_pct", EXECUTE_CONFIG_DEFAULTS["execute_mob_damage_pct"])), 0.0, 1.0)
 
 
+func get_execute_mob_panel_mult() -> float:
+	var def: Dictionary = get_difficulty_def()
+	return maxf(1.0, float(def.get("execute_mob_panel_mult", EXECUTE_CONFIG_DEFAULTS["execute_mob_panel_mult"])))
+
+
+func get_execute_boss_panel_mult() -> float:
+	var def: Dictionary = get_difficulty_def()
+	return maxf(1.0, float(def.get("execute_boss_panel_mult", EXECUTE_CONFIG_DEFAULTS["execute_boss_panel_mult"])))
+
+
+func get_execute_boss_max_pct() -> float:
+	var def: Dictionary = get_difficulty_def()
+	var floor_pct: float = get_execute_boss_pct()
+	return clampf(float(def.get("execute_boss_max_pct", EXECUTE_CONFIG_DEFAULTS["execute_boss_max_pct"])), floor_pct, 0.95)
+
+
+## V8.4 当前实际面板攻击力（统一口径：武器基础/强化/灵盘/词条/潜能汇总后的 attack × (1+attack_pct)）
+func get_panel_attack() -> float:
+	var st: Dictionary = computed_stats
+	var base_atk: float = maxf(0.0, float(st.get("attack", 0)))
+	var pct_mult: float = 1.0 + maxf(0.0, float(st.get("attack_pct", 0.0)))
+	return base_atk * pct_mult
+
+
+## 与 Player 普攻完全同口径的单次非暴击伤害（用于斩杀伤害下限，杜绝平 A 能秒而斩杀杀不死）
+func compute_light_attack_damage(attack_id: String = "light_1", is_crit: bool = false) -> int:
+	var data: Dictionary = DataLoader.get_attack(attack_id)
+	if data.is_empty():
+		return 0
+	var st: Dictionary = computed_stats
+	var atk_pct_mult: float = 1.0 + maxf(0.0, float(st.get("attack_pct", 0.0)))
+	var is_heavy_atk: bool = (attack_id == "light_4" or attack_id == "plunge")
+	var heavy_mult: float = (1.0 + maxf(0.0, float(st.get("heavy_bonus_dmg", 0.0)))) if is_heavy_atk else 1.0
+	var base_damage: int = int(round(float(int(data.get("damage", 24)) + int(st.get("attack", 0))) * atk_pct_mult * heavy_mult))
+	if not is_crit:
+		return maxi(1, base_damage)
+	var crit_mult: float = float(data.get("crit_mult", 1.65)) + float(st.get("crit_damage", 0.0))
+	return maxi(1, int(round(float(base_damage) * crit_mult)))
+
+
+func get_light_attack_reference_damage() -> int:
+	var best: int = 1
+	for aid in ["light_1", "light_2", "light_3", "light_4", "air_1", "air_2", "plunge"]:
+		best = maxi(best, compute_light_attack_damage(str(aid), false))
+	return best
+
+
+## V8.4 「一笔绝墨」统一伤害公式：严格挂钩实际面板攻击力 + 配置倍率/保底/上限
+func compute_execute_damage(target_max_hp: int, is_boss: bool = false, _target_current_hp: int = 0) -> int:
+	var mx: int = maxi(1, target_max_hp)
+	var panel_atk: float = get_panel_attack()
+	if is_boss:
+		var pct_dmg: int = int(round(float(mx) * get_execute_boss_pct()))
+		var panel_dmg: int = int(round(panel_atk * get_execute_boss_panel_mult()))
+		var dmg_b: int = maxi(pct_dmg, panel_dmg)
+		# 高难上限约束：绝不从满血一刀融化 Boss（保留 V8.2 不秒杀定位）
+		var cap_b: int = maxi(1, int(floor(float(mx) * get_execute_boss_max_pct())))
+		dmg_b = mini(dmg_b, maxi(pct_dmg, cap_b))
+		return maxi(1, dmg_b)
+	var pct_dmg_m: int = int(round(float(mx) * get_execute_mob_damage_pct()))
+	var panel_dmg_m: int = int(round(panel_atk * get_execute_mob_panel_mult()))
+	var light_floor: int = get_light_attack_reference_damage()
+	return maxi(1, maxi(maxi(panel_dmg_m, pct_dmg_m), light_floor))
+
+
 func set_skill_wheel_active(active: bool) -> void:
 	if active:
 		if skill_wheel_active:
 			return
 		if current_hp <= 0 or execution_active:
 			return
-		var tree: SceneTree = get_tree()
-		if tree != null and tree.paused:
+		if has_other_pause_source("skill_wheel"):
 			return
 		var router: Node = get_node_or_null("/root/SceneRouter")
 		if router != null and bool(router.get("is_transitioning")):
 			return
-		skill_wheel_active = true
+		# 真·全时停：清掉顿帧/慢动作缩放残留，改由 SceneTree.paused 冻结整个世界（time_scale 保持 1.0）
+		cancel_hitstop()
+		_time_stop_scale_current = 1.0
 		_time_stop_restoring = false
-		if _is_hitstop_active:
-			_time_stop_scale_current = 0.04
-		elif not _slowmo_active:
-			_time_stop_scale_current = clampf(Engine.time_scale, TIME_STOP_TARGET_SCALE, 1.0)
+		Engine.time_scale = 1.0
+		skill_wheel_active = true
+		push_pause_source("skill_wheel")
 		_set_time_stop_audio(true)
 		skill_wheel_changed.emit(true)
 		return
 	var was: bool = skill_wheel_active
 	skill_wheel_active = false
+	pop_pause_source("skill_wheel")
 	if was:
-		_time_stop_restoring = true
+		_time_stop_restoring = false
+		_time_stop_scale_current = 1.0
 		_set_time_stop_audio(false)
 		_restore_time_scale()
 		skill_wheel_changed.emit(false)
 
 
-func _process_time_stop_blend(real_dt: float) -> void:
-	if _is_hitstop_active or _slowmo_active:
-		return
-	if skill_wheel_active:
-		var step_in: float = (1.0 - TIME_STOP_TARGET_SCALE) / TIME_STOP_BLEND_IN_SEC * real_dt
-		_time_stop_scale_current = move_toward(_time_stop_scale_current, TIME_STOP_TARGET_SCALE, step_in)
-		Engine.time_scale = _time_stop_scale_current
-	elif _time_stop_restoring:
-		var step_out: float = (1.0 - TIME_STOP_TARGET_SCALE) / TIME_STOP_BLEND_OUT_SEC * real_dt
-		_time_stop_scale_current = move_toward(_time_stop_scale_current, 1.0, step_out)
-		if _time_stop_scale_current >= 0.999:
-			_time_stop_scale_current = 1.0
-			_time_stop_restoring = false
-		Engine.time_scale = _time_stop_scale_current
+func _process_time_stop_blend(_real_dt: float) -> void:
+	# V8.4 不再使用慢动作缩放；时停由 SceneTree.paused + 暂停源栈实现，time_scale 恒保持 1.0
+	if skill_wheel_active and not _is_hitstop_active and not _slowmo_active:
+		Engine.time_scale = 1.0
+		_time_stop_scale_current = 1.0
 
 
 func _set_time_stop_audio(active: bool) -> void:
@@ -1059,12 +1226,13 @@ func _set_time_stop_audio(active: bool) -> void:
 
 
 func _restore_time_scale() -> void:
-	if _is_hitstop_active or skill_wheel_active:
-		Engine.time_scale = TIME_STOP_TARGET_SCALE
+	if _is_hitstop_active:
+		Engine.time_scale = 0.04
 		return
-	if _time_stop_restoring:
-		Engine.time_scale = _time_stop_scale_current
+	if _slowmo_active:
+		Engine.time_scale = _slowmo_active_scale
 		return
+	_time_stop_scale_current = 1.0
 	Engine.time_scale = 1.0
 
 
@@ -1174,12 +1342,41 @@ func get_gourd_max() -> int:
 	return clampi(gourd_max_charges, 3, 5)
 
 
+## V8.4 灯油葫芦回血比例唯一数据源：res://data/difficulty.json -> gourd_heal_ratio
+func get_gourd_heal_ratio() -> float:
+	var def: Dictionary = get_difficulty_def()
+	return clampf(float(def.get("gourd_heal_ratio", GOURD_HEAL_RATIO_DEFAULT)), 0.05, 1.0)
+
+
+func get_gourd_heal_percent() -> int:
+	return clampi(int(round(get_gourd_heal_ratio() * 100.0)), 1, 100)
+
+
+func get_gourd_heal_text() -> String:
+	var pct: int = get_gourd_heal_percent()
+	if get_gourd_heal_ratio() >= 0.999:
+		return "回满气血（%d%%）" % pct
+	return "回复 %d%% 气血" % pct
+
+
+func get_gourd_heal_short() -> String:
+	var pct: int = get_gourd_heal_percent()
+	if get_gourd_heal_ratio() >= 0.999:
+		return "回满%d%%" % pct
+	return "回复%d%%" % pct
+
+
+func get_gourd_description() -> String:
+	return "灯油葫芦 · %s" % get_gourd_heal_text()
+
+
 func use_gourd() -> int:
 	if gourd_charges <= 0 or current_hp <= 0:
 		return 0
 	gourd_charges -= 1
 	var before: int = current_hp
-	var heal_amt: int = maxi(1, int(round(float(max_hp) * 0.38)))
+	var ratio: float = get_gourd_heal_ratio()
+	var heal_amt: int = max_hp if ratio >= 0.999 else maxi(1, int(round(float(max_hp) * ratio)))
 	heal_player(heal_amt)
 	gourd_changed.emit(gourd_charges, gourd_max_charges)
 	save_game()
@@ -1689,9 +1886,12 @@ func allocate_potential(stat_key: String) -> bool:
 func trigger_slowmo(duration_sec: float = 0.15, scale_val: float = 0.24) -> void:
 	if duration_sec <= 0.0:
 		return
+	if skill_wheel_active:
+		return
 	_slowmo_token += 1
 	var my_token: int = _slowmo_token
-	Engine.time_scale = clampf(scale_val, 0.08, 0.85)
+	_slowmo_active_scale = clampf(scale_val, 0.08, 0.85)
+	Engine.time_scale = _slowmo_active_scale
 	var timer: SceneTreeTimer = get_tree().create_timer(duration_sec, true, false, true)
 	_slowmo_active = true
 	timer.timeout.connect(func() -> void:
@@ -1808,8 +2008,52 @@ func rest_at_shrine(checkpoint_stay: bool = false) -> void:
 			st.call("show_lamp_tip", "引魂灯暖 · 行囊与精通俱存 · 已存盘")
 
 
+## V8.4 Boss 战前自动存档：记录 Boss 门前安全坐标 + 当前槽位完整存档（不触发手动存档限制，战中手动存档仍禁）
+func auto_save_pre_boss(room_id: String = "", safe_pos: Variant = null, boss_id: String = "") -> bool:
+	var rid: String = DataLoader.resolve_room_id(room_id) if not room_id.is_empty() else DataLoader.resolve_room_id(current_room_id)
+	if DataLoader.get_room(rid).is_empty():
+		return false
+	var safe: Vector2
+	if typeof(safe_pos) == TYPE_VECTOR2:
+		safe = safe_pos as Vector2
+	else:
+		var r: Dictionary = DataLoader.get_room(rid)
+		var bc: Variant = r.get("boss_checkpoint", null)
+		if typeof(bc) == TYPE_DICTIONARY and not (bc as Dictionary).is_empty():
+			safe = Vector2(float((bc as Dictionary).get("x", 66.0)) + 20.0, float((bc as Dictionary).get("y", 230.0)))
+		else:
+			var b: Dictionary = r.get("boss", {}) as Dictionary
+			safe = Vector2(maxf(40.0, float(b.get("x", 400.0)) - 120.0), float(r.get("ground_y", 230.0)))
+	current_room_id = rid
+	visited_rooms[rid] = true
+	_unlock_teleport_for_room(rid)
+	boss_checkpoint_room_id = rid
+	boss_checkpoint_pos = safe
+	pending_spawn_key = "default"
+	# 战前自动存档走 ignore_combat_guard，绝不解除 Boss 战中的手动禁存规则
+	var ok: bool = save_game("", true, safe)
+	last_auto_save_info = {
+		"ok": ok,
+		"room_id": rid,
+		"position": safe,
+		"boss_id": boss_id,
+		"slot": active_save_slot,
+		"at_ms": Time.get_ticks_msec(),
+	}
+	if ok:
+		toast_requested.emit("劫战将启 · 已在 Boss 门前自动落灯存档")
+	return ok
+
+
 func handle_player_death() -> void:
 	# 铁律：死亡保留全部战利品、墨能、灵盘与精通进度；重置普通小怪、满血并补满葫芦
+	var was_boss_fight: bool = boss_fight_active
+	var boss_cp_room: String = DataLoader.resolve_room_id(boss_checkpoint_room_id) if not boss_checkpoint_room_id.is_empty() else ""
+	var boss_cp_pos: Vector2 = boss_checkpoint_pos
+	var cur_rid: String = DataLoader.resolve_room_id(current_room_id)
+	var cur_room: Dictionary = DataLoader.get_room(cur_rid)
+	var cur_has_boss: bool = not (cur_room.get("boss", {}) as Dictionary).is_empty()
+	var revive_near_boss: bool = (not boss_cp_room.is_empty()) and boss_cp_room == cur_rid and (was_boss_fight or cur_has_boss)
 	set_skill_wheel_active(false)
 	set_boss_fight_active(false)
 	current_hp = max_hp
@@ -1818,7 +2062,22 @@ func handle_player_death() -> void:
 	execution_active = false
 	var in_prologue: bool = DataLoader.is_prologue_room(current_room_id) or current_chapter_id == "ch0_prologue"
 	if in_prologue:
-		# 序章铁律：绝不可跳到第一章营地 camp_temple；原地回最近激活的序章检查点（无则回 pro_01 起点）
+		# 序章铁律：绝不可跳到第一章营地 camp_temple；Boss 房阵亡优先于门前最近安全点重燃
+		if revive_near_boss:
+			current_room_id = boss_cp_room
+			current_chapter_id = DataLoader.get_room_chapter_id(current_room_id)
+			prologue_checkpoint_room_id = current_room_id
+			pending_spawn_key = "default"
+			pending_restore_pos = boss_cp_pos
+			has_pending_restore_pos = true
+			save_game("", true, boss_cp_pos)
+			hp_changed.emit(current_hp, max_hp)
+			var room_name_b: String = str(DataLoader.get_room(current_room_id).get("name", current_room_id)).split(" · ")[0]
+			toast_requested.emit("灯灭 · 就近于 Boss 门前灯台「%s」重燃 · 战利品与精通尽数保留" % room_name_b)
+			var st_pro_b: Node = _get_story_toast()
+			if st_pro_b != null:
+				st_pro_b.call("show_notice", "灯灭 · 残灯就近重燃于「%s」" % room_name_b, Color(0.86, 0.78, 0.62, 1.0))
+			return
 		var pro_cp: String = DataLoader.resolve_room_id(prologue_checkpoint_room_id)
 		if pro_cp.is_empty() or DataLoader.get_room(pro_cp).is_empty() or not DataLoader.is_prologue_room(pro_cp):
 			pro_cp = DataLoader.get_prologue_start_id()
@@ -1837,7 +2096,18 @@ func handle_player_death() -> void:
 		if st_pro != null:
 			st_pro.call("show_notice", "灯灭 · 残灯未熄，重燃于「%s」" % room_name, Color(0.86, 0.78, 0.62, 1.0))
 		return
-	# 第一章及以后：回返引魂灯检查点（默认第一章营地 camp_temple）
+	# 第一章及以后：Boss 房阵亡优先回 Boss 门前最近安全点，其余回引魂灯检查点
+	if revive_near_boss:
+		current_room_id = boss_cp_room
+		current_chapter_id = DataLoader.get_room_chapter_id(current_room_id)
+		pending_spawn_key = "default"
+		pending_restore_pos = boss_cp_pos
+		has_pending_restore_pos = true
+		_exec_guard_active = false
+		save_game("", true, boss_cp_pos)
+		hp_changed.emit(current_hp, max_hp)
+		toast_requested.emit("重伤归返 Boss 门前灯台 · 战利品与精通尽数保留")
+		return
 	current_room_id = shrine_checkpoint_room_id if not DataLoader.get_room(shrine_checkpoint_room_id).is_empty() else DataLoader.get_default_hub_id()
 	current_chapter_id = DataLoader.get_room_chapter_id(current_room_id)
 	pending_spawn_key = "default"
@@ -1903,12 +2173,14 @@ func trigger_hitstop_then_slowmo(duration_ms: int, slowmo_sec: float = 0.15, slo
 			return
 		_is_hitstop_active = false
 		if skill_wheel_active:
-			Engine.time_scale = 0.04
+			_slowmo_active = false
+			Engine.time_scale = 1.0
 			return
 		if slowmo_sec <= 0.0:
 			_restore_time_scale()
 			return
-		Engine.time_scale = clampf(slowmo_scale, 0.08, 0.85)
+		_slowmo_active_scale = clampf(slowmo_scale, 0.08, 0.85)
+		Engine.time_scale = _slowmo_active_scale
 		_slowmo_active = true
 		var slow_timer: SceneTreeTimer = get_tree().create_timer(slowmo_sec, true, false, true)
 		slow_timer.timeout.connect(func() -> void:
@@ -1924,9 +2196,11 @@ func cancel_hitstop() -> void:
 	_slowmo_token += 1
 	_is_hitstop_active = false
 	_slowmo_active = false
+	_slowmo_active_scale = 1.0
 	if not skill_wheel_active and not _time_stop_restoring:
 		_time_stop_scale_current = 1.0
-	_restore_time_scale()
+	if not skill_wheel_active:
+		_restore_time_scale()
 
 
 # ---- 开发期 GM 调试接口（发布构建自动禁用） ----

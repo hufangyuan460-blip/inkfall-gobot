@@ -27,6 +27,7 @@ var _difficulty_buttons: Dictionary = {}
 var _status_label: Label
 var _chapter_ids: Array[String] = []
 var _room_ids: Array[String] = []
+var _refresh_boss_btn: Button = null
 
 
 func _ready() -> void:
@@ -42,12 +43,16 @@ func _ready() -> void:
 func is_open() -> bool:
 	return OS.is_debug_build() and _backdrop != null and _backdrop.visible
 
+func _exit_tree() -> void:
+	if is_open():
+		GameState.set_modal_pause(false)
+
 
 func open_panel() -> void:
 	if not OS.is_debug_build() or is_open():
 		return
 	_backdrop.visible = true
-	get_tree().paused = true
+	GameState.set_modal_pause(true)
 	GameState.request_input_reset("debug_panel_open")
 	AudioManager.play_sfx("ui_click", 0.04)
 	_refresh_controls()
@@ -81,7 +86,7 @@ func close_panel() -> void:
 	if not is_open():
 		return
 	_backdrop.visible = false
-	get_tree().paused = false
+	GameState.set_modal_pause(false)
 	GameState.request_input_reset("debug_panel_close")
 	AudioManager.play_sfx("ui_click", 0.04)
 	InputConfigSystem.release_focus()
@@ -299,6 +304,13 @@ func _build_ui() -> void:
 	rv.add_child(tp_row)
 	tp_row.add_child(_make_btn("直跳选中房间", _on_teleport_selected_pressed, 15.0))
 	tp_row.add_child(_make_btn("直达 Boss 房", _on_teleport_boss_pressed, 15.0))
+	var boss_restart_row: HBoxContainer = HBoxContainer.new()
+	boss_restart_row.add_theme_constant_override("separation", 3)
+	rv.add_child(boss_restart_row)
+	var refresh_btn: Button = _make_btn("刷新 Boss（测试重置）", func() -> void: refresh_current_boss(), 15.0)
+	refresh_btn.name = "DebugRefreshBossButton"
+	boss_restart_row.add_child(refresh_btn)
+	_refresh_boss_btn = refresh_btn
 
 	var quick_labels: Array = [
 		["pro_01", "序1"], ["pro_02", "序2"], ["pro_03", "序3"], ["pro_04", "序4"],
@@ -695,6 +707,40 @@ func _on_teleport_selected_pressed() -> void:
 	var idx: int = _room_select.selected
 	if idx >= 0 and idx < _room_ids.size():
 		teleport_to_room(_room_ids[idx])
+
+
+func _find_room_scene() -> Node:
+	var n: Node = get_parent()
+	while n != null:
+		if n.has_method("debug_refresh_boss"):
+			return n
+		n = n.get_parent()
+	var cur: Node = get_tree().current_scene if get_tree() != null else null
+	if cur != null and cur.has_method("debug_refresh_boss"):
+		return cur
+	return null
+
+
+func is_refresh_boss_available() -> bool:
+	if not OS.is_debug_build():
+		return false
+	var room: Node = _find_room_scene()
+	return room != null and not (room.get("_boss_cfg") as Dictionary).is_empty()
+
+
+func refresh_current_boss(boss_id: String = "") -> bool:
+	if not OS.is_debug_build():
+		return false
+	var room: Node = _find_room_scene()
+	if room == null or not room.has_method("debug_refresh_boss"):
+		_log_action("当前无房间可刷新 Boss")
+		return false
+	var ok: bool = bool(room.call("debug_refresh_boss", boss_id))
+	if ok:
+		_log_action("已刷新 Boss（测试重置 · 不写入正式进度/不改永久击杀标记）")
+	else:
+		_log_action("当前房间无 Boss 可刷新")
+	return ok
 
 
 func _on_teleport_boss_pressed() -> void:

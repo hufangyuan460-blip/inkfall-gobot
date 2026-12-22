@@ -90,6 +90,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if is_pause_open():
+		GameState.set_modal_pause(false)
 	if GameState.hp_changed.is_connected(_on_hp_changed):
 		GameState.hp_changed.disconnect(_on_hp_changed)
 	if GameState.shield_changed.is_connected(_on_shield_changed):
@@ -139,7 +141,7 @@ func toggle_pause() -> void:
 	if not next_open and InputConfigSystem.is_listening():
 		InputConfigSystem.cancel_listen()
 	_pause_backdrop.visible = next_open
-	get_tree().paused = next_open
+	GameState.set_modal_pause(next_open)
 	GameState.request_input_reset("pause" if next_open else "resume")
 	AudioManager.play_sfx("ui_click", 0.04)
 	if next_open:
@@ -248,7 +250,7 @@ func _on_input_bindings_changed() -> void:
 
 func _refresh_device_hints() -> void:
 	if _gourd_label != null:
-		_gourd_label.text = "葫芦 %d/%d %s" % [GameState.gourd_charges, GameState.gourd_max_charges, InputConfigSystem.get_action_glyph("use_gourd")]
+		_gourd_label.text = "葫芦 %d/%d %s · %s" % [GameState.gourd_charges, GameState.gourd_max_charges, InputConfigSystem.get_action_glyph("use_gourd"), GameState.get_gourd_heal_short()]
 	if _prologue_guide_panel != null and _prologue_guide_panel.visible and not _prologue_guide_raw.is_empty():
 		_prologue_guide_label.text = InputConfigSystem.glyphize(_prologue_guide_raw)
 
@@ -384,7 +386,7 @@ func _build_hud() -> void:
 	var gourd_panel: PanelContainer = PanelContainer.new()
 	gourd_panel.name = "GourdBadge"
 	gourd_panel.position = Vector2(10, 228)
-	gourd_panel.custom_minimum_size = Vector2(74, 22)
+	gourd_panel.custom_minimum_size = Vector2(112, 22)
 	gourd_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var gsb: StyleBoxFlat = StyleBoxFlat.new()
 	gsb.bg_color = Color(0.055, 0.070, 0.086, 0.90)
@@ -949,14 +951,21 @@ func _on_difficulty_changed(_difficulty_id: String) -> void:
 	# 极简角标：仅显示两字档位（如 寻常 / 苦劫 / 无间），不拥挤
 	_difficulty_label.text = badge
 	_difficulty_label.add_theme_color_override("font_color", col)
+	_refresh_device_hints_for_difficulty()
 	if is_pause_open() or _pause_diff_desc != null:
 		_refresh_pause_difficulty()
+
+
+func _refresh_device_hints_for_difficulty() -> void:
+	if _gourd_label != null:
+		_gourd_label.text = "葫芦 %d/%d %s · %s" % [GameState.gourd_charges, GameState.gourd_max_charges, InputConfigSystem.get_action_glyph("use_gourd"), GameState.get_gourd_heal_short()]
+		_gourd_label.tooltip_text = GameState.get_gourd_description()
 
 
 func _on_gourd_changed(charges: int, max_charges: int) -> void:
 	if _gourd_label == null:
 		return
-	_gourd_label.text = "葫芦 %d/%d %s" % [charges, max_charges, InputConfigSystem.get_action_glyph("use_gourd")]
+	_gourd_label.text = "葫芦 %d/%d %s · %s" % [charges, max_charges, InputConfigSystem.get_action_glyph("use_gourd"), GameState.get_gourd_heal_short()]
 	if _gourd_icon != null:
 		_gourd_icon.modulate = Color(1.0, 1.0, 1.0, 1.0) if charges > 0 else Color(0.42, 0.44, 0.46, 0.72)
 
