@@ -1,5 +1,5 @@
 # 《墨劫》V9 / T-031 多武器攻击模板两层可扩展架构 —— 验收状态
-- 分支/基线：`feat/T-031-v9-weapon-templates`（基线 `main@765f6d2`，V9 commit `87f1bd4`），未 push、未合 main、零 ch2 新增。
+- 提交/状态：V9 已 ff 合入本地 `main @ 42cf9e3`（基线 `765f6d2`，`87f1bd4` + docs `42cf9e3`；工作区 clean、未 push；G: 云盘暂未挂载，本文件 `docs/inkfall_status.md` 为状态同步副本）。
 - 架构：第一层 `data/weapon_templates.json`（5 类模板 + `projectiles` + `vfx_arcs` + `rarity_fx`），第二层 `items.json` 每把武器以 `weapon_type` 绑定；`Player.gd` 零 `weapon_type` 分支，段数/时序/判定框/位移/倍率/削韧/顿帧/霸体/破盾/投射物/音效/刀光全部读表驱动。
 - DataLoader：`get_weapon_template(s)` / `register_weapon_template`（schema 校验 + 动态热注册第 6+ 类）/ `get_projectile_def` / `get_vfx_arc_def` / `get_rarity_fx` / `register_item` / `reload_weapon_templates`；未知类型与旧档缺 `weapon_type` 回退 `sword`。
 - 5 类差异：`sword` 3 段轻快连斩；`spear` 3 段（2 窄长突刺横向 1.6×剑/纵向收窄 + 回挑横扫）；`greatsword` 2 段慢前摇大弧重劈、顿帧 68~78ms、`hyper_armor: true`；`axe` 3 段全段破盾/高削韧/重击退；`ranged_dart` 3 段零前冲零近战框、`posture_mult` 0.05~0.08、每次耗墨意 4、发 `ink_dart` 弹道。
