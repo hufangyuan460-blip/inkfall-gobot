@@ -1,5 +1,5 @@
 # 《墨劫》V9.3 / T-034 Godogen engine-guide + Pixelfx 水墨刀光帧表 —— 交付状态
-- 分支/基线：`feat/T-034-v9-3-godogen-pixelfx`（基线本地 `main @ eeaf583`，未 push、未合 main；零 ch2、9 图、13 动作、HUD/石碑/音效/多武器模板等旧红线全保留）。
+- 提交/状态：V9.3（T-034）提交 `c5b0471` 已 ff 合入本地 `main`（基线 `eeaf583`，之后仅 docs 状态提交；工作区 clean、未 push；零 ch2、9 图、13 动作、HUD/石碑/音效/多武器模板等旧红线全保留）。
 - Godogen `engine-guide`：实文件复制（非 symlink/junction，已用 Python `is_symlink` + Windows `FILE_ATTRIBUTE_REPARSE_POINT` 递归校验 BAD=0）至 `.agents/skills/engine-guide/`，含 `SKILL.md`、`godot-gdscript.md`、`godot.md`、`setup.md` 等 8 篇指南 + 上游 MIT `LICENSE.md`；仅此一件 skill，无 godogen 全仓/asset-gen；`git check-ignore` 未忽略。
 - 自动截图验收（按 `engine-guide/godot-gdscript.md` Capture 配方）：`godot --headless --path . --import` → `godot --path . --rendering-method gl_compatibility --write-movie artifacts/screenshots/_v9_3-acceptance/frame.png --fixed-fps 30 --script res://tests/capture_acceptance.gd`（本机 Windows 4.8 与 `--headless` 同用会中止，采用同配方 gl_compatibility 真实窗口 fallback，脚本驱动输入）→ `artifacts/screenshots/v9_3-acceptance.png`；常规实机截图 `godot --path . --script res://tests/capture_v9_3.gd`。
 - Pixelfx 暂存隔离：`https://github.com/patch-gg/pixelfx` (MIT) 克隆/5 个 `src/fx/ink/*` 效果/`tools/render.mjs --sheet`/调色板导出脚本全部在工程外 `%TEMP%` 运行，用毕清理；仓内 `.gitignore` 含 `.staging/`、`.staging/.gdignore` 存在，`git ls-files .staging` 为空，无源码/node_modules/中间帧入 `res://`。可复现：在临时目录克隆 pixelfx，按 `assets/vfx/weapons/*.json` 的 `meta.source`（ink/*）与 19 色 `palette` 重新渲染并最近色映射硬边 alpha。
@@ -14,4 +14,4 @@
 - 截图（1440×810，`artifacts/screenshots/`，已逐张目视）：`v9_3-hud.png`、`v9_3-vfx-sheet.png`（5 套关键帧 + 19 色板 + 时间轴）、`v9_3-weapon-{sword,spear,greatsword,axe,dart}.png`（5 类实机帧表刀光）、`v9_3-acceptance.png`（engine-guide --write-movie 配方关键画面）。
 - 测试：新增 `tests/verify_v9_3_godogen_pixelfx.gd`（142 checks：engine-guide 实文件/非软链/git 不忽略、截图 PNG/非空、5 套 PNG+JSON 色板/硬边/帧变化、模板与 DataLoader 对齐、InkSlashArc/WeaponProjectile 接入与回退/unique、暂存隔离、normalize 25 项、零 ch2/13 动作/键位红线）；旧 23 套全过 → 共 24 套 ALL PASS。
 - 构建/回归：`godot --headless --import` 0 ERROR；`godot --headless --quit` 0 ERROR；`python tools/normalize_pixel_art.py --check` 25 项 ALL PASS；全套 24 套 verify 0 FAIL / 0 SCRIPT ERROR（共 3277 条 PASS：旧 23 套 3135 + V9.3 142）。
-- 已知边界：`G:\我的云端硬盘` 仍未挂载（当前仅 C/D/E），本文件为仓库同步副本，摘要随回报；V9.3 仅做帧表导出/最小接入，不重做 5 类动作数值/音效；暂不新增第二章、不 push、不合 main。
+- 已知边界：`G:\我的云端硬盘` 仍未挂载（当前仅 C/D/E），本文件为仓库同步副本，摘要随回报；V9.3 仅做帧表导出/最小接入，不重做 5 类动作数值/音效；已 ff 合入本地 main，暂不新增第二章、不 push。
