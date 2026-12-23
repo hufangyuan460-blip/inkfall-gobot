@@ -52,9 +52,15 @@ const SAVE_VERSION: int = 5
 const SAVE_BLOCKED_BOSS_REASON: String = "劫战未歇，不可落灯"
 const SAVE_BLOCKED_COMBAT_REASON: String = "激战正酣，不可落灯"
 ## V9.1 配对传送点常量：未开启提示 / 门禁拒传 / 落点短无敌
-const WARP_LOCKED_REASON: String = "需先在另一端激活石碑"
+const WARP_LOCKED_REASON: String = "需先激活后方石碑"
 const WARP_GATE_BLOCKED_REASON: String = "山门未开，此途不通"
 const WARP_LANDING_INVULN_SEC: float = 0.45
+## V9.4 单一真相源时间缩放管理器硬上限（hitstop <=220ms / slowmo <=450ms / 下限防 0 死锁）
+const TIME_SCALE_MIN: float = 0.04
+const HITSTOP_HARD_MAX_MS: int = 220
+const SLOWMO_HARD_MAX_MS: int = 450
+const TIME_SCALE_TAG_HITSTOP: String = "hitstop"
+const TIME_SCALE_TAG_SLOWMO: String = "slowmo"
 ## V9.2 旧捷径铁门 → 新配对传送石碑 永久进度迁移映射
 const LEGACY_SHORTCUT_PAIR_MAP: Dictionary = {
 	"pro_03_shortcut": "pro_03_duanbi_pair",
@@ -161,6 +167,10 @@ var _time_stop_restoring: bool = false
 var _time_stop_last_ms: int = 0
 var _slowmo_active: bool = false
 var _slowmo_active_scale: float = 1.0
+## V9.4 时间缩放请求表（tag -> {tag, scale, expire_ms, started_ms, duration_ms, kind}），真实单调时钟到期
+var _time_scale_requests: Dictionary = {}
+var last_time_scale_reset_reason: String = ""
+var time_scale_reset_count: int = 0
 # V8 精确坐标恢复（读档 100% 还原角色位置）
 var pending_restore_pos: Vector2 = Vector2.ZERO
 var has_pending_restore_pos: bool = false
@@ -228,13 +238,21 @@ var _exec_guard_started_ms: int = 0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_time_stop_last_ms = Time.get_ticks_msec()
+	_apply_time_scale(1.0)
 	call_deferred("_post_ready_sync")
+
+
+func _exit_tree() -> void:
+	# V9.4 场景/应用退出强制保底复位，杜绝任何低 time_scale / paused 残留
+	reset_all_time_scale_and_pause("exit_tree")
 
 
 func _process(delta: float) -> void:
 	var ts_now_ms: int = Time.get_ticks_msec()
 	var real_dt: float = clampf(float(ts_now_ms - _time_stop_last_ms) / 1000.0, 0.0, 0.05)
 	_time_stop_last_ms = ts_now_ms
+	# V9.4 时间缩放管理器每帧按真实单调时钟清理过期请求；paused 期间本节点 PROCESS_MODE_ALWAYS 仍持续收口
+	_tick_time_scale_requests()
 	if skill_wheel_active and (is_modal_paused() or current_hp <= 0 or execution_active):
 		set_skill_wheel_active(false)
 	_process_time_stop_blend(real_dt)
@@ -320,8 +338,7 @@ func start_new_journey(start_room_id: String = "") -> void:
 	prologue_checkpoint_room_id = current_room_id if DataLoader.is_prologue_room(current_room_id) else ""
 	pending_spawn_key = "default"
 	execution_active = false
-	cancel_hitstop()
-	clear_pause_sources()
+	reset_all_time_scale_and_pause("new_journey")
 	boss_checkpoint_room_id = ""
 	boss_checkpoint_pos = Vector2.ZERO
 	last_auto_save_info = {}
@@ -598,7 +615,7 @@ func load_game(path: String = "") -> bool:
 	execution_active = false
 	boss_fight_active = false
 	last_save_blocked_reason = ""
-	set_skill_wheel_active(false)
+	reset_all_time_scale_and_pause("load_game")
 	last_skill_cast_id = ""
 	last_skill_cast_slot = -1
 
@@ -904,6 +921,129 @@ func set_boss_fight_active(active: bool) -> void:
 		last_save_blocked_reason = ""
 
 
+# ---- V9.4 单一真相源时间缩放管理器（全工程唯一允许写 Engine.time_scale 的位置） ----
+## 所有短时顿帧/慢动作带真实单调时钟硬截止；无活跃请求无条件恢复 1.0；禁止各脚本裸写 Engine.time_scale。
+func _apply_time_scale(scale_val: float) -> void:
+	var clamped: float = clampf(scale_val, TIME_SCALE_MIN, 1.0)
+	_time_stop_scale_current = clamped
+	Engine.time_scale = clamped
+
+
+func _put_time_scale_request(tag: String, scale_val: float, expire_ms: int, duration_ms: int, kind: String) -> float:
+	if tag.is_empty():
+		return Engine.time_scale
+	var clamped: float = clampf(scale_val, TIME_SCALE_MIN, 1.0)
+	_time_scale_requests[tag] = {
+		"tag": tag,
+		"scale": clamped,
+		"expire_ms": maxi(0, expire_ms),
+		"started_ms": Time.get_ticks_msec(),
+		"duration_ms": maxi(1, duration_ms),
+		"kind": kind,
+	}
+	_tick_time_scale_requests()
+	return clamped
+
+
+## 公共请求接口：tag 可并发/覆盖；hitstop<=220ms、slowmo<=450ms 硬夹紧；scale 下限夹紧防 0 死锁。
+func request_time_scale(tag: String, scale_val: float, duration_ms: int, kind: String = "generic") -> float:
+	if tag.is_empty():
+		return Engine.time_scale
+	var dur: int = maxi(1, duration_ms)
+	if kind == "hitstop":
+		dur = mini(dur, HITSTOP_HARD_MAX_MS)
+	else:
+		dur = mini(dur, SLOWMO_HARD_MAX_MS)
+	return _put_time_scale_request(tag, scale_val, Time.get_ticks_msec() + dur, dur, kind)
+
+
+func release_time_scale(tag: String) -> void:
+	if _time_scale_requests.has(tag):
+		_time_scale_requests.erase(tag)
+		_tick_time_scale_requests()
+
+
+## 强制复位全部时间缩放请求与暂停源（切房/受击打断/死亡/场景卸载/关闭菜单/退出轮盘统一调用）。
+func reset_all_time_scale_and_pause(reason: String = "") -> void:
+	_time_scale_requests.clear()
+	_is_hitstop_active = false
+	_slowmo_active = false
+	_slowmo_active_scale = 1.0
+	_time_stop_restoring = false
+	_hitstop_token += 1
+	_slowmo_token += 1
+	last_time_scale_reset_reason = reason
+	time_scale_reset_count += 1
+	if skill_wheel_active:
+		skill_wheel_active = false
+		skill_wheel_changed.emit(false)
+	_pause_sources.clear()
+	var tree: SceneTree = get_tree()
+	if tree != null:
+		tree.paused = false
+	_apply_time_scale(1.0)
+
+
+func clear_time_scale_requests(reason: String = "") -> void:
+	_time_scale_requests.clear()
+	_is_hitstop_active = false
+	_slowmo_active = false
+	_slowmo_active_scale = 1.0
+	if not reason.is_empty():
+		last_time_scale_reset_reason = reason
+	_tick_time_scale_requests()
+
+
+func _tick_time_scale_requests() -> void:
+	var now_ms: int = Time.get_ticks_msec()
+	if not _time_scale_requests.is_empty():
+		for key in _time_scale_requests.keys():
+			var req: Dictionary = _time_scale_requests[key] as Dictionary
+			if int(req.get("expire_ms", 0)) <= now_ms:
+				_time_scale_requests.erase(key)
+	_is_hitstop_active = _time_scale_requests.has(TIME_SCALE_TAG_HITSTOP)
+	_slowmo_active = _time_scale_requests.has(TIME_SCALE_TAG_SLOWMO)
+	if _slowmo_active:
+		_slowmo_active_scale = float((_time_scale_requests[TIME_SCALE_TAG_SLOWMO] as Dictionary).get("scale", 1.0))
+	if skill_wheel_active:
+		# 真时停轮盘由 SceneTree.paused 冻结世界，time_scale 恒保持 1.0
+		_apply_time_scale(1.0)
+		return
+	if _time_scale_requests.is_empty():
+		_apply_time_scale(1.0)
+		return
+	var active_scale: float = 1.0
+	for key2 in _time_scale_requests.keys():
+		var req2: Dictionary = _time_scale_requests[key2] as Dictionary
+		active_scale = minf(active_scale, float(req2.get("scale", 1.0)))
+	_apply_time_scale(active_scale)
+
+
+func get_active_time_scale_requests() -> Array[Dictionary]:
+	_tick_time_scale_requests()
+	var out: Array[Dictionary] = []
+	for key in _time_scale_requests.keys():
+		out.append((_time_scale_requests[key] as Dictionary).duplicate(true))
+	return out
+
+
+func has_time_scale_request(tag: String) -> bool:
+	_tick_time_scale_requests()
+	return _time_scale_requests.has(tag)
+
+
+func get_time_scale_deadline_ms(tag: String) -> int:
+	if not _time_scale_requests.has(tag):
+		return -1
+	return int((_time_scale_requests[tag] as Dictionary).get("expire_ms", -1))
+
+
+func get_time_scale_request_scale(tag: String) -> float:
+	if not _time_scale_requests.has(tag):
+		return 1.0
+	return float((_time_scale_requests[tag] as Dictionary).get("scale", 1.0))
+
+
 # ---- V8.4 多源暂停栈（SceneTree.paused 真时停） ----
 func push_pause_source(source: String) -> void:
 	if source.is_empty():
@@ -947,6 +1087,9 @@ func set_modal_pause(active: bool) -> void:
 		push_pause_source("modal")
 	else:
 		pop_pause_source("modal")
+		# V9.4 关闭菜单保底：释放短时缩放残留并确保 time_scale=1.0；仅无其它暂停源时解除树暂停
+		if not has_pause_source("skill_wheel"):
+			clear_time_scale_requests("modal_close")
 
 
 func _sync_tree_paused() -> void:
@@ -960,6 +1103,8 @@ func clear_pause_sources() -> void:
 	var tree: SceneTree = get_tree()
 	if tree != null:
 		tree.paused = false
+	# V9.4 清暂停源同时清时间缩放请求并复位 1.0
+	clear_time_scale_requests("clear_pause_sources")
 
 
 func is_boss_fight_active() -> bool:
@@ -1277,8 +1422,8 @@ func force_abort_execution(reason: String = "timeout") -> void:
 	execution_active = false
 	_exec_guard_active = false
 	execution_force_reset.emit(reason)
-	if not skill_wheel_active and not _is_hitstop_active:
-		Engine.time_scale = 1.0
+	if not skill_wheel_active:
+		clear_time_scale_requests("abort_execution")
 
 
 func can_load_now() -> Dictionary:
@@ -1436,11 +1581,10 @@ func set_skill_wheel_active(active: bool) -> void:
 		var router: Node = get_node_or_null("/root/SceneRouter")
 		if router != null and bool(router.get("is_transitioning")):
 			return
-		# 真·全时停：清掉顿帧/慢动作缩放残留，改由 SceneTree.paused 冻结整个世界（time_scale 保持 1.0）
-		cancel_hitstop()
-		_time_stop_scale_current = 1.0
+		# 真·全时停：清空任何顿帧/慢动作请求后由 SceneTree.paused 冻结世界（time_scale 恒 1.0）
+		clear_time_scale_requests("skill_wheel_open")
 		_time_stop_restoring = false
-		Engine.time_scale = 1.0
+		_apply_time_scale(1.0)
 		skill_wheel_active = true
 		push_pause_source("skill_wheel")
 		_set_time_stop_audio(true)
@@ -1451,17 +1595,17 @@ func set_skill_wheel_active(active: bool) -> void:
 	pop_pause_source("skill_wheel")
 	if was:
 		_time_stop_restoring = false
-		_time_stop_scale_current = 1.0
 		_set_time_stop_audio(false)
-		_restore_time_scale()
+		# 退出轮盘强制保底复位：清理所有时间缩放残留并确保 1.0
+		clear_time_scale_requests("skill_wheel_close")
+		_apply_time_scale(1.0)
 		skill_wheel_changed.emit(false)
 
 
 func _process_time_stop_blend(_real_dt: float) -> void:
 	# V8.4 不再使用慢动作缩放；时停由 SceneTree.paused + 暂停源栈实现，time_scale 恒保持 1.0
 	if skill_wheel_active and not _is_hitstop_active and not _slowmo_active:
-		Engine.time_scale = 1.0
-		_time_stop_scale_current = 1.0
+		_apply_time_scale(1.0)
 
 
 func _set_time_stop_audio(active: bool) -> void:
@@ -1471,14 +1615,7 @@ func _set_time_stop_audio(active: bool) -> void:
 
 
 func _restore_time_scale() -> void:
-	if _is_hitstop_active:
-		Engine.time_scale = 0.04
-		return
-	if _slowmo_active:
-		Engine.time_scale = _slowmo_active_scale
-		return
-	_time_stop_scale_current = 1.0
-	Engine.time_scale = 1.0
+	_tick_time_scale_requests()
 
 
 func is_skill_wheel_active() -> bool:
@@ -2148,16 +2285,9 @@ func trigger_slowmo(duration_sec: float = 0.15, scale_val: float = 0.24) -> void
 	if skill_wheel_active:
 		return
 	_slowmo_token += 1
-	var my_token: int = _slowmo_token
-	_slowmo_active_scale = clampf(scale_val, 0.08, 0.85)
-	Engine.time_scale = _slowmo_active_scale
-	var timer: SceneTreeTimer = get_tree().create_timer(duration_sec, true, false, true)
-	_slowmo_active = true
-	timer.timeout.connect(func() -> void:
-		if _slowmo_token == my_token and not _is_hitstop_active:
-			_slowmo_active = false
-			_restore_time_scale()
-	)
+	var sc: float = clampf(scale_val, 0.08, 0.85)
+	var dur_ms: int = mini(SLOWMO_HARD_MAX_MS, maxi(1, int(round(duration_sec * 1000.0))))
+	request_time_scale(TIME_SCALE_TAG_SLOWMO, sc, dur_ms, "slowmo")
 
 
 func damage_player(amount: int) -> int:
@@ -2176,6 +2306,9 @@ func damage_player(amount: int) -> int:
 		current_hp = maxi(0, current_hp - remaining_dmg)
 		hp_changed.emit(current_hp, max_hp)
 		hurt_vignette_requested.emit(0.75)
+		# V9.4 受击打断：清理所有短时缩放残留，防止顿帧/慢动作被异常中断后永久低 time_scale
+		if not skill_wheel_active:
+			clear_time_scale_requests("player_hurt")
 	return current_hp
 
 
@@ -2306,6 +2439,7 @@ func auto_save_pre_boss(room_id: String = "", safe_pos: Variant = null, boss_id:
 
 func handle_player_death() -> void:
 	# 铁律：死亡保留全部战利品、墨能、灵盘与精通进度；重置普通小怪、满血并补满葫芦
+	reset_all_time_scale_and_pause("player_death")
 	var was_boss_fight: bool = boss_fight_active
 	var boss_cp_room: String = DataLoader.resolve_room_id(boss_checkpoint_room_id) if not boss_checkpoint_room_id.is_empty() else ""
 	var boss_cp_pos: Vector2 = boss_checkpoint_pos
@@ -2379,6 +2513,8 @@ func handle_player_death() -> void:
 func request_input_reset(reason: String) -> void:
 	if skill_wheel_active:
 		set_skill_wheel_active(false)
+	# V9.4 输入重置/失焦/切房统一释放所有短时时间缩放请求并复位 1.0
+	clear_time_scale_requests("input_reset:%s" % reason)
 	input_reset_requested.emit(reason)
 
 
@@ -2402,64 +2538,39 @@ func trigger_hitstop(duration_ms: int) -> void:
 	if duration_ms <= 0:
 		return
 	_hitstop_token += 1
-	var my_token: int = _hitstop_token
-	_is_hitstop_active = true
-	last_hitstop_duration_ms = duration_ms
-	Engine.time_scale = 0.04
-	var timer: SceneTreeTimer = get_tree().create_timer(float(duration_ms) / 1000.0, true, false, true)
-	timer.timeout.connect(func() -> void:
-		if _hitstop_token == my_token:
-			_is_hitstop_active = false
-			_restore_time_scale()
-	)
+	var dur: int = mini(duration_ms, HITSTOP_HARD_MAX_MS)
+	last_hitstop_duration_ms = dur
+	request_time_scale(TIME_SCALE_TAG_HITSTOP, 0.04, dur, "hitstop")
 
 
 func trigger_hitstop_then_slowmo(duration_ms: int, slowmo_sec: float = 0.15, slowmo_scale: float = 0.24) -> void:
-	# 完美弹反专属：0.12s 顿帧（time_scale≈0.04）结束后接 0.15s 慢动作，随后恢复 1.0
+	# 完美弹反专属：顿帧结束后接慢动作，全程由管理器按真实时钟硬截止（超时必复位）
 	if duration_ms <= 0:
 		trigger_slowmo(slowmo_sec, slowmo_scale)
 		return
 	_slowmo_token += 1
-	var my_slow: int = _slowmo_token
 	_hitstop_token += 1
-	var my_hit: int = _hitstop_token
-	_is_hitstop_active = true
-	last_hitstop_duration_ms = duration_ms
-	Engine.time_scale = 0.04
-	var hit_timer: SceneTreeTimer = get_tree().create_timer(float(duration_ms) / 1000.0, true, false, true)
-	hit_timer.timeout.connect(func() -> void:
-		if _hitstop_token != my_hit:
-			return
-		_is_hitstop_active = false
-		if skill_wheel_active:
-			_slowmo_active = false
-			Engine.time_scale = 1.0
-			return
-		if slowmo_sec <= 0.0:
-			_restore_time_scale()
-			return
-		_slowmo_active_scale = clampf(slowmo_scale, 0.08, 0.85)
-		Engine.time_scale = _slowmo_active_scale
-		_slowmo_active = true
-		var slow_timer: SceneTreeTimer = get_tree().create_timer(slowmo_sec, true, false, true)
-		slow_timer.timeout.connect(func() -> void:
-			if _slowmo_token == my_slow and not _is_hitstop_active:
-				_slowmo_active = false
-				_restore_time_scale()
-		)
-	)
+	var dur_hs: int = mini(duration_ms, HITSTOP_HARD_MAX_MS)
+	last_hitstop_duration_ms = dur_hs
+	request_time_scale(TIME_SCALE_TAG_HITSTOP, 0.04, dur_hs, "hitstop")
+	if slowmo_sec > 0.0 and not skill_wheel_active:
+		var sc: float = clampf(slowmo_scale, 0.08, 0.85)
+		var sm_ms: int = mini(SLOWMO_HARD_MAX_MS, maxi(1, int(round(slowmo_sec * 1000.0))))
+		var now_ms: int = Time.get_ticks_msec()
+		# 慢动作请求在顿帧结束之后才开始起算有效时长（hitstop 更低 scale 先覆盖，到期后由慢动作接续）
+		_put_time_scale_request(TIME_SCALE_TAG_SLOWMO, sc, now_ms + dur_hs + sm_ms, sm_ms, "slowmo")
 
 
 func cancel_hitstop() -> void:
 	_hitstop_token += 1
 	_slowmo_token += 1
-	_is_hitstop_active = false
-	_slowmo_active = false
-	_slowmo_active_scale = 1.0
-	if not skill_wheel_active and not _time_stop_restoring:
-		_time_stop_scale_current = 1.0
-	if not skill_wheel_active:
-		_restore_time_scale()
+	if skill_wheel_active:
+		_time_scale_requests.clear()
+		_is_hitstop_active = false
+		_slowmo_active = false
+		_slowmo_active_scale = 1.0
+		return
+	clear_time_scale_requests("cancel_hitstop")
 
 
 # ---- 开发期 GM 调试接口（发布构建自动禁用） ----

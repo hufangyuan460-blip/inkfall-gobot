@@ -4,7 +4,7 @@ class_name PairedWarpPoint
 ## - 两端（point_a 前侧端 / point_b 后侧解锁端）均为场景内真实可见的像素石碑交互物：
 ##   warp_stele_locked.png（暗淡锁闭态）↔ warp_stele_lit.png（暖琥珀点亮态）+ 加法径向呼吸辉光
 ##   + 真实 PointLight2D + 飘升暖金余烬粒子 + 靠近交互提示，绝非隐形空气墙或单侧实体；
-## - 未开启 point_b 前：point_a 呈暗淡锁闭态，靠近仅提示「需先在另一端开启」，交互拒绝传送；
+## - 未开启 point_b 前：point_a 呈暗淡锁闭态，靠近仅提示「需先激活后方石碑」，交互拒绝传送；
 ## - 玩家到达后侧 point_b 并按交互键开启：pair_id 永久写入 GameState.unlocked_warp_pairs
 ##   （同步登记 consumed_world_ids "warp:<pair_id>" 兼容持久，切房/坐火/读档均保持）；
 ## - 开启后：两端均点亮暖琥珀呼吸光，任意一端按交互键（E / 手柄交互）经 SceneRouter 墨水淡入淡出
@@ -17,7 +17,7 @@ signal warp_used(pair_id: String, from_end: String, to_room: String)
 const INTERACT_RADIUS: float = 42.0
 const LOCKED_TEX_PATH: String = "res://assets/sprites/props/exploration/warp_stele_locked.png"
 const LIT_TEX_PATH: String = "res://assets/sprites/props/exploration/warp_stele_lit.png"
-const LOCKED_HINT_TEXT: String = "需先在另一端激活石碑"
+const LOCKED_HINT_TEXT: String = "需先激活后方石碑"
 const DEFAULT_STELE_HEIGHT: float = 58.0
 
 static var _tex_cache: Dictionary = {}
@@ -314,7 +314,7 @@ func _clamp_hint() -> void:
 
 ## 交互入口（E / 手柄交互，由 RoomSceneBase 在玩家靠近后转发）：
 ## - 已连通：双向互传至另一端（淡入淡出 + 落点短无敌）；
-## - 未连通 point_a：仅提示「需先在另一端开启」，拒绝传送，返回 false；
+## - 未连通 point_a：仅提示「需先激活后方石碑」，拒绝传送，返回 false；
 ## - 未连通 point_b：开启 pair_id 并永久持久化，返回 true。
 func try_interact() -> bool:
 	if not _player_near:

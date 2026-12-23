@@ -188,7 +188,8 @@ func _transition_to_scene(scene_path: String) -> void:
 	if is_transitioning:
 		return
 	is_transitioning = true
-	GameState.cancel_hitstop()
+	# V9.4 切房开始强制保底复位：清空全部时间缩放请求与暂停源
+	GameState.reset_all_time_scale_and_pause("scene_change")
 	GameState.request_input_reset("scene_change")
 
 	var tw_out: Tween = create_tween()
@@ -196,7 +197,7 @@ func _transition_to_scene(scene_path: String) -> void:
 	tw_out.tween_method(set_ink_transition_progress, 0.0, 1.0, 0.28).set_trans(Tween.TRANS_SINE)
 	await tw_out.finished
 
-	GameState.clear_pause_sources()
+	GameState.reset_all_time_scale_and_pause("scene_swap")
 	var err: Error = get_tree().change_scene_to_file(scene_path)
 	if err != OK:
 		push_error("SceneRouter: failed to load %s (err=%d)" % [scene_path, err])
@@ -205,6 +206,7 @@ func _transition_to_scene(scene_path: String) -> void:
 		return
 
 	await get_tree().process_frame
+	GameState.reset_all_time_scale_and_pause("scene_entered")
 	GameState.request_input_reset("scene_entered")
 
 	var tw_in: Tween = create_tween()

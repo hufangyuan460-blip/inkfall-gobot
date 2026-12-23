@@ -23,7 +23,8 @@
         "ink_crystal": 2
       },
       "icon_path": "res://assets/sprites/ui/icons/gear/icon_iron_sword.png",
-      "weapon_type": "sword"
+      "weapon_type": "sword",
+      "mount_sprite_path": "res://assets/sprites/weapons/mount_sword.png"
     },
     {
       "id": "wpn_ch1_bamboo_blade",
@@ -48,7 +49,8 @@
         "ink_crystal": 5
       },
       "icon_path": "res://assets/sprites/ui/icons/gear/icon_bamboo_blade.png",
-      "weapon_type": "sword"
+      "weapon_type": "sword",
+      "mount_sprite_path": "res://assets/sprites/weapons/mount_sword.png"
     },
     {
       "id": "wpn_ch1_xuanmo_greatsword",
@@ -73,7 +75,8 @@
         "ink_crystal": 9
       },
       "icon_path": "res://assets/sprites/ui/icons/gear/icon_heavy_sword.png",
-      "weapon_type": "greatsword"
+      "weapon_type": "greatsword",
+      "mount_sprite_path": "res://assets/sprites/weapons/mount_greatsword.png"
     },
     {
       "id": "wpn_ch1_bridge_remnant",
@@ -99,7 +102,8 @@
         "ink_crystal": 15
       },
       "icon_path": "res://assets/sprites/ui/icons/gear/icon_bridge_remnant.png",
-      "weapon_type": "greatsword"
+      "weapon_type": "greatsword",
+      "mount_sprite_path": "res://assets/sprites/weapons/mount_greatsword.png"
     },
     {
       "id": "arm_ch1_grey_shirt",
@@ -244,7 +248,8 @@
         "ink_crystal": 6
       },
       "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c3.png",
-      "weapon_type": "spear"
+      "weapon_type": "spear",
+      "mount_sprite_path": "res://assets/sprites/weapons/mount_spear.png"
     },
     {
       "id": "wpn_ch1_halberd",
@@ -269,7 +274,8 @@
         "ink_crystal": 10
       },
       "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c1.png",
-      "weapon_type": "spear"
+      "weapon_type": "spear",
+      "mount_sprite_path": "res://assets/sprites/weapons/mount_spear.png"
     },
     {
       "id": "wpn_ch1_warhammer",
@@ -294,7 +300,8 @@
         "ink_crystal": 10
       },
       "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c3.png",
-      "weapon_type": "axe"
+      "weapon_type": "hammer",
+      "mount_sprite_path": "res://assets/sprites/weapons/mount_hammer.png"
     },
     {
       "id": "arm_ch1_night_vest",
@@ -653,7 +660,8 @@
       "dismantle_yield": {
         "ink_crystal": 3
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c1.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c1.png",
+      "mount_sprite_path": "res://assets/sprites/weapons/mount_greatsword.png"
     },
     {
       "id": "wpn_v9_iron_axe",
@@ -677,7 +685,34 @@
       "dismantle_yield": {
         "ink_crystal": 3
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_axe_iron.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_axe_iron.png",
+      "mount_sprite_path": "res://assets/sprites/weapons/mount_axe.png"
+    },
+    {
+      "id": "wpn_v9_iron_hammer",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "weapon_type": "hammer",
+      "rarity": "common",
+      "name": "粗铁镇锤",
+      "icon_glyph": "粗锤",
+      "description": "山门杂役压阶用的粗铁重锤，锤头沉厚无锋，靠钝重震荡破甲碎盾。",
+      "stats": {
+        "attack": 9,
+        "defense": 2,
+        "heavy_bonus_dmg": 0.08
+      },
+      "mastery_max": 30,
+      "mastery_passive_id": "pas_ch1_steady_grip",
+      "mind_cost": 1,
+      "epitaph": "「锤头磕缺了三处，都磕在石阶上，没磕过人头。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 3
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c3.png",
+      "mount_sprite_path": "res://assets/sprites/weapons/mount_hammer.png"
     },
     {
       "id": "wpn_v9_breaker_axe",
@@ -702,7 +737,8 @@
       "dismantle_yield": {
         "ink_crystal": 6
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_axe_breaker.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_axe_breaker.png",
+      "mount_sprite_path": "res://assets/sprites/weapons/mount_axe.png"
     },
     {
       "id": "wpn_v9_crimson_axe",
@@ -727,7 +763,8 @@
       "dismantle_yield": {
         "ink_crystal": 15
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_axe_crimson.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_axe_crimson.png",
+      "mount_sprite_path": "res://assets/sprites/weapons/mount_axe.png"
     },
     {
       "id": "wpn_v9_bamboo_dart",
@@ -751,7 +788,8 @@
       "dismantle_yield": {
         "ink_crystal": 2
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c4.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c4.png",
+      "mount_sprite_path": "res://assets/sprites/weapons/mount_dart.png"
     },
     {
       "id": "wpn_v9_ink_dart",
@@ -776,7 +814,8 @@
       "dismantle_yield": {
         "ink_crystal": 5
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_dart_ink.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_dart_ink.png",
+      "mount_sprite_path": "res://assets/sprites/weapons/mount_dart.png"
     },
     {
       "id": "wpn_v9_frost_dart",
@@ -801,7 +840,8 @@
       "dismantle_yield": {
         "ink_crystal": 6
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_dart_frost.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_dart_frost.png",
+      "mount_sprite_path": "res://assets/sprites/weapons/mount_dart.png"
     },
     {
       "id": "wpn_v9_crimson_dart",
@@ -827,7 +867,8 @@
       "dismantle_yield": {
         "ink_crystal": 14
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_dart_crimson.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_dart_crimson.png",
+      "mount_sprite_path": "res://assets/sprites/weapons/mount_dart.png"
     },
     {
       "id": "wpn_v9_crimson_sword",
@@ -852,7 +893,8 @@
       "dismantle_yield": {
         "ink_crystal": 15
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c2.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c2.png",
+      "mount_sprite_path": "res://assets/sprites/weapons/mount_sword.png"
     },
     {
       "id": "wpn_v9_crimson_spear",
@@ -877,7 +919,8 @@
       "dismantle_yield": {
         "ink_crystal": 15
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c4.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c4.png",
+      "mount_sprite_path": "res://assets/sprites/weapons/mount_spear.png"
     }
   ]
 }

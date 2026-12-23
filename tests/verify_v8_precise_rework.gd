@@ -1289,9 +1289,9 @@ func _test_6_boss_stagger_and_mechanics() -> void:
 func _test_7_shortcut_bidirectional() -> void:
 	print("--- 7. V9.2 旧捷径铁门→配对传送石碑：未开 B 锁 A / 开 B 双写 / A↔B 双向 / 持久化 ---")
 	var cases: Array = [
-		{"rid": "ch1_01", "legacy": "ch1_01_lamp_shortcut", "pair": "ch1_01_lamp_pair", "a_room": "ch1_01", "b_room": "camp_temple"},
-		{"rid": "ch1_03", "legacy": "ch1_03_ferry_shortcut", "pair": "ch1_03_ferry_pair", "a_room": "ch1_03", "b_room": "ch1_02"},
-		{"rid": "pro_03", "legacy": "pro_03_shortcut", "pair": "pro_03_duanbi_pair", "a_room": "pro_03", "b_room": "pro_02"},
+		{"rid": "camp_temple", "legacy": "ch1_01_lamp_shortcut", "pair": "ch1_01_lamp_pair", "a_room": "camp_temple", "b_room": "ch1_01"},
+		{"rid": "ch1_02", "legacy": "ch1_03_ferry_shortcut", "pair": "ch1_03_ferry_pair", "a_room": "ch1_02", "b_room": "ch1_03"},
+		{"rid": "pro_02", "legacy": "pro_03_shortcut", "pair": "pro_03_duanbi_pair", "a_room": "pro_02", "b_room": "pro_03"},
 	]
 	for c_v in cases:
 		var c: Dictionary = c_v as Dictionary
@@ -1314,9 +1314,9 @@ func _test_7_shortcut_bidirectional() -> void:
 		var player: Node = room.get("player") as Node
 		(player as Node2D).global_position = (wp_a as Node2D).global_position + Vector2(-22.0, 0.0)
 		wp_a.call("set_player_near", true)
-		_check(not bool(wp_a.call("try_interact")) and str(wp_a.call("get_last_interact_message")) == "需先在另一端激活石碑"
+		_check(not bool(wp_a.call("try_interact")) and str(wp_a.call("get_last_interact_message")) == "需先激活后方石碑"
 			and not bool(gs.get("unlocked_warp_pairs").get(pid, false)),
-			"%s 未激活 point_b 前 point_a 拒传并提示需先在另一端激活石碑" % rid)
+			"%s 未激活 point_b 前 point_a 拒传并提示需先激活后方石碑" % rid)
 		for en_n in get_nodes_in_group("enemies"):
 			if en_n != null and is_instance_valid(en_n) and not (en_n as Node).is_in_group("bosses"):
 				(en_n as Node).set_physics_process(false)
@@ -1346,7 +1346,8 @@ func _test_7_shortcut_bidirectional() -> void:
 			_check(req_ab and str(gs.get("current_room_id")) == b_room and bool(gs.get("has_pending_warp_landing")),
 				"%s A→B 双向互传请求成功" % rid)
 			gs.set("has_pending_warp_landing", false)
-		var saved: bool = bool(gs.call("save_game", TMP_SAVE))
+		# 切房测试夹具：ch1_01/序章后侧房存在场景敌人，落盘步骤只看配对持久化，忽略战斗守卫
+		var saved: bool = bool(gs.call("save_game", TMP_SAVE, true))
 		await _close_room(room_b)
 		gs.call("start_new_journey")
 		_check(not bool(gs.call("is_warp_pair_unlocked", pid)), "%s 新旅程清空配对石碑解锁" % pid)
@@ -1703,7 +1704,7 @@ func _test_9_npc_contrast() -> void:
 	var out_txt: String = ""
 	for s_v in out_arr:
 		out_txt += str(s_v)
-	_check(rc == 0 and out_txt.contains("SUMMARY: 25 items, ALL PASS"), "normalize_pixel_art.py --check 幂等校验全部 25 项 PASS（含 V8.1 引魂灯 + V9.2 双态石碑，rc=%d）" % rc)
+	_check(rc == 0 and out_txt.contains("SUMMARY: 31 items, ALL PASS"), "normalize_pixel_art.py --check 幂等校验全部 31 项 PASS（含 V8.1 引魂灯 + V9.2 双态石碑，rc=%d）" % rc)
 	for rel in ["assets/sprites/bosses_npcs/npc_blacksmith.png", "assets/sprites/bosses_npcs/npc_blind_musician.png"]:
 		var img: Image = Image.load_from_file(ProjectSettings.globalize_path("res://" + rel))
 		_check(img != null and img.get_height() == 44 and img.get_width() >= 30, "%s 像素硬标尺 44px（%dx%d）" % [rel.get_file(), img.get_width() if img != null else 0, img.get_height() if img != null else 0])

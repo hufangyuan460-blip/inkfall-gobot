@@ -55,6 +55,9 @@ const HITSTOP_HEAVY_MAX: int = 70
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var attack_hitbox: Area2D = $AttackHitbox
 @onready var attack_shape: CollisionShape2D = $AttackHitbox/CollisionShape2D
+@onready var weapon_mount: Node2D = $WeaponMount
+@onready var weapon_sprite: Sprite2D = $WeaponMount/WeaponSprite
+@onready var weapon_quality_fx: Node2D = $WeaponMount/WeaponQualityFx
 
 var facing: int = 1
 var controls_enabled: bool = true
@@ -161,6 +164,14 @@ const POSE_PROFILES: Dictionary = {
 	"heavy_cleave": {"lean_windup": -5.0, "lean_active": 5.0, "rot_windup": -14.0, "rot_active": 11.0, "sx_windup": 0.90, "sx_active": 1.16, "sy_active": 0.90, "crouch": 2.0},
 	"axe_swing": {"lean_windup": -4.0, "lean_active": 4.0, "rot_windup": -11.0, "rot_active": 9.0, "sx_windup": 0.93, "sx_active": 1.12, "sy_active": 0.92, "crouch": 1.4},
 	"throw": {"lean_windup": -3.0, "lean_active": 2.0, "rot_windup": -6.0, "rot_active": 4.0, "sx_windup": 0.97, "sx_active": 1.06, "sy_active": 0.96, "crouch": 0.0},
+	"slash_up": {"lean_windup": 2.0, "lean_active": -2.0, "rot_windup": 9.0, "rot_active": -8.0, "sx_windup": 0.98, "sx_active": 1.05, "sy_active": 1.04, "crouch": 1.0},
+	"slash_lunge": {"lean_windup": -5.0, "lean_active": 8.0, "rot_windup": -12.0, "rot_active": 12.0, "sx_windup": 0.93, "sx_active": 1.16, "sy_active": 0.90, "crouch": 1.2},
+	"spear_sweep_pose": {"lean_windup": -4.0, "lean_active": 4.0, "rot_windup": -10.0, "rot_active": 9.0, "sx_windup": 0.95, "sx_active": 1.10, "sy_active": 0.94, "crouch": 1.5},
+	"heavy_sweep": {"lean_windup": -6.0, "lean_active": 6.0, "rot_windup": -15.0, "rot_active": 13.0, "sx_windup": 0.90, "sx_active": 1.18, "sy_active": 0.88, "crouch": 2.2},
+	"axe_rise": {"lean_windup": 2.0, "lean_active": -2.0, "rot_windup": 10.0, "rot_active": -9.0, "sx_windup": 0.94, "sx_active": 1.08, "sy_active": 1.03, "crouch": 1.2},
+	"axe_sweep": {"lean_windup": -6.0, "lean_active": 6.0, "rot_windup": -14.0, "rot_active": 12.0, "sx_windup": 0.92, "sx_active": 1.16, "sy_active": 0.90, "crouch": 1.8},
+	"hammer_swing": {"lean_windup": -6.0, "lean_active": 6.0, "rot_windup": -14.0, "rot_active": 12.0, "sx_windup": 0.91, "sx_active": 1.17, "sy_active": 0.89, "crouch": 2.0},
+	"hammer_slam": {"lean_windup": -8.0, "lean_active": 9.0, "rot_windup": -18.0, "rot_active": 16.0, "sx_windup": 0.88, "sx_active": 1.20, "sy_active": 0.86, "crouch": 3.2},
 }
 const ATTACK_PHASE_NONE: String = "none"
 const ATTACK_PHASE_WINDUP: String = "windup"
@@ -184,6 +195,24 @@ var last_projectile_fired: Dictionary = {}
 var projectile_fire_count: int = 0
 var last_attack_denied_reason: String = ""
 var _unique_ember_fx: CPUParticles2D = null
+# ---- V9.4 手持武器实时可视化挂载状态 ----
+var _mount_config: Dictionary = {}
+var _mount_glow: Sprite2D = null
+var _mount_embers: CPUParticles2D = null
+var _mount_texture: Texture2D = null
+var _mount_sprite_path: String = ""
+var _mount_quality_level: int = 0
+var _mount_current_angle_deg: float = 0.0
+var _mount_current_offset: Vector2 = Vector2.ZERO
+var _mount_attack_angle_deg: float = 0.0
+var _mount_attack_offset: Vector2 = Vector2.ZERO
+var last_mount_attack_state: Dictionary = {}
+var mount_refresh_count: int = 0
+var _attack_shock_fired: bool = false
+var last_shock_radius: float = 0.0
+var last_shock_hits: Array = []
+var shock_trigger_count: int = 0
+var last_projectile_volley: Array = []
 
 # ---- V8 技能轮盘 / 技能全程无敌帧 / 施法状态 ----
 var _skill_wheel_open: bool = false
@@ -222,6 +251,7 @@ func _ready() -> void:
 	_build_lantern_light()
 	_build_parry_fx()
 	_build_skill_iframe_fx()
+	_build_weapon_mount_fx()
 	attack_hitbox.monitoring = false
 	attack_hitbox.monitorable = false
 	GameState.input_reset_requested.connect(_on_input_reset_requested)
@@ -238,6 +268,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	GameState.reset_all_time_scale_and_pause("player_exit")
 	if _skill_wheel_open or GameState.skill_wheel_active:
 		_skill_wheel_open = false
 		GameState.set_skill_wheel_active(false)
@@ -525,6 +556,8 @@ func set_facing(dir: int) -> void:
 	facing = 1 if dir >= 0 else -1
 	sprite.flip_h = (facing < 0)
 	_sync_hitbox_transform()
+	if weapon_mount != null and not _is_attacking:
+		_update_weapon_mount_passive()
 
 
 func _sync_hitbox_transform() -> void:
@@ -1154,6 +1187,10 @@ func _begin_attack_from_step(step_dict: Dictionary, step_index: int, is_air: boo
 	_attack_phase = ATTACK_PHASE_WINDUP
 	_attack_hit_active = false
 	_attack_vfx_spawned = false
+	_attack_shock_fired = false
+	last_shock_radius = 0.0
+	last_shock_hits.clear()
+	last_projectile_volley.clear()
 	_hit_targets.clear()
 
 	if is_template_step:
@@ -1312,6 +1349,7 @@ func _refresh_weapon_template(force: bool = false) -> void:
 	_weapon_template = DataLoader.get_weapon_template(type_id)
 	_weapon_rarity = GameState.get_equipped_weapon_rarity()
 	_weapon_fx_profile = _build_weapon_fx_profile(_weapon_rarity)
+	_mount_config = _mount_dict_from_template(_weapon_template)
 	_combo_step = 0
 	_air_combo_step = 0
 	_combo_window_timer = 0.0
@@ -1328,6 +1366,10 @@ func _refresh_weapon_template(force: bool = false) -> void:
 		_attack_step_index = 0
 	else:
 		_attack_data = {}
+	_attack_shock_fired = false
+	last_shock_radius = 0.0
+	last_shock_hits.clear()
+	_refresh_weapon_mount_sprite()
 	_sync_hitbox_transform()
 	queue_redraw()
 
@@ -1512,6 +1554,8 @@ func _physics_process(delta: float) -> void:
 	if get_tree() != null and get_tree().paused and not (_skill_wheel_open and GameState.skill_wheel_active):
 		velocity = Vector2.ZERO
 		return
+	if not _is_attacking:
+		_update_weapon_mount_passive()
 	if _is_dead:
 		velocity.x = move_toward(velocity.x, 0.0, 420.0 * delta)
 		velocity.y += GRAVITY * delta
@@ -2304,6 +2348,8 @@ func _step_attack(delta: float) -> void:
 				_attack_hit_active = true
 				attack_hitbox.monitoring = true
 			_check_attack_hits()
+			if not _attack_shock_fired and float(_attack_data.get("shock_radius", 0.0)) > 0.0:
+				_trigger_step_shock()
 		elif _attack_hit_active:
 			_attack_hit_active = false
 			attack_hitbox.monitoring = false
@@ -2333,6 +2379,7 @@ func _finish_attack() -> void:
 		sprite.position = _sprite_base_pos
 		sprite.rotation = 0.0
 		sprite.scale = _sprite_base_scale
+	_update_weapon_mount_passive()
 
 
 func _has_melee_box() -> bool:
@@ -2371,28 +2418,44 @@ func _fire_weapon_projectile(proj_id: String) -> void:
 	var dash_crit: float = float(st.get("dash_crit_bonus", 0.0)) if _dash_crit_timer > 0.0 else 0.0
 	var crit_ch: float = clampf(float(_attack_data.get("crit_chance", 0.20)) + float(st.get("crit_chance", 0.0)) + dash_crit, 0.0, 0.95)
 	var crit_m: float = float(_attack_data.get("crit_mult", 1.65)) + float(st.get("crit_damage", 0.0))
-	var proj: WeaponProjectile = WeaponProjectile.new()
-	proj.name = "WeaponProjectile_%s" % proj_id
-	var muzzle_x: float = float(def.get("muzzle_x", 14.0))
-	proj.setup(def, _attack_data, facing, global_position + Vector2(float(facing) * muzzle_x, -24.0), dmg, crit_ch, crit_m, proj_id)
 	var proj_hit_slot: String = _resolve_weapon_hit_slot()
-	if not proj_hit_slot.is_empty():
-		proj.set("_hit_sfx_slot", proj_hit_slot)
-		proj.set_meta("hit_sfx_slot", proj_hit_slot)
-	parent_node.add_child(proj)
-	projectile_fire_count += 1
-	last_projectile_fired = {
-		"projectile_id": proj_id,
-		"damage": dmg,
-		"speed": float(def.get("speed", 430.0)),
-		"lifetime": float(def.get("lifetime", 0.62)),
-		"pierce": int(def.get("pierce", 0)),
-		"size": def.get("size", [12.0, 5.0]),
-		"color_hex": str(def.get("color_hex", "#c9d6dc")),
-		"hit_sfx_tag": str(def.get("hit_sfx_tag", "hit_flesh")),
-		"hit_sfx_slot": _resolve_weapon_hit_slot(),
-		"node": proj,
-	}
+	var volley_count: int = clampi(int(_attack_data.get("projectile_count", 1)), 1, 5)
+	var spread_deg: float = maxf(0.0, float(_attack_data.get("spread_deg", 0.0)))
+	var pierce_override: int = int(_attack_data.get("pierce_count", -1))
+	last_projectile_volley.clear()
+	for i in range(volley_count):
+		var angle_deg: float = 0.0
+		if volley_count > 1:
+			angle_deg = lerpf(-spread_deg * 0.5, spread_deg * 0.5, float(i) / float(volley_count - 1))
+		var proj: WeaponProjectile = WeaponProjectile.new()
+		proj.name = "WeaponProjectile_%s" % proj_id if volley_count == 1 else ("WeaponProjectile_%s_%d" % [proj_id, i])
+		var muzzle_x: float = float(def.get("muzzle_x", 14.0))
+		proj.setup(def, _attack_data, facing, global_position + Vector2(float(facing) * muzzle_x, -24.0), dmg, crit_ch, crit_m, proj_id, angle_deg, pierce_override)
+		if not proj_hit_slot.is_empty():
+			proj.set("_hit_sfx_slot", proj_hit_slot)
+			proj.set_meta("hit_sfx_slot", proj_hit_slot)
+		parent_node.add_child(proj)
+		projectile_fire_count += 1
+		var effective_pierce: int = int(proj.get("_pierce"))
+		var info: Dictionary = {
+			"projectile_id": proj_id,
+			"damage": dmg,
+			"speed": float(def.get("speed", 430.0)),
+			"lifetime": float(def.get("lifetime", 0.62)),
+			"pierce": effective_pierce,
+			"pierce_count": effective_pierce,
+			"size": def.get("size", [12.0, 5.0]),
+			"color_hex": str(def.get("color_hex", "#c9d6dc")),
+			"hit_sfx_tag": str(def.get("hit_sfx_tag", "hit_flesh")),
+			"hit_sfx_slot": proj_hit_slot,
+			"angle_deg": angle_deg,
+			"volley_index": i,
+			"volley_count": volley_count,
+			"spread_deg": spread_deg,
+			"node": proj,
+		}
+		last_projectile_volley.append(info)
+		last_projectile_fired = info
 
 
 func _update_weapon_pose(elapsed: float) -> void:
@@ -2437,6 +2500,365 @@ func _update_weapon_pose(elapsed: float) -> void:
 	sprite.position = _sprite_base_pos + Vector2(float(facing) * lean, crouch)
 	sprite.rotation = deg_to_rad(rot * float(facing))
 	sprite.scale = Vector2(_sprite_base_scale.x * sx, _sprite_base_scale.y * sy)
+	_update_weapon_mount_attack(elapsed, w, a, r)
+
+
+func _vec2_from_variant(v: Variant, fallback: Vector2 = Vector2.ZERO) -> Vector2:
+	if typeof(v) == TYPE_VECTOR2:
+		return v as Vector2
+	if typeof(v) == TYPE_ARRAY:
+		var arr: Array = v as Array
+		if arr.size() >= 2:
+			return Vector2(float(arr[0]), float(arr[1]))
+	return fallback
+
+
+func _mount_default_config() -> Dictionary:
+	return {
+		"grip_pivot": [0.5, 0.86],
+		"hand_offset": [7.0, -24.0],
+		"mount_scale": 1.0,
+		"idle_angle": 15.0,
+		"guard_angle": -48.0,
+		"guard_offset": [2.0, -2.0],
+	}
+
+
+func _mount_dict_from_template(tpl: Dictionary) -> Dictionary:
+	var out: Dictionary = _mount_default_config()
+	var mv: Variant = tpl.get("mount", null)
+	if typeof(mv) == TYPE_DICTIONARY:
+		for k in (mv as Dictionary).keys():
+			out[k] = (mv as Dictionary)[k]
+	return out
+
+
+func _build_weapon_mount_fx() -> void:
+	if weapon_mount == null or weapon_sprite == null:
+		return
+	_mount_config = _mount_default_config()
+	weapon_mount.z_index = 3
+	weapon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	weapon_sprite.centered = false
+	if weapon_quality_fx == null:
+		return
+	if _mount_glow == null:
+		_mount_glow = Sprite2D.new()
+		_mount_glow.name = "WeaponQualityGlow"
+		_mount_glow.texture = VfxTextures.get_radial_glow()
+		_mount_glow.z_index = -1
+		_mount_glow.visible = false
+		var gmat: CanvasItemMaterial = CanvasItemMaterial.new()
+		gmat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_mount_glow.material = gmat
+		weapon_quality_fx.add_child(_mount_glow)
+	if _mount_embers == null:
+		_mount_embers = CPUParticles2D.new()
+		_mount_embers.name = "WeaponQualityEmbers"
+		_mount_embers.texture = VfxTextures.get_spark_dot()
+		_mount_embers.amount = 8
+		_mount_embers.lifetime = 0.55
+		_mount_embers.one_shot = false
+		_mount_embers.explosiveness = 0.0
+		_mount_embers.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		_mount_embers.emission_sphere_radius = 8.0
+		_mount_embers.direction = Vector2(0.0, -1.0)
+		_mount_embers.spread = 46.0
+		_mount_embers.gravity = Vector2(0.0, -16.0)
+		_mount_embers.initial_velocity_min = 5.0
+		_mount_embers.initial_velocity_max = 16.0
+		_mount_embers.scale_amount_min = 0.4
+		_mount_embers.scale_amount_max = 1.0
+		_mount_embers.color = Color(0.95, 0.36, 0.24, 0.86)
+		_mount_embers.emitting = false
+		_mount_embers.visible = false
+		_mount_embers.z_index = 1
+		weapon_quality_fx.add_child(_mount_embers)
+
+
+func _refresh_weapon_mount_sprite() -> void:
+	if weapon_mount == null or weapon_sprite == null:
+		return
+	var iid: String = ""
+	var inv: Node = get_node_or_null("/root/InventorySystem")
+	if inv != null and inv.has_method("get_equipped_instance"):
+		var got: Variant = inv.call("get_equipped_instance", "weapon")
+		if typeof(got) == TYPE_DICTIONARY:
+			iid = str((got as Dictionary).get("item_id", ""))
+	var def: Dictionary = {}
+	if iid.is_empty():
+		var gs: Node = get_node_or_null("/root/GameState")
+		if gs != null and gs.has_method("get_equipped_weapon_def"):
+			var got_def: Variant = gs.call("get_equipped_weapon_def")
+			if typeof(got_def) == TYPE_DICTIONARY:
+				def = got_def as Dictionary
+				iid = str(def.get("id", ""))
+	else:
+		def = DataLoader.get_item(iid)
+	var path: String = str(def.get("mount_sprite_path", ""))
+	if path.is_empty():
+		path = str(def.get("icon_path", ""))
+	if not path.is_empty() and not ResourceLoader.exists(path):
+		var alt: String = str(def.get("icon_path", ""))
+		if not alt.is_empty() and ResourceLoader.exists(alt):
+			path = alt
+	_mount_sprite_path = path
+	_mount_texture = null
+	if not path.is_empty() and ResourceLoader.exists(path):
+		_mount_texture = load(path) as Texture2D
+	weapon_sprite.texture = _mount_texture
+	weapon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	weapon_sprite.centered = false
+	var mscale: float = maxf(0.1, float(_mount_config.get("mount_scale", 1.0)))
+	weapon_sprite.scale = Vector2(mscale, mscale)
+	var tex_size: Vector2 = Vector2(12.0, 32.0)
+	if _mount_texture != null:
+		tex_size = Vector2(float(_mount_texture.get_width()), float(_mount_texture.get_height()))
+	var gp: Vector2 = _vec2_from_variant(_mount_config.get("grip_pivot", [0.5, 0.86]), Vector2(0.5, 0.86))
+	var gp_px: Vector2 = gp
+	if gp.x <= 1.5 and gp.y <= 1.5:
+		gp_px = Vector2(gp.x * tex_size.x, gp.y * tex_size.y)
+	weapon_sprite.position = -gp_px * mscale
+	_refresh_weapon_quality_fx(tex_size)
+	mount_refresh_count += 1
+	_update_weapon_mount_passive()
+
+
+func _refresh_weapon_quality_fx(tex_size: Vector2) -> void:
+	var glow_amt: float = float(_weapon_fx_profile.get("glow", 0.0))
+	var embers_on: bool = bool(_weapon_fx_profile.get("embers", false))
+	_mount_quality_level = 0
+	if glow_amt > 0.0:
+		if glow_amt < 0.15:
+			_mount_quality_level = 1
+		elif glow_amt < 0.25:
+			_mount_quality_level = 2
+		elif glow_amt < 0.4:
+			_mount_quality_level = 3
+		else:
+			_mount_quality_level = 4
+	var mscale: float = maxf(0.1, float(_mount_config.get("mount_scale", 1.0)))
+	var center: Vector2 = Vector2(0.0, -tex_size.y * mscale * 0.45)
+	if _mount_glow != null:
+		_mount_glow.visible = glow_amt > 0.0
+		_mount_glow.position = center
+		var gtex_size: Vector2 = _mount_glow.texture.get_size() if _mount_glow.texture != null else Vector2(64.0, 64.0)
+		var goal: Vector2 = Vector2(maxf(8.0, tex_size.x * mscale * 1.9), maxf(8.0, tex_size.y * mscale * 1.15))
+		_mount_glow.scale = Vector2(goal.x / maxf(1.0, gtex_size.x), goal.y / maxf(1.0, gtex_size.y))
+		var glow_col: Color = Color(0.62, 0.78, 0.86, clampf(0.08 + glow_amt * 0.42, 0.0, 0.42))
+		if _weapon_rarity == "mystic":
+			glow_col = Color(0.88, 0.68, 0.34, clampf(0.12 + glow_amt * 0.45, 0.0, 0.46))
+		elif _weapon_rarity == "unique":
+			glow_col = Color(0.95, 0.36, 0.24, clampf(0.15 + glow_amt * 0.45, 0.0, 0.48))
+		_mount_glow.modulate = glow_col
+	if _mount_embers != null:
+		_mount_embers.emitting = embers_on
+		_mount_embers.visible = embers_on
+		_mount_embers.position = center
+		_mount_embers.emission_sphere_radius = maxf(4.0, tex_size.y * mscale * 0.35)
+
+
+func _apply_mount_transform(angle_deg: float, offset: Vector2) -> void:
+	if weapon_mount == null:
+		return
+	var hand_v: Variant = _mount_config.get("hand_offset", [7.0, -24.0])
+	var hand: Array = hand_v as Array if typeof(hand_v) == TYPE_ARRAY else [7.0, -24.0]
+	var hx: float = float(hand[0]) if hand.size() >= 1 else 7.0
+	var hy: float = float(hand[1]) if hand.size() >= 2 else -24.0
+	_mount_current_angle_deg = angle_deg
+	_mount_current_offset = offset
+	weapon_mount.scale = Vector2(float(facing), 1.0)
+	weapon_mount.position = Vector2(hx * float(facing), hy) + Vector2(offset.x * float(facing), offset.y)
+	weapon_mount.rotation = deg_to_rad(angle_deg)
+
+
+func _update_weapon_mount_passive() -> void:
+	if weapon_mount == null:
+		return
+	if execution_active or GameState.execution_active:
+		weapon_mount.visible = false
+		return
+	weapon_mount.visible = not _is_dead
+	if _is_dead:
+		return
+	var ang: float = float(_mount_config.get("idle_angle", 15.0))
+	var off: Vector2 = Vector2.ZERO
+	var phase: String = "idle"
+	if parry_phase != "none" or _is_blocking or _parry_recover_timer > 0.0:
+		ang = float(_mount_config.get("guard_angle", -48.0))
+		off = _vec2_from_variant(_mount_config.get("guard_offset", [2.0, -2.0]))
+		phase = "guard"
+	_apply_mount_transform(ang, off)
+	last_mount_attack_state = {
+		"step_id": "",
+		"phase": phase,
+		"angle_deg": ang,
+		"offset": off,
+		"mount_rotation": weapon_mount.rotation,
+		"mount_position": weapon_mount.position,
+		"keys": {},
+	}
+
+
+func _update_weapon_mount_attack(elapsed: float, w: float, a: float, r: float) -> void:
+	if weapon_mount == null:
+		return
+	weapon_mount.visible = not (execution_active or GameState.execution_active)
+	var keys_v: Variant = _attack_data.get("mount_keys", {})
+	var keys: Dictionary = keys_v as Dictionary if typeof(keys_v) == TYPE_DICTIONARY else {}
+	var idle_ang: float = float(_mount_config.get("idle_angle", 15.0))
+	var w_ang: float = float(keys.get("windup_angle", idle_ang - 25.0))
+	var a_ang: float = float(keys.get("active_angle", idle_ang + 45.0))
+	var r_ang: float = float(keys.get("recovery_angle", idle_ang))
+	var w_off: Vector2 = _vec2_from_variant(keys.get("windup_offset", [-2.0, -2.0]), Vector2(-2.0, -2.0))
+	var a_off: Vector2 = _vec2_from_variant(keys.get("active_offset", [3.0, 0.0]), Vector2(3.0, 0.0))
+	var r_off: Vector2 = _vec2_from_variant(keys.get("recovery_offset", [0.0, 0.0]), Vector2.ZERO)
+	var ang: float = idle_ang
+	var off: Vector2 = Vector2.ZERO
+	var ph: String = ATTACK_PHASE_WINDUP
+	if elapsed < w:
+		var u: float = clampf(elapsed / maxf(0.001, w), 0.0, 1.0)
+		var e: float = sin(u * PI * 0.5)
+		ang = lerpf(idle_ang, w_ang, e)
+		off = Vector2.ZERO.lerp(w_off, e)
+		ph = ATTACK_PHASE_WINDUP
+	elif elapsed < w + a:
+		var u2: float = clampf((elapsed - w) / maxf(0.001, a), 0.0, 1.0)
+		var e2: float = 1.0 - pow(1.0 - u2, 2.0)
+		ang = lerpf(w_ang, a_ang, e2)
+		off = w_off.lerp(a_off, e2)
+		ph = ATTACK_PHASE_ACTIVE
+	else:
+		var u3: float = clampf((elapsed - w - a) / maxf(0.001, r), 0.0, 1.0)
+		var e3: float = 1.0 - pow(1.0 - u3, 2.0)
+		ang = lerpf(a_ang, r_ang, e3)
+		off = a_off.lerp(r_off, e3)
+		ph = ATTACK_PHASE_RECOVERY
+	_mount_attack_angle_deg = ang
+	_mount_attack_offset = off
+	_apply_mount_transform(ang, off)
+	last_mount_attack_state = {
+		"step_id": _attack_id,
+		"phase": ph,
+		"angle_deg": ang,
+		"offset": off,
+		"mount_rotation": weapon_mount.rotation,
+		"mount_position": weapon_mount.position,
+		"keys": keys.duplicate(true),
+	}
+
+
+func _trigger_step_shock() -> void:
+	var radius: float = float(_attack_data.get("shock_radius", 0.0))
+	if radius <= 0.0 or _attack_shock_fired:
+		return
+	_attack_shock_fired = true
+	shock_trigger_count += 1
+	last_shock_radius = radius
+	last_shock_hits.clear()
+	var center: Vector2 = global_position + Vector2(float(facing) * 18.0, -8.0)
+	var base_dmg_f: float = float(GameState.compute_weapon_step_damage(_attack_data, false))
+	var shock_dmg: int = maxi(1, int(round(base_dmg_f * float(_attack_data.get("shock_dmg_mult", 0.5)))))
+	var shock_poise: float = 20.0 * float(_attack_data.get("posture_mult", 1.0)) * float(_attack_data.get("shock_posture_mult", 0.5))
+	var kb_mult: float = float(_attack_data.get("shock_knockback_mult", 0.4))
+	var hb_size: Array = _attack_data.get("hitbox_size", [0.0, 0.0]) as Array
+	var hb_w: float = float(hb_size[0]) if hb_size.size() >= 1 else 0.0
+	var hb_h: float = float(hb_size[1]) if hb_size.size() >= 2 else 0.0
+	var hb_off_x: float = float(_attack_data.get("hitbox_offset_x", 0.0))
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return
+	for node in tree.get_nodes_in_group("enemies"):
+		if node == null or not is_instance_valid(node) or not (node is Node2D):
+			continue
+		if node.has_method("is_dead_state") and bool(node.call("is_dead_state")):
+			continue
+		var e2d: Node2D = node as Node2D
+		if e2d.global_position.distance_to(center) > radius:
+			continue
+		var bid: int = e2d.get_instance_id()
+		if _hit_targets.has(bid):
+			continue
+		var dx: float = (e2d.global_position.x - global_position.x) * float(facing)
+		var dy: float = e2d.global_position.y - global_position.y
+		if hb_w > 0.0 and hb_h > 0.0 and dx >= hb_off_x - hb_w * 0.5 and dx <= hb_off_x + hb_w * 0.5 and absf(dy + hb_h * 0.25) <= hb_h * 0.75:
+			continue
+		if not e2d.has_method("take_hit"):
+			continue
+		var kb: Vector2 = Vector2(float(_attack_data.get("knockback_x", 120.0)) * float(facing) * kb_mult, float(_attack_data.get("knockback_y", -40.0)) * kb_mult)
+		var accepted: bool = bool(e2d.call("take_hit", shock_dmg, kb, false, facing))
+		if accepted:
+			if e2d.has_method("take_poise_damage"):
+				e2d.call("take_poise_damage", shock_poise)
+			last_shock_hits.append({"instance_id": bid, "damage": shock_dmg, "poise": shock_poise})
+			GameState.add_ink_intent(3.0)
+	if not last_shock_hits.is_empty():
+		GameState.trigger_screen_shake(float(_attack_data.get("shake", 5.0)) * 0.45, Vector2(float(facing), 0.35))
+
+
+func _clear_weapon_mount_fx_and_sprite_state() -> void:
+	if _mount_embers != null:
+		_mount_embers.emitting = false
+		_mount_embers.visible = false
+	if _mount_glow != null:
+		_mount_glow.visible = false
+
+
+func get_weapon_mount() -> Node2D:
+	return weapon_mount
+
+
+func get_weapon_sprite() -> Sprite2D:
+	return weapon_sprite
+
+
+func get_weapon_mount_info() -> Dictionary:
+	var mscale: float = float(_mount_config.get("mount_scale", 1.0))
+	var tex_size: Vector2 = Vector2.ZERO
+	if weapon_sprite != null and weapon_sprite.texture != null:
+		tex_size = weapon_sprite.texture.get_size()
+	var tex_path: String = ""
+	if weapon_sprite != null and weapon_sprite.texture != null:
+		tex_path = weapon_sprite.texture.resource_path
+	var glow_visible: bool = _mount_glow != null and _mount_glow.visible
+	var embers_on: bool = _mount_embers != null and _mount_embers.emitting
+	return {
+		"has_mount": weapon_mount != null,
+		"has_sprite": weapon_sprite != null,
+		"has_quality_fx": weapon_quality_fx != null,
+		"sprite_path": _mount_sprite_path,
+		"texture_path": tex_path,
+		"texture_loaded": _mount_texture != null,
+		"texture_size": tex_size,
+		"texture_filter": int(weapon_sprite.texture_filter) if weapon_sprite != null else -1,
+		"weapon_sprite_scale": weapon_sprite.scale if weapon_sprite != null else Vector2.ZERO,
+		"mount_scale": mscale,
+		"grip_pivot": _mount_config.get("grip_pivot", [0.5, 0.86]),
+		"hand_offset": _mount_config.get("hand_offset", [7.0, -24.0]),
+		"idle_angle": float(_mount_config.get("idle_angle", 15.0)),
+		"guard_angle": float(_mount_config.get("guard_angle", -48.0)),
+		"guard_offset": _mount_config.get("guard_offset", [2.0, -2.0]),
+		"rotation_deg": _mount_current_angle_deg,
+		"rotation": weapon_mount.rotation if weapon_mount != null else 0.0,
+		"mount_position": weapon_mount.position if weapon_mount != null else Vector2.ZERO,
+		"mount_scale_transform": weapon_mount.scale if weapon_mount != null else Vector2.ONE,
+		"facing": facing,
+		"template_type_id": _template_type_id,
+		"rarity": _weapon_rarity,
+		"quality_level": _mount_quality_level,
+		"quality_fx_visible": glow_visible or embers_on,
+		"glow_visible": glow_visible,
+		"embers_emitting": embers_on,
+		"visible": weapon_mount.visible if weapon_mount != null else false,
+		"refresh_count": mount_refresh_count,
+		"attack_state": last_mount_attack_state.duplicate(true),
+		"glow_alpha": _mount_glow.modulate.a if _mount_glow != null else 0.0,
+		"glow_color": _mount_glow.modulate if _mount_glow != null else Color.BLACK,
+	}
+
+
+func get_mount_runtime_state() -> Dictionary:
+	return get_weapon_mount_info()
 
 
 func _spawn_slash_arc(is_crit: bool) -> void:
@@ -2582,11 +3004,12 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 	var base_hs: int = int(_attack_data.get("hitstop_ms", 44))
 	var hitstop_ms: int = base_hs
 	if is_template_step:
+		# V9.4 模板 hitstop 完整读表（重锤可达 88~102ms），不再把终结段压回 80ms 上限
 		hitstop_ms = clampi(base_hs, 28, 120)
 		if finisher:
-			hitstop_ms = clampi(maxi(hitstop_ms, 67), 60, 80)
+			hitstop_ms = clampi(maxi(hitstop_ms, 67), 60, 120)
 		elif is_crit:
-			hitstop_ms = clampi(maxi(hitstop_ms, 60), 60, 80)
+			hitstop_ms = clampi(maxi(hitstop_ms, 60), 60, 120)
 		if triggered_execute:
 			hitstop_ms = maxi(hitstop_ms, HITSTOP_HEAVY_MAX)
 	else:
@@ -2852,6 +3275,8 @@ func _trigger_white_flash(duration: float) -> void:
 func _die() -> void:
 	_is_dead = true
 	controls_enabled = false
+	GameState.reset_all_time_scale_and_pause("player_die")
+	_clear_weapon_mount_fx_and_sprite_state()
 	clear_all_inputs()
 	if execution_active:
 		_end_execution()

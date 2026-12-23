@@ -1,7 +1,7 @@
 extends SceneTree
 ## 《墨劫》V9.1 / T-032 配对双向便捷传送点 + 角落紧凑小地图 验收：
 ## 1) 数据层：rooms.json 顶层 paired_warp_points schema 完整、两端房间实体索引、同章且绝不跨序章↔第一章；
-## 2) 未开启 point_b 前：point_a 暗淡锁闭（锁闭贴图/暖光关闭/实体可见），靠近仅提示「需先在另一端开启」，按 E 拒传且不改房间；
+## 2) 未开启 point_b 前：point_a 暗淡锁闭（锁闭贴图/暖光关闭/实体可见），靠近仅提示「需先激活后方石碑」，按 E 拒传且不改房间；
 ## 3) 到达后侧 point_b 按 E 开启：pair_id 永久写入 unlocked_warp_pairs + consumed_world_ids，存档落盘/旧档兼容/双源互齐/非法条目剔除；
 ## 4) 解锁后 A↔B 双向互传：真实交互键 E + SceneRouter 水墨淡入淡出，落点 = 另一端坐标 + landing_offset_x，安全落点 + ~0.45s 短无敌；
 ## 5) 小地图：104×54 半透明暗墨铜框位于右上安全区，不与顶行 HUD/血条/技能槽/开箱 Toast 重叠；
@@ -344,10 +344,10 @@ func _test_1_data_layer() -> void:
 		"新档 unlocked_warp_pairs / unlocked_teleport_ids 均为空（不预解锁）")
 	_check(bool(gs.call("is_warp_pair_valid", pid)) and not bool(gs.call("is_warp_pair_unlocked", pid)), "配对默认有效但未连通")
 	var wst: Dictionary = gs.call("get_warp_pair_status", pid) as Dictionary
-	_check(not bool(wst.get("unlocked", true)) and str(wst.get("reason", "")) == "需先在另一端激活石碑", "初始状态 reason=需先在另一端激活石碑")
+	_check(not bool(wst.get("unlocked", true)) and str(wst.get("reason", "")) == "需先激活后方石碑", "初始状态 reason=需先激活后方石碑")
 	gs.call("set_current_room", ra)
-	_check(not bool(gs.call("request_warp_pair", pid, "a")) and str(gs.get("last_warp_blocked_reason")) == "需先在另一端激活石碑" and str(gs.get("current_room_id")) == ra,
-		"未激活 point_b 前 request_warp_pair(a) 拒传且原因=需先在另一端激活石碑，房间不变")
+	_check(not bool(gs.call("request_warp_pair", pid, "a")) and str(gs.get("last_warp_blocked_reason")) == "需先激活后方石碑" and str(gs.get("current_room_id")) == ra,
+		"未激活 point_b 前 request_warp_pair(a) 拒传且原因=需先激活后方石碑，房间不变")
 	_check(not bool(gs.call("request_warp_pair", pid, "b")) and str(gs.get("current_room_id")) == ra, "从错误端点（当前不在 b 房）请求同样被拒绝")
 	_check(not bool(gs.call("unlock_warp_pair", "nonexistent_pair_xyz")) and not bool(gs.call("unlock_warp_pair", "fake_pro_to_ch1")), "不存在的 / 伪造跨序章 pair_id 不可解锁")
 	_check(not bool(gs.call("get_warp_pair_status", "fake_pro_to_ch1").get("valid", true)), "伪造 pair 状态 valid=false")
@@ -355,7 +355,7 @@ func _test_1_data_layer() -> void:
 
 # ==================== 2. point_a 未开启前：暗淡锁闭 + 仅提示 + 拒传 ====================
 func _test_2_point_a_locked_refusal() -> void:
-	print("--- 2. 实体 point_a：未开启前暗淡锁闭、靠近仅提示需先在另一端开启、按 E 不可传送 ---")
+	print("--- 2. 实体 point_a：未开启前暗淡锁闭、靠近仅提示需先激活后方石碑、按 E 不可传送 ---")
 	var pair: Dictionary = dl.call("get_warp_pair", "ch1_yidao_dukou_pair") as Dictionary
 	var pid: String = str(pair.get("pair_id", ""))
 	var pa: Dictionary = pair.get("point_a", {}) as Dictionary
@@ -381,13 +381,13 @@ func _test_2_point_a_locked_refusal() -> void:
 	_check(not bool(wp.call("is_player_near")) and hint_panel != null and not hint_panel.visible, "远离时不显示交互提示")
 	var player: Node = await _place_player_near(room, wp, -24.0)
 	_check(bool(wp.call("is_player_near")) and hint_panel.visible, "玩家靠近 point_a 自动显示交互提示")
-	_check(str(wp.call("get_hint_text")) == "需先在另一端激活石碑", "未连通 point_a 提示文本=「需先在另一端激活石碑」（实际：%s）" % str(wp.call("get_hint_text")))
+	_check(str(wp.call("get_hint_text")) == "需先激活后方石碑", "未连通 point_a 提示文本=「需先激活后方石碑」（实际：%s）" % str(wp.call("get_hint_text")))
 	var before_room: String = str(gs.get("current_room_id"))
 	room.call("handle_modal_input", _interact_key())
 	await _frames(3)
 	_check(str(gs.get("current_room_id")) == before_room and not bool(gs.call("is_warp_pair_unlocked", pid)) and (gs.get("unlocked_warp_pairs") as Dictionary).is_empty(),
 		"按 E 交互：未开启前无法传送，pair 仍锁闭，房间不变")
-	_check(str(wp.call("get_last_interact_message")) == "需先在另一端激活石碑", "拒绝交互并记录提示「需先在另一端激活石碑」")
+	_check(str(wp.call("get_last_interact_message")) == "需先激活后方石碑", "拒绝交互并记录提示「需先激活后方石碑」")
 	_check((player as Node2D).global_position.is_equal_approx((wp as Node2D).global_position + Vector2(-24.0, 0.0)), "拒传后玩家位置未被瞬移")
 	_check((room.call("get_paired_warp_point", pid, "a") as Node) == wp and room.call("get_paired_warp_point", pid, "b") == null, "get_paired_warp_point 端点查询正确")
 	_check((player as Node2D).global_position.x > 0.0 and (player as Node2D).global_position.x < float((dl.call("get_room", ra) as Dictionary).get("width", 1.0)), "测试夹具：玩家位于可走地面")

@@ -24,6 +24,7 @@ const TYPE_ITEMS: Dictionary = {
 	"spear": "wpn_ch1_patrol_spear",
 	"greatsword": "wpn_ch1_xuanmo_greatsword",
 	"axe": "wpn_v9_iron_axe",
+	"hammer": "wpn_ch1_warhammer",
 	"ranged_dart": "wpn_v9_bamboo_dart",
 }
 const WEAPON_SFX_EXPECT: Dictionary = {
@@ -31,12 +32,13 @@ const WEAPON_SFX_EXPECT: Dictionary = {
 	"spear": {"swing": "sfx.weapon.spear.swing", "hit": "sfx.weapon.spear.hit", "combo": 1.0, "fallback_swing": "swing-light-1.ogg", "fallback_hit": "hit-flesh-1.ogg"},
 	"greatsword": {"swing": "sfx.weapon.greatsword.swing", "hit": "sfx.weapon.greatsword.hit", "combo": 1.0, "fallback_swing": "swing-heavy-1.ogg", "fallback_hit": "hit-heavy-thud-1.ogg"},
 	"axe": {"swing": "sfx.weapon.axe.swing", "hit": "sfx.weapon.axe.hit", "combo": 1.0, "fallback_swing": "swing-heavy-1.ogg", "fallback_hit": "hit-heavy-thud-1.ogg"},
+	"hammer": {"swing": "sfx.weapon.hammer.swing", "hit": "sfx.weapon.hammer.hit", "combo": 1.0, "fallback_swing": "swing-charge-1.ogg", "fallback_hit": "hit-heavy-thud-1.ogg"},
 	"ranged_dart": {"swing": "sfx.weapon.ranged_dart.cast", "hit": "sfx.weapon.ranged_dart.hit", "combo": 1.0, "fallback_swing": "dash-whoosh-1.ogg", "fallback_hit": "hit-flesh-1.ogg"},
 }
 const LEGACY_CASES: Array = [
-	{"legacy": "pro_03_shortcut", "pair": "pro_03_duanbi_pair", "a_room": "pro_03", "b_room": "pro_02", "a_x": 1806.0, "b_x": 1450.0, "chapter": "ch0_prologue"},
-	{"legacy": "ch1_01_lamp_shortcut", "pair": "ch1_01_lamp_pair", "a_room": "ch1_01", "b_room": "camp_temple", "a_x": 1540.0, "b_x": 338.0, "chapter": "ch1"},
-	{"legacy": "ch1_03_ferry_shortcut", "pair": "ch1_03_ferry_pair", "a_room": "ch1_03", "b_room": "ch1_02", "a_x": 1470.0, "b_x": 1560.0, "chapter": "ch1"},
+	{"legacy": "pro_03_shortcut", "pair": "pro_03_duanbi_pair", "a_room": "pro_02", "b_room": "pro_03", "a_x": 1450.0, "b_x": 1806.0, "chapter": "ch0_prologue"},
+	{"legacy": "ch1_01_lamp_shortcut", "pair": "ch1_01_lamp_pair", "a_room": "camp_temple", "b_room": "ch1_01", "a_x": 338.0, "b_x": 1540.0, "chapter": "ch1"},
+	{"legacy": "ch1_03_ferry_shortcut", "pair": "ch1_03_ferry_pair", "a_room": "ch1_02", "b_room": "ch1_03", "a_x": 1560.0, "b_x": 1470.0, "chapter": "ch1"},
 ]
 
 var _failures: Array[String] = []
@@ -576,12 +578,12 @@ func _test_1_hud_compact_five_zones() -> void:
 func _test_2_hud_hints_above_player_and_layer() -> void:
 	print("--- 2. 交互提示：Z-Index 高于角色 + 锚定主角头顶上方安全区（石碑/NPC/告示/引魂灯/宝箱） ---")
 	ics.call("simulate_device_input", KB)
-	# 石碑提示（ch1_01 point_a 未激活）
-	var room: Node = await _open_room("ch1_01")
+	# 石碑提示（camp_temple point_a 未激活；V9.4 point_a=前侧早到达端 camp_temple）
+	var room: Node = await _open_room("camp_temple")
 	await _clear_enemies()
 	var player_node: Node = room.get("player") as Node
 	var wp: Node = room.call("get_paired_warp_point", "ch1_01_lamp_pair", "a") as Node
-	_check(wp != null, "ch1_01 存在 ch1_01_lamp_pair point_a 石碑实体")
+	_check(wp != null, "camp_temple 存在 ch1_01_lamp_pair point_a 石碑实体")
 	if wp != null:
 		(player_node as Node2D).global_position = (wp as Node2D).global_position + Vector2(-22.0, 0.0)
 		(player_node as Node2D).set("velocity", Vector2.ZERO)
@@ -590,7 +592,7 @@ func _test_2_hud_hints_above_player_and_layer() -> void:
 		wp.call("set_player_near", true)
 		await _frames(2)
 		var hint: PanelContainer = wp.call("get_hint_panel") as PanelContainer
-		_check(str(wp.call("get_hint_text")) == "需先在另一端激活石碑", "石碑未激活提示文本=「需先在另一端激活石碑」（%s）" % str(wp.call("get_hint_text")))
+		_check(str(wp.call("get_hint_text")) == "需先激活后方石碑", "石碑未激活提示文本=「需先激活后方石碑」（%s）" % str(wp.call("get_hint_text")))
 		_assert_hint_above_player("传送石碑提示", hint, wp as Node2D, room)
 	# 宝箱提示（ch1_01 高台素木匣）
 	var chests: Array = room.get("chests") as Array
@@ -659,19 +661,19 @@ func _test_3_weapon_sfx_data_and_runtime() -> void:
 	var by_type: Dictionary = {}
 	for t_v in (tdoc.get("templates", []) as Array):
 		by_type[str((t_v as Dictionary).get("type_id", ""))] = t_v as Dictionary
-	var tpl_tags_ok: bool = by_type.size() == 5
+	var tpl_tags_ok: bool = by_type.size() == 6
 	for tid in WEAPON_SFX_EXPECT.keys():
 		var exp: Dictionary = WEAPON_SFX_EXPECT[tid] as Dictionary
 		var tpl: Dictionary = by_type.get(tid, {}) as Dictionary
 		if str(tpl.get("sfx_swing_tag", "")) != str(exp["swing"]) or str(tpl.get("sfx_hit_tag", "")) != str(exp["hit"]):
 			tpl_tags_ok = false
 			_failures.append("模板 %s sfx_swing_tag/sfx_hit_tag 不符" % tid)
-	_check(tpl_tags_ok, "weapon_templates.json 5 类模板各自绑定独立 sfx_swing_tag / sfx_hit_tag（sword/spear/greatsword/axe/ranged_dart）")
+	_check(tpl_tags_ok, "weapon_templates.json 6 类模板各自绑定独立 sfx_swing_tag / sfx_hit_tag（sword/spear/greatsword/axe/hammer/ranged_dart）")
 	var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/sfx_config.json")) as Dictionary
 	var slots: Dictionary = cfg.get("slots", {}) as Dictionary
 	_check(str(cfg.get("schema", "")) == "sfx_config_v1" and (cfg.get("buses", []) as Array) == ["Master", "BGM", "SFX", "UI", "Ambience"]
-		and (cfg.get("locked_slots", []) as Array).size() == 11 and (cfg.get("reserved_slots", []) as Array).size() == 7 and slots.size() == 28,
-		"sfx_config.json 保留 5 总线 / 11 锁定槽 / 7 预留槽 + 新增 10 武器槽（共 28）")
+		and (cfg.get("locked_slots", []) as Array).size() == 11 and (cfg.get("reserved_slots", []) as Array).size() == 7 and slots.size() == 30,
+		"sfx_config.json 保留 5 总线 / 11 锁定槽 / 7 预留槽 + 新增 12 武器槽（共 30）")
 	var cfg_slots_ok: bool = true
 	var pending_paths: Array[String] = []
 	var fallback_ok: bool = true
@@ -718,11 +720,11 @@ func _test_3_weapon_sfx_data_and_runtime() -> void:
 			if not str(src.get("license", "")).contains("CC0") or str(src.get("url", "")).is_empty():
 				cfg_slots_ok = false
 			ranges[slot_name] = [pmin, pmax, fbs.duplicate()]
-	_check(cfg_slots_ok, "10 武器槽 schema 完整：pitch_min<max / volume_db / 冷却 0.04~0.08s / ±6% / ±1.5dB / pending_file 热替换路径 / 状态 todo / CC0 来源")
+	_check(cfg_slots_ok, "12 武器槽 schema 完整：pitch_min<max / volume_db / 冷却 0.04~0.08s / ±6% / ±1.5dB / pending_file 热替换路径 / 状态 todo / CC0 来源")
 	var uniq_pending: Dictionary = {}
 	for pp in pending_paths:
 		uniq_pending[pp] = true
-	_check(uniq_pending.size() == 10 and fallback_ok, "10 个待替换文件路径互不相同且全部缺失时回退真实 48kHz CC0 OGG 录音（非合成、非占位）")
+	_check(uniq_pending.size() == 12 and fallback_ok, "12 个待替换文件路径互不相同且全部缺失时回退真实 48kHz CC0 OGG 录音（非合成、非占位）")
 	var slots_diff_ok: bool = true
 	var sw_s: Array = ranges.get("sfx.weapon.sword.swing", []) as Array
 	var sp_s: Array = ranges.get("sfx.weapon.spear.swing", []) as Array
@@ -730,20 +732,26 @@ func _test_3_weapon_sfx_data_and_runtime() -> void:
 	var gs_h: Array = ranges.get("sfx.weapon.greatsword.hit", []) as Array
 	var ax_s: Array = ranges.get("sfx.weapon.axe.swing", []) as Array
 	var ax_h: Array = ranges.get("sfx.weapon.axe.hit", []) as Array
+	var hm_s: Array = ranges.get("sfx.weapon.hammer.swing", []) as Array
+	var hm_h: Array = ranges.get("sfx.weapon.hammer.hit", []) as Array
 	var rd_s: Array = ranges.get("sfx.weapon.ranged_dart.cast", []) as Array
-	if sw_s.is_empty() or sp_s.is_empty() or gs_s.is_empty() or gs_h.is_empty() or ax_s.is_empty() or ax_h.is_empty() or rd_s.is_empty():
+	if sw_s.is_empty() or sp_s.is_empty() or gs_s.is_empty() or gs_h.is_empty() or ax_s.is_empty() or ax_h.is_empty() or hm_s.is_empty() or hm_h.is_empty() or rd_s.is_empty():
 		slots_diff_ok = false
 	else:
 		if not (float(sp_s[0]) > float(sw_s[0]) and float(sp_s[1]) >= float(sw_s[1])):
 			slots_diff_ok = false
-		# 确定性 config 区间轻重层级（不依赖随机抽样）：斧头 swing/hit 上限均严格低于大剑下限（零重叠），长剑/长枪/暗器高于重武器
+		# 确定性 config 区间轻重层级（零重叠）：锤 < 斧 < 大剑 < 长剑 < 长枪 < 暗器
 		if not (float(ax_s[0]) >= 0.70 and float(ax_s[1]) <= 0.76 and float(gs_s[0]) >= 0.80 and float(gs_s[1]) <= 0.88 \
+			and float(hm_s[0]) >= 0.60 and float(hm_s[1]) <= 0.66 and float(hm_h[0]) >= 0.62 and float(hm_h[1]) <= 0.68 \
+			and float(hm_s[1]) < float(ax_s[0]) and float(hm_h[1]) < float(ax_h[0]) \
 			and float(ax_s[1]) < float(gs_s[0]) and float(ax_h[1]) < float(gs_h[0]) \
 			and float(gs_s[1]) < float(sw_s[0]) and float(sp_s[0]) > float(gs_s[1]) and float(rd_s[0]) > float(sw_s[1])):
 			slots_diff_ok = false
 		if not (float(rd_s[0]) >= 1.14 and float(rd_s[1]) >= 1.24):
 			slots_diff_ok = false
-	_check(slots_diff_ok, "音高 config 区间确定性轻重层级（零重叠）：长剑 %.2f~%.2f / 长枪 %.2f~%.2f / 大剑 swing %.2f~%.2f·hit %.2f~%.2f / 斧头 swing %.2f~%.2f·hit %.2f~%.2f（axe.max < greatsword.min）/ 暗器 %.2f~%.2f" % [
+	_check(slots_diff_ok, "音高 config 区间确定性轻重层级（零重叠）：重锤 swing %.2f~%.2f·hit %.2f~%.2f（hammer.max < axe.min）/ 长剑 %.2f~%.2f / 长枪 %.2f~%.2f / 大剑 swing %.2f~%.2f·hit %.2f~%.2f / 斧头 swing %.2f~%.2f·hit %.2f~%.2f（axe.max < greatsword.min）/ 暗器 %.2f~%.2f" % [
+		float(hm_s[0]) if hm_s.size() > 0 else 0.0, float(hm_s[1]) if hm_s.size() > 1 else 0.0,
+		float(hm_h[0]) if hm_h.size() > 0 else 0.0, float(hm_h[1]) if hm_h.size() > 1 else 0.0,
 		float(sw_s[0]) if sw_s.size() > 0 else 0.0, float(sw_s[1]) if sw_s.size() > 1 else 0.0,
 		float(sp_s[0]) if sp_s.size() > 0 else 0.0, float(sp_s[1]) if sp_s.size() > 1 else 0.0,
 		float(gs_s[0]) if gs_s.size() > 0 else 0.0, float(gs_s[1]) if gs_s.size() > 1 else 0.0,
@@ -753,13 +761,13 @@ func _test_3_weapon_sfx_data_and_runtime() -> void:
 		float(rd_s[0]) if rd_s.size() > 0 else 0.0, float(rd_s[1]) if rd_s.size() > 1 else 0.0])
 	am.call("reload_sfx_config")
 	var am_slots: Array = am.call("get_sfx_slot_ids") as Array
-	var all_slots_loaded: bool = am_slots.size() == 28
+	var all_slots_loaded: bool = am_slots.size() == 30
 	for tid3 in WEAPON_SFX_EXPECT.keys():
 		var exp3: Dictionary = WEAPON_SFX_EXPECT[tid3] as Dictionary
 		for kk in ["swing", "hit"]:
 			if not am_slots.has(str(exp3[kk])) or (am.call("get_sfx_slot_def", str(exp3[kk])) as Dictionary).is_empty():
 				all_slots_loaded = false
-	_check(all_slots_loaded, "AudioManager.reload_sfx_config 后可读取全部 10 个武器独立槽位")
+	_check(all_slots_loaded, "AudioManager.reload_sfx_config 后可读取全部 12 个武器独立槽位")
 	# 静态守卫：严禁硬编码映射 / 合成波
 	var p_src: String = FileAccess.get_file_as_string("res://scenes/player/Player.gd")
 	var wp_src: String = FileAccess.get_file_as_string("res://scripts/vfx/WeaponProjectile.gd")
@@ -801,7 +809,7 @@ func _test_3_weapon_sfx_data_and_runtime() -> void:
 	var seen_hit_slots: Dictionary = {}
 	var runtime_ok: bool = true
 	var recorded_norm: Dictionary = {}
-	for tid4 in ["sword", "spear", "greatsword", "axe", "ranged_dart"]:
+	for tid4 in ["sword", "spear", "greatsword", "axe", "hammer", "ranged_dart"]:
 		var exp4: Dictionary = WEAPON_SFX_EXPECT[tid4] as Dictionary
 		var is_ranged: bool = tid4 == "ranged_dart"
 		gs.set("ink_intent", 100.0)
@@ -886,17 +894,18 @@ func _test_3_weapon_sfx_data_and_runtime() -> void:
 		gs.call("cancel_hitstop")
 		Engine.time_scale = 1.0
 		await _frames(1)
-	_check(runtime_ok, "5 类武器实测攻击分别读取各自独立 sfx_swing_tag/sfx_hit_tag：槽名/真实 CC0 回退路径/组合音高倍率 0.94/1.00/1.07/±6% 抖动/±1.5dB/冷却 0.04~0.08s 全部正确且零串槽")
-	_check(seen_swing_slots.size() == 5 and seen_hit_slots.size() == 5 and not seen_swing_slots.has("sfx.weapon.sword.hit"),
-		"5 类 swing/cast 槽与 5 类 hit 槽各 5 个互不相同（实捕获 swing=%d hit=%d）" % [seen_swing_slots.size(), seen_hit_slots.size()])
+	_check(runtime_ok, "6 类武器实测攻击分别读取各自独立 sfx_swing_tag/sfx_hit_tag：槽名/真实 CC0 回退路径/组合音高倍率 0.94/1.00/1.07/±6% 抖动/±1.5dB/冷却 0.04~0.08s 全部正确且零串槽")
+	_check(seen_swing_slots.size() == 6 and seen_hit_slots.size() == 6 and not seen_swing_slots.has("sfx.weapon.sword.hit"),
+		"6 类 swing/cast 槽与 6 类 hit 槽各 6 个互不相同（实捕获 swing=%d hit=%d）" % [seen_swing_slots.size(), seen_hit_slots.size()])
 	# 确定性区间校验：绝不对单次随机抽样值做严格大小排序；仅验证实测采样值归一化后落在各自 config 区间内，
 	# 轻重层级由上方 config 的 pitch_min/pitch_max（axe.max < greatsword.min）确定性断言
-	var norm_bounds_ok: bool = recorded_norm.size() == 5
+	var norm_bounds_ok: bool = recorded_norm.size() == 6
 	var norm_slots_map: Dictionary = {
 		"sword": "sfx.weapon.sword.swing",
 		"spear": "sfx.weapon.spear.swing",
 		"greatsword": "sfx.weapon.greatsword.swing",
 		"axe": "sfx.weapon.axe.swing",
+		"hammer": "sfx.weapon.hammer.swing",
 		"ranged_dart": "sfx.weapon.ranged_dart.cast",
 	}
 	for tid5 in norm_slots_map.keys():
@@ -904,9 +913,9 @@ func _test_3_weapon_sfx_data_and_runtime() -> void:
 		var nv: float = float(recorded_norm.get(tid5, -1.0))
 		if rr_v.size() < 2 or nv < float(rr_v[0]) - 0.001 or nv > float(rr_v[1]) + 0.001:
 			norm_bounds_ok = false
-	_check(norm_bounds_ok, "实测采样音高（归一化）均落在各武器 config pitch_min~max 区间内：长剑 %.3f / 长枪 %.3f / 大剑 %.3f / 斧头 %.3f / 暗器 %.3f" % [
+	_check(norm_bounds_ok, "实测采样音高（归一化）均落在各武器 config pitch_min~max 区间内：长剑 %.3f / 长枪 %.3f / 大剑 %.3f / 斧头 %.3f / 重锤 %.3f / 暗器 %.3f" % [
 		float(recorded_norm.get("sword", 0.0)), float(recorded_norm.get("spear", 0.0)), float(recorded_norm.get("greatsword", 0.0)),
-		float(recorded_norm.get("axe", 0.0)), float(recorded_norm.get("ranged_dart", 0.0))])
+		float(recorded_norm.get("axe", 0.0)), float(recorded_norm.get("hammer", 0.0)), float(recorded_norm.get("ranged_dart", 0.0))])
 	# 武器槽同音冷却实际生效
 	am.call("reset_sfx_slot_cooldowns")
 	am.call("clear_sfx_slot_log")
@@ -994,14 +1003,14 @@ func _test_4_steles_legacy_replacement_and_behavior() -> void:
 		await _frames(3)
 		wp_a.call("set_player_near", true)
 		await _frames(2)
-		_check(str(wp_a.call("get_hint_text")) == "需先在另一端激活石碑" and bool((wp_a.call("get_hint_panel") as Control).visible),
-			"%s 未激活 point_a 靠近提示「需先在另一端激活石碑」" % a_room)
+		_check(str(wp_a.call("get_hint_text")) == "需先激活后方石碑" and bool((wp_a.call("get_hint_panel") as Control).visible),
+			"%s 未激活 point_a 靠近提示「需先激活后方石碑」" % a_room)
 		_assert_hint_above_player("%s point_a 提示" % a_room, wp_a.call("get_hint_panel") as Control, wp_a as Node2D, room_a)
 		var before_room: String = str(gs.get("current_room_id"))
 		room_a.call("handle_modal_input", _interact_key())
 		await _frames(3)
 		_check(str(gs.get("current_room_id")) == before_room and not bool(gs.call("is_warp_pair_unlocked", pid)) and (gs.get("unlocked_warp_pairs") as Dictionary).is_empty()
-			and str(wp_a.call("get_last_interact_message")) == "需先在另一端激活石碑",
+			and str(wp_a.call("get_last_interact_message")) == "需先激活后方石碑",
 			"%s 未开 point_b 前按 E 拒传（房间不变，未写入 unlocked_warp_pairs）" % a_room)
 		_cancel_stop()
 		await _close_room(room_a)
@@ -1090,13 +1099,13 @@ func _test_4_steles_legacy_replacement_and_behavior() -> void:
 		_remove_tmp(TMP_SAVE)
 		_remove_tmp(TMP_OLD_SAVE)
 
-	# ---- 真实 E + SceneRouter 双向淡入淡出 + 落点短无敌（ch1_01_lamp_pair） ----
+	# ---- 真实 E + SceneRouter 双向淡入淡出 + 落点短无敌（ch1_01_lamp_pair：A=camp_temple 前侧 / B=ch1_01 后侧） ----
 	gs.call("start_new_journey")
 	gs.call("set_difficulty", "normal", "title")
 	gs.set("difficulty_id", "normal")
 	var pid_lamp: String = "ch1_01_lamp_pair"
 	gs.call("unlock_warp_pair", pid_lamp, false)
-	var room_e1: Node = await _open_room("ch1_01", false)
+	var room_e1: Node = await _open_room("camp_temple", false)
 	await _clear_enemies()
 	var pe1: Node = room_e1.get("player") as Node
 	var wpa: Node = room_e1.call("get_paired_warp_point", pid_lamp, "a") as Node
@@ -1110,14 +1119,14 @@ func _test_4_steles_legacy_replacement_and_behavior() -> void:
 	room_e1.queue_free()
 	await _wait_transition_done()
 	var room_e2: Node = current_scene
-	_check(room_e2 != null and is_instance_valid(room_e2) and str(gs.get("current_room_id")) == "camp_temple",
-		"A→B 真实按 E + SceneRouter 淡入淡出切至 camp_temple（%s）" % str(gs.get("current_room_id")))
+	_check(room_e2 != null and is_instance_valid(room_e2) and str(gs.get("current_room_id")) == "ch1_01",
+		"A→B 真实按 E + SceneRouter 淡入淡出自 camp_temple 切至 ch1_01（%s）" % str(gs.get("current_room_id")))
 	if room_e2 != null:
 		await _frames(2)
 		var pe2: Node = room_e2.get("player") as Node
 		var pos2: Vector2 = (pe2 as Node2D).global_position
-		_check(absf(pos2.x - 306.0) <= 2.0 and absf(pos2.y - 230.0) <= 6.0 and _landing_safe("camp_temple", 306.0),
-			"落地精准安全（camp_temple x=%.1f，预期 306=338-32）" % pos2.x)
+		_check(absf(pos2.x - 1506.0) <= 2.0 and absf(pos2.y - 230.0) <= 6.0 and _landing_safe("ch1_01", 1506.0),
+			"落地精准安全（ch1_01 x=%.1f，预期 1506=1540-34）" % pos2.x)
 		_check(bool(pe2.call("is_invulnerable")) and float(pe2.call("get_invulnerability_remaining")) > 0.18 and float(pe2.call("get_invulnerability_remaining")) <= 0.50,
 			"落地淡入后带 ~0.45s 短无敌（剩余 %.2fs）" % float(pe2.call("get_invulnerability_remaining")))
 		var hp0: int = int(gs.get("current_hp"))
@@ -1135,15 +1144,15 @@ func _test_4_steles_legacy_replacement_and_behavior() -> void:
 		room_e2.call("handle_modal_input", _interact_key())
 		await _wait_transition_done()
 		var room_e3: Node = current_scene
-		_check(room_e3 != null and is_instance_valid(room_e3) and str(gs.get("current_room_id")) == "ch1_01",
-			"B→A 真实按 E + SceneRouter 淡入淡出切回 ch1_01（%s）" % str(gs.get("current_room_id")))
+		_check(room_e3 != null and is_instance_valid(room_e3) and str(gs.get("current_room_id")) == "camp_temple",
+			"B→A 真实按 E + SceneRouter 淡入淡出切回 camp_temple（%s）" % str(gs.get("current_room_id")))
 		if room_e3 != null:
 			await _frames(2)
 			var pe3: Node = room_e3.get("player") as Node
 			var pos3: Vector2 = (pe3 as Node2D).global_position
-			_check(absf(pos3.x - 1506.0) <= 2.0 and absf(pos3.y - 230.0) <= 6.0 and _landing_safe("ch1_01", 1506.0)
+			_check(absf(pos3.x - 306.0) <= 2.0 and absf(pos3.y - 230.0) <= 6.0 and _landing_safe("camp_temple", 306.0)
 				and bool(pe3.call("is_invulnerable")),
-				"B→A 落地精准安全（ch1_01 x=%.1f，预期 1506=1540-34）+ 短无敌" % pos3.x)
+				"B→A 落地精准安全（camp_temple x=%.1f，预期 306=338-32）+ 短无敌" % pos3.x)
 			var mm3: Node = (room_e3.get("hud") as Node).call("get_minimap") as Node
 			await _frames(2)
 			_check(str(mm3.call("get_warp_state", pid_lamp, "a")) == "lit" and str(mm3.call("get_warp_state", pid_lamp, "b")) == "lit",
@@ -1170,37 +1179,54 @@ func _test_5_prologue_gate_and_same_chapter_rules() -> void:
 	gs.call("set_current_room", "pro_02")
 	var room_p2: Node = await _open_room("pro_02", false)
 	await _clear_enemies()
-	var wp_pb: Node = room_p2.call("get_paired_warp_point", "pro_03_duanbi_pair", "b") as Node
-	_check(wp_pb != null and str(wp_pb.call("get_visual_state")) == "locked", "pro_02 挂出序章内部配对 pro_03_duanbi_pair point_b（初始锁闭）")
+	var wp_pa: Node = room_p2.call("get_paired_warp_point", "pro_03_duanbi_pair", "a") as Node
+	_check(wp_pa != null and str(wp_pa.call("get_visual_state")) == "locked", "pro_02 挂出序章内部配对 pro_03_duanbi_pair 前侧 point_a（初始锁闭）")
 	var pp2: Node = room_p2.get("player") as Node
-	if wp_pb != null:
-		(pp2 as Node2D).global_position = (wp_pb as Node2D).global_position + Vector2(-22.0, 0.0)
+	if wp_pa != null:
+		(pp2 as Node2D).global_position = (wp_pa as Node2D).global_position + Vector2(-22.0, 0.0)
 		pp2.set("controls_enabled", false)
+		wp_pa.call("set_player_near", true)
+		await _frames(2)
+		_check(not bool(wp_pa.call("try_interact")) and str(wp_pa.call("get_last_interact_message")) == "需先激活后方石碑",
+			"pro_02 前侧 point_a 未激活后侧 point_b 前拒传（需先激活后方石碑）")
+	await _close_room(room_p2)
+	gs.call("set_current_room", "pro_03")
+	var room_p3: Node = await _open_room("pro_03", false)
+	await _clear_enemies()
+	var wp_pb: Node = room_p3.call("get_paired_warp_point", "pro_03_duanbi_pair", "b") as Node
+	_check(wp_pb != null and str(wp_pb.call("get_visual_state")) == "locked", "pro_03 挂出序章内部配对 pro_03_duanbi_pair 后侧 point_b（初始锁闭）")
+	var pp3: Node = room_p3.get("player") as Node
+	if wp_pb != null:
+		(pp3 as Node2D).global_position = (wp_pb as Node2D).global_position + Vector2(-22.0, 0.0)
+		(pp3 as Node2D).set("velocity", Vector2.ZERO)
+		pp3.set("controls_enabled", false)
+		await _frames(3)
 		wp_pb.call("set_player_near", true)
 		await _frames(2)
 		var unlocked_p: bool = bool(wp_pb.call("try_interact"))
 		await _frames(2)
 		_check(unlocked_p and bool(gs.call("is_warp_pair_unlocked", "pro_03_duanbi_pair")) and not bool(gs.get("prologue_cleared")),
-			"序章未通关时可在 pro_02 激活序章内部石碑 point_b（不改变 prologue_cleared）")
-		var mm_p2: Node = (room_p2.get("hud") as Node).call("get_minimap") as Node
+			"序章未通关时可在 pro_03 激活序章内部石碑 point_b（不改变 prologue_cleared）")
+		var mm_p3: Node = (room_p3.get("hud") as Node).call("get_minimap") as Node
 		await _frames(2)
-		_check(str(mm_p2.call("get_warp_state", "pro_03_duanbi_pair", "a")) == "lit" and str(mm_p2.call("get_warp_state", "pro_03_duanbi_pair", "b")) == "lit",
+		_check(str(mm_p3.call("get_warp_state", "pro_03_duanbi_pair", "a")) == "lit" and str(mm_p3.call("get_warp_state", "pro_03_duanbi_pair", "b")) == "lit",
 			"序章小地图同步显示内部石碑对两端亮标")
+		# B(pro_03) → A(pro_02)：落点 1414；再 A(pro_02) → B(pro_03)：落点 1836
 		var req_p_ba: bool = bool(gs.call("request_warp_pair", "pro_03_duanbi_pair", "b"))
 		var pend_p_ba: Variant = gs.get("pending_warp_landing")
-		_check(req_p_ba and str(gs.get("current_room_id")) == "pro_03" and typeof(pend_p_ba) == TYPE_VECTOR2
-			and absf((pend_p_ba as Vector2).x - 1836.0) <= 1.0 and _landing_safe("pro_03", 1836.0),
-			"pro_02→pro_03 序章内部石碑互传成功，落点安全（1836，避开断崖/裂隙/出口）")
+		_check(req_p_ba and str(gs.get("current_room_id")) == "pro_02" and typeof(pend_p_ba) == TYPE_VECTOR2
+			and absf((pend_p_ba as Vector2).x - 1414.0) <= 1.0 and _landing_safe("pro_02", 1414.0),
+			"pro_03→pro_02 序章内部石碑反向互传成功，落点安全（1414）")
 		var req_p_ab: bool = bool(gs.call("request_warp_pair", "pro_03_duanbi_pair", "a"))
 		var pend_p_ab: Variant = gs.get("pending_warp_landing")
-		_check(req_p_ab and str(gs.get("current_room_id")) == "pro_02" and typeof(pend_p_ab) == TYPE_VECTOR2
-			and absf((pend_p_ab as Vector2).x - 1414.0) <= 1.0 and _landing_safe("pro_02", 1414.0),
-			"pro_03→pro_02 序章内部石碑反向互传成功，落点安全（1414）")
+		_check(req_p_ab and str(gs.get("current_room_id")) == "pro_03" and typeof(pend_p_ab) == TYPE_VECTOR2
+			and absf((pend_p_ab as Vector2).x - 1836.0) <= 1.0 and _landing_safe("pro_03", 1836.0),
+			"pro_02→pro_03 序章内部石碑正向互传成功，落点安全（1836，避开断崖/裂隙/出口）")
 		gs.set("has_pending_warp_landing", false)
 		_check(str(gs.get("current_chapter_id")) == "ch0_prologue" and not bool(gs.get("prologue_cleared"))
 			and not bool(gs.call("is_teleport_unlocked", "camp_temple")) and not bool(gs.call("is_teleport_unlocked", "ch1_01")),
 			"序章内部传送不跨章、不污染第一章引魂灯、不置 prologue_cleared")
-	await _close_room(room_p2)
+	await _close_room(room_p3)
 
 	# 全图所有 pair / 传送入口在 pro_04 未杀焚门守卫前绝不可提前进第一章
 	gs.call("set_current_room", "pro_04")

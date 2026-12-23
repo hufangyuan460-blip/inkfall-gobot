@@ -990,7 +990,7 @@ func _test_5_rarity_visuals() -> void:
 			icons_ok = false
 		if str(e.get("epitaph", "")).is_empty() or int(e.get("mastery_max", 0)) <= 0 or str(e.get("mastery_passive_id", "")).is_empty():
 			names_ok = false
-	_check(eq.size() == 28, "28 件装备完整保留（18 件旧装备 + V9 新增 10 件多品质武器，实际 %d）" % eq.size())
+	_check(eq.size() == 29, "29 件装备完整保留（18 件旧装备 + V9/V9.4 新增 11 件多品质武器，实际 %d）" % eq.size())
 	var all_tiers: bool = true
 	for r2 in RARITY_HEX.keys():
 		if int(rarity_counts.get(r2, 0)) < 1:
@@ -1365,9 +1365,9 @@ func _test_8_retention() -> void:
 	for sidk in sfx_slots.keys():
 		if str((sfx_slots[sidk] as Dictionary).get("category", "")) == "weapon":
 			v92_weapon_slots += 1
-	_check(buses_cfg == ["Master", "BGM", "SFX", "UI", "Ambience"] and sfx_slots.size() == 28 and v92_weapon_slots == 10
+	_check(buses_cfg == ["Master", "BGM", "SFX", "UI", "Ambience"] and sfx_slots.size() == 30 and v92_weapon_slots == 12
 		and int(sfx_cfg.get("locked_file_count", 0)) == 10 and int(sfx_cfg.get("reserved_slot_count", 0)) == 7,
-		"sfx_config.json 保留 10 条锁定录音 / 7 预留槽 + V9.2 10 武器槽 = 28 槽 / 5 总线配置")
+		"sfx_config.json 保留 10 条锁定录音 / 7 预留槽 + V9.2/V9.4 12 武器槽 = 30 槽 / 5 总线配置")
 	var locked_metal_ok: bool = true
 	var forbidden: Array[String] = ["swing-light", "swing-heavy", "swing-charge", "hit-crit-metal", "parry-clang", "skill-q-sword-wave", "skill-f-sword-dance", "enemy-iron-golem"]
 	for sid2 in sfx_slots.keys():

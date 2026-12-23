@@ -14,6 +14,7 @@ var _gravity: float = 0.0
 var _vy: float = 0.0
 var _pierce: int = 0
 var _max_hits: int = 1
+var _angle_deg: float = 0.0
 var _damage: int = 8
 var _poise_damage: float = 1.0
 var _crit_chance: float = 0.2
@@ -45,14 +46,18 @@ var using_sheet: bool = false
 var _sheet_tag_ranges: Dictionary = {}
 
 
-func setup(def: Dictionary, step: Dictionary, facing: int, origin: Vector2, damage: int, crit_chance: float, crit_mult: float, p_id: String = "") -> void:
+func setup(def: Dictionary, step: Dictionary, facing: int, origin: Vector2, damage: int, crit_chance: float, crit_mult: float, p_id: String = "", angle_deg: float = 0.0, pierce_override: int = -1) -> void:
 	_rng.randomize()
 	projectile_id = p_id if not p_id.is_empty() else str(def.get("display_name", "ink_dart"))
 	_dir = 1 if facing >= 0 else -1
 	_speed = maxf(40.0, float(def.get("speed", 430.0)))
 	_lifetime = maxf(0.08, float(def.get("lifetime", 0.62)))
 	_gravity = float(def.get("gravity", 0.0))
-	_pierce = maxi(0, int(def.get("pierce", 0)))
+	_angle_deg = clampf(angle_deg, -75.0, 75.0)
+	if pierce_override >= 0:
+		_pierce = maxi(0, pierce_override)
+	else:
+		_pierce = maxi(0, int(def.get("pierce", 0)))
 	_max_hits = 1 + _pierce
 	_damage = maxi(1, damage)
 	_poise_damage = float(step.get("poise_damage", 1.0))
@@ -79,6 +84,9 @@ func setup(def: Dictionary, step: Dictionary, facing: int, origin: Vector2, dama
 	set_meta("lifetime", _lifetime)
 	set_meta("size", _size)
 	set_meta("pierce", _pierce)
+	set_meta("pierce_count", _pierce)
+	set_meta("max_hits", _max_hits)
+	set_meta("angle_deg", _angle_deg)
 	set_meta("damage", _damage)
 	set_meta("color_hex", str(def.get("color_hex", "#c9d6dc")))
 	set_meta("hit_sfx_tag", _hit_sfx_tag)
@@ -101,6 +109,9 @@ func get_projectile_info() -> Dictionary:
 		"lifetime": _lifetime,
 		"size": _size,
 		"pierce": _pierce,
+		"pierce_count": _pierce,
+		"max_hits": _max_hits,
+		"angle_deg": _angle_deg,
 		"damage": _damage,
 		"hits": hits_count,
 		"elapsed": _elapsed,
@@ -219,10 +230,14 @@ func _physics_process(delta: float) -> void:
 	_elapsed += delta
 	if using_sheet and sheet_frame_count > 1:
 		sheet_frame_index = _compute_sheet_frame_index()
-	global_position.x += float(_dir) * _speed * delta
+	# V9.4 散射角度：面向翻转时水平方向镜像，角度按 dir 映射为可见扇形
+	var ang_rad: float = deg_to_rad(_angle_deg) * float(_dir)
+	var vx: float = float(_dir) * cos(ang_rad) * _speed
+	var vy: float = sin(ang_rad) * _speed
+	global_position.x += vx * delta
 	if not is_zero_approx(_gravity):
 		_vy += _gravity * delta
-		global_position.y += _vy * delta
+	global_position.y += (vy + _vy) * delta
 	_check_hits()
 	queue_redraw()
 	if _expired:

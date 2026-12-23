@@ -225,28 +225,29 @@ func _run_all() -> void:
 	_check(map_ok, "6 块残碑/残卷全部布置对应第一章房间且坐标合法（序章 0 残卷）")
 
 	# ==================== 4. 捷径统一替换为配对传送石碑 + 持久化 ====================
+	# V9.4 语义校准：point_b（后侧解锁源）= ch1_01，point_a（前侧锁闭端）= camp_temple
 	var room_sc: Node = await _open_room("ch1_01")
 	_check((room_sc.find_children("ShortcutGate*", "", true, false) as Array).is_empty() and (room_sc.get("shortcut_gates") as Array).is_empty(),
 		"ch1_01 不再生成旧捷径铁门 ShortcutGate 节点")
-	var lamp_a: Node = room_sc.call("get_paired_warp_point", "ch1_01_lamp_pair", "a") as Node
-	_check(lamp_a != null and str(lamp_a.call("get_visual_state")) == "locked" and absf((lamp_a as Node2D).global_position.x - 1540.0) <= 1.0,
-		"ch1_01 原回荒灯亭铁门位置替换为配对石碑 point_a（未连通暗石锁闭）")
-	if lamp_a != null:
-		var spr_a0: Sprite2D = lamp_a.call("get_sprite") as Sprite2D
-		_check(spr_a0 != null and spr_a0.texture != null and spr_a0.texture.resource_path.ends_with("warp_stele_locked.png"),
-			"未连通 point_a 使用 V9.2 暗石冷灰符文像素石碑贴图")
-	await _close_room(room_sc)
-	var camp_sc: Node = await _open_room("camp_temple")
-	var lamp_b: Node = camp_sc.call("get_paired_warp_point", "ch1_01_lamp_pair", "b") as Node
-	_check(lamp_b != null and absf((lamp_b as Node2D).global_position.x - 338.0) <= 1.0, "camp_temple 挂出 ch1_01_lamp_pair point_b 后侧激活端")
+	var lamp_b: Node = room_sc.call("get_paired_warp_point", "ch1_01_lamp_pair", "b") as Node
+	_check(lamp_b != null and absf((lamp_b as Node2D).global_position.x - 1540.0) <= 1.0 and str(lamp_b.call("get_visual_state")) == "locked",
+		"ch1_01 挂出配对石碑 point_b 后侧解锁端（初始锁闭）")
 	if lamp_b != null:
+		var spr_b0: Sprite2D = lamp_b.call("get_sprite") as Sprite2D
+		_check(spr_b0 != null and spr_b0.texture != null and spr_b0.texture.resource_path.ends_with("warp_stele_locked.png"),
+			"未连通 point_b 使用 V9.2 暗石冷灰符文像素石碑贴图")
 		lamp_b.call("set_player_near", true)
 		var unlocked_ok: bool = bool(lamp_b.call("try_interact"))
 		_check(unlocked_ok and bool(gs.call("is_warp_pair_unlocked", "ch1_01_lamp_pair")) and bool((gs.get("unlocked_warp_pairs") as Dictionary).get("ch1_01_lamp_pair", false)),
 			"E 激活 point_b 永久写入 unlocked_warp_pairs（旧铁门→配对石碑）")
-		var spr_b0: Sprite2D = lamp_b.call("get_sprite") as Sprite2D
-		_check(spr_b0 != null and spr_b0.texture != null and spr_b0.texture.resource_path.ends_with("warp_stele_lit.png"),
+		var spr_b1: Sprite2D = lamp_b.call("get_sprite") as Sprite2D
+		_check(spr_b1 != null and spr_b1.texture != null and spr_b1.texture.resource_path.ends_with("warp_stele_lit.png"),
 			"已激活 point_b 使用 V9.2 暖琥珀发光符文像素石碑贴图")
+	await _close_room(room_sc)
+	var camp_sc: Node = await _open_room("camp_temple")
+	var lamp_a: Node = camp_sc.call("get_paired_warp_point", "ch1_01_lamp_pair", "a") as Node
+	_check(lamp_a != null and absf((lamp_a as Node2D).global_position.x - 338.0) <= 1.0 and str(lamp_a.call("get_visual_state")) == "lit",
+		"camp_temple 挂出 ch1_01_lamp_pair point_a 前侧端并随 point_b 激活点亮")
 	await _close_room(camp_sc)
 
 	gs.call("start_new_journey")
@@ -254,9 +255,9 @@ func _run_all() -> void:
 	gs.set("difficulty_id", "normal")
 	var room_sc2: Node = await _open_room("pro_03")
 	var guardian: Node = room_sc2.get_node_or_null("Enemy_pro_shortcut_guardian")
-	var pro_wp: Node = room_sc2.call("get_paired_warp_point", "pro_03_duanbi_pair", "a") as Node
+	var pro_wp: Node = room_sc2.call("get_paired_warp_point", "pro_03_duanbi_pair", "b") as Node
 	_check((room_sc2.get("shortcut_gates") as Array).is_empty() and guardian != null and pro_wp != null,
-		"pro_03 旧捷径铁门替换为序章内配对石碑（守门小精英保留作普通敌人，不再有铁门）")
+		"pro_03 旧捷径铁门替换为序章内配对石碑 point_b 解锁端（守门小精英保留作普通敌人，不再有铁门）")
 	_check(not bool(gs.call("is_warp_passage_allowed", "pro_03", "camp_temple")) and not bool(gs.call("is_warp_passage_allowed", "pro_03", "ch1_01")),
 		"pro_03 石碑仅限序章内部互传，严禁跨入第一章 camp_temple/ch1_*")
 	# 裂墙一次性状态与序章石碑存档（V8 序章无残卷）
@@ -280,15 +281,19 @@ func _run_all() -> void:
 	gs.set("difficulty_id", "normal")
 	var room_sc3: Node = await _open_room("ch1_03")
 	var heavy_g: Node = room_sc3.get_node_or_null("Enemy_ch1_ferry_heavy_guard")
-	var ferry_wp: Node = room_sc3.call("get_paired_warp_point", "ch1_03_ferry_pair", "a") as Node
+	var ferry_wp: Node = room_sc3.call("get_paired_warp_point", "ch1_03_ferry_pair", "b") as Node
 	_check((room_sc3.get("shortcut_gates") as Array).is_empty() and heavy_g != null and ferry_wp != null
-		and not bool(gs.call("is_warp_pair_unlocked", "ch1_03_ferry_pair")),
-		"ch1_03 旧古渡短捷径替换为 ch1_03_ferry_pair 石碑（重甲墨卫保留，石碑初始锁闭）")
-	if ferry_wp != null:
-		ferry_wp.call("set_player_near", true)
-		_check(not bool(ferry_wp.call("try_interact")) and str(ferry_wp.call("get_last_interact_message")) == "需先在另一端激活石碑",
-			"ch1_03 point_a 未激活前拒传并提示需先在另一端激活石碑")
+		and not bool(gs.call("is_warp_pair_unlocked", "ch1_03_ferry_pair")) and str(ferry_wp.call("get_visual_state")) == "locked",
+		"ch1_03 旧古渡短捷径替换为 ch1_03_ferry_pair 石碑 point_b 解锁端（重甲墨卫保留，石碑初始锁闭）")
 	await _close_room(room_sc3)
+	var room_sc4: Node = await _open_room("ch1_02")
+	var ferry_wp_a: Node = room_sc4.call("get_paired_warp_point", "ch1_03_ferry_pair", "a") as Node
+	_check(ferry_wp_a != null and str(ferry_wp_a.call("get_visual_state")) == "locked", "ch1_02 挂出 ch1_03_ferry_pair 前侧 point_a（未激活暗石锁闭）")
+	if ferry_wp_a != null:
+		ferry_wp_a.call("set_player_near", true)
+		_check(not bool(ferry_wp_a.call("try_interact")) and str(ferry_wp_a.call("get_last_interact_message")) == "需先激活后方石碑",
+			"ch1_02 point_a 未激活前拒传并提示需先激活后方石碑")
+	await _close_room(room_sc4)
 
 	# ==================== 5. 8+ 敌种 / 3 Boss 精英 / 皮肤路径 / 程序化动作 ====================
 	var expected_archetypes: Array[String] = ["sweep_servant", "red_blade_soldier", "talisman_archer", "tablet_shield_guard", "eave_ink_shadow", "miasma_lantern_wraith", "heavy_ink_guard", "duanbei_zhishi"]

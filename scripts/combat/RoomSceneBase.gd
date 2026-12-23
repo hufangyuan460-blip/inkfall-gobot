@@ -172,8 +172,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if active_boss != null or _boss_fight_active or _elite_boss_fight_active:
 		GameState.set_boss_fight_active(false)
-	GameState.set_skill_wheel_active(false)
-	GameState.clear_pause_sources()
+	# V9.4 场景卸载强制保底复位（time_scale=1.0 + paused=false + 清空所有请求）
+	GameState.reset_all_time_scale_and_pause("room_exit")
 	if GameState.screen_shake_requested.is_connected(_on_screen_shake_requested):
 		GameState.screen_shake_requested.disconnect(_on_screen_shake_requested)
 	if GameState.micro_zoom_requested.is_connected(_on_micro_zoom_requested):

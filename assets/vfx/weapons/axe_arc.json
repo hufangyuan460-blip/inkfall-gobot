@@ -361,9 +361,9 @@
   "sheet_path": "res://assets/vfx/weapons/axe_arc_sheet.png",
   "meta_path": "res://assets/vfx/weapons/axe_arc.json",
   "windup": 0.13,
-  "freeze": 0.065,
+  "freeze": 0.0653,
   "recovery": 0.21,
-  "active": 0.117,
+  "active": 0.1167,
   "timeline_reference": {
    "source": "weapon_templates.json combo_steps mean (windup / hitstop_ms→freeze / recovery)",
    "combo_step_count": 3,

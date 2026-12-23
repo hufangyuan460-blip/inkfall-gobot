@@ -38,18 +38,18 @@
       "chapter_id": "ch0_prologue",
       "label": "序章 · 外院断墙回碑",
       "point_a": {
-        "room_id": "pro_03",
-        "x": 1806,
-        "y": 230,
-        "label": "断墙回碑",
-        "landing_offset_x": 30
-      },
-      "point_b": {
         "room_id": "pro_02",
         "x": 1450,
         "y": 230,
         "label": "外院回碑",
         "landing_offset_x": -36
+      },
+      "point_b": {
+        "room_id": "pro_03",
+        "x": 1806,
+        "y": 230,
+        "label": "断墙回碑",
+        "landing_offset_x": 30
       }
     },
     {
@@ -57,18 +57,18 @@
       "chapter_id": "ch1",
       "label": "第一章 · 荒灯亭回碑",
       "point_a": {
-        "room_id": "ch1_01",
-        "x": 1540,
-        "y": 230,
-        "label": "驿道回灯碑",
-        "landing_offset_x": -34
-      },
-      "point_b": {
         "room_id": "camp_temple",
         "x": 338,
         "y": 230,
         "label": "荒灯亭回碑",
         "landing_offset_x": -32
+      },
+      "point_b": {
+        "room_id": "ch1_01",
+        "x": 1540,
+        "y": 230,
+        "label": "驿道回灯碑",
+        "landing_offset_x": -34
       }
     },
     {
@@ -76,18 +76,18 @@
       "chapter_id": "ch1",
       "label": "第一章 · 古渡回碑",
       "point_a": {
-        "room_id": "ch1_03",
-        "x": 1470,
-        "y": 230,
-        "label": "古渡残碑",
-        "landing_offset_x": 36
-      },
-      "point_b": {
         "room_id": "ch1_02",
         "x": 1560,
         "y": 230,
         "label": "止步坡回碑",
         "landing_offset_x": -34
+      },
+      "point_b": {
+        "room_id": "ch1_03",
+        "x": 1470,
+        "y": 230,
+        "label": "古渡残碑",
+        "landing_offset_x": 36
       }
     }
   ],

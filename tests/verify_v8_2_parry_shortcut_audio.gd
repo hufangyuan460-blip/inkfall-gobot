@@ -596,9 +596,9 @@ func _hint_text(gate: Node) -> String:
 func _test_5_shortcut_gates_bidirectional() -> void:
 	print("--- 5. V9.2 旧捷径铁门→配对传送石碑：无 ShortcutGate / 未开 B 锁 A / 开 B 双写 / A↔B 双向 / 持久化 / 旧档迁移 ---")
 	var cases: Array = [
-		{"rid": "pro_03", "legacy": "pro_03_shortcut", "pair": "pro_03_duanbi_pair", "a_room": "pro_03", "b_room": "pro_02", "a_x": 1806.0, "b_x": 1450.0},
-		{"rid": "ch1_01", "legacy": "ch1_01_lamp_shortcut", "pair": "ch1_01_lamp_pair", "a_room": "ch1_01", "b_room": "camp_temple", "a_x": 1540.0, "b_x": 338.0},
-		{"rid": "ch1_03", "legacy": "ch1_03_ferry_shortcut", "pair": "ch1_03_ferry_pair", "a_room": "ch1_03", "b_room": "ch1_02", "a_x": 1470.0, "b_x": 1560.0},
+		{"rid": "pro_02", "legacy": "pro_03_shortcut", "pair": "pro_03_duanbi_pair", "a_room": "pro_02", "b_room": "pro_03", "a_x": 1450.0, "b_x": 1806.0},
+		{"rid": "camp_temple", "legacy": "ch1_01_lamp_shortcut", "pair": "ch1_01_lamp_pair", "a_room": "camp_temple", "b_room": "ch1_01", "a_x": 338.0, "b_x": 1540.0},
+		{"rid": "ch1_02", "legacy": "ch1_03_ferry_shortcut", "pair": "ch1_03_ferry_pair", "a_room": "ch1_02", "b_room": "ch1_03", "a_x": 1560.0, "b_x": 1470.0},
 	]
 	for c_v in cases:
 		var c: Dictionary = c_v as Dictionary
@@ -625,13 +625,13 @@ func _test_5_shortcut_gates_bidirectional() -> void:
 			"%s point_a 未激活时暗石冷灰符文锁闭（warp_stele_locked.png）" % a_room)
 		_check(not bool(wp_a.call("is_unlocked")) and (wp_a.call("get_floating_seal") as CanvasItem).visible == false,
 			"%s point_a 未激活时顶部悬浮菱形印隐藏" % a_room)
-		# 未激活 point_b 前：靠近仅提示需先在另一端激活石碑，按 E 拒传
+		# 未激活 point_b 前：靠近仅提示需先激活后方石碑，按 E 拒传
 		var pa: Node = room_a.get("player") as Node
 		(pa as Node2D).global_position = (wp_a as Node2D).global_position + Vector2(-22.0, 0.0)
 		wp_a.call("set_player_near", true)
 		await _physics(2)
-		_check(str(wp_a.call("get_hint_text")) == "需先在另一端激活石碑", "%s 未连通 point_a 提示「需先在另一端激活石碑」（实际：%s）" % [a_room, str(wp_a.call("get_hint_text"))])
-		_check(not bool(wp_a.call("try_interact")) and str(wp_a.call("get_last_interact_message")) == "需先在另一端激活石碑",
+		_check(str(wp_a.call("get_hint_text")) == "需先激活后方石碑", "%s 未连通 point_a 提示「需先激活后方石碑」（实际：%s）" % [a_room, str(wp_a.call("get_hint_text"))])
+		_check(not bool(wp_a.call("try_interact")) and str(wp_a.call("get_last_interact_message")) == "需先激活后方石碑",
 			"%s 未开 point_b 前按 E 拒传并记录提示" % a_room)
 		_check(str(gs.get("current_room_id")) == a_room and (gs.get("unlocked_warp_pairs") as Dictionary).is_empty(),
 			"%s 拒绝后房间不变且未写入 unlocked_warp_pairs" % a_room)
@@ -742,7 +742,7 @@ func _test_6_audio_configs_and_files() -> void:
 	for wk in slots.keys():
 		if str((slots[wk] as Dictionary).get("category", "")) == "weapon":
 			weapon_slots_n += 1
-	_check(slots.size() == 28 and weapon_slots_n == 10, "sfx_config 共 28 槽（11 锁定 + 7 预留 + V9.2 10 武器独立槽）")
+	_check(slots.size() == 30 and weapon_slots_n == 12, "sfx_config 共 30 槽（11 锁定 + 7 预留 + V9.2/V9.4 12 武器独立槽）")
 	var locked_paths: Dictionary = {}
 	var slot_files_ok: bool = true
 	var slot_schema_ok: bool = true

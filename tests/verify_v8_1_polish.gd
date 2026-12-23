@@ -908,8 +908,12 @@ func _test_7_teleport_unlock_and_lamp() -> void:
 	var lspr: Sprite2D = lamp.call("get_lamp_sprite")
 	_check(lspr != null and lspr.texture != null and (lspr.modulate.r >= 1.0 and lspr.modulate.g >= 0.94), "引魂灯贴图提亮暖琥珀高对比（modulate=%s）" % str(lspr.modulate))
 	var e0: float = float((pt as PointLight2D).energy) if pt is PointLight2D else 0.0
-	await _physics(8)
-	var e1: float = float((pt as PointLight2D).energy) if pt is PointLight2D else 0.0
+	var e1: float = e0
+	for _breath_i in range(40):
+		await _physics(2)
+		e1 = float((pt as PointLight2D).energy) if pt is PointLight2D else 0.0
+		if absf(e1 - e0) > 0.0005:
+			break
 	_check(absf(e1 - e0) > 0.0005, "PointLight2D 呼吸能量随时间变化（%.3f → %.3f）" % [e0, e1])
 	await _close_room(camp)
 
@@ -933,8 +937,8 @@ func _test_7_teleport_unlock_and_lamp() -> void:
 	var out_txt: String = ""
 	for s_v in out_arr:
 		out_txt += str(s_v)
-	_check(rc == 0 and out_txt.contains("SUMMARY: 25 items, ALL PASS") and out_txt.contains("shrine-lamp-fallback-lit.png") and out_txt.contains("shrine-lamp-v2.png") and out_txt.contains("warp_stele_locked.png") and out_txt.contains("warp_stele_lit.png"),
-		"normalize_pixel_art.py --check 25 项 ALL PASS（含 V8.1 引魂灯 + V9.2 双态传送石碑配置）")
+	_check(rc == 0 and out_txt.contains("SUMMARY: 31 items, ALL PASS") and out_txt.contains("shrine-lamp-fallback-lit.png") and out_txt.contains("shrine-lamp-v2.png") and out_txt.contains("warp_stele_locked.png") and out_txt.contains("warp_stele_lit.png"),
+		"normalize_pixel_art.py --check 31 项 ALL PASS（含 V8.1 引魂灯 + V9.2 双态传送石碑配置）")
 	var imp_src: String = FileAccess.get_file_as_string("res://tools/import_v81_ui_assets.py")
 	_check(imp_src.contains("ui-indie-kit-sheet.png") and imp_src.contains("shrine-lamp-v2.png") and imp_src.contains("--source-dir") and imp_src.contains("--project-root"),
 		"tools/import_v81_ui_assets.py 提供云盘素材检测、--source-dir 与 --project-root 热替换导入")

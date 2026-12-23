@@ -34,7 +34,8 @@
             "trk_ch1_blank_tag": 7,
             "wpn_v9_iron_greatsword": 8,
             "wpn_v9_iron_axe": 8,
-            "wpn_v9_bamboo_dart": 8
+            "wpn_v9_bamboo_dart": 8,
+            "wpn_v9_iron_hammer": 8
           },
           "chapter_id": "ch0_prologue",
           "tier": "common"
@@ -68,7 +69,8 @@
             "med_ink_pill": 12,
             "wpn_v9_ink_dart": 16,
             "wpn_v9_frost_dart": 12,
-            "wpn_v9_breaker_axe": 14
+            "wpn_v9_breaker_axe": 14,
+            "wpn_v9_iron_hammer": 8
           },
           "chapter_id": "ch0_prologue",
           "tier": "elite"
@@ -136,7 +138,8 @@
             "trk_ch1_blank_tag": 7,
             "wpn_v9_iron_greatsword": 8,
             "wpn_v9_iron_axe": 8,
-            "wpn_v9_bamboo_dart": 8
+            "wpn_v9_bamboo_dart": 8,
+            "wpn_v9_iron_hammer": 8
           },
           "chapter_id": "ch1",
           "tier": "common"
@@ -170,7 +173,8 @@
             "med_ink_pill": 12,
             "wpn_v9_ink_dart": 16,
             "wpn_v9_frost_dart": 14,
-            "wpn_v9_breaker_axe": 14
+            "wpn_v9_breaker_axe": 14,
+            "wpn_v9_iron_hammer": 8
           },
           "chapter_id": "ch1",
           "tier": "elite"

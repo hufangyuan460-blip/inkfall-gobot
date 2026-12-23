@@ -596,7 +596,7 @@ func _test_5_minimal_integration() -> void:
 	_check(not bool(sixth_arc.get("using_sheet")) and sixth_arc.get("sheet_texture") == null, "第 6 类自定义刀光 tag 走程序化回退（using_sheet=false，无错误）")
 	sixth_arc.queue_free()
 	dl.call("reload_weapon_templates")
-	_check((dl.call("get_weapon_template_ids") as Array).size() == 5 and not bool(dl.call("has_weapon_template", "test_sixth_v93")), "测后 reload_weapon_templates 清理，恢复 5 类模板")
+	_check((dl.call("get_weapon_template_ids") as Array).size() == 6 and not bool(dl.call("has_weapon_template", "test_sixth_v93")), "测后 reload_weapon_templates 清理，恢复 6 类模板")
 	await process_frame
 	# 绝世叠层：帧表 + 朱砂裂痕/余烬 + 强化拖尾
 	var u_arc: Node2D = arc_script.new() as Node2D
@@ -696,7 +696,7 @@ func _test_6_isolation_and_redlines() -> void:
 		py_out = []
 		nrc = OS.execute("python3", [tool_abs, "--check"], py_out, true)
 	var ntxt: String = str(py_out[0]) if not py_out.is_empty() else ""
-	_check(nrc == 0 and ntxt.contains("SUMMARY: 25 items, ALL PASS"), "normalize_pixel_art.py --check 保持 25 项 ALL PASS（未被新帧表破坏，rc=%d）" % nrc)
+	_check(nrc == 0 and ntxt.contains("SUMMARY: 31 items, ALL PASS"), "normalize_pixel_art.py --check 保持 31 项 ALL PASS（未被新帧表破坏，rc=%d）" % nrc)
 	# 状态文档 ≤20 行并含关键交付
 	var status_txt: String = FileAccess.get_file_as_string("res://docs/inkfall_status.md")
 	var lines: PackedStringArray = status_txt.strip_edges().split("\n", false)

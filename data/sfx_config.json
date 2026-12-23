@@ -1,7 +1,7 @@
 {
   "version": 1,
   "schema": "sfx_config_v1",
-  "notes": "V8.2 10 条锁定真实录音（11 槽，stagger/death 共用 mojia_death_cave.ogg）+ 7 热替换预留槽；全部 48kHz OGG；零合成波、Boss 墨蛟槽零金属刀剑池。 V9.2 新增 10 个武器独立音效槽（sfx.weapon.*，真实 CC0 回退 + pending_file 热替换路径）。",
+  "notes": "V8.2 10 条锁定真实录音（11 槽，stagger/death 共用 mojia_death_cave.ogg）+ 7 热替换预留槽；全部 48kHz OGG；零合成波、Boss 墨蛟槽零金属刀剑池。 V9.2 新增 10 个武器独立音效槽（sfx.weapon.*，真实 CC0 回退 + pending_file 热替换路径）。 V9.4 新增 sfx.weapon.hammer.swing/hit 独立重锤槽（重物破风 swing-charge + 沉重钝击 hit-heavy-thud 真实 CC0 回退；零剑声/零合成）。",
   "locked_file_count": 10,
   "locked_slot_count": 11,
   "reserved_slot_count": 7,
@@ -908,9 +908,87 @@
       "reserved": false,
       "hot_swap": "pending_file 就位优先加载；缺失回退 fallback_paths 现有真实 CC0 录音（零合成）",
       "todo": "将 pending_file 替换为定制真实 CC0 OGG（48kHz），缺失期间走真实 CC0 回退+音高/增益区分"
+    },
+    "sfx.weapon.hammer.swing": {
+      "path": "res://assets/audio/sfx/swing-charge-1.ogg",
+      "paths": [
+        "res://assets/audio/sfx_custom/sfx_weapon_hammer_swing.ogg",
+        "res://assets/audio/sfx/swing-charge-1.ogg",
+        "res://assets/audio/sfx/swing-charge-2.ogg",
+        "res://assets/audio/sfx/swing-charge-3.ogg",
+        "res://assets/audio/sfx/swing-charge-4.ogg"
+      ],
+      "pending_file": "res://assets/audio/sfx_custom/sfx_weapon_hammer_swing.ogg",
+      "fallback_path": "res://assets/audio/sfx/swing-charge-1.ogg",
+      "fallback_paths": [
+        "res://assets/audio/sfx/swing-charge-1.ogg",
+        "res://assets/audio/sfx/swing-charge-2.ogg",
+        "res://assets/audio/sfx/swing-charge-3.ogg",
+        "res://assets/audio/sfx/swing-charge-4.ogg"
+      ],
+      "pitch_min": 0.6,
+      "pitch_max": 0.66,
+      "volume_db": 1.2,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.07,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "opengameart",
+        "author": "artisticdude / HaelDB",
+        "title": "RPG Sound Pack",
+        "license": "CC0 1.0",
+        "url": "https://opengameart.org/content/rpg-sound-pack"
+      },
+      "category": "weapon",
+      "status": "pending_custom_fallback_cc0",
+      "reserved": false,
+      "hot_swap": "pending_file 就位优先加载；缺失回退 fallback_paths 现有真实 CC0 重物破风录音（零合成、零剑声）",
+      "todo": "将 pending_file 替换为定制真实 CC0 OGG（48kHz 重物破风），缺失期间走真实 CC0 回退+音高/增益区分"
+    },
+    "sfx.weapon.hammer.hit": {
+      "path": "res://assets/audio/sfx/hit-heavy-thud-1.ogg",
+      "paths": [
+        "res://assets/audio/sfx_custom/sfx_weapon_hammer_hit.ogg",
+        "res://assets/audio/sfx/hit-heavy-thud-1.ogg",
+        "res://assets/audio/sfx/hit-heavy-thud-2.ogg",
+        "res://assets/audio/sfx/hit-heavy-thud-3.ogg",
+        "res://assets/audio/sfx/hit-heavy-thud-4.ogg"
+      ],
+      "pending_file": "res://assets/audio/sfx_custom/sfx_weapon_hammer_hit.ogg",
+      "fallback_path": "res://assets/audio/sfx/hit-heavy-thud-1.ogg",
+      "fallback_paths": [
+        "res://assets/audio/sfx/hit-heavy-thud-1.ogg",
+        "res://assets/audio/sfx/hit-heavy-thud-2.ogg",
+        "res://assets/audio/sfx/hit-heavy-thud-3.ogg",
+        "res://assets/audio/sfx/hit-heavy-thud-4.ogg"
+      ],
+      "pitch_min": 0.62,
+      "pitch_max": 0.68,
+      "volume_db": 1.5,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.08,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "opengameart",
+        "author": "Rubberduck / frances",
+        "title": "75 CC0 Breaking/Falling/Hit SFX",
+        "license": "CC0 1.0",
+        "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx"
+      },
+      "category": "weapon",
+      "status": "pending_custom_fallback_cc0",
+      "reserved": false,
+      "hot_swap": "pending_file 就位优先加载；缺失回退 fallback_paths 现有真实 CC0 沉重钝击闷响录音（零合成、零剑斩金属声）",
+      "todo": "将 pending_file 替换为定制真实 CC0 OGG（48kHz 沉重钝击），缺失期间走真实 CC0 回退+音高/增益区分"
     }
   },
-  "weapon_slot_count": 10,
+  "weapon_slot_count": 12,
   "weapon_slots": [
     "sfx.weapon.sword.swing",
     "sfx.weapon.sword.hit",
@@ -921,6 +999,8 @@
     "sfx.weapon.axe.swing",
     "sfx.weapon.axe.hit",
     "sfx.weapon.ranged_dart.cast",
-    "sfx.weapon.ranged_dart.hit"
+    "sfx.weapon.ranged_dart.hit",
+    "sfx.weapon.hammer.swing",
+    "sfx.weapon.hammer.hit"
   ]
 }

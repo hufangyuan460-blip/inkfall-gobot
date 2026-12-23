@@ -28,6 +28,7 @@ const TYPE_ITEMS: Dictionary = {
 	"spear": "wpn_ch1_patrol_spear",
 	"greatsword": "wpn_ch1_xuanmo_greatsword",
 	"axe": "wpn_v9_iron_axe",
+	"hammer": "wpn_ch1_warhammer",
 	"ranged_dart": "wpn_v9_bamboo_dart",
 }
 const REQUIRED_TEMPLATE_FIELDS: Array[String] = [
@@ -258,7 +259,7 @@ func _test_1_data_layer() -> void:
 	_check(FileAccess.file_exists("res://data/weapon_templates.json"), "weapon_templates.json 存在")
 	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/weapon_templates.json")) as Dictionary
 	var templates: Array = doc.get("templates", []) as Array
-	_check(templates.size() == 5, "首发 5 套武器种类模板（实际 %d）" % templates.size())
+	_check(templates.size() == 6, "V9.4 首发 6 套武器种类模板（含独立 hammer 重锤，实际 %d）" % templates.size())
 	var ids: Array[String] = []
 	var schema_ok: bool = true
 	var sfx_ok: bool = true
@@ -292,8 +293,8 @@ func _test_1_data_layer() -> void:
 			if not air.has(f3):
 				schema_ok = false
 				_failures.append("模板 %s air_attack_step 缺字段 %s" % [tid, f3])
-	_check(ids == ["sword", "spear", "greatsword", "axe", "ranged_dart"], "5 类 type_id 齐全：sword/spear/greatsword/axe/ranged_dart（%s）" % str(ids))
-	_check(schema_ok, "5 类模板顶层字段 + combo_steps 每段 20 字段 + air_attack_step 全部完整")
+	_check(ids == ["sword", "spear", "greatsword", "axe", "ranged_dart", "hammer"], "6 类 type_id 齐全：sword/spear/greatsword/axe/ranged_dart/hammer（%s）" % str(ids))
+	_check(schema_ok, "6 类模板顶层字段 + combo_steps 每段 20 字段 + air_attack_step 全部完整")
 	_check(sfx_ok and vfx_ok, "模板 sfx_tag 全部复用现有真实音效池（零合成新音），vfx_arc_tag 全部在 vfx_arcs 注册")
 	# 投射物注册表
 	var proj_def: Dictionary = doc.get("projectiles", {}).get("ink_dart", {}) as Dictionary
@@ -320,17 +321,17 @@ func _test_1_data_layer() -> void:
 		var tpl: Dictionary = dl.call("get_weapon_template", tid) as Dictionary
 		if tpl.is_empty() or str(tpl.get("type_id", "")) != tid:
 			dl_ok = false
-	_check(dl_ok and (dl.call("get_weapon_templates") as Dictionary).size() == 5, "DataLoader.get_weapon_template / get_weapon_templates 正常返回 5 类")
+	_check(dl_ok and (dl.call("get_weapon_templates") as Dictionary).size() == 6, "DataLoader.get_weapon_template / get_weapon_templates 正常返回 6 类")
 	_check(str((dl.call("get_weapon_template", "no_such_type") as Dictionary).get("type_id", "")) == "sword", "未知/缺失 weapon_type 回退默认 sword 模板")
 	_check(not (dl.call("get_projectile_def", "ink_dart") as Dictionary).is_empty() and (dl.call("get_projectile_def", "missing") as Dictionary).is_empty(), "DataLoader.get_projectile_def 正常读取/缺失返回空")
 	var bad_tpl: Dictionary = {"type_id": "bad_tpl", "display_name": "坏模板", "category": "melee", "speed_tag": "轻快", "range_tag": "均衡", "resource_type": "none", "resource_cost": 0.0, "combo_reset_time": 0.5, "combo_steps": [], "air_attack_step": {}}
 	_check(not bool(dl.call("register_weapon_template", bad_tpl)) and not bool(dl.call("has_weapon_template", "bad_tpl")), "register_weapon_template 拒绝非法模板（缺 combo_steps/air_attack_step）")
 	# 动态注册 + 重载还原
 	var dyn_tpl: Dictionary = _make_test_katana_template()
-	_check(bool(dl.call("register_weapon_template", dyn_tpl)) and bool(dl.call("has_weapon_template", "test_katana")) and (dl.call("get_weapon_templates") as Dictionary).size() == 6,
-		"DataLoader.register_weapon_template 纯数据注册第 6 类 test_katana 成功")
+	_check(bool(dl.call("register_weapon_template", dyn_tpl)) and bool(dl.call("has_weapon_template", "test_katana")) and (dl.call("get_weapon_templates") as Dictionary).size() == 7,
+		"DataLoader.register_weapon_template 纯数据动态注册第 7 类 test_katana 成功")
 	dl.call("reload_weapon_templates")
-	_check(not bool(dl.call("has_weapon_template", "test_katana")) and (dl.call("get_weapon_templates") as Dictionary).size() == 5, "reload_weapon_templates 清除动态模板还原 5 类")
+	_check(not bool(dl.call("has_weapon_template", "test_katana")) and (dl.call("get_weapon_templates") as Dictionary).size() == 6, "reload_weapon_templates 清除动态模板还原 6 类")
 
 	# items.json 全部武器绑定合法 weapon_type，每类≥2 件不同品质
 	var all_items: Array = dl.call("get_all_items") as Array
@@ -351,14 +352,14 @@ func _test_1_data_layer() -> void:
 		if not type_rarities.has(wt):
 			type_rarities[wt] = {}
 		(type_rarities[wt] as Dictionary)[rar] = true
-	_check(item_types_ok and weapons.size() == 17, "items.json 全部 %d 把武器均绑定合法 weapon_type" % weapons.size())
+	_check(item_types_ok and weapons.size() == 18, "items.json 全部 %d 把武器均绑定合法 weapon_type（V9.4 新增第 18 把 hammer 武器）" % weapons.size())
 	var every_type_two_tiers: bool = true
 	for tid in ids:
 		var rc: int = (type_rarities.get(tid, {}) as Dictionary).size()
 		if rc < 2:
 			every_type_two_tiers = false
 			_failures.append("类型 %s 品质不足 2: %d" % [tid, rc])
-	_check(every_type_two_tiers, "5 类武器每类≥2 件不同品质示例（%s）" % str(type_rarities))
+	_check(every_type_two_tiers, "6 类武器每类≥2 件不同品质示例（含 hammer common+mystic，%s）" % str(type_rarities))
 	# 旧档无 weapon_type 回补/回退 sword
 	var legacy_def: Dictionary = {"id": "wpn_legacy_compat_test", "chapter_id": "ch1", "category": "equipment", "slot": "weapon", "rarity": "common", "name": "旧档无名剑", "stats": {"attack": 8}, "mastery_max": 30, "mastery_passive_id": "pas_ch1_steady_grip", "mind_cost": 1, "is_unique": false, "icon_path": "res://assets/sprites/ui/icons/gear/icon_iron_sword.png"}
 	dl.call("register_item", legacy_def)
@@ -397,9 +398,11 @@ func _test_1_data_layer() -> void:
 			unique_types[str(u.get("weapon_type", ""))] = true
 	var all_types_have_unique: bool = true
 	for tid in ids:
+		if tid == "hammer":
+			continue
 		if not unique_types.has(tid):
 			all_types_have_unique = false
-	_check(all_types_have_unique, "5 类模板各有绝世朱砂武器进入朱砂匣章节独一池（%s）" % str(unique_types.keys()))
+	_check(all_types_have_unique and unique_types.size() == 5, "原 5 类模板各有绝世朱砂武器进入朱砂匣独一池（hammer 保持凡/极 2 档不新增 unique；%s）" % str(unique_types.keys()))
 	var pack_ids: Array = dl.call("get_weapon_test_pack_item_ids") as Array
 	var pack_type_rar: Dictionary = {}
 	for pid in pack_ids:
@@ -412,13 +415,13 @@ func _test_1_data_layer() -> void:
 	for tid in ids:
 		if (pack_type_rar.get(tid, {}) as Dictionary).size() < 2:
 			pack_ok = false
-	_check(pack_ok, "GM 测试包自动选品覆盖 5 类×≥2 品质（共 %d 件）" % pack_ids.size())
+	_check(pack_ok, "GM 测试包自动选品覆盖 6 类×≥2 品质（共 %d 件）" % pack_ids.size())
 	# 新示例武器实际进入掉落表（可刷到）
 	var ch1_common_iw: Dictionary = (((loot_doc.get("chapters", {}) as Dictionary).get("ch1", {}) as Dictionary).get("tiers", {}) as Dictionary).get("common", {}).get("item_weights", {}) as Dictionary
 	var ch1_elite_iw: Dictionary = (((loot_doc.get("chapters", {}) as Dictionary).get("ch1", {}) as Dictionary).get("tiers", {}) as Dictionary).get("elite", {}).get("item_weights", {}) as Dictionary
 	_check(ch1_common_iw.has("wpn_v9_iron_axe") and ch1_common_iw.has("wpn_v9_bamboo_dart") and ch1_common_iw.has("wpn_v9_iron_greatsword")
-		and ch1_elite_iw.has("wpn_v9_ink_dart") and ch1_elite_iw.has("wpn_v9_frost_dart") and ch1_elite_iw.has("wpn_v9_breaker_axe"),
-		"V9 新增多品质武器接入 ch1 普通/精英掉落池（实际可刷）")
+		and ch1_common_iw.has("wpn_v9_iron_hammer") and ch1_elite_iw.has("wpn_v9_ink_dart") and ch1_elite_iw.has("wpn_v9_frost_dart") and ch1_elite_iw.has("wpn_v9_breaker_axe"),
+		"V9/V9.4 新增多品质武器（含粗铁镇锤）接入 ch1 普通/精英掉落池（实际可刷）")
 	# 零 ch2 / rooms 9 / skills 7 接口
 	var rooms_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms.json")) as Dictionary
 	var ch2_rooms: int = 0
@@ -474,11 +477,11 @@ func _test_2_five_templates_strict() -> void:
 	await _fresh_room()
 	gs.set("ink_intent", 100.0)
 	var tpls: Dictionary = {}
-	for tid in ["sword", "spear", "greatsword", "axe", "ranged_dart"]:
+	for tid in ["sword", "spear", "greatsword", "axe", "ranged_dart", "hammer"]:
 		tpls[tid] = dl.call("get_weapon_template", tid) as Dictionary
 	var all_read_ok: bool = true
 	var read_errors: Array[String] = []
-	for tid in ["sword", "spear", "greatsword", "axe", "ranged_dart"]:
+	for tid in ["sword", "spear", "greatsword", "axe", "ranged_dart", "hammer"]:
 		var item_id: String = str(TYPE_ITEMS[tid])
 		_equip_weapon(item_id)
 		_cancel_stop()
@@ -558,25 +561,23 @@ func _test_2_five_templates_strict() -> void:
 					read_errors.append("%s 段%d 远程招式误开近战判定" % [tid, i + 1])
 			player.call("_finish_attack")
 			await _physics(1)
-	_check(all_read_ok, "5 类模板每段 windup/active/recovery/cancel_window/lunge_vx/hitbox_size/offset/dmg_mult/posture_mult/hitstop_ms/hyper_armor/breaks_shield/projectile_id/vfx/pose/animation 全部严格读表（%s）" % ("OK" if all_read_ok else str(read_errors.slice(0, 4))))
+	_check(all_read_ok, "6 类模板每段 windup/active/recovery/cancel_window/lunge_vx/hitbox_size/offset/dmg_mult/posture_mult/hitstop_ms/hyper_armor/breaks_shield/projectile_id/vfx/pose/animation 全部严格读表（%s）" % ("OK" if all_read_ok else str(read_errors.slice(0, 4))))
 	# 差异化硬指标
 	var sword_steps: Array = tpls["sword"].get("combo_steps", []) as Array
 	var spear_steps: Array = tpls["spear"].get("combo_steps", []) as Array
 	var gs_steps: Array = tpls["greatsword"].get("combo_steps", []) as Array
 	var axe_steps: Array = tpls["axe"].get("combo_steps", []) as Array
 	var dart_steps: Array = tpls["ranged_dart"].get("combo_steps", []) as Array
-	_check(sword_steps.size() == 3 and spear_steps.size() == 3 and gs_steps.size() == 2 and axe_steps.size() == 3 and dart_steps.size() == 3,
-		"首发段数差异：剑 3 / 枪 3 / 大剑 2 / 斧 3 / 暗器 3")
-	var spear_16: bool = true
-	var spear_narrow: bool = true
-	for i in range(2):
-		var sw_sz: Array = (sword_steps[i] as Dictionary).get("hitbox_size", [0.0, 0.0]) as Array
-		var sp_sz: Array = (spear_steps[i] as Dictionary).get("hitbox_size", [0.0, 0.0]) as Array
-		if not is_equal_approx(float(sp_sz[0]), float(sw_sz[0]) * 1.6):
-			spear_16 = false
-		if not (float(sp_sz[1]) < float(sw_sz[1])):
-			spear_narrow = false
-	_check(spear_16 and spear_narrow, "长枪前 2 段突刺横向判定 = 长剑 1.6× 且纵向明显收窄（%s vs %s）" % [str((spear_steps[0] as Dictionary).get("hitbox_size", [])), str((sword_steps[0] as Dictionary).get("hitbox_size", []))])
+	var hammer_steps: Array = tpls["hammer"].get("combo_steps", []) as Array
+	_check(sword_steps.size() == 3 and spear_steps.size() == 3 and gs_steps.size() == 3 and axe_steps.size() == 3 and dart_steps.size() == 3 and hammer_steps.size() == 3,
+		"V9.4 首发 6 类段数：剑 3 / 枪 3 / 大剑 3 / 斧 3 / 暗器 3 / 重锤 3（全部 ≥3 段）")
+	var sw_sz0: Array = (sword_steps[0] as Dictionary).get("hitbox_size", [0.0, 0.0]) as Array
+	var sp_sz0: Array = (spear_steps[0] as Dictionary).get("hitbox_size", [0.0, 0.0]) as Array
+	var sp_sz1: Array = (spear_steps[1] as Dictionary).get("hitbox_size", [0.0, 0.0]) as Array
+	var sp_sz2: Array = (spear_steps[2] as Dictionary).get("hitbox_size", [0.0, 0.0]) as Array
+	_check(is_equal_approx(float(sp_sz0[0]), float(sw_sz0[0]) * 1.6) and float(sp_sz0[1]) < float(sw_sz0[1])
+		and float(sp_sz1[1]) > float(sp_sz0[1]) * 1.8 and float(sp_sz2[0]) > float(sp_sz0[0]) * 1.25,
+		"长枪 3 段差异：直刺横向 1.6×剑且窄（%s）/ 扫堂横拨宽横扫（%s）/ 远距穿心刺更长探（%s）" % [str(sp_sz0), str(sp_sz1), str(sp_sz2)])
 	var gs_slow: bool = float((gs_steps[0] as Dictionary).get("windup", 0.0)) > float((sword_steps[0] as Dictionary).get("windup", 0.0)) * 1.5
 	var gs_hs_ok: bool = true
 	var gs_armor_ok: bool = true
@@ -587,7 +588,7 @@ func _test_2_five_templates_strict() -> void:
 			gs_hs_ok = false
 		if not bool(gs_s.get("hyper_armor", false)):
 			gs_armor_ok = false
-	_check(gs_slow and gs_hs_ok and gs_armor_ok, "大剑 2 段重劈：前摇明显更慢（%.2fs vs %.2fs）、顿帧 65~80ms、全程 hyper_armor 霸体" % [float((gs_steps[0] as Dictionary).get("windup", 0.0)), float((sword_steps[0] as Dictionary).get("windup", 0.0))])
+	_check(gs_slow and gs_hs_ok and gs_armor_ok and gs_steps.size() == 3, "大剑 3 段重劈（斜劈→回旋横扫→跳劈重砸）：前摇明显更慢（%.2fs vs %.2fs）、顿帧 65~80ms、全程 hyper_armor 霸体" % [float((gs_steps[0] as Dictionary).get("windup", 0.0)), float((sword_steps[0] as Dictionary).get("windup", 0.0))])
 	var axe_breaks: bool = true
 	var axe_posture: bool = true
 	var axe_kb_heavy: bool = true
@@ -600,6 +601,11 @@ func _test_2_five_templates_strict() -> void:
 		if float((ax.get("knockback", [0.0, 0.0]) as Array)[0]) <= float(((sword_steps[0] as Dictionary).get("knockback", [0.0, 0.0]) as Array)[0]):
 			axe_kb_heavy = false
 	_check(axe_breaks and axe_posture and axe_kb_heavy, "斧头 3 段：全段破盾 breaks_shield、削韧倍率高于长剑、击退更沉重")
+	# V9.4 重锤 3 段：横抡→过顶砸地(震荡)→蓄力震波砸(更大震荡/更深顿帧)
+	var hm_shock: bool = float((hammer_steps[1] as Dictionary).get("shock_radius", 0.0)) > 0.0 and float((hammer_steps[2] as Dictionary).get("shock_radius", 0.0)) > float((hammer_steps[1] as Dictionary).get("shock_radius", 0.0))
+	var hm_hitstop: bool = int((hammer_steps[2] as Dictionary).get("hitstop_ms", 0)) > int((hammer_steps[0] as Dictionary).get("hitstop_ms", 0))
+	_check(hm_shock and hm_hitstop and not bool((hammer_steps[0] as Dictionary).get("breaks_shield", true)) and bool((hammer_steps[2] as Dictionary).get("breaks_shield", false)),
+		"重锤 3 段：横抡→过顶砸地（shock_radius=%.0f）→蓄力震波砸（shock_radius=%.0f、更深顿帧 %dms、破盾）" % [float((hammer_steps[1] as Dictionary).get("shock_radius", 0.0)), float((hammer_steps[2] as Dictionary).get("shock_radius", 0.0)), int((hammer_steps[2] as Dictionary).get("hitstop_ms", 0))])
 	var dart_cfg_ok: bool = str(tpls["ranged_dart"].get("category", "")) == "ranged" and str(tpls["ranged_dart"].get("resource_type", "")) == "ink_intent" and float(tpls["ranged_dart"].get("resource_cost", 0.0)) > 0.0
 	var dart_steps_ok: bool = true
 	for d_v in dart_steps:
@@ -818,8 +824,8 @@ func _test_4_dynamic_sixth_type() -> void:
 	dl.call("reload_weapon_templates")
 	player.call("_finish_attack")
 	await _physics(1)
-	_check(not bool(dl.call("has_weapon_template", "test_katana")) and (dl.call("get_weapon_templates") as Dictionary).size() == 5 and not bool(inv.call("has_owned_item_id", "wpn_test_katana")),
-		"第 6 类测试后清理：注销动态物品/模板还原 5 类，不污染存档与后续测试")
+	_check(not bool(dl.call("has_weapon_template", "test_katana")) and (dl.call("get_weapon_templates") as Dictionary).size() == 6 and not bool(inv.call("has_owned_item_id", "wpn_test_katana")),
+		"动态第 7 类测试后清理：注销动态物品/模板还原 6 类，不污染存档与后续测试")
 	_check(str(player.call("get_weapon_template_type_id")) == "sword", "清理后 Player 回到长剑模板")
 	dummy.queue_free()
 	await _frames(2)
@@ -952,8 +958,8 @@ func _test_6_hot_switch() -> void:
 	var seq: Array = [
 		["wpn_ch1_nameless_sword", "sword", 3, "sword_arc", "", "light_1"],
 		["wpn_ch1_patrol_spear", "spear", 3, "spear_thrust", "", "spear_1"],
-		["wpn_ch1_xuanmo_greatsword", "greatsword", 2, "greatsword_arc", "", "greatsword_1"],
-		["wpn_ch1_warhammer", "axe", 3, "axe_arc", "", "axe_1"],
+		["wpn_ch1_xuanmo_greatsword", "greatsword", 3, "greatsword_arc", "", "greatsword_1"],
+		["wpn_ch1_warhammer", "hammer", 3, "hammer_arc", "", "hammer_1"],
 		["wpn_v9_bamboo_dart", "ranged_dart", 3, "dart_glint", "ink_dart", "dart_1"],
 		["wpn_ch1_nameless_sword", "sword", 3, "sword_arc", "", "light_1"],
 	]
@@ -991,7 +997,7 @@ func _test_6_hot_switch() -> void:
 		player.call("_finish_attack")
 		await _physics(1)
 	_check(all_ok and player.get_instance_id() == player_id and room.get_instance_id() == room_id,
-		"切换 剑→枪→大剑→斧→暗器→剑 全部即时生效且场景/Player 实例未重载（%s）" % ("OK" if all_ok else str(details)))
+		"切换 剑→枪→大剑→重锤→暗器→剑 全部即时生效且场景/Player 实例未重载（%s）" % ("OK" if all_ok else str(details)))
 	# 出招中切换：不残留旧判定/旧模板
 	_equip_weapon("wpn_ch1_nameless_sword")
 	_cancel_stop()
@@ -1092,13 +1098,18 @@ func _test_8_compat_and_redlines() -> void:
 	await _physics(1)
 	player.call("_queue_attack", "light", 0)
 	await _physics(1)
-	_check(str(player.get("_attack_id")) == "greatsword_2" and bool(player.call("is_finisher_super_armor_active")), "大剑 2 段模板末段通用判定为玄墨终结")
+	_check(str(player.get("_attack_id")) == "greatsword_2" and not bool(player.call("is_finisher_super_armor_active")), "大剑第 2 段（回旋横扫）非终结段：不激活玄墨终结霸体")
+	player.call("_finish_attack")
+	await _physics(1)
+	player.call("_queue_attack", "light", 0)
+	await _physics(1)
+	_check(str(player.get("_attack_id")) == "greatsword_3" and bool(player.call("is_finisher_super_armor_active")), "大剑第 3 段（跳劈重砸）模板末段通用判定为玄墨终结")
 	player.set("_invuln_timer", 0.0)
 	player.set("_hurt_timer", 0.0)
 	gs.set("current_hp", int(gs.get("max_hp")))
 	var hp_g: int = int(gs.get("current_hp"))
 	var ok_g: bool = bool(player.call("take_hit", 10, float(player.global_position.x) - 30.0, null, false))
-	_check(ok_g and int(gs.get("current_hp")) < hp_g and bool(player.get("_is_attacking")) and str(player.get("_attack_id")) == "greatsword_2", "大剑末段受击不打断（玄墨终结 + 招式霸体）")
+	_check(ok_g and int(gs.get("current_hp")) < hp_g and bool(player.get("_is_attacking")) and str(player.get("_attack_id")) == "greatsword_3", "大剑末段受击不打断（玄墨终结 + 招式霸体）")
 	player.call("_finish_attack")
 	_cancel_stop()
 	# 大剑首段 hyper_armor（未解锁玄墨终结也应不被打断）
@@ -1222,7 +1233,7 @@ func _test_9_ui_and_gm() -> void:
 	await _fresh_room()
 	_check(panel != null and dbg != null, "营地房间挂载 InventoryPanel 与 DebugConsole")
 	# 准备 5 类 × 多品质武器进入背包
-	for wid in ["wpn_ch1_nameless_sword", "wpn_ch1_bamboo_blade", "wpn_v9_crimson_sword", "wpn_ch1_patrol_spear", "wpn_ch1_xuanmo_greatsword", "wpn_v9_iron_axe", "wpn_v9_ink_dart", "wpn_v9_crimson_dart"]:
+	for wid in ["wpn_ch1_nameless_sword", "wpn_ch1_bamboo_blade", "wpn_v9_crimson_sword", "wpn_ch1_patrol_spear", "wpn_ch1_xuanmo_greatsword", "wpn_v9_iron_axe", "wpn_ch1_warhammer", "wpn_v9_ink_dart", "wpn_v9_crimson_dart"]:
 		_add_weapon(wid)
 	var colors_ok: bool = true
 	var inv_colors: Dictionary = inv.get("RARITY_COLORS") as Dictionary
@@ -1235,7 +1246,8 @@ func _test_9_ui_and_gm() -> void:
 		["wpn_ch1_nameless_sword", "长剑", "3 段", "轻快", "均衡", "common", "凡品"],
 		["wpn_ch1_bamboo_blade", "长剑", "3 段", "轻快", "均衡", "spirit", "良品"],
 		["wpn_ch1_patrol_spear", "长枪", "3 段", "迅捷", "窄长", "rare", "稀有"],
-		["wpn_ch1_xuanmo_greatsword", "大剑", "2 段", "迟缓", "大弧", "mystic", "极品"],
+		["wpn_ch1_xuanmo_greatsword", "大剑", "3 段", "迟缓", "大弧", "mystic", "极品"],
+		["wpn_ch1_warhammer", "重锤", "3 段", "迟缓", "近身重砸", "mystic", "极品"],
 		["wpn_v9_iron_axe", "斧头", "3 段", "中慢", "近身", "common", "凡品"],
 		["wpn_v9_ink_dart", "暗器", "3 段", "迅捷", "远程", "spirit", "良品"],
 		["wpn_v9_crimson_dart", "暗器", "3 段", "迅捷", "远程", "unique", "绝世朱砂"],
@@ -1293,18 +1305,18 @@ func _test_9_ui_and_gm() -> void:
 			owned_type_rar[wt] = {}
 		(owned_type_rar[wt] as Dictionary)[str(idef.get("rarity", ""))] = true
 	var all_pack_types_ok: bool = true
-	for tid in ["sword", "spear", "greatsword", "axe", "ranged_dart"]:
+	for tid in ["sword", "spear", "greatsword", "axe", "hammer", "ranged_dart"]:
 		if (owned_type_rar.get(tid, {}) as Dictionary).size() < 2:
 			all_pack_types_ok = false
 			_failures.append("测试包后 %s 品质不足: %s" % [tid, str(owned_type_rar.get(tid, {}))])
-	_check(all_pack_types_ok, "测试包后背包内 5 类武器每类≥2 品质可装备（%s）" % str(owned_type_rar))
+	_check(all_pack_types_ok, "测试包后背包内 6 类武器每类≥2 品质可装备（%s）" % str(owned_type_rar))
 	# 重复发放不炸背包
 	var res2: Dictionary = dbg.call("grant_weapon_test_pack") as Dictionary
 	_check(bool(res2.get("ok", false)) and (res2.get("granted", []) as Array).is_empty() and int(inv.call("get_equipment_count")) == eq_count_after,
 		"重复点击测试包不重复叠加（跳过已有 %d 件，装备总数仍 %d）" % [(res2.get("skipped", []) as Array).size(), eq_count_after])
 	# GM 发放后每类武器可实际装备并热切换 Player 模板
 	var pack_switch_ok: bool = true
-	for tid2 in ["sword", "spear", "greatsword", "axe", "ranged_dart"]:
+	for tid2 in ["sword", "spear", "greatsword", "axe", "hammer", "ranged_dart"]:
 		var target_uid: String = ""
 		for uid_v2 in inv.call("get_all_equipment_uids") as Array:
 			var inst2: Dictionary = inv.call("get_equipment_instance", str(uid_v2)) as Dictionary
@@ -1317,6 +1329,6 @@ func _test_9_ui_and_gm() -> void:
 			continue
 		if str(player.call("get_weapon_template_type_id")) != tid2:
 			pack_switch_ok = false
-	_check(pack_switch_ok, "GM 测试包发放的 5 类武器逐类穿戴后 Player 模板即时热切换（无需重载）")
+	_check(pack_switch_ok, "GM 测试包发放的 6 类武器逐类穿戴后 Player 模板即时热切换（无需重载）")
 	player.call("_finish_attack")
 	_cancel_stop()
