@@ -1361,9 +1361,13 @@ func _test_8_retention() -> void:
 	var sfx_cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/sfx_config.json")) as Dictionary
 	var sfx_slots: Dictionary = sfx_cfg.get("slots", {}) as Dictionary
 	var buses_cfg: Array = sfx_cfg.get("buses", []) as Array
-	_check(buses_cfg == ["Master", "BGM", "SFX", "UI", "Ambience"] and sfx_slots.size() == 18
+	var v92_weapon_slots: int = 0
+	for sidk in sfx_slots.keys():
+		if str((sfx_slots[sidk] as Dictionary).get("category", "")) == "weapon":
+			v92_weapon_slots += 1
+	_check(buses_cfg == ["Master", "BGM", "SFX", "UI", "Ambience"] and sfx_slots.size() == 28 and v92_weapon_slots == 10
 		and int(sfx_cfg.get("locked_file_count", 0)) == 10 and int(sfx_cfg.get("reserved_slot_count", 0)) == 7,
-		"sfx_config.json 保留 10 条锁定录音 / 7 预留槽 / 18 槽 / 5 总线配置")
+		"sfx_config.json 保留 10 条锁定录音 / 7 预留槽 + V9.2 10 武器槽 = 28 槽 / 5 总线配置")
 	var locked_metal_ok: bool = true
 	var forbidden: Array[String] = ["swing-light", "swing-heavy", "swing-charge", "hit-crit-metal", "parry-clang", "skill-q-sword-wave", "skill-f-sword-dance", "enemy-iron-golem"]
 	for sid2 in sfx_slots.keys():

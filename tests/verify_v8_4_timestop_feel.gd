@@ -536,7 +536,9 @@ func _test_2_gourd_difficulty() -> void:
 		var pct_txt: String = "%d%%" % int(round(float(expect[did]) * 100.0))
 		_check(desc.contains("灯油葫芦") and desc.contains(pct_txt), "%s 葫芦道具描述按难度显示比例（%s）" % [did, desc])
 		var glabel: Label = hud.get("_gourd_label") as Label
-		_check(glabel != null and glabel.text.contains(pct_txt) and glabel.text.contains("葫芦"), "%s HUD 葫芦标签动态显示比例（%s）" % [did, glabel.text if glabel != null else ""])
+		var gt: String = str(hud.call("get_gourd_tooltip_text"))
+		_check(glabel != null and glabel.text == str(int(gs.get("gourd_charges"))) and gt.contains(pct_txt) and gt.contains("葫芦"),
+			"%s V9.2 紧凑葫芦方槽显示余量数字 + tooltip 同步难度比例（%s / %s）" % [did, glabel.text if glabel != null else "", gt])
 		_reset_player_for_wheel(player)
 		player.call("_unhandled_input", _key_event(KEY_Q, true))
 		await _frames(1)
@@ -1157,8 +1159,13 @@ func _test_8_chest_toast_compact() -> void:
 	var center_safe: Rect2 = Rect2(140.0, 60.0, 200.0, 150.0)
 	_check(bool(popup.call("is_popup_visible")) and str(popup.call("get_title_text")) == "素木匣 · 战利品",
 		"精简战利品 Toast 显示且保留宝箱标题")
-	_check(rect.size.x <= 240.0 and rect.size.y <= 140.0 and rect.position.x >= 240.0 and rect.position.y <= 40.0,
-		"Toast 尺寸紧凑（%.0f×%.0f）且位于右上角安全区（%s）" % [rect.size.x, rect.size.y, str(rect.position)])
+	var hud_r: Node = room.get("hud") as Node
+	var mm_rect: Rect2 = Rect2()
+	if hud_r != null and hud_r.call("get_minimap") != null:
+		mm_rect = (hud_r.call("get_minimap") as Node).call("get_minimap_rect") as Rect2
+	var dock_rect: Rect2 = hud_r.call("get_status_dock_rect") as Rect2 if hud_r != null else Rect2()
+	_check(rect.size.x <= 240.0 and rect.size.y <= 140.0 and rect.position.x <= 140.0 and rect.position.y >= 50.0 and not rect.intersects(dock_rect) and not rect.intersects(mm_rect),
+		"V9.2 Toast 尺寸紧凑（%.0f×%.0f）移至左上状态坞下方安全位且不压小地图（%s）" % [rect.size.x, rect.size.y, str(rect.position)])
 	_check(not rect.intersects(center_safe) and Rect2(0.0, 0.0, 480.0, 270.0).encloses(rect),
 		"Toast 不遮挡画面中央战斗区且完整位于 480×270 视口内")
 	var cards: Array = popup.call("get_item_cards") as Array

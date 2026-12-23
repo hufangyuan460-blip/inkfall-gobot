@@ -1287,80 +1287,91 @@ func _test_6_boss_stagger_and_mechanics() -> void:
 
 
 func _test_7_shortcut_bidirectional() -> void:
-	print("--- 7. 捷径铁门双向互通 + 永久持久化 ---")
-	var router: Node = root.get_node("SceneRouter")
-	for rid in ["ch1_01", "ch1_03", "pro_03"]:
+	print("--- 7. V9.2 旧捷径铁门→配对传送石碑：未开 B 锁 A / 开 B 双写 / A↔B 双向 / 持久化 ---")
+	var cases: Array = [
+		{"rid": "ch1_01", "legacy": "ch1_01_lamp_shortcut", "pair": "ch1_01_lamp_pair", "a_room": "ch1_01", "b_room": "camp_temple"},
+		{"rid": "ch1_03", "legacy": "ch1_03_ferry_shortcut", "pair": "ch1_03_ferry_pair", "a_room": "ch1_03", "b_room": "ch1_02"},
+		{"rid": "pro_03", "legacy": "pro_03_shortcut", "pair": "pro_03_duanbi_pair", "a_room": "pro_03", "b_room": "pro_02"},
+	]
+	for c_v in cases:
+		var c: Dictionary = c_v as Dictionary
+		var rid: String = str(c["rid"])
+		var legacy_id: String = str(c["legacy"])
+		var pid: String = str(c["pair"])
+		var a_room: String = str(c["a_room"])
+		var b_room: String = str(c["b_room"])
 		gs.call("start_new_journey")
 		gs.call("set_difficulty", "normal", "title")
-		var room: Node = await _open_room(rid, false)
-		var gates: Array = room.get("shortcut_gates") as Array
-		_check(gates.size() >= 1, "%s 生成捷径铁门" % rid)
-		if gates.is_empty():
+		gs.set("difficulty_id", "normal")
+		var room: Node = await _open_room(a_room, false)
+		_check((room.find_children("ShortcutGate*", "", true, false) as Array).is_empty() and (room.get("shortcut_gates") as Array).is_empty(),
+			"%s 不再生成 ShortcutGate 旧捷径铁门" % rid)
+		var wp_a: Node = room.call("get_paired_warp_point", pid, "a") as Node
+		_check(wp_a != null and str(wp_a.call("get_visual_state")) == "locked", "%s 原捷径位置为配对石碑 point_a 暗石锁闭态" % rid)
+		if wp_a == null:
 			await _close_room(room)
 			continue
-		var gate: Node = gates[0] as Node
-		var gate_id: String = str(gate.get("gate_id"))
-		var target_room: String = str(gate.get("target_room"))
-		var req: String = str(gate.get("requires_enemy"))
-		if not req.is_empty():
-			gs.call("mark_enemy_defeated", req)
 		var player: Node = room.get("player") as Node
-		# 左侧接近/交互开启
-		(player as Node2D).global_position = (gate as Node2D).global_position + Vector2(-12.0, 0.0)
-		gate.call("set_player_near", true, (player as Node2D).global_position.x)
-		_check(int(gate.call("get_last_approach_side")) == -1, "%s 铁门左侧接近被识别" % rid)
-		var unlocked: bool = bool(gate.call("try_interact"))
-		_check(unlocked and bool(gs.call("is_shortcut_unlocked", gate_id)), "%s 从左侧交互开启并永久写入 unlocked_shortcuts" % rid)
-		_check(bool(gate.call("is_passable_from_side", -1)) and bool(gate.call("is_passable_from_side", 1)), "%s 铁门两侧均可通行（双向互通）" % rid)
-		# 右侧接近仍可交互并前往目标房间（防单向卡死）
-		(player as Node2D).global_position = (gate as Node2D).global_position + Vector2(12.0, 0.0)
-		gate.call("set_player_near", true, (player as Node2D).global_position.x)
-		_check(int(gate.call("get_last_approach_side")) == 1, "%s 铁门右侧接近被识别" % rid)
-		router.set("is_transitioning", true)
-		var used: bool = bool(gate.call("try_interact_from_side", 1))
-		router.set("is_transitioning", false)
-		_check(used and str(gs.get("current_room_id")) == target_room and int(gate.call("get_last_use_side")) == 1,
-			"%s 从右侧交互可通过至目标房间 %s" % [rid, target_room])
-		# 物理穿过门位（两侧无障碍碰撞；清掉邻近敌怪干扰，仅校验门碰撞）
+		(player as Node2D).global_position = (wp_a as Node2D).global_position + Vector2(-22.0, 0.0)
+		wp_a.call("set_player_near", true)
+		_check(not bool(wp_a.call("try_interact")) and str(wp_a.call("get_last_interact_message")) == "需先在另一端激活石碑"
+			and not bool(gs.get("unlocked_warp_pairs").get(pid, false)),
+			"%s 未激活 point_b 前 point_a 拒传并提示需先在另一端激活石碑" % rid)
 		for en_n in get_nodes_in_group("enemies"):
 			if en_n != null and is_instance_valid(en_n) and not (en_n as Node).is_in_group("bosses"):
 				(en_n as Node).set_physics_process(false)
 				(en_n as Node).set("_alerted", false)
-		gs.call("set_current_room", rid)
-		(player as Node2D).global_position = (gate as Node2D).global_position + Vector2(-26.0, 0.0)
-		player.set("velocity", Vector2.ZERO)
-		player.set("controls_enabled", true)
-		player.set("_hurt_timer", 0.0)
-		player.set("_invuln_timer", 0.0)
-		await _physics(2)
-		Input.action_press("move_right")
-		for _p in range(26):
-			await physics_frame
-		Input.action_release("move_right")
-		_check((player as Node2D).global_position.x > (gate as Node2D).global_position.x + 4.0, "%s 实机物理可从左向右自由穿过开启的铁门" % rid)
-		(player as Node2D).global_position = (gate as Node2D).global_position + Vector2(26.0, 0.0)
-		player.set("velocity", Vector2.ZERO)
-		player.set("_hurt_timer", 0.0)
-		player.set("_invuln_timer", 0.0)
-		Input.action_press("move_left")
-		for _p2 in range(26):
-			await physics_frame
-		Input.action_release("move_left")
-		_check((player as Node2D).global_position.x < (gate as Node2D).global_position.x - 4.0, "%s 实机物理可从右向左自由穿过开启的铁门" % rid)
-		# 持久化（V8.1：清除非战斗态试靶后再存盘）
-		await _calm_combat_for_save()
-		_check(bool(gs.call("save_game", TMP_SAVE)), "%s 捷径状态存盘" % rid)
 		await _close_room(room)
+		gs.call("set_current_room", b_room)
+		gs.set("pending_spawn_key", "default")
+		var room_b: Node = await _open_room(b_room, false)
+		for en_n in get_nodes_in_group("enemies"):
+			if en_n != null and is_instance_valid(en_n) and not (en_n as Node).is_in_group("bosses"):
+				(en_n as Node).set_physics_process(false)
+				(en_n as Node).set("_alerted", false)
+		var wp_b: Node = room_b.call("get_paired_warp_point", pid, "b") as Node
+		_check(wp_b != null, "%s 挂出配对石碑 point_b 解锁端" % b_room)
+		if wp_b != null:
+			wp_b.call("set_player_near", true)
+			var unlocked: bool = bool(wp_b.call("try_interact"))
+			_check(unlocked and bool(gs.call("is_warp_pair_unlocked", pid)) and bool(gs.get("consumed_world_ids").get("warp:%s" % pid, false)),
+				"%s 开启 point_b 永久写入 unlocked_warp_pairs + consumed_world_ids warp 双写" % rid)
+			_check((wp_b.call("get_floating_seal") as CanvasItem).visible and str(wp_b.call("get_visual_state")) == "lit",
+				"%s 激活后石碑点亮 + 顶部悬浮菱形印可见" % rid)
+			var req_ba: bool = bool(gs.call("request_warp_pair", pid, "b"))
+			_check(req_ba and str(gs.get("current_room_id")) == a_room and bool(gs.get("has_pending_warp_landing")),
+				"%s B→A 双向互传请求成功" % rid)
+			# req_ba 成功已将 current_room 切至 a_room；直接反向请求 A→B
+			var req_ab: bool = bool(gs.call("request_warp_pair", pid, "a"))
+			_check(req_ab and str(gs.get("current_room_id")) == b_room and bool(gs.get("has_pending_warp_landing")),
+				"%s A→B 双向互传请求成功" % rid)
+			gs.set("has_pending_warp_landing", false)
+		var saved: bool = bool(gs.call("save_game", TMP_SAVE))
+		await _close_room(room_b)
 		gs.call("start_new_journey")
-		_check(not bool(gs.call("is_shortcut_unlocked", gate_id)), "新旅程清空捷径记录")
-		_check(bool(gs.call("load_game", TMP_SAVE)), "%s 捷径存档回读" % rid)
-		var room2: Node = await _open_room(rid, false)
-		var gates2: Array = room2.get("shortcut_gates") as Array
-		_check(gates2.size() >= 1 and bool((gates2[0] as Node).get("unlocked")) and bool((gates2[0] as Node).call("is_passable_from_side", -1)) and bool((gates2[0] as Node).call("is_passable_from_side", 1)),
-			"%s 读档后铁门仍保持双向开启" % rid)
+		_check(not bool(gs.call("is_warp_pair_unlocked", pid)), "%s 新旅程清空配对石碑解锁" % pid)
+		_check(saved and bool(gs.call("load_game", TMP_SAVE)), "%s 配对石碑存档回读成功" % rid)
+		_check(bool(gs.call("is_warp_pair_unlocked", pid)), "%s 读档后 point_a/point_b 仍双向互传" % rid)
+		var room2: Node = await _open_room(a_room, false)
+		var wp_a2: Node = room2.call("get_paired_warp_point", pid, "a") as Node
+		_check(wp_a2 != null and str(wp_a2.call("get_visual_state")) == "lit" and (wp_a2.call("get_floating_seal") as CanvasItem).visible,
+			"%s 读档重进 point_a 仍暖琥珀点亮" % rid)
 		await _close_room(room2)
+		# 旧档仅 unlocked_shortcuts[legacy] → 迁移到新 pair
+		gs.call("start_new_journey")
+		gs.call("set_current_room", a_room)
+		(gs.get("unlocked_shortcuts") as Dictionary)[legacy_id] = true
+		(gs.get("consumed_world_ids") as Dictionary).clear()
+		_check(bool(gs.call("save_game", TMP_OLD_SAVE)), "%s 构造仅 unlocked_shortcuts 旧档" % rid)
+		gs.call("start_new_journey")
+		_check(bool(gs.call("load_game", TMP_OLD_SAVE)), "%s 旧档回读成功" % rid)
+		_check(bool(gs.call("is_warp_pair_unlocked", pid)) and bool(gs.get("unlocked_warp_pairs").get(pid, false))
+			and bool(gs.get("unlocked_shortcuts").get(legacy_id, false)),
+			"%s 旧档捷径 %s 迁移至配对石碑 %s（旧字段兼容保留）" % [rid, legacy_id, pid])
 	if FileAccess.file_exists(TMP_SAVE):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(TMP_SAVE))
+	if FileAccess.file_exists(TMP_OLD_SAVE):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(TMP_OLD_SAVE))
 
 
 func _test_8_keys_skill_wheel_iframes_categories() -> void:
@@ -1626,12 +1637,12 @@ func _test_8_keys_skill_wheel_iframes_categories() -> void:
 	await _frames(2)
 	var hud: Node = room.get("hud") as Node
 	var labels: Array = hud.get("_skill_labels") as Array
-	_check(str((labels[0] as Label).text).contains("Q+1/I") and str((labels[3] as Label).text).contains("Q+4/L"), "HUD 技能槽显示组合键 Q+1/I、Q+4/L（键盘模式）")
+	_check(str((labels[0] as Label).text) == "1/Y" and str((labels[3] as Label).text) == "4/A", "V9.2 HUD 紧凑技能槽显示极简键帽 1/Y、4/A（键盘模式）")
 	_check(not str((labels[0] as Label).text).contains("[1]") and not _hud_has_persistent_key_hint(hud) and not str((labels[0] as Label).text).contains("重击"),
 		"HUD 无 1-4 单键/重击残留且无底部常驻键位栏")
 	ics.handle_input_event(_joy_button_event(JOY_BUTTON_X, true))
 	await _frames(2)
-	_check(str((labels[0] as Label).text).contains("RT+Y") and str((labels[3] as Label).text).contains("RT+X"), "HUD 技能槽手柄模式切为 RT+Y/RT+X")
+	_check(str((labels[0] as Label).text) == "1/Y" and str((labels[3] as Label).text) == "4/A", "V9.2 HUD 技能槽键帽 1/Y 2/X 3/B 4/A 为固定紧凑角标（手柄模式不变）")
 	_check(str(ics.call("get_action_glyph", "skill_wheel")) == "[RT]" and str(ics.call("get_action_glyph", "parry")) == "[LT]" and str(ics.call("get_action_glyph", "execute")) == "[Y]",
 		"手柄 glyph：skill_wheel=[RT] / parry=[LT] / execute=[Y]")
 	_check(str(ics.call("get_wheel_combo_label", 0, KB)) == "Q+1/I" and str(ics.call("get_wheel_combo_label", 1, GP)) == "RT+B",
@@ -1692,7 +1703,7 @@ func _test_9_npc_contrast() -> void:
 	var out_txt: String = ""
 	for s_v in out_arr:
 		out_txt += str(s_v)
-	_check(rc == 0 and out_txt.contains("SUMMARY: 23 items, ALL PASS"), "normalize_pixel_art.py --check 幂等校验全部 23 项 PASS（含 V8.1 引魂灯，rc=%d）" % rc)
+	_check(rc == 0 and out_txt.contains("SUMMARY: 25 items, ALL PASS"), "normalize_pixel_art.py --check 幂等校验全部 25 项 PASS（含 V8.1 引魂灯 + V9.2 双态石碑，rc=%d）" % rc)
 	for rel in ["assets/sprites/bosses_npcs/npc_blacksmith.png", "assets/sprites/bosses_npcs/npc_blind_musician.png"]:
 		var img: Image = Image.load_from_file(ProjectSettings.globalize_path("res://" + rel))
 		_check(img != null and img.get_height() == 44 and img.get_width() >= 30, "%s 像素硬标尺 44px（%dx%d）" % [rel.get_file(), img.get_width() if img != null else 0, img.get_height() if img != null else 0])

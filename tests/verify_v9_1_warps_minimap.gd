@@ -266,9 +266,17 @@ func _test_1_data_layer() -> void:
 
 	var a_list: Array = dl.call("get_warp_points_for_room", ra) as Array
 	var b_list: Array = dl.call("get_warp_points_for_room", rb) as Array
-	_check(a_list.size() == 1 and b_list.size() == 1, "两端房间各挂出 1 个实体端点（%s / %s）" % [ra, rb])
-	var a_ep: Dictionary = a_list[0] as Dictionary
-	var b_ep: Dictionary = b_list[0] as Dictionary
+	var a_ep: Dictionary = {}
+	for ep_v in a_list:
+		if str((ep_v as Dictionary).get("pair_id", "")) == pid and str((ep_v as Dictionary).get("end", "")) == "a":
+			a_ep = ep_v as Dictionary
+	var b_ep: Dictionary = {}
+	for ep_v2 in b_list:
+		if str((ep_v2 as Dictionary).get("pair_id", "")) == pid and str((ep_v2 as Dictionary).get("end", "")) == "b":
+			b_ep = ep_v2 as Dictionary
+	# V9.2：ch1_01 / ch1_03 除 V9.1 驿道-古渡对外还挂旧捷径替换的石碑端点（各 2 个），按 pair_id 取回校验
+	_check(not a_ep.is_empty() and not b_ep.is_empty() and a_list.size() >= 1 and b_list.size() >= 1,
+		"两端房间挂出配对 %s 的实体端点（%s 共 %d 端点 / %s 共 %d 端点）" % [pid, ra, a_list.size(), rb, b_list.size()])
 	_check(str(a_ep.get("end", "")) == "a" and str(a_ep.get("target_room", "")) == rb and str(b_ep.get("end", "")) == "b" and str(b_ep.get("target_room", "")) == ra,
 		"get_warp_points_for_room 双端互指：a→%s / b→%s" % [rb, ra])
 	_check(is_equal_approx(float(a_ep.get("x", 0.0)), float(pa["x"])) and is_equal_approx(float(b_ep.get("x", 0.0)), float(pb["x"]))
@@ -279,15 +287,39 @@ func _test_1_data_layer() -> void:
 		and str(a_ep.get("target_label", "")) == str(pb["label"]) and str(b_ep.get("target_label", "")) == str(pa["label"]),
 		"两端提示名 label 与互指目标正确（%s ↔ %s）" % [str(a_ep.get("label", "")), str(b_ep.get("label", ""))])
 
+	# V9.2 契约：全图原 3 条捷径铁门统一替换为同章内成对传送石碑（pro_03 序章内部；ch1_01↔camp；ch1_03↔ch1_02）
+	var legacy_pairs: Array = ["pro_03_duanbi_pair", "ch1_01_lamp_pair", "ch1_03_ferry_pair"]
+	var legacy_ok: bool = true
+	for lpid_v in legacy_pairs:
+		var lpair: Dictionary = dl.call("get_warp_pair", str(lpid_v)) as Dictionary
+		if lpair.is_empty():
+			legacy_ok = false
+			continue
+		var lra: String = str((lpair.get("point_a", {}) as Dictionary).get("room_id", ""))
+		var lrb: String = str((lpair.get("point_b", {}) as Dictionary).get("room_id", ""))
+		if str(dl.call("get_room_chapter_id", lra)) != str(dl.call("get_room_chapter_id", lrb)):
+			legacy_ok = false
+	_check(legacy_ok, "原 3 条捷径铁门全部替换为同章内成对传送石碑（pro_03 序章内部 / ch1_01↔camp / ch1_03↔ch1_02）")
+	var no_gates_ok: bool = true
+	for rid_chk in ["pro_01", "pro_02", "pro_03", "pro_04", "camp_temple", "ch1_01", "ch1_02", "ch1_03", "ch1_04"]:
+		var rdoc: Dictionary = dl.call("get_room", rid_chk) as Dictionary
+		if rdoc.has("shortcut_gates") and not (rdoc.get("shortcut_gates", []) as Array).is_empty():
+			no_gates_ok = false
+		for ep_c in (dl.call("get_warp_points_for_room", rid_chk) as Array):
+			var ca_ep: String = str(dl.call("get_room_chapter_id", rid_chk))
+			var cb_ep: String = str(dl.call("get_room_chapter_id", str((ep_c as Dictionary).get("target_room", ""))))
+			if ca_ep != cb_ep:
+				no_gates_ok = false
+	_check(no_gates_ok, "rooms.json 无旧 shortcut_gates 残留；全部石碑端点半径同章（零跨序章↔第一章）")
 	var pro_empty: bool = true
-	for rid_chk in ["pro_01", "pro_02", "pro_03", "pro_04", "camp_temple", "ch1_02", "ch1_04"]:
-		if not (dl.call("get_warp_points_for_room", rid_chk) as Array).is_empty():
+	for rid_chk2 in ["pro_01", "pro_04", "ch1_04"]:
+		if not (dl.call("get_warp_points_for_room", rid_chk2) as Array).is_empty():
 			pro_empty = false
-			_failures.append("非配对房间出现端点: %s" % rid_chk)
-	_check(pro_empty, "非配对房间（含全部序章房间 pro_01..pro_04）无任何配对传送实体")
+			_failures.append("非配对房间出现端点: %s" % rid_chk2)
+	_check(pro_empty, "pro_01/pro_04/ch1_04 无任何配对传送实体（序章 pro_04 Boss 房零传送）")
 	_check(str(dl.call("get_room_chapter_id", ra)) == "ch1" and str(dl.call("get_room_chapter_id", rb)) == "ch1"
 		and not bool(dl.call("is_prologue_room", ra)) and not bool(dl.call("is_prologue_room", rb)),
-		"配对两端均位于第一章 ch1，绝不触碰序章 ch0_prologue")
+		"V9.1 配对两端均位于第一章 ch1，绝不触碰序章 ch0_prologue")
 
 	# 非法配对：跨序章↔第一章 / 同房自连 / 缺字段 / chapter_id 不符
 	var fake_cross_ab: Dictionary = {"pair_id": "fake_pro_to_ch1", "chapter_id": "ch1", "label": "x", "point_a": {"room_id": "pro_04", "x": 66, "y": 230, "label": "a", "landing_offset_x": 10}, "point_b": {"room_id": "camp_temple", "x": 188, "y": 230, "label": "b", "landing_offset_x": 10}}
@@ -303,8 +335,8 @@ func _test_1_data_layer() -> void:
 		"validate_warp_pair 拒绝同房自连 / 缺字段 / chapter_id 不符 / 未知房间")
 
 	_check(not bool(gs.call("is_warp_passage_allowed", "pro_04", "camp_temple")) and not bool(gs.call("is_warp_passage_allowed", "camp_temple", "pro_03"))
-		and not bool(gs.call("is_warp_passage_allowed", "pro_01", "pro_02")) and bool(gs.call("is_warp_passage_allowed", ra, rb)),
-		"is_warp_passage_allowed 硬门禁：任何序章↔第一章 / 序章内通行一律 false，第一章内配对 true")
+		and bool(gs.call("is_warp_passage_allowed", "pro_01", "pro_02")) and bool(gs.call("is_warp_passage_allowed", ra, rb)),
+		"is_warp_passage_allowed：任何序章↔第一章硬拒；同章内部（含序章 pro_01↔pro_02 / 第一章）允许")
 
 	# 新档初始状态：配对锁闭 + 引魂灯规则独立
 	gs.call("start_new_journey", "pro_01")
@@ -312,10 +344,10 @@ func _test_1_data_layer() -> void:
 		"新档 unlocked_warp_pairs / unlocked_teleport_ids 均为空（不预解锁）")
 	_check(bool(gs.call("is_warp_pair_valid", pid)) and not bool(gs.call("is_warp_pair_unlocked", pid)), "配对默认有效但未连通")
 	var wst: Dictionary = gs.call("get_warp_pair_status", pid) as Dictionary
-	_check(not bool(wst.get("unlocked", true)) and str(wst.get("reason", "")) == "需先在另一端开启", "初始状态 reason=需先在另一端开启")
+	_check(not bool(wst.get("unlocked", true)) and str(wst.get("reason", "")) == "需先在另一端激活石碑", "初始状态 reason=需先在另一端激活石碑")
 	gs.call("set_current_room", ra)
-	_check(not bool(gs.call("request_warp_pair", pid, "a")) and str(gs.get("last_warp_blocked_reason")) == "需先在另一端开启" and str(gs.get("current_room_id")) == ra,
-		"未激活 point_b 前 request_warp_pair(a) 拒传且原因=需先在另一端开启，房间不变")
+	_check(not bool(gs.call("request_warp_pair", pid, "a")) and str(gs.get("last_warp_blocked_reason")) == "需先在另一端激活石碑" and str(gs.get("current_room_id")) == ra,
+		"未激活 point_b 前 request_warp_pair(a) 拒传且原因=需先在另一端激活石碑，房间不变")
 	_check(not bool(gs.call("request_warp_pair", pid, "b")) and str(gs.get("current_room_id")) == ra, "从错误端点（当前不在 b 房）请求同样被拒绝")
 	_check(not bool(gs.call("unlock_warp_pair", "nonexistent_pair_xyz")) and not bool(gs.call("unlock_warp_pair", "fake_pro_to_ch1")), "不存在的 / 伪造跨序章 pair_id 不可解锁")
 	_check(not bool(gs.call("get_warp_pair_status", "fake_pro_to_ch1").get("valid", true)), "伪造 pair 状态 valid=false")
@@ -332,11 +364,11 @@ func _test_2_point_a_locked_refusal() -> void:
 	var room: Node = await _open_room(ra)
 	await _clear_enemies()
 	var pts: Array = room.get("paired_warp_points") as Array
-	_check(pts.size() == 1, "ch1_01 场景挂出 1 个配对传送点实体（实际 %d）" % pts.size())
-	if pts.is_empty():
+	var wp: Node = room.call("get_paired_warp_point", pid, "a") as Node
+	_check(not pts.is_empty() and wp != null, "ch1_01 场景挂出配对 %s 的 point_a 实体（本房共 %d 个石碑端点）" % [pid, pts.size()])
+	if wp == null:
 		await _close_room(room)
 		return
-	var wp: Node = pts[0] as Node
 	_check(str(wp.get("pair_id")) == pid and str(wp.get("warp_end")) == "a"
 		and (wp as Node2D).global_position.is_equal_approx(Vector2(float(pa["x"]), float(pa["y"]))),
 		"point_a 实体落位 (%d,%d)，pair_id/warp_end 数据一致" % [int(pa["x"]), int(pa["y"])])
@@ -349,13 +381,13 @@ func _test_2_point_a_locked_refusal() -> void:
 	_check(not bool(wp.call("is_player_near")) and hint_panel != null and not hint_panel.visible, "远离时不显示交互提示")
 	var player: Node = await _place_player_near(room, wp, -24.0)
 	_check(bool(wp.call("is_player_near")) and hint_panel.visible, "玩家靠近 point_a 自动显示交互提示")
-	_check(str(wp.call("get_hint_text")) == "需先在另一端开启", "未连通 point_a 提示文本=「需先在另一端开启」（实际：%s）" % str(wp.call("get_hint_text")))
+	_check(str(wp.call("get_hint_text")) == "需先在另一端激活石碑", "未连通 point_a 提示文本=「需先在另一端激活石碑」（实际：%s）" % str(wp.call("get_hint_text")))
 	var before_room: String = str(gs.get("current_room_id"))
 	room.call("handle_modal_input", _interact_key())
 	await _frames(3)
 	_check(str(gs.get("current_room_id")) == before_room and not bool(gs.call("is_warp_pair_unlocked", pid)) and (gs.get("unlocked_warp_pairs") as Dictionary).is_empty(),
 		"按 E 交互：未开启前无法传送，pair 仍锁闭，房间不变")
-	_check(str(wp.call("get_last_interact_message")) == "需先在另一端开启", "拒绝交互并记录提示「需先在另一端开启」")
+	_check(str(wp.call("get_last_interact_message")) == "需先在另一端激活石碑", "拒绝交互并记录提示「需先在另一端激活石碑」")
 	_check((player as Node2D).global_position.is_equal_approx((wp as Node2D).global_position + Vector2(-24.0, 0.0)), "拒传后玩家位置未被瞬移")
 	_check((room.call("get_paired_warp_point", pid, "a") as Node) == wp and room.call("get_paired_warp_point", pid, "b") == null, "get_paired_warp_point 端点查询正确")
 	_check((player as Node2D).global_position.x > 0.0 and (player as Node2D).global_position.x < float((dl.call("get_room", ra) as Dictionary).get("width", 1.0)), "测试夹具：玩家位于可走地面")
@@ -374,18 +406,18 @@ func _test_3_point_b_activate_persist() -> void:
 	var room: Node = await _open_room(rb)
 	await _clear_enemies()
 	var pts: Array = room.get("paired_warp_points") as Array
-	_check(pts.size() == 1 and str((pts[0] as Node).get("warp_end")) == "b", "ch1_03 场景挂出 point_b 后侧解锁端实体")
-	if pts.is_empty():
+	var wp: Node = room.call("get_paired_warp_point", pid, "b") as Node
+	_check(not pts.is_empty() and wp != null and str(wp.get("warp_end")) == "b", "ch1_03 场景挂出配对 %s 的 point_b 后侧解锁端实体（本房共 %d 个石碑端点）" % [pid, pts.size()])
+	if wp == null:
 		await _close_room(room)
 		return
-	var wp: Node = pts[0] as Node
 	var spr: Sprite2D = wp.call("get_sprite") as Sprite2D
 	_check(spr != null and spr.visible and spr.texture != null and spr.texture.resource_path.ends_with("warp_stele_locked.png") and str(wp.call("get_visual_state")) == "locked",
 		"开启前 point_b 同为清晰可见的暗淡锁闭态石碑（两端均进场景，非单侧实体）")
 	var player: Node = await _place_player_near(room, wp, 24.0)
 	_check(bool(wp.call("is_player_near")), "玩家靠近 point_b 生效")
 	var glyph: String = str(ics.call("get_action_glyph", "interact"))
-	_check(str(wp.call("get_hint_text")) == "%s 开启传送点 · %s" % [glyph, str(pb["label"])], "未开启 point_b 提示按交互键开启（%s）" % str(wp.call("get_hint_text")))
+	_check(str(wp.call("get_hint_text")) == "%s 激活石碑 · %s" % [glyph, str(pb["label"])], "未开启 point_b 提示按交互键激活石碑（%s）" % str(wp.call("get_hint_text")))
 	_check(bool(gs.call("can_save_now").get("ok", false)), "开启瞬间处于可落盘状态（非战斗/非 Boss 战）")
 	room.call("handle_modal_input", _interact_key())
 	await _frames(3)
@@ -537,7 +569,8 @@ func _test_5_minimap_states() -> void:
 	_check(bg != null and bg.modulate.a < 1.0, "小地图为半透明水墨底（底框 alpha=%.2f）" % (bg.modulate.a if bg != null else 1.0))
 	var mm_rect: Rect2 = mm.call("get_minimap_rect") as Rect2
 	_check(mm_rect.size.is_equal_approx(Vector2(104.0, 54.0)), "小地图尺寸紧凑克制 104×54 逻辑像素（%s）" % str(mm_rect.size))
-	_check(VIEW_RECT.encloses(mm_rect) and mm_rect.position.x >= 240.0 and mm_rect.position.y < 110.0, "小地图位于右上安全区（%s）" % str(mm_rect.position))
+	_check(VIEW_RECT.encloses(mm_rect) and mm_rect.position.is_equal_approx(Vector2(372.0, 4.0)) and mm_rect.end.x <= 476.0 and mm_rect.position.y <= 4.0,
+		"V9.2 小地图贴右上边缘（x=372,y=4，右边距 4px）（%s）" % str(mm_rect.position))
 
 	# 与顶行 HUD / 血条 / 景名 / 葫芦 / 技能槽 / 提示条均不重叠
 	var overlap_names: Array[String] = []
@@ -551,7 +584,8 @@ func _test_5_minimap_states() -> void:
 	var skill_badges: Array = hud.get("_skill_badges") as Array
 	var skill_row: Control = (skill_badges[0] as Control).get_parent() as Control if not skill_badges.is_empty() else null
 	var guide: Control = hud.get("_prologue_guide_panel") as Control
-	for pair_ctl in [[gourd_badge, "葫芦"], [toast_panel, "底部提示条"], [skill_row, "技能槽"], [guide, "序章微引导"]]:
+	var res_strip: Control = hud.find_child("ResourceStrip", true, false) as Control
+	for pair_ctl in [[gourd_badge, "葫芦"], [toast_panel, "底部提示条"], [skill_row, "技能槽"], [guide, "序章微引导"], [res_strip, "资源小条"]]:
 		var cc: Control = pair_ctl[0] as Control
 		if cc != null and mm_rect.intersects(_ctrl_rect(cc)):
 			overlap_names.append(str(pair_ctl[1]))
@@ -601,8 +635,21 @@ func _test_5_minimap_states() -> void:
 	_check((mm.call("get_pair_links") as Array).is_empty(), "未解锁时不绘制配对连通虚线")
 	var wa: Array = (mm.call("get_room_node", ra) as Dictionary).get("warps", []) as Array
 	var wb: Array = (mm.call("get_room_node", rb) as Dictionary).get("warps", []) as Array
-	_check(wa.size() == 1 and wb.size() == 1 and str((wa[0] as Dictionary).get("state", "")) == "locked" and str((wb[0] as Dictionary).get("state", "")) == "locked",
-		"两端房间节点均挂出配对传送点标记状态（locked）")
+	var wa_pair_n: int = 0
+	var wb_pair_n: int = 0
+	var wab_locked: bool = true
+	for wv in wa:
+		if str((wv as Dictionary).get("pair_id", "")) == pid:
+			wa_pair_n += 1
+			if str((wv as Dictionary).get("state", "")) != "locked":
+				wab_locked = false
+	for wv2 in wb:
+		if str((wv2 as Dictionary).get("pair_id", "")) == pid:
+			wb_pair_n += 1
+			if str((wv2 as Dictionary).get("state", "")) != "locked":
+				wab_locked = false
+	_check(wa_pair_n == 1 and wb_pair_n == 1 and wab_locked,
+		"两端房间节点均挂出配对 %s 传送点标记状态（locked）" % pid)
 
 	# 仅到达前侧 point_a：仍锁闭（已到达但未连通）
 	gs.call("set_current_room", ra)
@@ -634,8 +681,9 @@ func _test_5_minimap_states() -> void:
 	await _frames(4)
 	var pn: Array = mm.call("get_room_nodes") as Array
 	_check(pn.size() == 4 and str((pn[0] as Dictionary)["room_id"]) == "pro_01" and str((pn[3] as Dictionary)["room_id"]) == "pro_04", "序章章节小地图显示 4 个序章房间节点（pro_01..pro_04）")
-	_check(str(mm.call("get_lamp_state", "pro_04")) == "locked" and str(mm.call("get_lamp_state", "pro_01")) == "none" and (mm.call("get_pair_links") as Array).is_empty(),
-		"序章 pro_04 前哨灯未到达=暗灰标；序章无任何配对传送点连线")
+	_check(str(mm.call("get_lamp_state", "pro_04")) == "locked" and str(mm.call("get_lamp_state", "pro_01")) == "none" and (mm.call("get_pair_links") as Array).is_empty()
+		and str(mm.call("get_warp_state", "pro_03_duanbi_pair", "a")) == "locked" and str(mm.call("get_warp_state", "pro_03_duanbi_pair", "b")) == "locked",
+		"序章 pro_04 前哨灯未到达=暗灰标；序章内部石碑对未激活=两端暗灰锁闭且无连线")
 	gs.call("set_current_room", "pro_04")
 	await _frames(4)
 	_check(str(mm.call("get_lamp_state", "pro_04")) == "lit" and str(mm.call("get_current_room_highlight")) == "pro_04", "到达 pro_04 后前哨灯图标亮起且当前房高亮正确")
@@ -758,8 +806,11 @@ func _test_7_minimap_no_overlap_chest() -> void:
 	_check(not mm_rect.intersects(pop_rect), "开箱 Toast (%s) 与小地图 (%s) 坐标互不重叠" % [str(pop_rect), str(mm_rect)])
 	_check(VIEW_RECT.encloses(pop_rect) and VIEW_RECT.encloses(mm_rect), "ChestRewardPopup 与小地图均完整位于 480×270 视口内")
 	_check(mm.visible and not bool(mm.call("is_hidden_by_ui")), "非模态开箱 Toast 展示期间小地图保持可见（不误隐藏）")
-	var mm_gap_y: float = mm_rect.position.y - pop_rect.end.y
-	_check(mm_gap_y >= 2.0, "小地图位于 Toast 下方安全间距 %.1fpx（右上列排布不压叠）" % mm_gap_y)
+	var hud_node: Node = room.get("hud") as Node
+	var dock_rect: Rect2 = hud_node.call("get_status_dock_rect") as Rect2
+	var res_rect: Rect2 = hud_node.call("get_resource_strip_rect") as Rect2
+	_check(not pop_rect.intersects(dock_rect) and not pop_rect.intersects(res_rect) and pop_rect.end.x <= mm_rect.position.x and pop_rect.end.y >= 40.0,
+		"V9.2 Toast 位于左上状态坞下方安全位（%s），与小地图/资源条/状态坞互不重叠" % str(pop_rect))
 	popup.call("dismiss")
 	await _frames(3)
 	await _close_room(room)

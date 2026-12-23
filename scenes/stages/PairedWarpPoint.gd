@@ -17,7 +17,7 @@ signal warp_used(pair_id: String, from_end: String, to_room: String)
 const INTERACT_RADIUS: float = 42.0
 const LOCKED_TEX_PATH: String = "res://assets/sprites/props/exploration/warp_stele_locked.png"
 const LIT_TEX_PATH: String = "res://assets/sprites/props/exploration/warp_stele_lit.png"
-const LOCKED_HINT_TEXT: String = "需先在另一端开启"
+const LOCKED_HINT_TEXT: String = "需先在另一端激活石碑"
 const DEFAULT_STELE_HEIGHT: float = 58.0
 
 static var _tex_cache: Dictionary = {}
@@ -42,6 +42,39 @@ var _point_light: WarmPointLight = null
 var _embers: CPUParticles2D = null
 var _hint: PanelContainer = null
 var _hint_label: Label = null
+var _seal: WarpDiamondSeal = null
+
+
+## V9.2 顶部悬浮菱形印（仅已激活/点亮态显示；暖琥珀呼吸微光 + 上下轻浮）
+class WarpDiamondSeal:
+	extends Node2D
+	var base_y: float = -68.0
+	var _time: float = 0.0
+	var pulse: float = 0.0
+
+	func _ready() -> void:
+		z_index = 3
+		set_process(true)
+
+	func _process(delta: float) -> void:
+		_time += delta
+		pulse = 0.5 + 0.5 * sin(_time * 2.4)
+		position.y = base_y + sin(_time * 2.0) * 1.4
+		queue_redraw()
+
+	func _draw() -> void:
+		var halo: Color = Color(1.0, 0.74, 0.36, 0.14 + 0.12 * pulse)
+		draw_circle(Vector2.ZERO, 8.5 + 1.2 * pulse, halo)
+		var outer: PackedVector2Array = PackedVector2Array([
+			Vector2(0.0, -6.2), Vector2(4.4, 0.0), Vector2(0.0, 6.2), Vector2(-4.4, 0.0),
+		])
+		draw_colored_polygon(outer, Color(0.20, 0.14, 0.07, 0.96))
+		draw_polyline(PackedVector2Array([outer[0], outer[1], outer[2], outer[3], outer[0]]), Color(1.0, 0.82, 0.46, 1.0), 1.2)
+		var inner_r: float = 2.1 + 0.5 * pulse
+		var inner: PackedVector2Array = PackedVector2Array([
+			Vector2(0.0, -inner_r), Vector2(inner_r * 0.72, 0.0), Vector2(0.0, inner_r), Vector2(-inner_r * 0.72, 0.0),
+		])
+		draw_colored_polygon(inner, Color(1.0, 0.92, 0.66, 0.80 + 0.20 * pulse))
 
 
 func configure(entry: Dictionary) -> void:
@@ -95,14 +128,14 @@ func _build_visuals() -> void:
 	# 1. 柔和水墨径向辉光（加法混合，随解锁态切换冷灰/暖琥珀）
 	_glow = SoftGlowFlicker.new()
 	_glow.name = "WarpBreathGlow"
-	_glow.configure_glow(0.56, VfxTextures.get_radial_glow(), Vector2(1.28, 1.42), Color(1.0, 0.74, 0.36, 1.0), 2.4, 0.16)
+	_glow.configure_glow(0.36, VfxTextures.get_radial_glow(), Vector2(1.20, 1.36), Color(1.0, 0.74, 0.36, 1.0), 2.4, 0.16)
 	_glow.position = Vector2(0.0, -stele_h * 0.5)
 	add_child(_glow)
 
 	# 2. 真实 PointLight2D 暖琥珀呼吸光（仅已连通点亮态开启）
 	_point_light = WarmPointLight.new()
 	_point_light.name = "WarpPointLight"
-	_point_light.configure_light(1.16, VfxTextures.get_radial_glow(), 1.62, Color(1.0, 0.74, 0.36, 1.0), 2.4, 0.16)
+	_point_light.configure_light(0.92, VfxTextures.get_radial_glow(), 1.48, Color(1.0, 0.74, 0.36, 1.0), 2.4, 0.16)
 	_point_light.position = Vector2(0.0, -stele_h * 0.5)
 	_point_light.visible = false
 	add_child(_point_light)
@@ -116,6 +149,14 @@ func _build_visuals() -> void:
 	_sprite.set_meta("warp_visual_height", stele_h)
 	_sprite.set_meta("warp_visual_width", stele_w)
 	add_child(_sprite)
+
+	# 3.5 V9.2 顶部悬浮菱形印（已激活点亮态显示）
+	_seal = WarpDiamondSeal.new()
+	_seal.name = "WarpDiamondSeal"
+	_seal.base_y = -stele_h - 10.0
+	_seal.position = Vector2(0.0, _seal.base_y)
+	_seal.visible = false
+	add_child(_seal)
 
 	# 4. 已点亮态飘升暖金余烬粒子
 	_embers = CPUParticles2D.new()
@@ -143,6 +184,7 @@ func _build_visuals() -> void:
 	_hint = PanelContainer.new()
 	_hint.name = "InteractHint"
 	_hint.visible = false
+	_hint.z_index = WorldHintClamp.HINT_Z_INDEX
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.position = Vector2(-44.0, -72.0)
 	UiThemeFactory.apply_panel(_hint, "hint")
@@ -178,12 +220,14 @@ func _sync_visual() -> void:
 		_sprite.set_meta("warp_visual_state", "lit" if unlocked else "locked")
 	if _glow != null:
 		_glow.visible = true
-		_glow.base_alpha = 0.56 if unlocked else 0.18
+		_glow.base_alpha = 0.36 if unlocked else 0.18
 		var gc: Color = Color(1.0, 0.74, 0.36, 1.0) if unlocked else Color(0.56, 0.64, 0.72, 1.0)
 		_glow.modulate = Color(gc.r, gc.g, gc.b, _glow.base_alpha)
-		_glow.scale = Vector2(1.28, 1.42) if unlocked else Vector2(0.92, 1.16)
+		_glow.scale = Vector2(1.20, 1.36) if unlocked else Vector2(0.92, 1.16)
 	if _point_light != null:
 		_point_light.visible = unlocked
+	if _seal != null:
+		_seal.visible = unlocked
 	if _embers != null:
 		_embers.emitting = unlocked
 		_embers.visible = unlocked
@@ -198,7 +242,7 @@ func _refresh_hint_text() -> void:
 		var target_name: String = target_label if not target_label.is_empty() else "另一端"
 		_hint_label.text = "%s 传送 · %s" % [glyph, target_name]
 	elif warp_end == "b":
-		_hint_label.text = "%s 开启传送点 · %s" % [glyph, label]
+		_hint_label.text = "%s 激活石碑 · %s" % [glyph, label]
 	else:
 		_hint_label.text = LOCKED_HINT_TEXT
 
@@ -250,6 +294,10 @@ func get_point_light() -> PointLight2D:
 
 func get_ember_particles() -> CPUParticles2D:
 	return _embers
+
+
+func get_floating_seal() -> Node2D:
+	return _seal
 
 
 func get_hint_panel() -> PanelContainer:

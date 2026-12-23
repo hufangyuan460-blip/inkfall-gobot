@@ -1,8 +1,77 @@
 extends CanvasLayer
 class_name GameHud
-## 《墨劫》极简全屏 ARPG HUD（类神之天平/Diablo 克制布局）：
-## 左上细血条 + 当前景名；右上极简行囊计数与静音态；底部短提示；Esc 紧凑暂停/音量面板。
+## 《墨劫》V9.2 暗墨古铜紧凑五区 HUD（T-033，480×270 逻辑像素）：
+## - 左上状态坞：菱形等级徽章 + 暗红血/青玉墨/琥珀耐力条 + 底边纤细经验线 + 框底淡墨地区副字；
+## - 右上贴边半透明小地图 + 正下方紧凑资源小条（残卷/行囊/静音图标+数字/难度角标）；
+## - 左下单个古铜方槽灯油葫芦（图标 + 左上小键帽 H/手柄 + 右下大号余量数字）；
+## - 右下四个紧挨古铜方槽墨技（仅图标 + 角落极简键帽 1/Y 2/X 3/B 4/A + 冷却/墨能状态发光边）；
+## - 底部居中提示条 / 序章事件微引导；Esc 紧凑暂停/音量/按键设置面板。
 
+const HUD_VIEW_SIZE: Vector2 = Vector2(480.0, 270.0)
+const STATUS_DOCK_POS: Vector2 = Vector2(4.0, 4.0)
+const STATUS_DOCK_SIZE: Vector2 = Vector2(136.0, 46.0)
+const RESOURCE_STRIP_POS: Vector2 = Vector2(372.0, 60.0)
+const RESOURCE_STRIP_SIZE: Vector2 = Vector2(104.0, 14.0)
+const GOURD_SLOT_POS: Vector2 = Vector2(4.0, 236.0)
+const GOURD_SLOT_SIZE: Vector2 = Vector2(30.0, 30.0)
+const SKILL_SLOT_SIZE: float = 28.0
+const SKILL_SLOT_GAP: float = 3.0
+const SKILL_ROW_SIZE: Vector2 = Vector2(121.0, 28.0)
+const SKILL_ROW_POS: Vector2 = Vector2(355.0, 238.0)
+const SKILL_KEYCAPS: Array[String] = ["1/Y", "2/X", "3/B", "4/A"]
+const BAR_FILL_W: float = 96.0
+const HP_BAR_W: float = 98.0
+
+
+## 菱形等级徽章（自绘暗墨底 + 古铜细边 + 内菱纹）
+class DiamondBadge:
+	extends Control
+	var accent: Color = Color(0.90, 0.73, 0.44, 1.0)
+
+	func _draw() -> void:
+		var c: Vector2 = size * 0.5
+		var r: float = minf(size.x, size.y) * 0.5 - 1.0
+		var pts: PackedVector2Array = PackedVector2Array([
+			c + Vector2(0.0, -r), c + Vector2(r, 0.0), c + Vector2(0.0, r), c + Vector2(-r, 0.0),
+		])
+		draw_colored_polygon(pts, Color(0.045, 0.058, 0.070, 0.96))
+		draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), accent, 1.2)
+		var r2: float = r * 0.72
+		var inner: PackedVector2Array = PackedVector2Array([
+			c + Vector2(0.0, -r2), c + Vector2(r2, 0.0), c + Vector2(0.0, r2), c + Vector2(-r2, 0.0),
+		])
+		draw_polyline(PackedVector2Array([inner[0], inner[1], inner[2], inner[3], inner[0]]), Color(accent.r, accent.g, accent.b, 0.34), 0.7)
+		draw_circle(c, 1.1, Color(accent.r, accent.g, accent.b, 0.85))
+
+
+## 静音小图标（喇叭 + 声波/朱砂斜杠；纯矢量小尺寸像素风，不占文字位）
+class SpeakerGlyph:
+	extends Control
+	var muted: bool = false
+
+	func set_muted(v: bool) -> void:
+		if muted == v:
+			return
+		muted = v
+		queue_redraw()
+
+	func _draw() -> void:
+		var col: Color = Color(0.84, 0.80, 0.68, 0.92) if not muted else Color(0.62, 0.58, 0.52, 0.82)
+		draw_rect(Rect2(1.2, 3.4, 2.2, 3.2), col)
+		draw_colored_polygon(PackedVector2Array([Vector2(3.2, 3.0), Vector2(6.4, 1.2), Vector2(6.4, 8.8), Vector2(3.2, 7.0)]), col)
+		if muted:
+			draw_line(Vector2(1.0, 1.0), Vector2(9.0, 9.0), Color(0.94, 0.38, 0.30, 0.96), 1.3)
+			draw_line(Vector2(9.0, 1.0), Vector2(1.0, 9.0), Color(0.94, 0.38, 0.30, 0.96), 1.3)
+		else:
+			draw_arc(Vector2(6.2, 5.0), 2.3, -0.85, 0.85, 6, col, 0.8)
+
+
+var _hud_root: Control = null
+var _status_dock: Panel = null
+var _resource_strip: Panel = null
+var _gourd_slot: Panel = null
+var _skill_row: HBoxContainer = null
+var _level_badge: Control = null
 var _hp_fill: ColorRect
 var _shield_fill: ColorRect
 var _stamina_fill: ColorRect
@@ -13,16 +82,23 @@ var _level_label: Label
 var _room_label: Label
 var _loot_label: Label
 var _mute_label: Label
-var _skill_badges: Array[PanelContainer] = []
+var _lore_label: Label = null
+var _loot_icon: TextureRect = null
+var _lore_icon: TextureRect = null
+var _mute_icon: SpeakerGlyph = null
+var _skill_badges: Array[Control] = []
 var _skill_labels: Array[Label] = []
 var _skill_icons: Array[TextureRect] = []
+var _skill_glows: Array[Panel] = []
 var _toast_panel: PanelContainer
 var _toast_label: Label
 var _toast_tween: Tween = null
 var _difficulty_label: Label = null
 var _gourd_label: Label = null
 var _gourd_icon: TextureRect = null
-var _lore_label: Label = null
+var _gourd_keycap_label: Label = null
+var _gourd_tooltip_text: String = ""
+var _room_full_name: String = ""
 
 var _pause_backdrop: ColorRect
 var _pause_panel: PanelContainer
@@ -127,8 +203,10 @@ func _exit_tree() -> void:
 
 func set_room_info(room_name: String, is_hub: bool) -> void:
 	_is_hub = is_hub
+	_room_full_name = room_name
 	if _room_label != null:
-		_room_label.text = room_name
+		# V9.2 紧凑地区副字：仅显示厅/景短名（如 绝迹石阶 / 外山牌楼），禁止大号浮空字
+		_room_label.text = _short_region_name(room_name)
 	if not DataLoader.is_prologue_room(GameState.current_room_id):
 		_hide_prologue_guide()
 
@@ -235,7 +313,10 @@ func _on_settings_tab_pressed(tab: String) -> void:
 
 func _process(_delta: float) -> void:
 	if _mute_label != null:
-		_mute_label.text = "[M] 静音" if AudioManager.muted else "[M] 音"
+		_mute_label.text = "M"
+		_mute_label.add_theme_color_override("font_color", Color(0.94, 0.42, 0.32, 0.96) if AudioManager.muted else Color(0.70, 0.68, 0.60, 0.85))
+	if _mute_icon != null:
+		_mute_icon.set_muted(AudioManager.muted)
 	_refresh_skill_badges()
 	if is_pause_open():
 		_refresh_pause_save_state()
@@ -252,233 +333,406 @@ func _on_input_bindings_changed() -> void:
 
 
 func _refresh_device_hints() -> void:
-	if _gourd_label != null:
-		_gourd_label.text = "葫芦 %d/%d %s · %s" % [GameState.gourd_charges, GameState.gourd_max_charges, InputConfigSystem.get_action_glyph("use_gourd"), GameState.get_gourd_heal_short()]
+	_refresh_gourd_display()
 	if _prologue_guide_panel != null and _prologue_guide_panel.visible and not _prologue_guide_raw.is_empty():
 		_prologue_guide_label.text = InputConfigSystem.glyphize(_prologue_guide_raw)
 
 
+func _gourd_keycap_text() -> String:
+	return "D↓" if str(InputConfigSystem.last_input_device) == "gamepad" else "H"
+
+
+func _refresh_gourd_display() -> void:
+	if _gourd_label != null:
+		_gourd_label.text = str(GameState.gourd_charges)
+		_gourd_label.add_theme_color_override("font_color", Color(0.98, 0.90, 0.72, 1.0) if GameState.gourd_charges > 0 else Color(0.58, 0.55, 0.50, 0.78))
+	if _gourd_keycap_label != null:
+		_gourd_keycap_label.text = _gourd_keycap_text()
+	if _gourd_icon != null:
+		_gourd_icon.modulate = Color(1.0, 1.0, 1.0, 1.0) if GameState.gourd_charges > 0 else Color(0.42, 0.44, 0.46, 0.72)
+	_gourd_tooltip_text = "灯油葫芦 %d/%d · %s · %s" % [GameState.gourd_charges, GameState.gourd_max_charges, InputConfigSystem.get_action_glyph("use_gourd"), GameState.get_gourd_heal_short()]
+	if _gourd_slot != null:
+		_gourd_slot.tooltip_text = _gourd_tooltip_text
+		_gourd_slot.set_meta("gourd_tooltip_text", _gourd_tooltip_text)
+
+
 func _build_hud() -> void:
 	var root: Control = Control.new()
+	root.name = "HudRoot"
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+	_hud_root = root
 
-	# 左上角：极简血条 + 景名
-	var hp_bg: ColorRect = ColorRect.new()
-	hp_bg.position = Vector2(10, 9)
-	hp_bg.size = Vector2(106, 7)
-	hp_bg.color = Color(0.055, 0.067, 0.082, 0.88)
-	hp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(hp_bg)
+	# ==================== 1. 左上状态坞（菱形等级 + 血/墨/耐 + 细经验线 + 地区副字） ====================
+	_status_dock = Panel.new()
+	_status_dock.name = "StatusDock"
+	_status_dock.position = STATUS_DOCK_POS
+	_status_dock.size = STATUS_DOCK_SIZE
+	_status_dock.custom_minimum_size = STATUS_DOCK_SIZE
+	_status_dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiThemeFactory.apply_panel(_status_dock, "inset")
+	root.add_child(_status_dock)
 
-	_hp_fill = ColorRect.new()
-	_hp_fill.position = Vector2(11, 10)
-	_hp_fill.size = Vector2(104, 5)
-	_hp_fill.color = Color(0.76, 0.22, 0.20, 0.96)
-	_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_hp_fill)
-
-	_shield_fill = ColorRect.new()
-	_shield_fill.position = Vector2(11, 16)
-	_shield_fill.size = Vector2(0, 2)
-	_shield_fill.color = Color(0.92, 0.72, 0.36, 0.96)
-	_shield_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_shield_fill.visible = false
-	root.add_child(_shield_fill)
-
-	# 极简细体力条（宣纸暖白）与墨意条（冷苍青）
-	var stam_bg: ColorRect = ColorRect.new()
-	stam_bg.position = Vector2(10, 18)
-	stam_bg.size = Vector2(82, 3)
-	stam_bg.color = Color(0.055, 0.067, 0.082, 0.85)
-	stam_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(stam_bg)
-
-	_stamina_fill = ColorRect.new()
-	_stamina_fill.position = Vector2(11, 19)
-	_stamina_fill.size = Vector2(80, 1.5)
-	_stamina_fill.color = Color(0.90, 0.86, 0.76, 0.94)
-	_stamina_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_stamina_fill)
-
-	var ink_bg: ColorRect = ColorRect.new()
-	ink_bg.position = Vector2(10, 22)
-	ink_bg.size = Vector2(82, 3)
-	ink_bg.color = Color(0.055, 0.067, 0.082, 0.85)
-	ink_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(ink_bg)
-
-	_ink_fill = ColorRect.new()
-	_ink_fill.position = Vector2(11, 23)
-	_ink_fill.size = Vector2(40, 1.5)
-	_ink_fill.color = Color(0.36, 0.74, 0.70, 0.96)
-	_ink_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_ink_fill)
-
-	# 独立等级经验细条（琥珀金）
-	var xp_bg: ColorRect = ColorRect.new()
-	xp_bg.position = Vector2(10, 26)
-	xp_bg.size = Vector2(82, 2)
-	xp_bg.color = Color(0.055, 0.067, 0.082, 0.85)
-	xp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(xp_bg)
-
-	_xp_fill = ColorRect.new()
-	_xp_fill.position = Vector2(11, 26.5)
-	_xp_fill.size = Vector2(0, 1.2)
-	_xp_fill.color = Color(0.88, 0.68, 0.34, 0.96)
-	_xp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_xp_fill)
-
-	_hp_label = Label.new()
-	_hp_label.position = Vector2(120, 6)
-	_hp_label.add_theme_font_size_override("font_size", 8)
-	_hp_label.add_theme_color_override("font_color", Color(0.92, 0.89, 0.84, 0.95))
-	root.add_child(_hp_label)
+	_level_badge = DiamondBadge.new()
+	_level_badge.name = "LevelBadge"
+	_level_badge.position = Vector2(5.0, 5.0)
+	_level_badge.size = Vector2(24.0, 24.0)
+	_level_badge.custom_minimum_size = Vector2(24.0, 24.0)
+	_level_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_dock.add_child(_level_badge)
 
 	_level_label = Label.new()
-	_level_label.position = Vector2(96, 16)
-	_level_label.add_theme_font_size_override("font_size", 7)
-	_level_label.add_theme_color_override("font_color", Color(0.88, 0.74, 0.44, 0.95))
-	root.add_child(_level_label)
+	_level_label.name = "LevelLabel"
+	_level_label.position = Vector2(0.0, 0.0)
+	_level_label.size = Vector2(24.0, 24.0)
+	_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_level_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_level_label.add_theme_font_size_override("font_size", 9)
+	_level_label.add_theme_color_override("font_color", Color(0.98, 0.94, 0.82, 1.0))
+	_level_label.add_theme_color_override("font_outline_color", Color(0.04, 0.05, 0.06, 0.96))
+	_level_label.add_theme_constant_override("outline_size", 1)
+	_level_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_level_badge.add_child(_level_label)
 
+	# 暗红气血条（内嵌紧凑数值）
+	var hp_bg: ColorRect = ColorRect.new()
+	hp_bg.name = "HpBack"
+	hp_bg.position = Vector2(32.0, 7.0)
+	hp_bg.size = Vector2(HP_BAR_W, 8.0)
+	hp_bg.color = Color(0.040, 0.050, 0.062, 0.92)
+	hp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_dock.add_child(hp_bg)
+
+	_hp_fill = ColorRect.new()
+	_hp_fill.name = "HpFill"
+	_hp_fill.position = Vector2(33.0, 8.0)
+	_hp_fill.size = Vector2(BAR_FILL_W, 6.0)
+	_hp_fill.color = Color(0.72, 0.20, 0.18, 0.97)
+	_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_dock.add_child(_hp_fill)
+
+	_shield_fill = ColorRect.new()
+	_shield_fill.name = "ShieldFill"
+	_shield_fill.position = Vector2(33.0, 8.0)
+	_shield_fill.size = Vector2(0.0, 6.0)
+	_shield_fill.color = Color(0.96, 0.78, 0.36, 0.88)
+	_shield_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shield_fill.visible = false
+	_status_dock.add_child(_shield_fill)
+
+	_hp_label = Label.new()
+	_hp_label.name = "HpLabel"
+	_hp_label.position = Vector2(56.0, 7.0)
+	_hp_label.size = Vector2(72.0, 8.0)
+	_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_hp_label.clip_text = true
+	_hp_label.add_theme_font_size_override("font_size", 6)
+	_hp_label.add_theme_color_override("font_color", Color(0.98, 0.94, 0.86, 0.98))
+	_hp_label.add_theme_color_override("font_outline_color", Color(0.04, 0.05, 0.06, 0.96))
+	_hp_label.add_theme_constant_override("outline_size", 1)
+	_hp_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_dock.add_child(_hp_label)
+
+	# 青玉墨意条
+	var ink_bg: ColorRect = ColorRect.new()
+	ink_bg.name = "InkBack"
+	ink_bg.position = Vector2(32.0, 17.0)
+	ink_bg.size = Vector2(HP_BAR_W, 5.0)
+	ink_bg.color = Color(0.040, 0.050, 0.062, 0.90)
+	ink_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_dock.add_child(ink_bg)
+
+	_ink_fill = ColorRect.new()
+	_ink_fill.name = "InkFill"
+	_ink_fill.position = Vector2(33.0, 18.0)
+	_ink_fill.size = Vector2(BAR_FILL_W * 0.5, 3.0)
+	_ink_fill.color = Color(0.34, 0.74, 0.70, 0.98)
+	_ink_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_dock.add_child(_ink_fill)
+
+	# 琥珀耐力条
+	var stam_bg: ColorRect = ColorRect.new()
+	stam_bg.name = "StaminaBack"
+	stam_bg.position = Vector2(32.0, 23.0)
+	stam_bg.size = Vector2(HP_BAR_W, 5.0)
+	stam_bg.color = Color(0.040, 0.050, 0.062, 0.90)
+	stam_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_dock.add_child(stam_bg)
+
+	_stamina_fill = ColorRect.new()
+	_stamina_fill.name = "StaminaFill"
+	_stamina_fill.position = Vector2(33.0, 24.0)
+	_stamina_fill.size = Vector2(BAR_FILL_W, 3.0)
+	_stamina_fill.color = Color(0.92, 0.72, 0.36, 0.98)
+	_stamina_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_dock.add_child(_stamina_fill)
+
+	# 最底边纤细经验线
+	var xp_bg: ColorRect = ColorRect.new()
+	xp_bg.name = "XpBack"
+	xp_bg.position = Vector2(32.0, 29.5)
+	xp_bg.size = Vector2(HP_BAR_W, 1.6)
+	xp_bg.color = Color(0.040, 0.050, 0.062, 0.82)
+	xp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_dock.add_child(xp_bg)
+
+	_xp_fill = ColorRect.new()
+	_xp_fill.name = "XpFill"
+	_xp_fill.position = Vector2(32.5, 29.8)
+	_xp_fill.size = Vector2(0.0, 1.0)
+	_xp_fill.color = Color(0.95, 0.78, 0.38, 0.98)
+	_xp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_dock.add_child(_xp_fill)
+
+	# 地区名淡墨副字贴框底左下（禁止大号浮空字）
 	_room_label = Label.new()
-	_room_label.position = Vector2(10, 30)
-	_room_label.add_theme_font_size_override("font_size", 8)
-	_room_label.add_theme_color_override("font_color", Color(0.76, 0.82, 0.84, 0.90))
-	root.add_child(_room_label)
+	_room_label.name = "RoomSubLabel"
+	_room_label.position = Vector2(5.0, 33.0)
+	_room_label.size = Vector2(126.0, 9.0)
+	_room_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_room_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_room_label.clip_text = true
+	_room_label.add_theme_font_size_override("font_size", 6)
+	_room_label.add_theme_color_override("font_color", Color(0.66, 0.68, 0.64, 0.80))
+	_room_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_dock.add_child(_room_label)
 
-	# 右上角：行囊拾取数 + 静音提示
+	# ==================== 2. 右上贴边小地图 + 正下方紧凑资源小条 ====================
+	_minimap = MiniMapWidget.new()
+	_minimap.name = "MiniMapWidget"
+	_minimap.position = MiniMapWidget.PANEL_POS
+	_minimap.set_blocked_checker(_minimap_blocker_provider)
+	root.add_child(_minimap)
+
+	_resource_strip = Panel.new()
+	_resource_strip.name = "ResourceStrip"
+	_resource_strip.position = RESOURCE_STRIP_POS
+	_resource_strip.size = RESOURCE_STRIP_SIZE
+	_resource_strip.custom_minimum_size = RESOURCE_STRIP_SIZE
+	_resource_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiThemeFactory.apply_panel(_resource_strip, "inset")
+	root.add_child(_resource_strip)
+
+	_lore_icon = TextureRect.new()
+	_lore_icon.name = "LoreIcon"
+	_lore_icon.position = Vector2(3.0, 2.0)
+	_lore_icon.size = Vector2(10.0, 10.0)
+	_lore_icon.texture = IconLibrary.get_scroll_icon()
+	_lore_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_lore_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_lore_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_lore_icon.modulate = Color(1.0, 0.96, 0.86, 0.96)
+	_lore_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_resource_strip.add_child(_lore_icon)
+
+	_lore_label = Label.new()
+	_lore_label.name = "LoreCount"
+	_lore_label.position = Vector2(13.0, 2.0)
+	_lore_label.size = Vector2(21.0, 10.0)
+	_lore_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_lore_label.clip_text = true
+	_lore_label.add_theme_font_size_override("font_size", 6)
+	_lore_label.add_theme_color_override("font_color", Color(0.92, 0.84, 0.66, 0.96))
+	_lore_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_resource_strip.add_child(_lore_label)
+
+	var sep1: ColorRect = ColorRect.new()
+	sep1.position = Vector2(35.0, 3.0)
+	sep1.size = Vector2(1.0, 8.0)
+	sep1.color = Color(0.62, 0.50, 0.30, 0.40)
+	sep1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_resource_strip.add_child(sep1)
+
+	_loot_icon = TextureRect.new()
+	_loot_icon.name = "LootIcon"
+	_loot_icon.position = Vector2(38.0, 2.0)
+	_loot_icon.size = Vector2(10.0, 10.0)
+	_loot_icon.texture = IconLibrary.get_gear_icon("icon_waist_tag")
+	_loot_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_loot_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_loot_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_loot_icon.modulate = Color(0.98, 0.92, 0.80, 0.96)
+	_loot_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_resource_strip.add_child(_loot_icon)
+
 	_loot_label = Label.new()
-	_loot_label.position = Vector2(358, 7)
-	_loot_label.size = Vector2(72, 14)
-	_loot_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_loot_label.add_theme_font_size_override("font_size", 8)
-	_loot_label.add_theme_color_override("font_color", Color(0.84, 0.80, 0.68, 0.92))
-	root.add_child(_loot_label)
+	_loot_label.name = "LootCount"
+	_loot_label.position = Vector2(48.0, 2.0)
+	_loot_label.size = Vector2(20.0, 10.0)
+	_loot_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_loot_label.clip_text = true
+	_loot_label.add_theme_font_size_override("font_size", 6)
+	_loot_label.add_theme_color_override("font_color", Color(0.88, 0.86, 0.78, 0.95))
+	_loot_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_resource_strip.add_child(_loot_label)
+
+	var sep2: ColorRect = ColorRect.new()
+	sep2.position = Vector2(69.0, 3.0)
+	sep2.size = Vector2(1.0, 8.0)
+	sep2.color = Color(0.62, 0.50, 0.30, 0.40)
+	sep2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_resource_strip.add_child(sep2)
+
+	_mute_icon = SpeakerGlyph.new()
+	_mute_icon.name = "MuteIcon"
+	_mute_icon.position = Vector2(71.0, 2.0)
+	_mute_icon.size = Vector2(10.0, 10.0)
+	_mute_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_resource_strip.add_child(_mute_icon)
 
 	_mute_label = Label.new()
-	_mute_label.position = Vector2(432, 7)
-	_mute_label.size = Vector2(40, 14)
-	_mute_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_mute_label.add_theme_font_size_override("font_size", 8)
-	_mute_label.add_theme_color_override("font_color", Color(0.70, 0.78, 0.80, 0.85))
-	root.add_child(_mute_label)
+	_mute_label.name = "MuteCount"
+	_mute_label.position = Vector2(80.0, 2.0)
+	_mute_label.size = Vector2(9.0, 10.0)
+	_mute_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_mute_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_mute_label.text = "M"
+	_mute_label.add_theme_font_size_override("font_size", 5)
+	_mute_label.add_theme_color_override("font_color", Color(0.70, 0.68, 0.60, 0.85))
+	_mute_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_resource_strip.add_child(_mute_label)
 
-	# 难度角标（实时显示当前四档难度 / 无间朱砂称号）
 	_difficulty_label = Label.new()
 	_difficulty_label.name = "DifficultyBadge"
-	_difficulty_label.position = Vector2(348, 18)
-	_difficulty_label.size = Vector2(124, 12)
+	_difficulty_label.position = Vector2(89.0, 2.0)
+	_difficulty_label.size = Vector2(13.0, 10.0)
 	_difficulty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_difficulty_label.add_theme_font_size_override("font_size", 8)
-	root.add_child(_difficulty_label)
-	_lore_label = Label.new()
-	_lore_label.name = "LoreCounter"
-	_lore_label.position = Vector2(290, 7)
-	_lore_label.size = Vector2(72, 12)
-	_lore_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_lore_label.add_theme_font_size_override("font_size", 7)
-	_lore_label.add_theme_color_override("font_color", Color(0.82, 0.76, 0.58, 0.95))
-	root.add_child(_lore_label)
+	_difficulty_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_difficulty_label.clip_text = true
+	_difficulty_label.add_theme_font_size_override("font_size", 5)
+	_resource_strip.add_child(_difficulty_label)
 
-	# V8.1 彻底移除底部常驻键位提示栏（改为仅序章事件驱动微引导）
+	# ==================== 3. 左下单个紧凑古铜方槽：灯油葫芦（图标 + 左上小键帽 + 右下大号余量） ====================
+	_gourd_slot = Panel.new()
+	_gourd_slot.name = "GourdBadge"
+	_gourd_slot.position = GOURD_SLOT_POS
+	_gourd_slot.size = GOURD_SLOT_SIZE
+	_gourd_slot.custom_minimum_size = GOURD_SLOT_SIZE
+	_gourd_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiThemeFactory.apply_panel(_gourd_slot, "inset")
+	_gourd_slot.set_meta("hud_compact_slot", true)
+	root.add_child(_gourd_slot)
 
-	# 左下灯油葫芦次数（H / 5 饮用回血；新切图图标）
-	var gourd_panel: PanelContainer = PanelContainer.new()
-	gourd_panel.name = "GourdBadge"
-	gourd_panel.position = Vector2(10, 228)
-	gourd_panel.custom_minimum_size = Vector2(112, 22)
-	gourd_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var gsb: StyleBoxFlat = StyleBoxFlat.new()
-	gsb.bg_color = Color(0.055, 0.070, 0.086, 0.90)
-	gsb.border_color = Color(0.84, 0.63, 0.30, 0.85)
-	gsb.set_border_width_all(1)
-	gsb.set_corner_radius_all(2)
-	gsb.content_margin_left = 2.0
-	gsb.content_margin_right = 4.0
-	gsb.content_margin_top = 1.0
-	gsb.content_margin_bottom = 1.0
-	gourd_panel.add_theme_stylebox_override("panel", gsb)
-	root.add_child(gourd_panel)
-	var gourd_row: HBoxContainer = HBoxContainer.new()
-	gourd_row.add_theme_constant_override("separation", 3)
-	gourd_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	gourd_panel.add_child(gourd_row)
 	_gourd_icon = TextureRect.new()
-	_gourd_icon.custom_minimum_size = Vector2(18, 18)
+	_gourd_icon.name = "GourdIcon"
+	_gourd_icon.position = Vector2(5.0, 5.0)
+	_gourd_icon.size = Vector2(20.0, 20.0)
+	_gourd_icon.texture = IconLibrary.get_gourd_icon()
 	_gourd_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_gourd_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_gourd_icon.texture = IconLibrary.get_gourd_icon()
+	_gourd_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_gourd_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	gourd_row.add_child(_gourd_icon)
-	_gourd_label = Label.new()
-	_gourd_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_gourd_label.add_theme_font_size_override("font_size", 7)
-	_gourd_label.add_theme_color_override("font_color", Color(0.96, 0.88, 0.70, 1.0))
-	gourd_row.add_child(_gourd_label)
+	_gourd_slot.add_child(_gourd_icon)
 
-	# 右下极简四槽主动墨技徽章（新切图图标 + 冷却/墨意态，遵循 70/20/10 克制美学）
-	var skill_row: HBoxContainer = HBoxContainer.new()
-	skill_row.position = Vector2(230, 232)
-	skill_row.size = Vector2(242, 20)
-	skill_row.alignment = BoxContainer.ALIGNMENT_END
-	skill_row.add_theme_constant_override("separation", 2)
-	skill_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(skill_row)
+	_gourd_keycap_label = Label.new()
+	_gourd_keycap_label.name = "GourdKeycap"
+	_gourd_keycap_label.position = Vector2(1.0, 1.0)
+	_gourd_keycap_label.size = Vector2(12.0, 8.0)
+	_gourd_keycap_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_gourd_keycap_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_gourd_keycap_label.clip_text = true
+	_gourd_keycap_label.add_theme_font_size_override("font_size", 5)
+	_gourd_keycap_label.add_theme_color_override("font_color", Color(0.96, 0.84, 0.56, 0.98))
+	var ksb: StyleBoxFlat = StyleBoxFlat.new()
+	ksb.bg_color = Color(0.030, 0.040, 0.050, 0.86)
+	ksb.border_color = Color(0.72, 0.56, 0.34, 0.72)
+	ksb.set_border_width_all(1)
+	ksb.set_corner_radius_all(1)
+	ksb.content_margin_left = 0.5
+	ksb.content_margin_right = 0.5
+	ksb.content_margin_top = 0.0
+	ksb.content_margin_bottom = 0.0
+	_gourd_keycap_label.add_theme_stylebox_override("normal", ksb)
+	_gourd_keycap_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gourd_slot.add_child(_gourd_keycap_label)
+
+	_gourd_label = Label.new()
+	_gourd_label.name = "GourdCount"
+	_gourd_label.position = Vector2(9.0, 12.0)
+	_gourd_label.size = Vector2(20.0, 17.0)
+	_gourd_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_gourd_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_gourd_label.clip_text = false
+	_gourd_label.add_theme_font_size_override("font_size", 12)
+	_gourd_label.add_theme_color_override("font_color", Color(0.98, 0.90, 0.72, 1.0))
+	_gourd_label.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.05, 0.98))
+	_gourd_label.add_theme_constant_override("outline_size", 2)
+	_gourd_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gourd_slot.add_child(_gourd_label)
+
+	# ==================== 4. 右下四个紧挨古铜方槽墨技（仅图标 + 极简角标 + 状态发光边） ====================
+	_skill_row = HBoxContainer.new()
+	_skill_row.name = "SkillSlotRow"
+	_skill_row.position = SKILL_ROW_POS
+	_skill_row.size = SKILL_ROW_SIZE
+	_skill_row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_skill_row.add_theme_constant_override("separation", int(SKILL_SLOT_GAP))
+	_skill_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_skill_row)
 
 	_skill_badges.clear()
 	_skill_labels.clear()
 	_skill_icons.clear()
+	_skill_glows.clear()
 	for i in range(4):
-		var badge: PanelContainer = PanelContainer.new()
-		badge.visible = false
+		var badge: Panel = Panel.new()
+		badge.name = "SkillSlot_%d" % (i + 1)
+		badge.custom_minimum_size = Vector2(SKILL_SLOT_SIZE, SKILL_SLOT_SIZE)
+		badge.size = Vector2(SKILL_SLOT_SIZE, SKILL_SLOT_SIZE)
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		badge.custom_minimum_size = Vector2(59, 19)
-		var bsb: StyleBoxFlat = StyleBoxFlat.new()
-		bsb.bg_color = Color(0.058, 0.074, 0.092, 0.90)
-		bsb.border_color = Color(0.45, 0.56, 0.60, 0.82)
-		bsb.set_border_width_all(1)
-		bsb.set_corner_radius_all(2)
-		bsb.content_margin_left = 2.0
-		bsb.content_margin_right = 3.0
-		bsb.content_margin_top = 1.0
-		bsb.content_margin_bottom = 1.0
-		badge.add_theme_stylebox_override("panel", bsb)
-		var hrow: HBoxContainer = HBoxContainer.new()
-		hrow.add_theme_constant_override("separation", 2)
-		hrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		badge.add_child(hrow)
+		UiThemeFactory.apply_panel(badge, "inset")
+		badge.set_meta("skill_slot_index", i)
+		badge.set_meta("hud_compact_slot", true)
+		_skill_row.add_child(badge)
+
+		var glow: Panel = Panel.new()
+		glow.name = "SlotGlow"
+		glow.position = Vector2.ZERO
+		glow.size = Vector2(SKILL_SLOT_SIZE, SKILL_SLOT_SIZE)
+		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		glow.add_theme_stylebox_override("panel", _make_slot_glow_style("empty"))
+		badge.add_child(glow)
+
 		var icon: TextureRect = TextureRect.new()
-		icon.custom_minimum_size = Vector2(13, 13)
+		icon.name = "SkillIcon"
+		icon.position = Vector2(4.0, 2.0)
+		icon.size = Vector2(20.0, 20.0)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hrow.add_child(icon)
+		badge.add_child(icon)
+
 		var slbl: Label = Label.new()
-		slbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		slbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		slbl.name = "SkillKeycap"
+		slbl.position = Vector2(0.0, 17.0)
+		slbl.size = Vector2(SKILL_SLOT_SIZE - 1.0, 10.0)
+		slbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		slbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		slbl.clip_text = true
-		slbl.custom_minimum_size = Vector2(40, 0)
-		slbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		slbl.add_theme_font_size_override("font_size", 6)
-		hrow.add_child(slbl)
-		skill_row.add_child(badge)
+		slbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slbl.add_theme_font_size_override("font_size", 5)
+		slbl.add_theme_color_override("font_outline_color", Color(0.025, 0.032, 0.040, 0.98))
+		slbl.add_theme_constant_override("outline_size", 2)
+		badge.add_child(slbl)
 		_skill_badges.append(badge)
 		_skill_labels.append(slbl)
 		_skill_icons.append(icon)
+		_skill_glows.append(glow)
 
 	# 底部居中淡入淡出提示条
 	_toast_panel = PanelContainer.new()
+	_toast_panel.name = "ToastPanel"
 	_toast_panel.visible = false
 	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast_panel.position = Vector2(115, 224)
-	_toast_panel.custom_minimum_size = Vector2(250, 20)
+	_toast_panel.position = Vector2(125.0, 222.0)
+	_toast_panel.custom_minimum_size = Vector2(230.0, 18.0)
 	UiThemeFactory.apply_panel(_toast_panel, "hint")
 	_toast_label = Label.new()
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_toast_label.add_theme_font_size_override("font_size", 8)
 	_toast_label.add_theme_color_override("font_color", Color(0.95, 0.91, 0.82, 1.0))
 	_toast_panel.add_child(_toast_label)
@@ -489,7 +743,7 @@ func _build_hud() -> void:
 	_prologue_guide_panel.name = "PrologueGuide"
 	_prologue_guide_panel.visible = false
 	_prologue_guide_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_prologue_guide_panel.position = Vector2(128.0, 201.0)
+	_prologue_guide_panel.position = Vector2(128.0, 199.0)
 	_prologue_guide_panel.custom_minimum_size = Vector2(224.0, 17.0)
 	UiThemeFactory.apply_panel(_prologue_guide_panel, "hint")
 	_prologue_guide_label = Label.new()
@@ -501,12 +755,49 @@ func _build_hud() -> void:
 	_prologue_guide_panel.add_child(_prologue_guide_label)
 	root.add_child(_prologue_guide_panel)
 
-	# V9.1 角落紧凑水墨小地图（右上安全区，避开顶行残卷/行囊/[M]音与 ChestRewardPopup）
-	_minimap = MiniMapWidget.new()
-	_minimap.name = "MiniMapWidget"
-	_minimap.position = MiniMapWidget.PANEL_POS
-	_minimap.set_blocked_checker(_minimap_blocker_provider)
-	root.add_child(_minimap)
+
+func _make_slot_glow_style(state: String) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	sb.set_corner_radius_all(2)
+	sb.set_border_width_all(1)
+	match state:
+		"ready":
+			sb.border_color = Color(1.0, 0.82, 0.46, 0.96)
+			sb.shadow_color = Color(1.0, 0.74, 0.36, 0.34)
+			sb.shadow_size = 2
+		"cooldown":
+			sb.border_color = Color(0.42, 0.52, 0.58, 0.82)
+		"no_ink":
+			sb.border_color = Color(0.78, 0.32, 0.24, 0.86)
+			sb.shadow_color = Color(0.78, 0.28, 0.20, 0.26)
+			sb.shadow_size = 1
+		_:
+			sb.border_color = Color(0.30, 0.33, 0.36, 0.55)
+	return sb
+
+
+func _set_skill_slot_state(index: int, state: String) -> void:
+	if index < 0 or index >= _skill_glows.size():
+		return
+	var glow: Panel = _skill_glows[index]
+	if glow != null and is_instance_valid(glow):
+		glow.add_theme_stylebox_override("panel", _make_slot_glow_style(state))
+	if index < _skill_badges.size():
+		var badge: Control = _skill_badges[index]
+		if badge != null and is_instance_valid(badge):
+			badge.set_meta("slot_state", state)
+
+
+func _short_region_name(full: String) -> String:
+	var s: String = full.strip_edges()
+	if s.contains(" · "):
+		var parts: PackedStringArray = s.split(" · ")
+		s = parts[parts.size() - 1]
+	if s.contains("·"):
+		var sub: PackedStringArray = s.split("·")
+		s = sub[0]
+	return s.strip_edges()
 
 
 func set_minimap_blocker(provider: Callable) -> void:
@@ -877,7 +1168,7 @@ func _on_hp_changed(cur: int, mx: int) -> void:
 	if _hp_fill == null:
 		return
 	var ratio: float = clampf(float(cur) / float(maxi(1, mx)), 0.0, 1.0)
-	_hp_fill.size.x = round(104.0 * ratio)
+	_hp_fill.size.x = round(BAR_FILL_W * ratio)
 	var shield_txt: String = (" +%d盾" % GameState.shield_hp) if GameState.shield_hp > 0 else ""
 	_hp_label.text = "%d/%d%s" % [cur, mx, shield_txt]
 
@@ -891,7 +1182,7 @@ func _on_shield_changed(cur_shield: int, mx_shield: int) -> void:
 	else:
 		_shield_fill.visible = true
 		var ratio: float = clampf(float(cur_shield) / float(maxi(1, mx_shield)), 0.0, 1.0)
-		_shield_fill.size.x = round(104.0 * ratio)
+		_shield_fill.size.x = round(BAR_FILL_W * ratio)
 	_on_hp_changed(GameState.current_hp, GameState.max_hp)
 
 
@@ -899,23 +1190,26 @@ func _on_stamina_changed(cur: float, mx: float) -> void:
 	if _stamina_fill == null:
 		return
 	var ratio: float = clampf(cur / maxf(1.0, mx), 0.0, 1.0)
-	_stamina_fill.size.x = round(80.0 * ratio)
+	_stamina_fill.size.x = round(BAR_FILL_W * ratio)
 
 
 func _on_ink_intent_changed(cur: float, mx: float) -> void:
 	if _ink_fill == null:
 		return
 	var ratio: float = clampf(cur / maxf(1.0, mx), 0.0, 1.0)
-	_ink_fill.size.x = round(80.0 * ratio)
+	_ink_fill.size.x = round(BAR_FILL_W * ratio)
 
 
 func _on_xp_changed(lv: int, cur_xp: int, next_xp: int, pts: int) -> void:
 	if _level_label == null:
 		return
-	_level_label.text = ("Lv.%d (+%d点)  %d/%d" % [lv, pts, cur_xp, next_xp]) if pts > 0 else ("Lv.%d  %d/%d" % [lv, cur_xp, next_xp])
+	# V9.2 菱形徽章内仅显示等级数字（经验/潜能写入 tooltip，不铺长字）
+	_level_label.text = str(lv)
+	if _level_badge != null:
+		_level_badge.tooltip_text = "Lv.%d · 经验 %d/%d · 潜能 +%d" % [lv, cur_xp, next_xp, pts]
 	if _xp_fill != null:
 		var ratio: float = clampf(float(cur_xp) / float(maxi(1, next_xp)), 0.0, 1.0)
-		_xp_fill.size.x = round(80.0 * ratio)
+		_xp_fill.size.x = round((BAR_FILL_W + 1.0) * ratio)
 
 
 func _on_skill_slots_changed(_slots: Array) -> void:
@@ -925,19 +1219,19 @@ func _on_skill_slots_changed(_slots: Array) -> void:
 func _refresh_skill_badges() -> void:
 	if _skill_badges.size() < 4:
 		return
-	# V8 组合键标记（键鼠 Q+W/D/S/A；手柄 RT+↑/→/↓/←），绝无 1-4 单键数字
+	# V9.2 紧凑方槽：仅技能图标 + 角落极简键帽 1/Y 2/X 3/B 4/A；冷却中角标改显示剩余秒数；状态由发光边区分
 	for i in range(4):
+		var keycap: String = SKILL_KEYCAPS[i]
 		var sid: String = ActiveSkillSystem.get_slot_skill(i)
 		if sid.is_empty():
 			_skill_badges[i].visible = true
-			_skill_labels[i].text = "%s 空" % InputConfigSystem.get_wheel_combo_label(i)
-			_skill_labels[i].add_theme_color_override("font_color", Color(0.46, 0.54, 0.58, 0.72))
+			_skill_labels[i].text = keycap
+			_skill_labels[i].add_theme_color_override("font_color", Color(0.46, 0.52, 0.56, 0.72))
 			_skill_icons[i].visible = false
+			_set_skill_slot_state(i, "empty")
 			continue
 		_skill_badges[i].visible = true
-		var combo: String = InputConfigSystem.get_wheel_combo_label(i)
 		var sk: Dictionary = DataLoader.get_active_skill(sid)
-		var short_name: String = str(sk.get("short_name", sid))
 		var rem: float = ActiveSkillSystem.get_remaining_cooldown(sid)
 		var ink_cost: float = float(sk.get("ink_cost", 0.0))
 		var icon_tex: Texture2D = IconLibrary.get_skill_icon(sid)
@@ -948,18 +1242,21 @@ func _refresh_skill_badges() -> void:
 			_skill_icons[i].visible = false
 		var no_ink: bool = ink_cost > 0.0 and GameState.ink_intent < ink_cost
 		if rem > 0.0:
-			_skill_labels[i].text = "%s %.1fs" % [combo, rem]
-			_skill_labels[i].add_theme_color_override("font_color", Color(0.55, 0.62, 0.66, 0.85))
+			_skill_labels[i].text = "%.1fs" % rem
+			_skill_labels[i].add_theme_color_override("font_color", Color(0.62, 0.72, 0.78, 0.92))
 			_skill_icons[i].modulate = Color(0.34, 0.38, 0.42, 0.80)
+			_set_skill_slot_state(i, "cooldown")
 		elif no_ink:
-			_skill_labels[i].text = "%s %s" % [combo, short_name]
-			_skill_labels[i].add_theme_color_override("font_color", Color(0.46, 0.54, 0.58, 0.72))
+			_skill_labels[i].text = keycap
+			_skill_labels[i].add_theme_color_override("font_color", Color(0.72, 0.50, 0.44, 0.86))
 			_skill_icons[i].modulate = Color(0.42, 0.46, 0.50, 0.78)
+			_set_skill_slot_state(i, "no_ink")
 		else:
-			_skill_labels[i].text = "%s %s" % [combo, short_name]
+			_skill_labels[i].text = keycap
 			var col: Color = Color.from_string(str(sk.get("accent_hex", "#eae4d6")), Color(0.92, 0.89, 0.83))
 			_skill_labels[i].add_theme_color_override("font_color", col)
 			_skill_icons[i].modulate = Color(1.0, 1.0, 1.0, 1.0)
+			_set_skill_slot_state(i, "ready")
 
 
 func _on_difficulty_changed(_difficulty_id: String) -> void:
@@ -977,29 +1274,62 @@ func _on_difficulty_changed(_difficulty_id: String) -> void:
 
 
 func _refresh_device_hints_for_difficulty() -> void:
-	if _gourd_label != null:
-		_gourd_label.text = "葫芦 %d/%d %s · %s" % [GameState.gourd_charges, GameState.gourd_max_charges, InputConfigSystem.get_action_glyph("use_gourd"), GameState.get_gourd_heal_short()]
-		_gourd_label.tooltip_text = GameState.get_gourd_description()
+	_refresh_gourd_display()
 
 
-func _on_gourd_changed(charges: int, max_charges: int) -> void:
-	if _gourd_label == null:
-		return
-	_gourd_label.text = "葫芦 %d/%d %s · %s" % [charges, max_charges, InputConfigSystem.get_action_glyph("use_gourd"), GameState.get_gourd_heal_short()]
-	if _gourd_icon != null:
-		_gourd_icon.modulate = Color(1.0, 1.0, 1.0, 1.0) if charges > 0 else Color(0.42, 0.44, 0.46, 0.72)
+func _on_gourd_changed(_charges: int, _max_charges: int) -> void:
+	_refresh_gourd_display()
 
 
 func _on_lore_changed(_lore_id: String) -> void:
 	if _lore_label == null:
 		return
-	_lore_label.text = "残卷 %d/%d" % [GameState.get_collected_lore_count(), GameState.get_lore_total()]
+	# 紧凑资源小条：仅图标 + 数字（去掉天上散落白字）
+	_lore_label.text = "%d/%d" % [GameState.get_collected_lore_count(), GameState.get_lore_total()]
+	_lore_label.tooltip_text = "残卷 %d/%d" % [GameState.get_collected_lore_count(), GameState.get_lore_total()]
 
 
 func _on_inventory_changed(_items: Dictionary) -> void:
 	if _loot_label == null:
 		return
-	_loot_label.text = "行囊：%d" % GameState.get_total_item_count()
+	_loot_label.text = str(GameState.get_total_item_count())
+	_loot_label.tooltip_text = "行囊 %d" % GameState.get_total_item_count()
+
+
+func get_status_dock_rect() -> Rect2:
+	if _status_dock == null:
+		return Rect2()
+	return Rect2(_status_dock.global_position, _status_dock.size)
+
+
+func get_resource_strip_rect() -> Rect2:
+	if _resource_strip == null:
+		return Rect2()
+	return Rect2(_resource_strip.global_position, _resource_strip.size)
+
+
+func get_gourd_slot_rect() -> Rect2:
+	if _gourd_slot == null:
+		return Rect2()
+	return Rect2(_gourd_slot.global_position, _gourd_slot.size)
+
+
+func get_skill_row_rect() -> Rect2:
+	if _skill_row == null:
+		return Rect2()
+	return Rect2(_skill_row.global_position, _skill_row.size)
+
+
+func get_gourd_tooltip_text() -> String:
+	return _gourd_tooltip_text
+
+
+func get_gourd_keycap_label() -> Label:
+	return _gourd_keycap_label
+
+
+func get_room_subtitle_text() -> String:
+	return _room_label.text if _room_label != null else ""
 
 
 func show_toast(message: String) -> void:

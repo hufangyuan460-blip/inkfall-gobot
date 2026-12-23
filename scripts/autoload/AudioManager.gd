@@ -990,6 +990,7 @@ func play_sfx_slot(slot: String, extra: Dictionary = {}) -> bool:
 		"pitch_max": 1.0,
 		"pitch_base": 1.0,
 		"pitch_scale": 1.0,
+		"pitch_mult": 1.0,
 		"pitch_jitter": clampf(float(defaults.get("pitch_jitter", SFX_CONFIG_DEFAULT_JITTER)), 0.0, 0.3),
 		"volume_base_db": 0.0,
 		"volume_jitter_db": clampf(float(defaults.get("volume_jitter_db", SFX_CONFIG_DEFAULT_VOL_JITTER_DB)), 0.0, 6.0),
@@ -1062,12 +1063,15 @@ func play_sfx_slot(slot: String, extra: Dictionary = {}) -> bool:
 		_finalize_sfx_slot_log(log_entry)
 		return false
 	log_entry["path"] = chosen_path
-	var base_pitch: float = _rng.randf_range(pmin, pmax)
+	# V9.2 槽位可叠加连击音高倍率（0.94/1.00/1.07...），槽位自身 pitch_min/max 负责武器轻重差异
+	var pitch_mult: float = clampf(float(extra.get("pitch_mult", 1.0)), 0.5, 2.0)
+	var base_pitch: float = clampf(_rng.randf_range(pmin, pmax) * pitch_mult, 0.1, 2.0)
 	var jitter_ratio: float = _rng.randf_range(-jitter_amount, jitter_amount)
 	var final_pitch: float = clampf(base_pitch * (1.0 + jitter_ratio), 0.1, 2.0)
 	var vol_delta: float = _rng.randf_range(-vol_jitter_cfg, vol_jitter_cfg)
 	var final_vol: float = clampf(vol_base + vol_delta, -40.0, 12.0)
 	log_entry["pitch_base"] = base_pitch
+	log_entry["pitch_mult"] = pitch_mult
 	log_entry["pitch_scale"] = final_pitch
 	log_entry["volume_delta_db"] = vol_delta
 	log_entry["volume_db"] = final_vol

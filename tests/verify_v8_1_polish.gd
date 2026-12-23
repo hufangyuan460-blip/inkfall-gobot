@@ -933,8 +933,8 @@ func _test_7_teleport_unlock_and_lamp() -> void:
 	var out_txt: String = ""
 	for s_v in out_arr:
 		out_txt += str(s_v)
-	_check(rc == 0 and out_txt.contains("SUMMARY: 23 items, ALL PASS") and out_txt.contains("shrine-lamp-fallback-lit.png") and out_txt.contains("shrine-lamp-v2.png"),
-		"normalize_pixel_art.py --check 23 项 ALL PASS（含新增引魂灯配置）")
+	_check(rc == 0 and out_txt.contains("SUMMARY: 25 items, ALL PASS") and out_txt.contains("shrine-lamp-fallback-lit.png") and out_txt.contains("shrine-lamp-v2.png") and out_txt.contains("warp_stele_locked.png") and out_txt.contains("warp_stele_lit.png"),
+		"normalize_pixel_art.py --check 25 项 ALL PASS（含 V8.1 引魂灯 + V9.2 双态传送石碑配置）")
 	var imp_src: String = FileAccess.get_file_as_string("res://tools/import_v81_ui_assets.py")
 	_check(imp_src.contains("ui-indie-kit-sheet.png") and imp_src.contains("shrine-lamp-v2.png") and imp_src.contains("--source-dir") and imp_src.contains("--project-root"),
 		"tools/import_v81_ui_assets.py 提供云盘素材检测、--source-dir 与 --project-root 热替换导入")

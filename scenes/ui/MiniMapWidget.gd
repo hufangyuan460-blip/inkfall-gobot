@@ -7,7 +7,8 @@ class_name MiniMapWidget
 ## - 配对双向便捷传送点图标：已连通=暖琥珀亮菱标 + 配对两端细虚线连通，未连通/未解锁=暗灰锁闭小标；
 ## - 打开任意全屏/模态 UI（背包/暂停/灵盘/引魂灯/铸匠/盲女/对话/存档/GM/技能轮盘/处决/标题演出）时自动隐藏。
 
-const PANEL_POS: Vector2 = Vector2(372.0, 96.0)
+## V9.2 贴边右上角（x=480-4-104=372, y=4），其正下方 y=60 紧贴紧凑资源小条
+const PANEL_POS: Vector2 = Vector2(372.0, 4.0)
 const PANEL_SIZE: Vector2 = Vector2(104.0, 54.0)
 const HEADER_H: float = 11.0
 const LAMP_ROW_Y: float = 16.0

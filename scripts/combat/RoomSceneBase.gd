@@ -509,15 +509,8 @@ func _build_v7_room_elements() -> void:
 		add_child(tab)
 		lore_tablets.append(tab)
 
-	for entry in (room_data.get("shortcut_gates", []) as Array):
-		if typeof(entry) != TYPE_DICTIONARY:
-			continue
-		var gate: ShortcutGate = ShortcutGate.new()
-		gate.name = "ShortcutGate_%s" % str((entry as Dictionary).get("id", "gate"))
-		gate.z_index = 7
-		gate.configure(entry as Dictionary)
-		add_child(gate)
-		shortcut_gates.append(gate)
+	# V9.2 全图捷径统一替换为配对传送石碑（PairedWarpPoint），不再生成旧捷径铁门 ShortcutGate 实体/碰撞/贴图
+	shortcut_gates.clear()
 
 	var c2: Variant = room_data.get("chapter2_gate", {})
 	if typeof(c2) == TYPE_DICTIONARY and not (c2 as Dictionary).is_empty():
@@ -1458,10 +1451,6 @@ func handle_modal_input(event: InputEvent) -> void:
 			if tab.try_collect():
 				get_viewport().set_input_as_handled()
 				return
-		for gate in shortcut_gates:
-			if gate.try_interact():
-				get_viewport().set_input_as_handled()
-				return
 		if chapter_gate != null and chapter_gate.try_interact():
 			get_viewport().set_input_as_handled()
 			return
@@ -1674,10 +1663,6 @@ func _process(delta: float) -> void:
 	for tab in lore_tablets:
 		var tdist: float = absf(player.global_position.x - tab.global_position.x)
 		tab.set_player_near(tdist <= LoreTablet.INTERACT_RADIUS and not modal_open)
-
-	for gate in shortcut_gates:
-		var gdist: float = absf(player.global_position.x - gate.global_position.x)
-		gate.set_player_near(gdist <= ShortcutGate.INTERACT_RADIUS and not modal_open, player.global_position.x)
 
 	for wp in paired_warp_points:
 		if wp == null or not is_instance_valid(wp):

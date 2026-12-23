@@ -32,6 +32,63 @@
         "label": "古渡渡碑",
         "landing_offset_x": 38
       }
+    },
+    {
+      "pair_id": "pro_03_duanbi_pair",
+      "chapter_id": "ch0_prologue",
+      "label": "序章 · 外院断墙回碑",
+      "point_a": {
+        "room_id": "pro_03",
+        "x": 1806,
+        "y": 230,
+        "label": "断墙回碑",
+        "landing_offset_x": 30
+      },
+      "point_b": {
+        "room_id": "pro_02",
+        "x": 1450,
+        "y": 230,
+        "label": "外院回碑",
+        "landing_offset_x": -36
+      }
+    },
+    {
+      "pair_id": "ch1_01_lamp_pair",
+      "chapter_id": "ch1",
+      "label": "第一章 · 荒灯亭回碑",
+      "point_a": {
+        "room_id": "ch1_01",
+        "x": 1540,
+        "y": 230,
+        "label": "驿道回灯碑",
+        "landing_offset_x": -34
+      },
+      "point_b": {
+        "room_id": "camp_temple",
+        "x": 338,
+        "y": 230,
+        "label": "荒灯亭回碑",
+        "landing_offset_x": -32
+      }
+    },
+    {
+      "pair_id": "ch1_03_ferry_pair",
+      "chapter_id": "ch1",
+      "label": "第一章 · 古渡回碑",
+      "point_a": {
+        "room_id": "ch1_03",
+        "x": 1470,
+        "y": 230,
+        "label": "古渡残碑",
+        "landing_offset_x": 36
+      },
+      "point_b": {
+        "room_id": "ch1_02",
+        "x": 1560,
+        "y": 230,
+        "label": "止步坡回碑",
+        "landing_offset_x": -34
+      }
     }
   ],
   "rooms": [
@@ -637,17 +694,6 @@
           "y": 230
         }
       ],
-      "shortcut_gates": [
-        {
-          "id": "pro_03_shortcut",
-          "x": 1806,
-          "y": 230,
-          "target_room": "camp_temple",
-          "spawn_key": "default",
-          "label": "回荒灯亭铁门",
-          "requires_enemy": "pro_shortcut_guardian"
-        }
-      ],
       "enemies": [
         {
           "id": "pro_act4_melee_1",
@@ -1141,16 +1187,6 @@
           "x": 718,
           "y": 158,
           "item_id": "chest_wood"
-        }
-      ],
-      "shortcut_gates": [
-        {
-          "id": "ch1_01_lamp_shortcut",
-          "x": 1540,
-          "y": 230,
-          "target_room": "camp_temple",
-          "spawn_key": "default",
-          "label": "回荒灯亭铁门"
         }
       ],
       "enemies": [
@@ -1775,17 +1811,6 @@
             "ink_crystal",
             "ink_crystal"
           ]
-        }
-      ],
-      "shortcut_gates": [
-        {
-          "id": "ch1_03_ferry_shortcut",
-          "x": 1470,
-          "y": 230,
-          "target_room": "ch1_02",
-          "spawn_key": "from_right",
-          "label": "古渡短捷径",
-          "requires_enemy": "ch1_ferry_heavy_guard"
         }
       ],
       "enemies": [

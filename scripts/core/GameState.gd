@@ -52,9 +52,15 @@ const SAVE_VERSION: int = 5
 const SAVE_BLOCKED_BOSS_REASON: String = "劫战未歇，不可落灯"
 const SAVE_BLOCKED_COMBAT_REASON: String = "激战正酣，不可落灯"
 ## V9.1 配对传送点常量：未开启提示 / 门禁拒传 / 落点短无敌
-const WARP_LOCKED_REASON: String = "需先在另一端开启"
+const WARP_LOCKED_REASON: String = "需先在另一端激活石碑"
 const WARP_GATE_BLOCKED_REASON: String = "山门未开，此途不通"
 const WARP_LANDING_INVULN_SEC: float = 0.45
+## V9.2 旧捷径铁门 → 新配对传送石碑 永久进度迁移映射
+const LEGACY_SHORTCUT_PAIR_MAP: Dictionary = {
+	"pro_03_shortcut": "pro_03_duanbi_pair",
+	"ch1_01_lamp_shortcut": "ch1_01_lamp_pair",
+	"ch1_03_ferry_shortcut": "ch1_03_ferry_pair",
+}
 const EXECUTION_GUARD_TIMEOUT_MS: int = 3000
 ## V8.3 慢动作旧参数（V8.4 技能轮盘已改用 SceneTree.paused 真时停，常量保留兼容读取）
 const TIME_STOP_TARGET_SCALE: float = 0.04
@@ -1108,7 +1114,7 @@ func is_warp_pair_valid(pair_id: String) -> bool:
 	return DataLoader.validate_warp_pair(pair)
 
 
-## 硬门禁：序章/第一章之间绝不允许任何配对传送（未击败焚门守卫前无提前通行或跨章回退）
+## 硬门禁：V9.2 允许同章内部配对通行（含序章内部 pro_*↔pro_*），仍绝不跨序章↔第一章
 func is_warp_passage_allowed(room_a: String, room_b: String) -> bool:
 	var ra: String = DataLoader.resolve_room_id(room_a)
 	var rb: String = DataLoader.resolve_room_id(room_b)
@@ -1116,11 +1122,16 @@ func is_warp_passage_allowed(room_a: String, room_b: String) -> bool:
 		return false
 	if ra == rb:
 		return false
-	if DataLoader.is_prologue_room(ra) or DataLoader.is_prologue_room(rb):
+	var ca: String = DataLoader.get_room_chapter_id(ra)
+	var cb: String = DataLoader.get_room_chapter_id(rb)
+	if ca.is_empty() or cb.is_empty() or ca != cb:
 		return false
-	if ra.begins_with("pro_") or rb.begins_with("pro_"):
+	# 红线：绝不允许序章与第一章跨章通行
+	if DataLoader.is_prologue_room(ra) != DataLoader.is_prologue_room(rb):
 		return false
-	return DataLoader.get_room_chapter_id(ra) == DataLoader.get_room_chapter_id(rb)
+	if ra.begins_with("pro_") != rb.begins_with("pro_"):
+		return false
+	return true
 
 
 ## 在 point_b 开启配对传送点：永久写入 unlocked_warp_pairs + consumed_world_ids("warp:<pair_id>")
@@ -1208,13 +1219,18 @@ func request_warp_pair(pair_id: String, from_end: String) -> bool:
 	if DataLoader.resolve_room_id(current_room_id) != from_room:
 		last_warp_blocked_reason = "位置不符"
 		return false
-	# 红线门禁：严禁跨越序章↔第一章；未击败焚门守卫前绝无提前通行或跨章回退
+	# 红线门禁：严禁跨越序章↔第一章；未击败焚门守卫前绝无提前进入第一章通道
 	if not is_warp_passage_allowed(from_room, to_room):
 		last_warp_blocked_reason = WARP_GATE_BLOCKED_REASON
 		return false
-	if not prologue_cleared and (DataLoader.is_prologue_room(from_room) or DataLoader.is_prologue_room(to_room)):
+	if not prologue_cleared and (DataLoader.is_prologue_room(from_room) and not DataLoader.is_prologue_room(to_room)):
 		last_warp_blocked_reason = WARP_GATE_BLOCKED_REASON
 		return false
+	# 未通关序章：仅允许两端均属序章的序章内部配对；绝不落 camp_temple/ch1_*
+	if not prologue_cleared and (not DataLoader.is_prologue_room(from_room) or not DataLoader.is_prologue_room(to_room)):
+		if DataLoader.is_prologue_room(from_room) or DataLoader.is_prologue_room(to_room):
+			last_warp_blocked_reason = WARP_GATE_BLOCKED_REASON
+			return false
 	var target_x: float = float(to_ep.get("x", 0.0)) + float(to_ep.get("landing_offset_x", 0.0))
 	var target_y: float = float(to_ep.get("y", 230.0))
 	pending_warp_landing = Vector2(target_x, target_y)
@@ -1836,6 +1852,7 @@ func _sync_shortcut_dual_state() -> void:
 		var sid: String = str(sid_v)
 		if bool(unlocked_shortcuts[sid_v]) and not sid.is_empty():
 			consumed_world_ids["shortcut:%s" % sid] = true
+			_migrate_legacy_shortcut_to_warp(sid)
 	for wid_v in consumed_world_ids.keys():
 		var wid: String = str(wid_v)
 		if not bool(consumed_world_ids[wid_v]) or not wid.begins_with("shortcut:"):
@@ -1845,8 +1862,21 @@ func _sync_shortcut_dual_state() -> void:
 		if parts.size() >= 2:
 			unlocked_shortcuts[parts[parts.size() - 1]] = true
 			consumed_world_ids["shortcut:%s" % parts[parts.size() - 1]] = true
+			_migrate_legacy_shortcut_to_warp(parts[parts.size() - 1])
 		elif not rest.is_empty():
 			unlocked_shortcuts[rest] = true
+			_migrate_legacy_shortcut_to_warp(rest)
+
+
+## V9.2 旧档迁移：旧捷径铁门 id 已解锁 → 对应新传送石碑 pair_id 永久写入 unlocked_warp_pairs + consumed_world_ids
+func _migrate_legacy_shortcut_to_warp(shortcut_id: String) -> void:
+	if shortcut_id.is_empty() or not LEGACY_SHORTCUT_PAIR_MAP.has(shortcut_id):
+		return
+	var pid: String = str(LEGACY_SHORTCUT_PAIR_MAP[shortcut_id])
+	if not is_warp_pair_valid(pid):
+		return
+	unlocked_warp_pairs[pid] = true
+	consumed_world_ids[get_warp_world_id(pid)] = true
 
 
 func mark_chapter2_seal_opened() -> void:

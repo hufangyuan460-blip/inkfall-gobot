@@ -1191,12 +1191,53 @@ func _begin_attack_from_step(step_dict: Dictionary, step_index: int, is_air: boo
 	var sfx_pool: String = str(runtime.get("sfx_pool", runtime.get("sfx_tag", "swing_light")))
 	if not AudioManager.SFX_POOLS.has(sfx_pool):
 		sfx_pool = "swing_light"
-	AudioManager.play_sfx(sfx_pool, 0.07, 0.0, last_combo_pitch * float(runtime.get("sfx_pitch", 1.0)))
+	if is_template_step:
+		# V9.2 每类武器独立可配置音效槽（模板 sfx_swing_tag / 段级覆盖；缺失配置回退旧真实池）
+		var swing_slot: String = _resolve_weapon_swing_slot(runtime)
+		if not swing_slot.is_empty():
+			AudioManager.play_sfx_slot(swing_slot, {"pitch_mult": last_combo_pitch})
+		else:
+			AudioManager.play_sfx(sfx_pool, 0.07, 0.0, last_combo_pitch * float(runtime.get("sfx_pitch", 1.0)))
+	else:
+		AudioManager.play_sfx(sfx_pool, 0.07, 0.0, last_combo_pitch * float(runtime.get("sfx_pitch", 1.0)))
 	_play_anim(str(runtime.get("animation", "attack1")), true)
 	_update_weapon_pose(0.0)
 	if _weapon_rarity == "unique" and not is_air:
 		_spawn_unique_embers()
 	attacked.emit(_attack_id, facing)
+
+
+## V9.2 数据驱动音效槽解析（严禁按武器种类写死映射；全部读取模板字段/段级覆盖）
+func _has_weapon_sfx_slot(slot: String) -> bool:
+	if slot.is_empty():
+		return false
+	return not AudioManager.get_sfx_slot_def(slot).is_empty()
+
+
+func _resolve_weapon_swing_slot(runtime: Dictionary) -> String:
+	var step_direct: String = str(runtime.get("sfx_swing_tag", ""))
+	if not step_direct.is_empty() and _has_weapon_sfx_slot(step_direct):
+		return step_direct
+	var step_slot: String = str(runtime.get("sfx_slot", ""))
+	if not step_slot.is_empty() and _has_weapon_sfx_slot(step_slot):
+		return step_slot
+	var step_tag: String = str(runtime.get("sfx_tag", ""))
+	if step_tag.contains(".") and _has_weapon_sfx_slot(step_tag):
+		return step_tag
+	var tpl_slot: String = str(_weapon_template.get("sfx_swing_tag", ""))
+	if _has_weapon_sfx_slot(tpl_slot):
+		return tpl_slot
+	return ""
+
+
+func _resolve_weapon_hit_slot() -> String:
+	var step_hit: String = str(_attack_data.get("sfx_hit_slot", _attack_data.get("sfx_hit_tag", "")))
+	if step_hit.contains(".") and _has_weapon_sfx_slot(step_hit):
+		return step_hit
+	var tpl_slot: String = str(_weapon_template.get("sfx_hit_tag", ""))
+	if _has_weapon_sfx_slot(tpl_slot):
+		return tpl_slot
+	return ""
 
 
 func _deny_weapon_attack(reason: String, hint: String) -> void:
@@ -2334,6 +2375,10 @@ func _fire_weapon_projectile(proj_id: String) -> void:
 	proj.name = "WeaponProjectile_%s" % proj_id
 	var muzzle_x: float = float(def.get("muzzle_x", 14.0))
 	proj.setup(def, _attack_data, facing, global_position + Vector2(float(facing) * muzzle_x, -24.0), dmg, crit_ch, crit_m, proj_id)
+	var proj_hit_slot: String = _resolve_weapon_hit_slot()
+	if not proj_hit_slot.is_empty():
+		proj.set("_hit_sfx_slot", proj_hit_slot)
+		proj.set_meta("hit_sfx_slot", proj_hit_slot)
 	parent_node.add_child(proj)
 	projectile_fire_count += 1
 	last_projectile_fired = {
@@ -2345,6 +2390,7 @@ func _fire_weapon_projectile(proj_id: String) -> void:
 		"size": def.get("size", [12.0, 5.0]),
 		"color_hex": str(def.get("color_hex", "#c9d6dc")),
 		"hit_sfx_tag": str(def.get("hit_sfx_tag", "hit_flesh")),
+		"hit_sfx_slot": _resolve_weapon_hit_slot(),
 		"node": proj,
 	}
 
@@ -2498,26 +2544,40 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 	var heavy_impact: bool = finisher or is_crit or float(_attack_data.get("posture_mult", 0.0)) >= 1.6
 	var combo_pitch: float = float(COMBO_PITCH_STEPS.get(_attack_id, 1.0 + 0.04 * float(maxi(0, _attack_step_index))))
 	# V7.3 连击音高递增 + 终结/暴击分层错峰（瞬态金属 + 低频躯体闷响 + 尾音）
-	if triggered_execute:
-		last_hit_sfx_layers = [
-			{"pool": "execute_ink", "delay_ms": 0, "volume_db": 1.0},
-			{"pool": "hit_heavy_thud", "delay_ms": 8, "volume_db": -3.0},
-			{"pool": "hit_crit_metal", "delay_ms": 14, "volume_db": -4.0, "pitch_scale": 1.1},
-		]
-	elif heavy_impact:
-		last_hit_sfx_layers = [
-			{"pool": "hit_crit_metal" if is_crit else "hit_flesh", "delay_ms": 0, "volume_db": 0.6, "pitch_scale": combo_pitch},
-			{"pool": "hit_heavy_thud", "delay_ms": 7, "volume_db": -2.5 if finisher else -5.5},
-			{"pool": "hit_flesh" if is_crit else "hit_crit_metal", "delay_ms": 13, "volume_db": -6.0, "pitch_scale": combo_pitch * 1.05},
-		]
+	# V9.2 模板招式主命中走每类武器独立 sfx_hit_tag 配置槽（保留 combo_pitch 与终结/暴击额外打击层）
+	var template_hit_slot: String = _resolve_weapon_hit_slot() if is_template_step else ""
+	if not template_hit_slot.is_empty():
+		var hit_slot_played: bool = AudioManager.play_sfx_slot(template_hit_slot, {"pitch_mult": combo_pitch})
+		last_hit_sfx_layers = [{"slot": template_hit_slot, "pitch_mult": combo_pitch, "played": hit_slot_played}]
+		if triggered_execute:
+			AudioManager.play_sfx("execute_ink", 0.06, 1.0)
+			AudioManager.play_sfx("hit_heavy_thud", 0.06, -3.0)
+			AudioManager.play_sfx("hit_crit_metal", 0.05, 2.0, 1.1)
+		elif heavy_impact:
+			AudioManager.play_sfx("hit_heavy_thud", 0.06, -2.5 if finisher else -5.5)
+			if is_crit:
+				AudioManager.play_sfx("hit_crit_metal", 0.06, 2.0, combo_pitch)
 	else:
-		last_hit_sfx_layers = [
-			{"pool": "hit_flesh", "delay_ms": 0, "volume_db": 0.0, "pitch_scale": combo_pitch},
-		]
-	if last_hit_sfx_layers.size() > 1:
-		AudioManager.play_layered_sfx(last_hit_sfx_layers)
-	else:
-		AudioManager.play_sfx("hit_flesh", 0.06, 0.0, combo_pitch)
+		if triggered_execute:
+			last_hit_sfx_layers = [
+				{"pool": "execute_ink", "delay_ms": 0, "volume_db": 1.0},
+				{"pool": "hit_heavy_thud", "delay_ms": 8, "volume_db": -3.0},
+				{"pool": "hit_crit_metal", "delay_ms": 14, "volume_db": -4.0, "pitch_scale": 1.1},
+			]
+		elif heavy_impact:
+			last_hit_sfx_layers = [
+				{"pool": "hit_crit_metal" if is_crit else "hit_flesh", "delay_ms": 0, "volume_db": 0.6, "pitch_scale": combo_pitch},
+				{"pool": "hit_heavy_thud", "delay_ms": 7, "volume_db": -2.5 if finisher else -5.5},
+				{"pool": "hit_flesh" if is_crit else "hit_crit_metal", "delay_ms": 13, "volume_db": -6.0, "pitch_scale": combo_pitch * 1.05},
+			]
+		else:
+			last_hit_sfx_layers = [
+				{"pool": "hit_flesh", "delay_ms": 0, "volume_db": 0.0, "pitch_scale": combo_pitch},
+			]
+		if last_hit_sfx_layers.size() > 1:
+			AudioManager.play_layered_sfx(last_hit_sfx_layers)
+		else:
+			AudioManager.play_sfx("hit_flesh", 0.06, 0.0, combo_pitch)
 	# 分级顿帧：模板招式读表值（大剑 65~80ms / 斧头沉重）；旧 skills.json 数据沿用旧钳制
 	var base_hs: int = int(_attack_data.get("hitstop_ms", 44))
 	var hitstop_ms: int = base_hs

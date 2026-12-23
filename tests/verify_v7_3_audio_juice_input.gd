@@ -403,22 +403,23 @@ func _test_audio_pools_and_layers() -> void:
 		await _physics(17)
 	var pitch_ok: bool = combo_pitches.size() == 3 and absf(combo_pitches[0] - 0.94) <= 0.001 and absf(combo_pitches[1] - 1.00) <= 0.001 and absf(combo_pitches[2] - 1.07) <= 0.001
 	_check(pitch_ok, "普攻 1→2→3 段传入连击音高递增 0.94 / 1.00 / 1.07（实际 %s）" % str(combo_pitches))
-	var swing_logs: Array = []
-	for pname in ["swing_light", "swing_heavy"]:
-		for se in am.get_sfx_logs_for_pool(pname):
-			var b0: float = float((se as Dictionary).get("pitch_base", 0.0))
-			if b0 >= 0.93 and b0 <= 1.17:
-				swing_logs.append(se)
+	# V9.2：真实模板普攻走每类武器独立配置槽（长剑 sfx.weapon.sword.swing），保留连击音高倍率基准 0.94/1.00/1.07
+	var swing_logs: Array = am.get_sfx_slot_logs_for("sfx.weapon.sword.swing")
 	var got_bases: Array[float] = []
 	var jitter_ok: bool = true
-	for e in swing_logs:
-		var base: float = float((e as Dictionary).get("pitch_base", 0.0))
-		got_bases.append(base)
-		if absf(float((e as Dictionary).get("pitch_scale", 0.0)) - base) > 0.0701:
+	var loaded_ok: bool = true
+	for se_v in swing_logs:
+		var se: Dictionary = se_v as Dictionary
+		got_bases.append(float(se.get("pitch_mult", 0.0)))
+		if not bool(se.get("loaded", false)) or str(se.get("path", "")).is_empty():
+			loaded_ok = false
+		var base: float = float(se.get("pitch_base", 0.0))
+		var act: float = float(se.get("pitch_scale", 0.0))
+		if base <= 0.0 or absf(act / base - 1.0) > 0.0601:
 			jitter_ok = false
 	_check(got_bases.size() == 3 and absf(got_bases[0] - 0.94) <= 0.001 and absf(got_bases[1] - 1.00) <= 0.001 and absf(got_bases[2] - 1.07) <= 0.001,
-		"挥砍实际播放日志逐段记录连击基准音高（%s）" % str(got_bases))
-	_check(jitter_ok, "实际播放 pitch = 段位基准 ± jitter（±0.07 内叠加）")
+		"长剑模板挥砍逐段记录连击音高倍率 0.94 / 1.00 / 1.07（%s）" % str(got_bases))
+	_check(jitter_ok and loaded_ok, "实际播放槽位 loaded + pitch = (槽位基准×连击倍率) ± jitter（±6% 内）")
 	await _close_room(room)
 
 
@@ -1137,7 +1138,9 @@ func _test_gamepad_mapping_and_device_glyph() -> void:
 	ask.call("unlock_all_four_ink_arts")
 	await _frames(2)
 	var skill_labels: Array = hud.get("_skill_labels") as Array
-	_check(skill_labels.size() >= 4 and (skill_labels[0] as Label).text.contains("Q+1/I") and not (skill_labels[0] as Label).text.contains("[1]"), "键盘模式技能角标显示 V8.3 组合键 Q+1/I…（无 [1] 单键）")
+	_check(skill_labels.size() >= 4 and (skill_labels[0] as Label).text.contains("1/Y") and not (skill_labels[0] as Label).text.contains("[1]"), "V9.2 紧凑技能角标显示 1/Y…（极简键帽，无 [1] 单键/长名）")
+	var gourd_keycap_kb: Label = hud.call("get_gourd_keycap_label") as Label
+	_check(gourd_keycap_kb != null and gourd_keycap_kb.text == "H", "键盘模式葫芦方槽左上小键帽显示 H")
 	_check(ics.get_action_glyph("interact") == "[E]" and ics.get_action_glyph("jump") == "[Space]", "键盘模式 glyph：interact=[E] / jump=[Space]")
 
 	# 切到手柄（正式输入事件路径）
@@ -1156,16 +1159,18 @@ func _test_gamepad_mapping_and_device_glyph() -> void:
 	_check(lamp_lbl != null and lamp_lbl.text == "[D-Up] 休整/启程", "手柄模式引魂灯提示即时更新为 [D-Up] 休整/启程")
 	_check(micro_lbl != null and micro_lbl.text == "[X] 挥剑劈木碎陶", "手柄模式主角微提示即时更新为 [X] 挥剑劈木碎陶")
 	var gourd_lbl: Label = hud.get("_gourd_label") as Label
-	_check(gourd_lbl != null and gourd_lbl.text.contains("[D-Down]"), "手柄模式葫芦角标显示 [D-Down]（%s）" % (gourd_lbl.text if gourd_lbl != null else ""))
-	_check(skill_labels.size() >= 4 and (skill_labels[0] as Label).text.contains("RT+Y") and (skill_labels[1] as Label).text.contains("RT+B") and (skill_labels[2] as Label).text.contains("RT+A") and (skill_labels[3] as Label).text.contains("RT+X"),
-		"手柄模式技能角标显示 V8.3 RT+Y/B/A/X（%s / %s / %s / %s）" % [(skill_labels[0] as Label).text, (skill_labels[1] as Label).text, (skill_labels[2] as Label).text, (skill_labels[3] as Label).text])
+	var gourd_keycap_gp: Label = hud.call("get_gourd_keycap_label") as Label
+	_check(gourd_lbl != null and gourd_lbl.text == str(int(gs.get("gourd_charges"))) and gourd_keycap_gp != null and gourd_keycap_gp.text == "D↓",
+		"手柄模式葫芦方槽显示大号余量数字 %s + 手柄键帽 D↓（%s）" % [gourd_lbl.text if gourd_lbl != null else "?", gourd_keycap_gp.text if gourd_keycap_gp != null else "?"])
+	_check(skill_labels.size() >= 4 and (skill_labels[0] as Label).text == "1/Y" and (skill_labels[1] as Label).text == "2/X" and (skill_labels[2] as Label).text == "3/B" and (skill_labels[3] as Label).text == "4/A",
+		"手柄模式技能角标保持紧凑 1/Y 2/X 3/B 4/A 键帽（%s / %s / %s / %s）" % [(skill_labels[0] as Label).text, (skill_labels[1] as Label).text, (skill_labels[2] as Label).text, (skill_labels[3] as Label).text])
 	_check(ics.get_action_glyph("interact") == "[D-Up]" and ics.get_action_glyph("jump") == "[A]" and ics.get_action_glyph("parry") == "[LT]" and ics.get_action_glyph("skill_wheel") == "[RT]" and ics.get_action_glyph("execute") == "[Y]" and ics.get_action_glyph("use_gourd") == "[D-Down]" and ics.get_action_glyph("open_inventory") == "[Back]" and ics.get_action_glyph("pause") == "[Start]" and ics.get_action_glyph("move_left") == "[左摇杆]",
 		"手柄 glyph 覆盖 A/B/X/LT/RT/RB/D-Up/D-Down/Back/Start/左摇杆 约定文本")
 	# 切回键鼠
 	ics.handle_input_event(_key_event(KEY_F, true))
 	await _frames(2)
-	_check(keys_hint == null and not _hud_has_persistent_key_hint(hud) and bs_lbl.text == "[E] 对话 · 失名铸匠" and micro_lbl.text == "[J/左键] 挥剑劈木碎陶" and skill_labels[0] != null and (skill_labels[0] as Label).text.contains("Q+1/I"),
-		"切回键鼠后仍无底部常驻键位栏，世界提示/主角微提示/角标全部恢复键盘字形")
+	_check(keys_hint == null and not _hud_has_persistent_key_hint(hud) and bs_lbl.text == "[E] 对话 · 失名铸匠" and micro_lbl.text == "[J/左键] 挥剑劈木碎陶" and skill_labels[0] != null and (skill_labels[0] as Label).text == "1/Y" and gourd_keycap_gp != null and gourd_keycap_gp.text == "H",
+		"切回键鼠后仍无底部常驻键位栏，世界提示/主角微提示/角标/葫芦键帽全部恢复键盘字形")
 	_check(ics.glyphize("红光预警！{g:parry}弹反 / {g:dash}闪避") == "红光预警！[F]弹反 / [Shift]闪避", "glyphize 模板（键盘）：红光预警！[F]弹反 / [Shift]闪避")
 	ics.handle_input_event(_joy_button_event(JOY_BUTTON_X, true))
 	_check(ics.glyphize("红光预警！{g:parry}弹反 / {g:dash}闪避") == "红光预警！[LT]弹反 / [B]闪避", "glyphize 模板（手柄）：红光预警！[LT]弹反 / [B]闪避")

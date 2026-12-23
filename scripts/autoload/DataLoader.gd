@@ -695,7 +695,7 @@ func _warp_room_chapter(room_id: String) -> String:
 	return get_room_chapter_id(rid)
 
 
-## 校验单条配对传送点：schema 完整、两端房间存在且互异、同章且绝不跨序章↔第一章边界
+## 校验单条配对传送点：schema 完整、两端房间存在且互异、同章（V9.2 起允许同章内序章配对，仍严禁跨章）
 func validate_warp_pair(pair: Dictionary) -> bool:
 	if pair.is_empty():
 		return false
@@ -718,11 +718,7 @@ func validate_warp_pair(pair: Dictionary) -> bool:
 	var cb: String = _warp_room_chapter(rb)
 	if ca.is_empty() or cb.is_empty() or ca != cb:
 		return false
-	# 红线：任何配对传送点严禁跨越序章（ch0_prologue）与第一章边界，亦不得落在序章内
-	if ca == "ch0_prologue" or cb == "ch0_prologue":
-		return false
-	if is_prologue_room(ra) or is_prologue_room(rb):
-		return false
+	# V9.2：允许同章内部配对（含序章内部 pro_02↔pro_03），仍硬拒任何序章↔第一章跨章配对
 	var pair_ch: String = str(pair.get("chapter_id", ca))
 	if not pair_ch.is_empty() and pair_ch != ca:
 		return false

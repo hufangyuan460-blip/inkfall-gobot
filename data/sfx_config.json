@@ -1,7 +1,7 @@
 {
   "version": 1,
   "schema": "sfx_config_v1",
-  "notes": "V8.2 10 条锁定真实录音（11 槽，stagger/death 共用 mojia_death_cave.ogg）+ 7 热替换预留槽；全部 48kHz OGG；零合成波、Boss 墨蛟槽零金属刀剑池。",
+  "notes": "V8.2 10 条锁定真实录音（11 槽，stagger/death 共用 mojia_death_cave.ogg）+ 7 热替换预留槽；全部 48kHz OGG；零合成波、Boss 墨蛟槽零金属刀剑池。 V9.2 新增 10 个武器独立音效槽（sfx.weapon.*，真实 CC0 回退 + pending_file 热替换路径）。",
   "locked_file_count": 10,
   "locked_slot_count": 11,
   "reserved_slot_count": 7,
@@ -518,6 +518,409 @@
       "status": "reserved",
       "reserved": true,
       "todo": "热替换预留槽：可改 path/paths 指向新真实录音"
+    },
+    "sfx.weapon.sword.swing": {
+      "path": "res://assets/audio/sfx/swing-light-1.ogg",
+      "paths": [
+        "res://assets/audio/sfx_custom/sfx_weapon_sword_swing.ogg",
+        "res://assets/audio/sfx/swing-light-1.ogg",
+        "res://assets/audio/sfx/swing-light-2.ogg",
+        "res://assets/audio/sfx/swing-light-3.ogg",
+        "res://assets/audio/sfx/swing-light-4.ogg"
+      ],
+      "pending_file": "res://assets/audio/sfx_custom/sfx_weapon_sword_swing.ogg",
+      "fallback_path": "res://assets/audio/sfx/swing-light-1.ogg",
+      "fallback_paths": [
+        "res://assets/audio/sfx/swing-light-1.ogg",
+        "res://assets/audio/sfx/swing-light-2.ogg",
+        "res://assets/audio/sfx/swing-light-3.ogg",
+        "res://assets/audio/sfx/swing-light-4.ogg"
+      ],
+      "pitch_min": 1.04,
+      "pitch_max": 1.12,
+      "volume_db": -0.5,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.05,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "opengameart",
+        "author": "StarNinjas / MedicineStorm",
+        "title": "20 Sword Sound Effects (Attacks and Clashes)",
+        "license": "CC0 1.0",
+        "url": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes"
+      },
+      "category": "weapon",
+      "status": "pending_custom_fallback_cc0",
+      "reserved": false,
+      "hot_swap": "pending_file 就位优先加载；缺失回退 fallback_paths 现有真实 CC0 录音（零合成）",
+      "todo": "将 pending_file 替换为定制真实 CC0 OGG（48kHz），缺失期间走真实 CC0 回退+音高/增益区分"
+    },
+    "sfx.weapon.sword.hit": {
+      "path": "res://assets/audio/sfx/hit-flesh-1.ogg",
+      "paths": [
+        "res://assets/audio/sfx_custom/sfx_weapon_sword_hit.ogg",
+        "res://assets/audio/sfx/hit-flesh-1.ogg",
+        "res://assets/audio/sfx/hit-flesh-2.ogg",
+        "res://assets/audio/sfx/hit-flesh-3.ogg",
+        "res://assets/audio/sfx/hit-flesh-4.ogg"
+      ],
+      "pending_file": "res://assets/audio/sfx_custom/sfx_weapon_sword_hit.ogg",
+      "fallback_path": "res://assets/audio/sfx/hit-flesh-1.ogg",
+      "fallback_paths": [
+        "res://assets/audio/sfx/hit-flesh-1.ogg",
+        "res://assets/audio/sfx/hit-flesh-2.ogg",
+        "res://assets/audio/sfx/hit-flesh-3.ogg",
+        "res://assets/audio/sfx/hit-flesh-4.ogg"
+      ],
+      "pitch_min": 1.02,
+      "pitch_max": 1.12,
+      "volume_db": -0.5,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.05,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "opengameart",
+        "author": "Rubberduck / frances",
+        "title": "75 CC0 Breaking/Falling/Hit SFX",
+        "license": "CC0 1.0",
+        "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx"
+      },
+      "category": "weapon",
+      "status": "pending_custom_fallback_cc0",
+      "reserved": false,
+      "hot_swap": "pending_file 就位优先加载；缺失回退 fallback_paths 现有真实 CC0 录音（零合成）",
+      "todo": "将 pending_file 替换为定制真实 CC0 OGG（48kHz），缺失期间走真实 CC0 回退+音高/增益区分"
+    },
+    "sfx.weapon.spear.swing": {
+      "path": "res://assets/audio/sfx/swing-light-1.ogg",
+      "paths": [
+        "res://assets/audio/sfx_custom/sfx_weapon_spear_swing.ogg",
+        "res://assets/audio/sfx/swing-light-1.ogg",
+        "res://assets/audio/sfx/swing-light-2.ogg",
+        "res://assets/audio/sfx/swing-light-3.ogg",
+        "res://assets/audio/sfx/swing-light-4.ogg"
+      ],
+      "pending_file": "res://assets/audio/sfx_custom/sfx_weapon_spear_swing.ogg",
+      "fallback_path": "res://assets/audio/sfx/swing-light-1.ogg",
+      "fallback_paths": [
+        "res://assets/audio/sfx/swing-light-1.ogg",
+        "res://assets/audio/sfx/swing-light-2.ogg",
+        "res://assets/audio/sfx/swing-light-3.ogg",
+        "res://assets/audio/sfx/swing-light-4.ogg"
+      ],
+      "pitch_min": 1.1,
+      "pitch_max": 1.2,
+      "volume_db": -1.2,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.05,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "opengameart",
+        "author": "StarNinjas / MedicineStorm",
+        "title": "20 Sword Sound Effects (Attacks and Clashes)",
+        "license": "CC0 1.0",
+        "url": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes"
+      },
+      "category": "weapon",
+      "status": "pending_custom_fallback_cc0",
+      "reserved": false,
+      "hot_swap": "pending_file 就位优先加载；缺失回退 fallback_paths 现有真实 CC0 录音（零合成）",
+      "todo": "将 pending_file 替换为定制真实 CC0 OGG（48kHz），缺失期间走真实 CC0 回退+音高/增益区分"
+    },
+    "sfx.weapon.spear.hit": {
+      "path": "res://assets/audio/sfx/hit-flesh-1.ogg",
+      "paths": [
+        "res://assets/audio/sfx_custom/sfx_weapon_spear_hit.ogg",
+        "res://assets/audio/sfx/hit-flesh-1.ogg",
+        "res://assets/audio/sfx/hit-flesh-2.ogg",
+        "res://assets/audio/sfx/hit-flesh-3.ogg",
+        "res://assets/audio/sfx/hit-flesh-4.ogg"
+      ],
+      "pending_file": "res://assets/audio/sfx_custom/sfx_weapon_spear_hit.ogg",
+      "fallback_path": "res://assets/audio/sfx/hit-flesh-1.ogg",
+      "fallback_paths": [
+        "res://assets/audio/sfx/hit-flesh-1.ogg",
+        "res://assets/audio/sfx/hit-flesh-2.ogg",
+        "res://assets/audio/sfx/hit-flesh-3.ogg",
+        "res://assets/audio/sfx/hit-flesh-4.ogg"
+      ],
+      "pitch_min": 1.08,
+      "pitch_max": 1.18,
+      "volume_db": -0.8,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.05,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "opengameart",
+        "author": "Rubberduck / frances",
+        "title": "75 CC0 Breaking/Falling/Hit SFX",
+        "license": "CC0 1.0",
+        "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx"
+      },
+      "category": "weapon",
+      "status": "pending_custom_fallback_cc0",
+      "reserved": false,
+      "hot_swap": "pending_file 就位优先加载；缺失回退 fallback_paths 现有真实 CC0 录音（零合成）",
+      "todo": "将 pending_file 替换为定制真实 CC0 OGG（48kHz），缺失期间走真实 CC0 回退+音高/增益区分"
+    },
+    "sfx.weapon.greatsword.swing": {
+      "path": "res://assets/audio/sfx/swing-heavy-1.ogg",
+      "paths": [
+        "res://assets/audio/sfx_custom/sfx_weapon_greatsword_swing.ogg",
+        "res://assets/audio/sfx/swing-heavy-1.ogg",
+        "res://assets/audio/sfx/swing-heavy-2.ogg",
+        "res://assets/audio/sfx/swing-heavy-3.ogg",
+        "res://assets/audio/sfx/swing-heavy-4.ogg"
+      ],
+      "pending_file": "res://assets/audio/sfx_custom/sfx_weapon_greatsword_swing.ogg",
+      "fallback_path": "res://assets/audio/sfx/swing-heavy-1.ogg",
+      "fallback_paths": [
+        "res://assets/audio/sfx/swing-heavy-1.ogg",
+        "res://assets/audio/sfx/swing-heavy-2.ogg",
+        "res://assets/audio/sfx/swing-heavy-3.ogg",
+        "res://assets/audio/sfx/swing-heavy-4.ogg"
+      ],
+      "pitch_min": 0.78,
+      "pitch_max": 0.88,
+      "volume_db": 0.8,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.07,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "opengameart",
+        "author": "StarNinjas / MedicineStorm",
+        "title": "20 Sword Sound Effects (Attacks and Clashes)",
+        "license": "CC0 1.0",
+        "url": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes"
+      },
+      "category": "weapon",
+      "status": "pending_custom_fallback_cc0",
+      "reserved": false,
+      "hot_swap": "pending_file 就位优先加载；缺失回退 fallback_paths 现有真实 CC0 录音（零合成）",
+      "todo": "将 pending_file 替换为定制真实 CC0 OGG（48kHz），缺失期间走真实 CC0 回退+音高/增益区分"
+    },
+    "sfx.weapon.greatsword.hit": {
+      "path": "res://assets/audio/sfx/hit-heavy-thud-1.ogg",
+      "paths": [
+        "res://assets/audio/sfx_custom/sfx_weapon_greatsword_hit.ogg",
+        "res://assets/audio/sfx/hit-heavy-thud-1.ogg",
+        "res://assets/audio/sfx/hit-heavy-thud-2.ogg",
+        "res://assets/audio/sfx/hit-heavy-thud-3.ogg",
+        "res://assets/audio/sfx/hit-heavy-thud-4.ogg"
+      ],
+      "pending_file": "res://assets/audio/sfx_custom/sfx_weapon_greatsword_hit.ogg",
+      "fallback_path": "res://assets/audio/sfx/hit-heavy-thud-1.ogg",
+      "fallback_paths": [
+        "res://assets/audio/sfx/hit-heavy-thud-1.ogg",
+        "res://assets/audio/sfx/hit-heavy-thud-2.ogg",
+        "res://assets/audio/sfx/hit-heavy-thud-3.ogg",
+        "res://assets/audio/sfx/hit-heavy-thud-4.ogg"
+      ],
+      "pitch_min": 0.8,
+      "pitch_max": 0.9,
+      "volume_db": 1.0,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.07,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "opengameart",
+        "author": "Rubberduck / frances",
+        "title": "75 CC0 Breaking/Falling/Hit SFX",
+        "license": "CC0 1.0",
+        "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx"
+      },
+      "category": "weapon",
+      "status": "pending_custom_fallback_cc0",
+      "reserved": false,
+      "hot_swap": "pending_file 就位优先加载；缺失回退 fallback_paths 现有真实 CC0 录音（零合成）",
+      "todo": "将 pending_file 替换为定制真实 CC0 OGG（48kHz），缺失期间走真实 CC0 回退+音高/增益区分"
+    },
+    "sfx.weapon.axe.swing": {
+      "path": "res://assets/audio/sfx/swing-heavy-1.ogg",
+      "paths": [
+        "res://assets/audio/sfx_custom/sfx_weapon_axe_swing.ogg",
+        "res://assets/audio/sfx/swing-heavy-1.ogg",
+        "res://assets/audio/sfx/swing-heavy-2.ogg",
+        "res://assets/audio/sfx/swing-heavy-3.ogg",
+        "res://assets/audio/sfx/swing-heavy-4.ogg"
+      ],
+      "pending_file": "res://assets/audio/sfx_custom/sfx_weapon_axe_swing.ogg",
+      "fallback_path": "res://assets/audio/sfx/swing-heavy-1.ogg",
+      "fallback_paths": [
+        "res://assets/audio/sfx/swing-heavy-1.ogg",
+        "res://assets/audio/sfx/swing-heavy-2.ogg",
+        "res://assets/audio/sfx/swing-heavy-3.ogg",
+        "res://assets/audio/sfx/swing-heavy-4.ogg"
+      ],
+      "pitch_min": 0.72,
+      "pitch_max": 0.84,
+      "volume_db": 1.0,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.08,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "opengameart",
+        "author": "StarNinjas / MedicineStorm",
+        "title": "20 Sword Sound Effects (Attacks and Clashes)",
+        "license": "CC0 1.0",
+        "url": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes"
+      },
+      "category": "weapon",
+      "status": "pending_custom_fallback_cc0",
+      "reserved": false,
+      "hot_swap": "pending_file 就位优先加载；缺失回退 fallback_paths 现有真实 CC0 录音（零合成）",
+      "todo": "将 pending_file 替换为定制真实 CC0 OGG（48kHz），缺失期间走真实 CC0 回退+音高/增益区分"
+    },
+    "sfx.weapon.axe.hit": {
+      "path": "res://assets/audio/sfx/hit-heavy-thud-1.ogg",
+      "paths": [
+        "res://assets/audio/sfx_custom/sfx_weapon_axe_hit.ogg",
+        "res://assets/audio/sfx/hit-heavy-thud-1.ogg",
+        "res://assets/audio/sfx/hit-heavy-thud-2.ogg",
+        "res://assets/audio/sfx/hit-heavy-thud-3.ogg",
+        "res://assets/audio/sfx/hit-heavy-thud-4.ogg"
+      ],
+      "pending_file": "res://assets/audio/sfx_custom/sfx_weapon_axe_hit.ogg",
+      "fallback_path": "res://assets/audio/sfx/hit-heavy-thud-1.ogg",
+      "fallback_paths": [
+        "res://assets/audio/sfx/hit-heavy-thud-1.ogg",
+        "res://assets/audio/sfx/hit-heavy-thud-2.ogg",
+        "res://assets/audio/sfx/hit-heavy-thud-3.ogg",
+        "res://assets/audio/sfx/hit-heavy-thud-4.ogg"
+      ],
+      "pitch_min": 0.74,
+      "pitch_max": 0.86,
+      "volume_db": 1.2,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.08,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "opengameart",
+        "author": "Rubberduck / frances",
+        "title": "75 CC0 Breaking/Falling/Hit SFX",
+        "license": "CC0 1.0",
+        "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx"
+      },
+      "category": "weapon",
+      "status": "pending_custom_fallback_cc0",
+      "reserved": false,
+      "hot_swap": "pending_file 就位优先加载；缺失回退 fallback_paths 现有真实 CC0 录音（零合成）",
+      "todo": "将 pending_file 替换为定制真实 CC0 OGG（48kHz），缺失期间走真实 CC0 回退+音高/增益区分"
+    },
+    "sfx.weapon.ranged_dart.cast": {
+      "path": "res://assets/audio/sfx/dash-whoosh-1.ogg",
+      "paths": [
+        "res://assets/audio/sfx_custom/sfx_weapon_ranged_dart_cast.ogg",
+        "res://assets/audio/sfx/dash-whoosh-1.ogg",
+        "res://assets/audio/sfx/dash-whoosh-2.ogg",
+        "res://assets/audio/sfx/dash-whoosh-3.ogg",
+        "res://assets/audio/sfx/dash-whoosh-4.ogg"
+      ],
+      "pending_file": "res://assets/audio/sfx_custom/sfx_weapon_ranged_dart_cast.ogg",
+      "fallback_path": "res://assets/audio/sfx/dash-whoosh-1.ogg",
+      "fallback_paths": [
+        "res://assets/audio/sfx/dash-whoosh-1.ogg",
+        "res://assets/audio/sfx/dash-whoosh-2.ogg",
+        "res://assets/audio/sfx/dash-whoosh-3.ogg",
+        "res://assets/audio/sfx/dash-whoosh-4.ogg"
+      ],
+      "pitch_min": 1.14,
+      "pitch_max": 1.24,
+      "volume_db": -1.5,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.04,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "opengameart",
+        "author": "artisticdude / qubodup",
+        "title": "Swishes Sound Pack",
+        "license": "CC0 1.0",
+        "url": "https://opengameart.org/content/swishes-sound-pack"
+      },
+      "category": "weapon",
+      "status": "pending_custom_fallback_cc0",
+      "reserved": false,
+      "hot_swap": "pending_file 就位优先加载；缺失回退 fallback_paths 现有真实 CC0 录音（零合成）",
+      "todo": "将 pending_file 替换为定制真实 CC0 OGG（48kHz），缺失期间走真实 CC0 回退+音高/增益区分"
+    },
+    "sfx.weapon.ranged_dart.hit": {
+      "path": "res://assets/audio/sfx/hit-flesh-1.ogg",
+      "paths": [
+        "res://assets/audio/sfx_custom/sfx_weapon_ranged_dart_hit.ogg",
+        "res://assets/audio/sfx/hit-flesh-1.ogg",
+        "res://assets/audio/sfx/hit-flesh-2.ogg",
+        "res://assets/audio/sfx/hit-flesh-3.ogg",
+        "res://assets/audio/sfx/hit-flesh-4.ogg"
+      ],
+      "pending_file": "res://assets/audio/sfx_custom/sfx_weapon_ranged_dart_hit.ogg",
+      "fallback_path": "res://assets/audio/sfx/hit-flesh-1.ogg",
+      "fallback_paths": [
+        "res://assets/audio/sfx/hit-flesh-1.ogg",
+        "res://assets/audio/sfx/hit-flesh-2.ogg",
+        "res://assets/audio/sfx/hit-flesh-3.ogg",
+        "res://assets/audio/sfx/hit-flesh-4.ogg"
+      ],
+      "pitch_min": 1.16,
+      "pitch_max": 1.26,
+      "volume_db": -1.0,
+      "bus": "SFX",
+      "pitch_jitter": 0.06,
+      "volume_jitter_db": 1.5,
+      "min_interval_sec": 0.04,
+      "trim_start_sec": 0.0,
+      "trim_duration_sec": 0.0,
+      "source": {
+        "site": "opengameart",
+        "author": "Rubberduck / frances",
+        "title": "75 CC0 Breaking/Falling/Hit SFX",
+        "license": "CC0 1.0",
+        "url": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx"
+      },
+      "category": "weapon",
+      "status": "pending_custom_fallback_cc0",
+      "reserved": false,
+      "hot_swap": "pending_file 就位优先加载；缺失回退 fallback_paths 现有真实 CC0 录音（零合成）",
+      "todo": "将 pending_file 替换为定制真实 CC0 OGG（48kHz），缺失期间走真实 CC0 回退+音高/增益区分"
     }
-  }
+  },
+  "weapon_slot_count": 10,
+  "weapon_slots": [
+    "sfx.weapon.sword.swing",
+    "sfx.weapon.sword.hit",
+    "sfx.weapon.spear.swing",
+    "sfx.weapon.spear.hit",
+    "sfx.weapon.greatsword.swing",
+    "sfx.weapon.greatsword.hit",
+    "sfx.weapon.axe.swing",
+    "sfx.weapon.axe.hit",
+    "sfx.weapon.ranged_dart.cast",
+    "sfx.weapon.ranged_dart.hit"
+  ]
 }

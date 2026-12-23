@@ -100,6 +100,13 @@ SINGLE_TARGETS = {
     "props/exploration/old_stele.png": {
         "target": 58, "tol": 2, "luma_cap": 182, "desat": 0.34, "shadow": 0.38,
     },
+    # V9.2 双态传送石碑（由 old_stele.png 经 tools/gen_warp_stele_assets.py 离散色板派生，硬边 alpha ≤28 色）
+    "props/exploration/warp_stele_locked.png": {
+        "target": 58, "tol": 2, "quantize": False,
+    },
+    "props/exploration/warp_stele_lit.png": {
+        "target": 58, "tol": 2, "quantize": False,
+    },
     "props/exploration/broken_notice.png": {
         "target": 44, "tol": 2, "luma_cap": 184, "desat": 0.34, "shadow": 0.38,
     },

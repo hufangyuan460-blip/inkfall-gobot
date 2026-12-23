@@ -9,7 +9,7 @@ class_name ChestRewardPopup
 signal reward_shown(payload: Dictionary)
 signal reward_dismissed()
 
-const BASE_PANEL_POS: Vector2 = Vector2(350.0, 6.0)
+const BASE_PANEL_POS: Vector2 = Vector2(4.0, 54.0)
 const BASE_PANEL_SIZE: Vector2 = Vector2(124.0, 84.0)
 const DEFAULT_AUTO_DISMISS_SEC: float = 1.8
 const FADE_OUT_SEC: float = 0.22

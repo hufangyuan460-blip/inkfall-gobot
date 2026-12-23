@@ -10,6 +10,8 @@
       "range_tag": "均衡",
       "resource_type": "none",
       "resource_cost": 0.0,
+      "sfx_swing_tag": "sfx.weapon.sword.swing",
+      "sfx_hit_tag": "sfx.weapon.sword.hit",
       "combo_reset_time": 0.58,
       "combo_steps": [
         {
@@ -269,6 +271,8 @@
       "range_tag": "窄长",
       "resource_type": "none",
       "resource_cost": 0.0,
+      "sfx_swing_tag": "sfx.weapon.spear.swing",
+      "sfx_hit_tag": "sfx.weapon.spear.hit",
       "combo_reset_time": 0.58,
       "combo_steps": [
         {
@@ -456,6 +460,8 @@
       "range_tag": "大弧",
       "resource_type": "none",
       "resource_cost": 0.0,
+      "sfx_swing_tag": "sfx.weapon.greatsword.swing",
+      "sfx_hit_tag": "sfx.weapon.greatsword.hit",
       "combo_reset_time": 0.68,
       "combo_steps": [
         {
@@ -608,6 +614,8 @@
       "range_tag": "近身",
       "resource_type": "none",
       "resource_cost": 0.0,
+      "sfx_swing_tag": "sfx.weapon.axe.swing",
+      "sfx_hit_tag": "sfx.weapon.axe.hit",
       "combo_reset_time": 0.64,
       "combo_steps": [
         {
@@ -795,6 +803,8 @@
       "range_tag": "远程",
       "resource_type": "ink_intent",
       "resource_cost": 4.0,
+      "sfx_swing_tag": "sfx.weapon.ranged_dart.cast",
+      "sfx_hit_tag": "sfx.weapon.ranged_dart.hit",
       "combo_reset_time": 0.5,
       "combo_steps": [
         {

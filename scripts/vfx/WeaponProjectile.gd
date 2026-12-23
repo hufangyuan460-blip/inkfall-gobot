@@ -26,6 +26,7 @@ var _color: Color = Color(0.79, 0.84, 0.86, 0.95)
 var _accent: Color = Color(0.50, 0.56, 0.59, 0.92)
 var _trail: Color = Color(0.17, 0.21, 0.22, 0.72)
 var _hit_sfx_tag: String = "hit_flesh"
+var _hit_sfx_slot: String = ""
 var _hit_targets: Dictionary = {}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _expired: bool = false
@@ -68,6 +69,7 @@ func setup(def: Dictionary, step: Dictionary, facing: int, origin: Vector2, dama
 	set_meta("damage", _damage)
 	set_meta("color_hex", str(def.get("color_hex", "#c9d6dc")))
 	set_meta("hit_sfx_tag", _hit_sfx_tag)
+	set_meta("hit_sfx_slot", _hit_sfx_slot)
 	set_meta("size_cfg", [float(def.get("size", [12.0, 5.0])[0]), float(def.get("size", [12.0, 5.0])[1])])
 
 	var col: CollisionShape2D = CollisionShape2D.new()
@@ -91,6 +93,7 @@ func get_projectile_info() -> Dictionary:
 		"expired": _expired,
 		"color_hex": _color.to_html(false),
 		"hit_sfx_tag": _hit_sfx_tag,
+		"hit_sfx_slot": _hit_sfx_slot,
 	}
 
 
@@ -171,7 +174,10 @@ func _hit_enemy(body: Node) -> void:
 		if _poise_damage > 0.0 and body.has_method("take_poise_damage"):
 			body.call("take_poise_damage", _poise_damage * (1.35 if is_crit else 1.0))
 		MasterySystem.add_mastery_to_equipped(1)
-		if AudioManager.SFX_POOLS.has(_hit_sfx_tag):
+		# V9.2 优先按模板/custom 投射物配置槽播放命中音（独立 sfx_hit_tag）；缺失槽再回退旧真实池
+		if not _hit_sfx_slot.is_empty() and not AudioManager.get_sfx_slot_def(_hit_sfx_slot).is_empty():
+			AudioManager.play_sfx_slot(_hit_sfx_slot, {"pitch_mult": 1.0})
+		elif AudioManager.SFX_POOLS.has(_hit_sfx_tag):
 			AudioManager.play_sfx(_hit_sfx_tag, 0.07, 0.0, 1.18)
 		else:
 			AudioManager.play_sfx("hit_flesh", 0.07, 0.0, 1.18)
