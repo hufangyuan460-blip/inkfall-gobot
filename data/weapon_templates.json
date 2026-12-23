@@ -401,15 +401,33 @@
           0.86
         ],
         "hand_offset": [
-          7,
-          -24
+          10.0,
+          -18.0
         ],
-        "mount_scale": 0.92,
-        "idle_angle": 18.0,
-        "guard_angle": -52.0,
+        "mount_scale": 1.0,
+        "idle_angle": 14.0,
+        "guard_angle": -62.0,
         "guard_offset": [
-          2,
-          -2
+          2.0,
+          -2.0
+        ],
+        "fx_anchors": [
+          [
+            0.62,
+            0.18
+          ],
+          [
+            0.66,
+            0.38
+          ],
+          [
+            0.6,
+            0.58
+          ],
+          [
+            0.56,
+            0.8
+          ]
         ]
       }
     },
@@ -703,18 +721,36 @@
       "mount": {
         "grip_pivot": [
           0.5,
-          0.88
+          0.74
         ],
         "hand_offset": [
-          9,
-          -24
+          11.0,
+          -17.0
         ],
-        "mount_scale": 1.28,
-        "idle_angle": 12.0,
-        "guard_angle": -38.0,
+        "mount_scale": 1.0,
+        "idle_angle": 9.0,
+        "guard_angle": -74.0,
         "guard_offset": [
-          3,
-          -3
+          2.0,
+          -3.0
+        ],
+        "fx_anchors": [
+          [
+            0.6,
+            0.1
+          ],
+          [
+            0.38,
+            0.3
+          ],
+          [
+            0.55,
+            0.55
+          ],
+          [
+            0.52,
+            0.72
+          ]
         ]
       }
     },
@@ -1008,18 +1044,36 @@
       "mount": {
         "grip_pivot": [
           0.5,
-          0.88
+          0.86
         ],
         "hand_offset": [
-          8,
-          -24
+          11.0,
+          -17.0
         ],
-        "mount_scale": 1.38,
-        "idle_angle": 20.0,
-        "guard_angle": -60.0,
+        "mount_scale": 1.0,
+        "idle_angle": 15.0,
+        "guard_angle": -70.0,
         "guard_offset": [
-          1,
-          -4
+          2.0,
+          -3.0
+        ],
+        "fx_anchors": [
+          [
+            0.72,
+            0.16
+          ],
+          [
+            0.78,
+            0.4
+          ],
+          [
+            0.62,
+            0.6
+          ],
+          [
+            0.55,
+            0.15
+          ]
         ]
       }
     },
@@ -1312,19 +1366,37 @@
       "active": 0.1167,
       "mount": {
         "grip_pivot": [
-          0.44,
-          0.88
+          0.48,
+          0.72
         ],
         "hand_offset": [
-          8,
-          -24
+          11.0,
+          -18.0
         ],
-        "mount_scale": 1.06,
+        "mount_scale": 1.0,
         "idle_angle": 16.0,
-        "guard_angle": -50.0,
+        "guard_angle": -66.0,
         "guard_offset": [
-          2,
-          -2
+          2.0,
+          -2.0
+        ],
+        "fx_anchors": [
+          [
+            0.72,
+            0.18
+          ],
+          [
+            0.84,
+            0.42
+          ],
+          [
+            0.62,
+            0.58
+          ],
+          [
+            0.32,
+            0.6
+          ]
         ]
       }
     },
@@ -1633,15 +1705,33 @@
           0.86
         ],
         "hand_offset": [
-          7,
-          -26
+          11.0,
+          -17.0
         ],
-        "mount_scale": 0.72,
-        "idle_angle": 8.0,
-        "guard_angle": -28.0,
+        "mount_scale": 1.0,
+        "idle_angle": 20.0,
+        "guard_angle": -34.0,
         "guard_offset": [
-          2,
-          -1
+          2.0,
+          -1.0
+        ],
+        "fx_anchors": [
+          [
+            0.28,
+            0.18
+          ],
+          [
+            0.55,
+            0.12
+          ],
+          [
+            0.78,
+            0.2
+          ],
+          [
+            0.55,
+            0.45
+          ]
         ]
       }
     },
@@ -1940,19 +2030,37 @@
       "active": 0.1333,
       "mount": {
         "grip_pivot": [
-          0.44,
-          0.88
+          0.48,
+          0.76
         ],
         "hand_offset": [
-          8,
-          -25
+          11.0,
+          -18.0
         ],
-        "mount_scale": 1.46,
-        "idle_angle": 22.0,
-        "guard_angle": -56.0,
+        "mount_scale": 1.0,
+        "idle_angle": 15.0,
+        "guard_angle": -68.0,
         "guard_offset": [
-          1,
-          -4
+          2.0,
+          -3.0
+        ],
+        "fx_anchors": [
+          [
+            0.28,
+            0.18
+          ],
+          [
+            0.72,
+            0.2
+          ],
+          [
+            0.52,
+            0.36
+          ],
+          [
+            0.46,
+            0.64
+          ]
         ]
       }
     }

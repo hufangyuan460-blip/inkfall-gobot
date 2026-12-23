@@ -121,22 +121,22 @@ SINGLE_TARGETS = {
     },
     # V9.4 手持武器像素贴图（透明硬边 alpha ≤28 色，握持比例经 WeaponMount 缩放到主角）
     "weapons/mount_sword.png": {
-        "target": 43, "tol": 1, "quantize": False,
+        "target": 39, "tol": 1, "quantize": False,
     },
     "weapons/mount_spear.png": {
-        "target": 83, "tol": 1, "quantize": False,
+        "target": 70, "tol": 1, "quantize": False,
     },
     "weapons/mount_greatsword.png": {
-        "target": 65, "tol": 1, "quantize": False,
+        "target": 58, "tol": 1, "quantize": False,
     },
     "weapons/mount_axe.png": {
         "target": 44, "tol": 1, "quantize": False,
     },
     "weapons/mount_hammer.png": {
-        "target": 58, "tol": 1, "quantize": False,
+        "target": 54, "tol": 1, "quantize": False,
     },
     "weapons/mount_dart.png": {
-        "target": 28, "tol": 1, "quantize": False,
+        "target": 20, "tol": 1, "quantize": False,
     },
     # V8.1 引魂灯：像素化到 56px 主角同款 texel 密度（52~58），暖琥珀高对比
     # 兜底：由现有 shrine-lamp-prop.png 亮灯半幅派生（不冒充 v2）；v2 到图后热替换覆写

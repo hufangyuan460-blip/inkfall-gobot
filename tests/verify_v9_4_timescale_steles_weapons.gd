@@ -918,8 +918,24 @@ func _test_5_weapon_mount() -> void:
 	var sc_ax: float = float((tpl_by["axe"] as Dictionary).get("mount", {}).get("mount_scale", 0.0))
 	var sc_sw: float = float((tpl_by["sword"] as Dictionary).get("mount", {}).get("mount_scale", 0.0))
 	var sc_rd: float = float((tpl_by["ranged_dart"] as Dictionary).get("mount", {}).get("mount_scale", 0.0))
-	_check(sc_hm > sc_gs and sc_gs > sc_sp and sc_sp > sc_ax and sc_ax > sc_sw and sc_sw > sc_rd and sc_sp >= 1.2 and sc_gs >= 1.3 and sc_rd <= 0.8,
-		"mount_scale 身高比例层级合理：重锤 %.2f > 大剑 %.2f > 长枪 %.2f > 斧 %.2f > 剑 %.2f > 暗器 %.2f" % [sc_hm, sc_gs, sc_sp, sc_ax, sc_sw, sc_rd])
+	var h_hm: float = float((load("res://assets/sprites/weapons/mount_hammer.png") as Texture2D).get_height())
+	var h_gs: float = float((load("res://assets/sprites/weapons/mount_greatsword.png") as Texture2D).get_height())
+	var h_sp: float = float((load("res://assets/sprites/weapons/mount_spear.png") as Texture2D).get_height())
+	var h_ax: float = float((load("res://assets/sprites/weapons/mount_axe.png") as Texture2D).get_height())
+	var h_sw: float = float((load("res://assets/sprites/weapons/mount_sword.png") as Texture2D).get_height())
+	var h_rd: float = float((load("res://assets/sprites/weapons/mount_dart.png") as Texture2D).get_height())
+	var v_hm: float = h_hm * sc_hm
+	var v_gs: float = h_gs * sc_gs
+	var v_sp: float = h_sp * sc_sp
+	var v_ax: float = h_ax * sc_ax
+	var v_sw: float = h_sw * sc_sw
+	var v_rd: float = h_rd * sc_rd
+	_check(v_sw >= 34.0 and v_sw <= 42.0 and v_ax >= 40.0 and v_ax <= 48.0 and v_gs >= 54.0 and v_gs <= 64.0
+		and v_hm >= 48.0 and v_hm <= 60.0 and v_sp >= 62.0 and v_sp <= 76.0 and v_rd >= 16.0 and v_rd <= 22.0
+		and v_sp > v_gs and v_gs > v_hm and v_hm > v_ax and v_ax > v_sw and v_sw > v_rd,
+		"手持视觉总长匹配 56px 主角比例区间：长枪 %.0f > 大剑 %.0f > 重锤 %.0f > 斧 %.0f > 剑 %.0f > 暗器 %.0f px（重武器明显大于短刃/暗器且不过度遮身）" % [v_sp, v_gs, v_hm, v_ax, v_sw, v_rd])
+	_check(sc_sp > 0.5 and sc_sp <= 1.4 and sc_gs > 0.5 and sc_gs <= 1.4 and sc_hm > 0.5 and sc_hm <= 1.4 and sc_rd > 0.5 and sc_rd <= 1.4,
+		"mount_scale 数据字段齐备且保持克制 1:1 原生像素比例（枪 %.2f / 大剑 %.2f / 锤 %.2f / 斧 %.2f / 剑 %.2f / 暗器 %.2f）" % [sc_sp, sc_gs, sc_hm, sc_ax, sc_sw, sc_rd])
 
 	# 所有 18 把武器均有可加载 mount_sprite_path
 	var items_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json")) as Dictionary
@@ -1099,20 +1115,26 @@ func _test_5_weapon_mount() -> void:
 	await _frames(1)
 	var q_mystic: Dictionary = player.call("get_weapon_mount_info") as Dictionary
 	_check(str(q_mystic.get("rarity", "")) == "mystic" and int(q_mystic.get("quality_level", 0)) >= 3
-		and bool(q_mystic.get("glow_visible", false)) and float(q_mystic.get("glow_alpha", 0.0)) > 0.2 and not bool(q_mystic.get("embers_emitting", true)),
-		"极品（mystic）武器：叠加克制暖琥珀微光（alpha=%.2f）" % float(q_mystic.get("glow_alpha", 0.0)))
+		and bool(q_mystic.get("glow_visible", false)) and float(q_mystic.get("glow_alpha", 0.0)) > 0.2
+		and bool(q_mystic.get("embers_emitting", false)) and int(q_mystic.get("ember_count", 0)) >= 1 and int(q_mystic.get("ember_count", 0)) <= 2,
+		"极品（mystic）武器：沿刃口/锤头/枪尖克制暖琥珀微光轮廓（alpha=%.2f）+ 极少量贴刃余烬 %d 枚" % [float(q_mystic.get("glow_alpha", 0.0)), int(q_mystic.get("ember_count", 0))])
 	_equip_weapon("wpn_v9_crimson_sword")
 	await _frames(1)
 	var q_unique: Dictionary = player.call("get_weapon_mount_info") as Dictionary
 	_check(str(q_unique.get("rarity", "")) == "unique" and int(q_unique.get("quality_level", 0)) == 4
-		and bool(q_unique.get("glow_visible", false)) and bool(q_unique.get("embers_emitting", false)) and float(q_unique.get("glow_alpha", 0.0)) >= float(q_mystic.get("glow_alpha", 0.0)),
-		"绝世（unique）武器：叠加朱砂微光 + 余烬粒子（alpha=%.2f，余烬 emitting=true）" % float(q_unique.get("glow_alpha", 0.0)))
+		and bool(q_unique.get("glow_visible", false)) and bool(q_unique.get("embers_emitting", false))
+		and float(q_unique.get("glow_alpha", 0.0)) > float(q_mystic.get("glow_alpha", 0.0))
+		and int(q_unique.get("ember_count", 0)) >= 2 and int(q_unique.get("ember_count", 0)) <= 5
+		and (q_unique.get("ember_positions", []) as Array).size() == int(q_unique.get("ember_count", 0))
+		and (q_unique.get("glow_color", Color.BLACK) as Color).r > (q_unique.get("glow_color", Color.BLACK) as Color).b,
+		"绝世（unique）武器：朱砂微光轮廓（alpha=%.2f，红>蓝）+ 沿武器局部轨迹余烬 %d 枚（位置数=%d）" % [float(q_unique.get("glow_alpha", 0.0)), int(q_unique.get("ember_count", 0)), (q_unique.get("ember_positions", []) as Array).size()])
 	_equip_weapon("wpn_ch1_warhammer")
 	await _frames(1)
 	var q_hm: Dictionary = player.call("get_weapon_mount_info") as Dictionary
 	_check(str(q_hm.get("template_type_id", "")) == "hammer" and str(q_hm.get("sprite_path", "")) == "res://assets/sprites/weapons/mount_hammer.png"
-		and str(q_hm.get("rarity", "")) == "mystic" and bool(q_hm.get("glow_visible", false)),
-		"重锤装备后实时显示 mount_hammer.png 且按极品品质联动微光")
+		and str(q_hm.get("rarity", "")) == "mystic" and bool(q_hm.get("glow_visible", false))
+		and int(q_hm.get("mount_z_index", 0)) <= 0,
+		"重锤装备后实时显示 mount_hammer.png 且按极品品质联动微光；WeaponMount 位于角色身后不盖头脸（z=%d）" % int(q_hm.get("mount_z_index", 0)))
 	await _close_room()
 
 

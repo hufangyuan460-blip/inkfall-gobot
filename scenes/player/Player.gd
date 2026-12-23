@@ -198,7 +198,12 @@ var _unique_ember_fx: CPUParticles2D = null
 # ---- V9.4 手持武器实时可视化挂载状态 ----
 var _mount_config: Dictionary = {}
 var _mount_glow: Sprite2D = null
-var _mount_embers: CPUParticles2D = null
+var _mount_glow_shader: ShaderMaterial = null
+var _mount_ember_motes: Array[Sprite2D] = []
+var _mount_ember_count: int = 0
+var _mount_glow_strength: float = 0.0
+var _mount_glow_metric: float = 0.0
+var _mount_glow_color: Color = Color.BLACK
 var _mount_texture: Texture2D = null
 var _mount_sprite_path: String = ""
 var _mount_quality_level: int = 0
@@ -2516,11 +2521,12 @@ func _vec2_from_variant(v: Variant, fallback: Vector2 = Vector2.ZERO) -> Vector2
 func _mount_default_config() -> Dictionary:
 	return {
 		"grip_pivot": [0.5, 0.86],
-		"hand_offset": [7.0, -24.0],
+		"hand_offset": [10.0, -18.0],
 		"mount_scale": 1.0,
-		"idle_angle": 15.0,
-		"guard_angle": -48.0,
+		"idle_angle": 14.0,
+		"guard_angle": -62.0,
 		"guard_offset": [2.0, -2.0],
+		"fx_anchors": [[0.60, 0.18], [0.66, 0.40], [0.55, 0.60]],
 	}
 
 
@@ -2537,7 +2543,8 @@ func _build_weapon_mount_fx() -> void:
 	if weapon_mount == null or weapon_sprite == null:
 		return
 	_mount_config = _mount_default_config()
-	weapon_mount.z_index = 3
+	# 武器主体置于主角身后，避免长兵/大剑横盖头脸；手部握持点仍锚在右手附近
+	weapon_mount.z_index = 0
 	weapon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	weapon_sprite.centered = false
 	if weapon_quality_fx == null:
@@ -2545,35 +2552,30 @@ func _build_weapon_mount_fx() -> void:
 	if _mount_glow == null:
 		_mount_glow = Sprite2D.new()
 		_mount_glow.name = "WeaponQualityGlow"
-		_mount_glow.texture = VfxTextures.get_radial_glow()
+		_mount_glow.centered = false
+		_mount_glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_mount_glow.z_index = -1
 		_mount_glow.visible = false
-		var gmat: CanvasItemMaterial = CanvasItemMaterial.new()
-		gmat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		_mount_glow.material = gmat
+		_mount_glow_shader = ShaderMaterial.new()
+		var sp: String = "res://shaders/weapon_quality_outline.gdshader"
+		if ResourceLoader.exists(sp):
+			_mount_glow_shader.shader = load(sp) as Shader
+		_mount_glow.material = _mount_glow_shader
 		weapon_quality_fx.add_child(_mount_glow)
-	if _mount_embers == null:
-		_mount_embers = CPUParticles2D.new()
-		_mount_embers.name = "WeaponQualityEmbers"
-		_mount_embers.texture = VfxTextures.get_spark_dot()
-		_mount_embers.amount = 8
-		_mount_embers.lifetime = 0.55
-		_mount_embers.one_shot = false
-		_mount_embers.explosiveness = 0.0
-		_mount_embers.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
-		_mount_embers.emission_sphere_radius = 8.0
-		_mount_embers.direction = Vector2(0.0, -1.0)
-		_mount_embers.spread = 46.0
-		_mount_embers.gravity = Vector2(0.0, -16.0)
-		_mount_embers.initial_velocity_min = 5.0
-		_mount_embers.initial_velocity_max = 16.0
-		_mount_embers.scale_amount_min = 0.4
-		_mount_embers.scale_amount_max = 1.0
-		_mount_embers.color = Color(0.95, 0.36, 0.24, 0.86)
-		_mount_embers.emitting = false
-		_mount_embers.visible = false
-		_mount_embers.z_index = 1
-		weapon_quality_fx.add_child(_mount_embers)
+	if _mount_ember_motes.is_empty():
+		for i in range(5):
+			var mote: Sprite2D = Sprite2D.new()
+			mote.name = "WeaponEmberMote_%d" % i
+			mote.texture = VfxTextures.get_spark_dot()
+			mote.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			mote.z_index = 1
+			var mm: CanvasItemMaterial = CanvasItemMaterial.new()
+			mm.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			mote.material = mm
+			mote.scale = Vector2(0.44, 0.44)
+			mote.visible = false
+			weapon_quality_fx.add_child(mote)
+			_mount_ember_motes.append(mote)
 
 
 func _refresh_weapon_mount_sprite() -> void:
@@ -2619,6 +2621,12 @@ func _refresh_weapon_mount_sprite() -> void:
 	if gp.x <= 1.5 and gp.y <= 1.5:
 		gp_px = Vector2(gp.x * tex_size.x, gp.y * tex_size.y)
 	weapon_sprite.position = -gp_px * mscale
+	if _mount_glow != null:
+		_mount_glow.texture = _mount_texture
+		_mount_glow.centered = false
+		_mount_glow.position = weapon_sprite.position
+		_mount_glow.scale = weapon_sprite.scale
+		_mount_glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_refresh_weapon_quality_fx(tex_size)
 	mount_refresh_count += 1
 	_update_weapon_mount_passive()
@@ -2626,7 +2634,6 @@ func _refresh_weapon_mount_sprite() -> void:
 
 func _refresh_weapon_quality_fx(tex_size: Vector2) -> void:
 	var glow_amt: float = float(_weapon_fx_profile.get("glow", 0.0))
-	var embers_on: bool = bool(_weapon_fx_profile.get("embers", false))
 	_mount_quality_level = 0
 	if glow_amt > 0.0:
 		if glow_amt < 0.15:
@@ -2637,25 +2644,78 @@ func _refresh_weapon_quality_fx(tex_size: Vector2) -> void:
 			_mount_quality_level = 3
 		else:
 			_mount_quality_level = 4
-	var mscale: float = maxf(0.1, float(_mount_config.get("mount_scale", 1.0)))
-	var center: Vector2 = Vector2(0.0, -tex_size.y * mscale * 0.45)
+	_mount_glow_strength = 0.0
+	_mount_glow_metric = 0.0
+	_mount_glow_color = Color(0.0, 0.0, 0.0, 0.0)
+	_mount_ember_count = 0
+	if _mount_quality_level == 1:
+		_mount_glow_color = Color(0.58, 0.74, 0.84, 0.46)
+		_mount_glow_strength = 0.28
+	elif _mount_quality_level == 2:
+		_mount_glow_color = Color(0.55, 0.78, 0.92, 0.52)
+		_mount_glow_strength = 0.40
+	elif _mount_quality_level == 3:
+		_mount_glow_color = Color(0.96, 0.70, 0.34, 0.74)
+		_mount_glow_strength = 0.58
+		_mount_ember_count = 2
+	elif _mount_quality_level == 4:
+		_mount_glow_color = Color(0.96, 0.40, 0.28, 0.86)
+		_mount_glow_strength = 0.78
+		_mount_ember_count = 4
+	_mount_glow_metric = _mount_glow_color.a * _mount_glow_strength
 	if _mount_glow != null:
-		_mount_glow.visible = glow_amt > 0.0
-		_mount_glow.position = center
-		var gtex_size: Vector2 = _mount_glow.texture.get_size() if _mount_glow.texture != null else Vector2(64.0, 64.0)
-		var goal: Vector2 = Vector2(maxf(8.0, tex_size.x * mscale * 1.9), maxf(8.0, tex_size.y * mscale * 1.15))
-		_mount_glow.scale = Vector2(goal.x / maxf(1.0, gtex_size.x), goal.y / maxf(1.0, gtex_size.y))
-		var glow_col: Color = Color(0.62, 0.78, 0.86, clampf(0.08 + glow_amt * 0.42, 0.0, 0.42))
-		if _weapon_rarity == "mystic":
-			glow_col = Color(0.88, 0.68, 0.34, clampf(0.12 + glow_amt * 0.45, 0.0, 0.46))
-		elif _weapon_rarity == "unique":
-			glow_col = Color(0.95, 0.36, 0.24, clampf(0.15 + glow_amt * 0.45, 0.0, 0.48))
-		_mount_glow.modulate = glow_col
-	if _mount_embers != null:
-		_mount_embers.emitting = embers_on
-		_mount_embers.visible = embers_on
-		_mount_embers.position = center
-		_mount_embers.emission_sphere_radius = maxf(4.0, tex_size.y * mscale * 0.35)
+		_mount_glow.texture = _mount_texture
+		_mount_glow.position = weapon_sprite.position if weapon_sprite != null else Vector2.ZERO
+		_mount_glow.scale = weapon_sprite.scale if weapon_sprite != null else Vector2.ONE
+		_mount_glow.visible = _mount_quality_level > 0 and _mount_texture != null
+		if _mount_glow_shader != null:
+			_mount_glow_shader.set_shader_parameter("outline_color", _mount_glow_color)
+			_mount_glow_shader.set_shader_parameter("outline_strength", _mount_glow_strength)
+	var mscale: float = maxf(0.1, float(_mount_config.get("mount_scale", 1.0)))
+	var sprite_pos: Vector2 = weapon_sprite.position if weapon_sprite != null else Vector2.ZERO
+	var anchors_v: Variant = _mount_config.get("fx_anchors", [])
+	var anchors: Array = anchors_v as Array if typeof(anchors_v) == TYPE_ARRAY else []
+	var active_motes: int = mini(mini(_mount_ember_count, _mount_ember_motes.size()), anchors.size())
+	for i in range(_mount_ember_motes.size()):
+		var mote: Sprite2D = _mount_ember_motes[i]
+		if i >= active_motes or i >= anchors.size():
+			mote.visible = false
+			continue
+		var uv_v: Variant = anchors[i]
+		var uv: Array = uv_v as Array if typeof(uv_v) == TYPE_ARRAY else [0.5, 0.3]
+		var u: float = float(uv[0]) if uv.size() >= 1 else 0.5
+		var v: float = float(uv[1]) if uv.size() >= 2 else 0.3
+		var base_pos: Vector2 = sprite_pos + Vector2(u * tex_size.x, v * tex_size.y) * mscale
+		mote.set_meta("base_pos", base_pos)
+		mote.position = base_pos
+		if _mount_quality_level == 3:
+			mote.modulate = Color(0.98, 0.70, 0.34, 0.84)
+			mote.scale = Vector2(0.38, 0.38)
+		else:
+			mote.modulate = Color(0.98, 0.40, 0.26, 0.90) if i % 2 == 0 else Color(1.0, 0.66, 0.32, 0.86)
+			mote.scale = Vector2(0.44, 0.44)
+		mote.visible = true
+	_mount_ember_count = active_motes
+	_update_quality_fx_anim()
+
+
+func _update_quality_fx_anim() -> void:
+	if _mount_ember_count <= 0:
+		return
+	var t: float = float(Time.get_ticks_msec()) * 0.001
+	for i in range(_mount_ember_count):
+		if i >= _mount_ember_motes.size():
+			break
+		var mote: Sprite2D = _mount_ember_motes[i]
+		if not mote.visible:
+			continue
+		var base_v: Variant = mote.get_meta("base_pos", mote.position)
+		var base_pos: Vector2 = base_v as Vector2 if typeof(base_v) == TYPE_VECTOR2 else mote.position
+		var ph: float = float(i) * 1.73
+		mote.position = base_pos + Vector2(sin(t * 2.2 + ph) * 0.85, -absf(sin(t * 1.8 + ph)) * 1.25)
+		var c: Color = mote.modulate
+		var a: float = 0.62 + 0.30 * (0.5 + 0.5 * sin(t * 3.4 + ph))
+		mote.modulate = Color(c.r, c.g, c.b, a)
 
 
 func _apply_mount_transform(angle_deg: float, offset: Vector2) -> void:
@@ -2689,6 +2749,7 @@ func _update_weapon_mount_passive() -> void:
 		off = _vec2_from_variant(_mount_config.get("guard_offset", [2.0, -2.0]))
 		phase = "guard"
 	_apply_mount_transform(ang, off)
+	_update_quality_fx_anim()
 	last_mount_attack_state = {
 		"step_id": "",
 		"phase": phase,
@@ -2737,6 +2798,7 @@ func _update_weapon_mount_attack(elapsed: float, w: float, a: float, r: float) -
 	_mount_attack_angle_deg = ang
 	_mount_attack_offset = off
 	_apply_mount_transform(ang, off)
+	_update_quality_fx_anim()
 	last_mount_attack_state = {
 		"step_id": _attack_id,
 		"phase": ph,
@@ -2797,9 +2859,10 @@ func _trigger_step_shock() -> void:
 
 
 func _clear_weapon_mount_fx_and_sprite_state() -> void:
-	if _mount_embers != null:
-		_mount_embers.emitting = false
-		_mount_embers.visible = false
+	for mote in _mount_ember_motes:
+		if mote != null:
+			mote.visible = false
+	_mount_ember_count = 0
 	if _mount_glow != null:
 		_mount_glow.visible = false
 
@@ -2821,7 +2884,11 @@ func get_weapon_mount_info() -> Dictionary:
 	if weapon_sprite != null and weapon_sprite.texture != null:
 		tex_path = weapon_sprite.texture.resource_path
 	var glow_visible: bool = _mount_glow != null and _mount_glow.visible
-	var embers_on: bool = _mount_embers != null and _mount_embers.emitting
+	var embers_on: bool = _mount_ember_count > 0 and not _mount_ember_motes.is_empty() and _mount_ember_motes[0].visible
+	var ember_positions: Array = []
+	for i in range(_mount_ember_count):
+		if i < _mount_ember_motes.size() and _mount_ember_motes[i].visible:
+			ember_positions.append(_mount_ember_motes[i].position)
 	return {
 		"has_mount": weapon_mount != null,
 		"has_sprite": weapon_sprite != null,
@@ -2849,11 +2916,15 @@ func get_weapon_mount_info() -> Dictionary:
 		"quality_fx_visible": glow_visible or embers_on,
 		"glow_visible": glow_visible,
 		"embers_emitting": embers_on,
+		"ember_count": _mount_ember_count,
+		"ember_positions": ember_positions,
 		"visible": weapon_mount.visible if weapon_mount != null else false,
 		"refresh_count": mount_refresh_count,
 		"attack_state": last_mount_attack_state.duplicate(true),
-		"glow_alpha": _mount_glow.modulate.a if _mount_glow != null else 0.0,
-		"glow_color": _mount_glow.modulate if _mount_glow != null else Color.BLACK,
+		"glow_alpha": _mount_glow_metric,
+		"glow_color": _mount_glow_color,
+		"mount_z_index": weapon_mount.z_index if weapon_mount != null else 0,
+		"fx_anchors": _mount_config.get("fx_anchors", []),
 	}
 
 

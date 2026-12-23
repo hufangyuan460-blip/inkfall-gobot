@@ -202,22 +202,25 @@ func _run() -> void:
 	player.set("_combo_step", 1)
 	gs.set("ink_intent", 100.0)
 	await _wait_physics(3)
-	var dummy: Node = await _spawn_dummy(room, 520.0 + 40.0, 230.0)
+	var dummy: Node = await _spawn_dummy(room, 520.0 + 190.0, 230.0)
 	await _wait_physics(2)
 	if st != null:
 		st.call("dismiss_all")
 	player.call("_queue_attack", "light", 0)
 	var captured: bool = false
-	for _f in range(90):
+	for _f in range(60):
 		await physics_frame
-		if bool(player.get("_attack_shock_fired")) or not (player.get("last_shock_hits") as Array).is_empty():
+		if str(player.call("get_attack_phase")) == "active":
 			captured = true
 			break
-	gs.call("cancel_hitstop")
-	gs.call("reset_all_time_scale_and_pause", "capture_swing_keep_fx")
-	await _wait_physics(1)
+	# 目标置于近战框外：保留干净 exhortation-free 的挥舞/墨弧画面，不让暴击文字遮住锤头
+	for _af in range(4):
+		await physics_frame
+		gs.call("cancel_hitstop")
+		if str(player.call("get_attack_phase")) != "active":
+			break
 	await _save_shot("v9_4-hammer-swing.png", 1)
-	print("[SWING] captured=%s shock_hits=%d" % [str(captured), (player.get("last_shock_hits") as Array).size()])
+	print("[SWING] captured=%s (swing frame, far dummy so no hit text overlays hammer head)" % str(captured))
 	player.call("_finish_attack")
 	if dummy != null and is_instance_valid(dummy):
 		dummy.queue_free()
