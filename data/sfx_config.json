@@ -692,7 +692,7 @@
         "res://assets/audio/sfx/swing-heavy-3.ogg",
         "res://assets/audio/sfx/swing-heavy-4.ogg"
       ],
-      "pitch_min": 0.78,
+      "pitch_min": 0.8,
       "pitch_max": 0.88,
       "volume_db": 0.8,
       "bus": "SFX",
@@ -731,7 +731,7 @@
         "res://assets/audio/sfx/hit-heavy-thud-3.ogg",
         "res://assets/audio/sfx/hit-heavy-thud-4.ogg"
       ],
-      "pitch_min": 0.8,
+      "pitch_min": 0.82,
       "pitch_max": 0.9,
       "volume_db": 1.0,
       "bus": "SFX",
@@ -770,8 +770,8 @@
         "res://assets/audio/sfx/swing-heavy-3.ogg",
         "res://assets/audio/sfx/swing-heavy-4.ogg"
       ],
-      "pitch_min": 0.72,
-      "pitch_max": 0.84,
+      "pitch_min": 0.7,
+      "pitch_max": 0.76,
       "volume_db": 1.0,
       "bus": "SFX",
       "pitch_jitter": 0.06,
@@ -809,8 +809,8 @@
         "res://assets/audio/sfx/hit-heavy-thud-3.ogg",
         "res://assets/audio/sfx/hit-heavy-thud-4.ogg"
       ],
-      "pitch_min": 0.74,
-      "pitch_max": 0.86,
+      "pitch_min": 0.72,
+      "pitch_max": 0.78,
       "volume_db": 1.2,
       "bus": "SFX",
       "pitch_jitter": 0.06,

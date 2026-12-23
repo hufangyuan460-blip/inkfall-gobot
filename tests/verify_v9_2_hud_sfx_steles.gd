@@ -727,22 +727,29 @@ func _test_3_weapon_sfx_data_and_runtime() -> void:
 	var sw_s: Array = ranges.get("sfx.weapon.sword.swing", []) as Array
 	var sp_s: Array = ranges.get("sfx.weapon.spear.swing", []) as Array
 	var gs_s: Array = ranges.get("sfx.weapon.greatsword.swing", []) as Array
+	var gs_h: Array = ranges.get("sfx.weapon.greatsword.hit", []) as Array
 	var ax_s: Array = ranges.get("sfx.weapon.axe.swing", []) as Array
+	var ax_h: Array = ranges.get("sfx.weapon.axe.hit", []) as Array
 	var rd_s: Array = ranges.get("sfx.weapon.ranged_dart.cast", []) as Array
-	if sw_s.is_empty() or sp_s.is_empty() or gs_s.is_empty() or ax_s.is_empty() or rd_s.is_empty():
+	if sw_s.is_empty() or sp_s.is_empty() or gs_s.is_empty() or gs_h.is_empty() or ax_s.is_empty() or ax_h.is_empty() or rd_s.is_empty():
 		slots_diff_ok = false
 	else:
 		if not (float(sp_s[0]) > float(sw_s[0]) and float(sp_s[1]) >= float(sw_s[1])):
 			slots_diff_ok = false
-		if not (float(gs_s[1]) < 0.95 and float(ax_s[1]) < float(gs_s[1]) and float(ax_s[0]) < float(gs_s[0])):
+		# 确定性 config 区间轻重层级（不依赖随机抽样）：斧头 swing/hit 上限均严格低于大剑下限（零重叠），长剑/长枪/暗器高于重武器
+		if not (float(ax_s[0]) >= 0.70 and float(ax_s[1]) <= 0.76 and float(gs_s[0]) >= 0.80 and float(gs_s[1]) <= 0.88 \
+			and float(ax_s[1]) < float(gs_s[0]) and float(ax_h[1]) < float(gs_h[0]) \
+			and float(gs_s[1]) < float(sw_s[0]) and float(sp_s[0]) > float(gs_s[1]) and float(rd_s[0]) > float(sw_s[1])):
 			slots_diff_ok = false
 		if not (float(rd_s[0]) >= 1.14 and float(rd_s[1]) >= 1.24):
 			slots_diff_ok = false
-	_check(slots_diff_ok, "音高区间体现轻重差异：长剑清脆 %.2f~%.2f / 长枪尖锐破风 %.2f~%.2f / 大剑%.2f~%.2f / 斧头更沉%.2f~%.2f / 暗器短促高挑%.2f~%.2f" % [
+	_check(slots_diff_ok, "音高 config 区间确定性轻重层级（零重叠）：长剑 %.2f~%.2f / 长枪 %.2f~%.2f / 大剑 swing %.2f~%.2f·hit %.2f~%.2f / 斧头 swing %.2f~%.2f·hit %.2f~%.2f（axe.max < greatsword.min）/ 暗器 %.2f~%.2f" % [
 		float(sw_s[0]) if sw_s.size() > 0 else 0.0, float(sw_s[1]) if sw_s.size() > 1 else 0.0,
 		float(sp_s[0]) if sp_s.size() > 0 else 0.0, float(sp_s[1]) if sp_s.size() > 1 else 0.0,
 		float(gs_s[0]) if gs_s.size() > 0 else 0.0, float(gs_s[1]) if gs_s.size() > 1 else 0.0,
+		float(gs_h[0]) if gs_h.size() > 0 else 0.0, float(gs_h[1]) if gs_h.size() > 1 else 0.0,
 		float(ax_s[0]) if ax_s.size() > 0 else 0.0, float(ax_s[1]) if ax_s.size() > 1 else 0.0,
+		float(ax_h[0]) if ax_h.size() > 0 else 0.0, float(ax_h[1]) if ax_h.size() > 1 else 0.0,
 		float(rd_s[0]) if rd_s.size() > 0 else 0.0, float(rd_s[1]) if rd_s.size() > 1 else 0.0])
 	am.call("reload_sfx_config")
 	var am_slots: Array = am.call("get_sfx_slot_ids") as Array
@@ -882,15 +889,22 @@ func _test_3_weapon_sfx_data_and_runtime() -> void:
 	_check(runtime_ok, "5 类武器实测攻击分别读取各自独立 sfx_swing_tag/sfx_hit_tag：槽名/真实 CC0 回退路径/组合音高倍率 0.94/1.00/1.07/±6% 抖动/±1.5dB/冷却 0.04~0.08s 全部正确且零串槽")
 	_check(seen_swing_slots.size() == 5 and seen_hit_slots.size() == 5 and not seen_swing_slots.has("sfx.weapon.sword.hit"),
 		"5 类 swing/cast 槽与 5 类 hit 槽各 5 个互不相同（实捕获 swing=%d hit=%d）" % [seen_swing_slots.size(), seen_hit_slots.size()])
-	var norm_sep_ok: bool = recorded_norm.size() == 5 \
-		and float(recorded_norm.get("sword", 0.0)) >= 1.04 and float(recorded_norm.get("sword", 0.0)) <= 1.12 \
-		and float(recorded_norm.get("spear", 0.0)) >= 1.10 and float(recorded_norm.get("greatsword", 0.0)) >= 0.78 and float(recorded_norm.get("greatsword", 0.0)) <= 0.88 \
-		and float(recorded_norm.get("axe", 0.0)) >= 0.72 and float(recorded_norm.get("axe", 0.0)) <= 0.84 \
-		and float(recorded_norm.get("ranged_dart", 0.0)) >= 1.14 and float(recorded_norm.get("ranged_dart", 0.0)) <= 1.24 \
-		and float(recorded_norm.get("axe", 1.0)) < float(recorded_norm.get("greatsword", 1.0)) \
-		and float(recorded_norm.get("spear", 0.0)) > float(recorded_norm.get("greatsword", 0.0)) \
-		and float(recorded_norm.get("ranged_dart", 0.0)) > float(recorded_norm.get("sword", 0.0))
-	_check(norm_sep_ok, "实测音高区间体现轻重差异：长剑 %.3f / 长枪 %.3f / 大剑 %.3f / 斧头 %.3f / 暗器 %.3f" % [
+	# 确定性区间校验：绝不对单次随机抽样值做严格大小排序；仅验证实测采样值归一化后落在各自 config 区间内，
+	# 轻重层级由上方 config 的 pitch_min/pitch_max（axe.max < greatsword.min）确定性断言
+	var norm_bounds_ok: bool = recorded_norm.size() == 5
+	var norm_slots_map: Dictionary = {
+		"sword": "sfx.weapon.sword.swing",
+		"spear": "sfx.weapon.spear.swing",
+		"greatsword": "sfx.weapon.greatsword.swing",
+		"axe": "sfx.weapon.axe.swing",
+		"ranged_dart": "sfx.weapon.ranged_dart.cast",
+	}
+	for tid5 in norm_slots_map.keys():
+		var rr_v: Array = ranges.get(str(norm_slots_map[tid5]), []) as Array
+		var nv: float = float(recorded_norm.get(tid5, -1.0))
+		if rr_v.size() < 2 or nv < float(rr_v[0]) - 0.001 or nv > float(rr_v[1]) + 0.001:
+			norm_bounds_ok = false
+	_check(norm_bounds_ok, "实测采样音高（归一化）均落在各武器 config pitch_min~max 区间内：长剑 %.3f / 长枪 %.3f / 大剑 %.3f / 斧头 %.3f / 暗器 %.3f" % [
 		float(recorded_norm.get("sword", 0.0)), float(recorded_norm.get("spear", 0.0)), float(recorded_norm.get("greatsword", 0.0)),
 		float(recorded_norm.get("axe", 0.0)), float(recorded_norm.get("ranged_dart", 0.0))])
 	# 武器槽同音冷却实际生效
