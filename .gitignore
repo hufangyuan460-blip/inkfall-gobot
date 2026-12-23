@@ -4,3 +4,5 @@
 export_presets.cfg
 *.tmp
 artifacts/screenshots/_*
+# V9.3 暂存隔离（Pixelfx/Godogen 临时工具链；严禁提交）
+.staging/

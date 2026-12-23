@@ -1,17 +1,17 @@
-# 《墨劫》V9.2 / T-033 HUD 紧凑重构 + 五类武器独立音效 + 全图捷径传送石碑 —— 交付状态（QA 修复后）
-- 提交/状态：V9.2（T-033）功能 `9870a87` + QA 阻断修复 `bfa4bd9`（原 d2ed8ce）已 ff 合入本地 `main`（基线 `81742d8`；docs `a2a060b` 及后续 docs 提交；clean、未 push；零 ch2，9 图/13 动作/红线全保留；G: 云盘未挂载，本文件为仓库同步副本）。
-- HUD：`GameHud.gd` 暗墨古铜五区紧凑布局（480×270）：左上状态坞（菱形等级徽章 + 暗红血/青玉墨/琥珀耐力 + 细经验线 + 框底淡墨地区名副字）；右上贴边小地图 (372,4,104×54 半透明细铜框) + 正下方资源小条（残卷/行囊/静音图标+数字/难度角标）；左下 30×30 葫芦方槽（图标 + H 键帽 + 大号余量）；右下 4×28×28 紧邻墨技方槽（仅图标 + 1/Y 2/X 3/B 4/A 角标 + 冷却/墨能发光边）。
-- HUD 避让：`ChestRewardPopup` 移至左上状态坞下方 (4,54)（不与小地图/资源条/状态坞/葫芦/技能槽/中央战斗区重叠）；全屏模态 UI 自动隐藏小地图保留；`MiniMapWidget` 全部 4 对石碑端点图标亮/暗锁标与配对虚线同步。
-- 交互提示：`WorldHintClamp` 统一提高 Z-Index（绝对 60 > 角色/场景）并锚定主角头顶上方安全区（56px 身高 + 20px gap，严格避开角色身体/碰撞框，clamp 480×270）；石碑/NPC/告示/宝箱/引魂灯提示不遮角色、不截断。
-- 武器音效：`data/weapon_templates.json` 5 类模板新增独立 `sfx_swing_tag`/`sfx_hit_tag`（sword/spear/greatsword/axe/ranged_dart）；`data/sfx_config.json` 新增 10 槽 `sfx.weapon.*`（共 28 槽；11 锁定槽/7 预留槽/5 总线保持），真实 CC0 回退 + 差异音高/增益/冷却 0.04~0.08s。
-- QA 修复区间：收紧 `greatsword` swing 0.80~0.88·hit 0.82~0.90 与 `axe` swing 0.70~0.76·hit 0.72~0.78，使 `axe.pitch_max < greatsword.pitch_min` 严格零重叠（长剑 1.04~1.12 / 长枪 1.10~1.20 / 暗器 cast 1.14~1.24 不变，冷却/增益不变）；断言改为确定性 config 区间层级校验 + 实测采样落各自 config 区间内（绝不对单次随机样本排序）。
-- 音效运行时：`Player.gd`/`WeaponProjectile.gd` 读模板槽经 `AudioManager.play_sfx_slot`（支持 `pitch_mult` 连击倍率 0.94/1.00/1.07）；保留 ±6% 抖动、±1.5dB 微调、冷却与 Boss 外置表/10 条真实录音/旧池兼容；零合成波、零硬编码种类映射。
-- 待替换文件（10 条，缺失时经 `paths` 回退现有 CC0 真实录音，就位优先加载）：`assets/audio/sfx_custom/sfx_weapon_{sword,spear,greatsword,axe}_{swing,hit}.ogg`、`sfx_weapon_ranged_dart_{cast,hit}.ogg`。
-- 全图捷径统一下沉：`rooms.json` 删除全部 `shortcut_gates`，`paired_warp_points` 共 4 对：保留 `ch1_yidao_dukou_pair`（ch1_01 1690↔ch1_03 150）+ 新增 `pro_03_duanbi_pair`（pro_03 1806↔pro_02 1450）/`ch1_01_lamp_pair`（ch1_01 1540↔camp_temple 338）/`ch1_03_ferry_pair`（ch1_03 1470↔ch1_02 1560），均同章内部；`RoomSceneBase` 不再生成 `ShortcutGate` 实体/碰撞/旧贴图。
-- 传送石碑：`PairedWarpPoint` 双态像素石碑（`warp_stele_locked.png` 暗石冷灰符文 / `warp_stele_lit.png` 暖琥珀发光符文 + 顶部悬浮菱形印 + 呼吸 `PointLight2D` + 上升余烬；`tools/gen_warp_stele_assets.py` 可复现，纳入 `normalize_pixel_art.py --check` 共 25 项）；未开 B 前 A 暗淡锁闭并提示「需先在另一端激活石碑」拒传；B 按 E 永久写 `unlocked_warp_pairs` + `warp:<id>`；A↔B 经 SceneRouter 淡入淡出 + 安全落点 + ~0.45s 短无敌；旧档 `unlocked_shortcuts` 自动迁移映射到新 pair 并双写。
-- 序章门禁：`validate_warp_pair`/`is_warp_passage_allowed` 允许同章内部（含 pro_02↔pro_03），硬拒任何序章↔第一章跨章配对；未击杀「焚门守卫」前 pro_04 无石碑/无右出口，任何石碑/旧门/引魂灯均不可提前进 camp_temple/ch1_*；pro_04 Boss 战禁传保持。
-- 测试：`tests/verify_v9_2_hud_sfx_steles.gd`（170 checks：HUD 五区锚定/紧凑/不重叠/提示头顶层级/ChestRewardPopup/模态隐藏/五武器独立 swing+hit 槽与参数/旧捷径→石碑双态/未开 B 锁 A/开 B 兼容/双向安全落点/短无敌/存读档/旧档迁移/序章门禁）；旧 22 套最小适配（紧凑 HUD 标签与键帽、v7/v8 捷径改新石碑双向断言、normalize 25 项、sfx 28 槽），机制强度不降级。
-- 回归：修复后 `verify_v9_2_hud_sfx_steles.gd` 独立连跑 10/10 次全 PASS（每次 170 checks、0 FAIL）；全套 23 套 verify ALL PASS（0 FAIL / 0 SCRIPT ERROR，exit 0），当前总断言数以实测为准（本次 3135 条 [PASS]）。
-- 构建/像素：`godot --headless --import` 与 `godot --headless --quit` 均 0 ERROR / exit 0；`python tools/normalize_pixel_art.py --check` SUMMARY 25 项 ALL PASS。
-- 截图（1440×810，`artifacts/screenshots/`，已逐张目视未受本次修复影响）：`v9_2-hud-compact.png`、`v9_2-hud-interact-prompt.png`、`v9_2-stele-locked.png`、`v9_2-stele-lit.png`、`v9_2-prologue-stele-pair.png`、`v9_2-shortcut-steles-ch1.png`、`v9_2-shortcut-stele-ch1_03.png`。
-- 已知边界/环境：两张参考附图未随 owner 消息传入，已按文字规格 + 架构师契约落地；`G:\我的云端硬盘` 未挂载（无法同步覆写），本文件为仓库状态副本；已 ff 合入本地 main、未 push。
+# 《墨劫》V9.3 / T-034 Godogen engine-guide + Pixelfx 水墨刀光帧表 —— 交付状态
+- 分支/基线：`feat/T-034-v9-3-godogen-pixelfx`（基线本地 `main @ eeaf583`，未 push、未合 main；零 ch2、9 图、13 动作、HUD/石碑/音效/多武器模板等旧红线全保留）。
+- Godogen `engine-guide`：实文件复制（非 symlink/junction，已用 Python `is_symlink` + Windows `FILE_ATTRIBUTE_REPARSE_POINT` 递归校验 BAD=0）至 `.agents/skills/engine-guide/`，含 `SKILL.md`、`godot-gdscript.md`、`godot.md`、`setup.md` 等 8 篇指南 + 上游 MIT `LICENSE.md`；仅此一件 skill，无 godogen 全仓/asset-gen；`git check-ignore` 未忽略。
+- 自动截图验收（按 `engine-guide/godot-gdscript.md` Capture 配方）：`godot --headless --path . --import` → `godot --path . --rendering-method gl_compatibility --write-movie artifacts/screenshots/_v9_3-acceptance/frame.png --fixed-fps 30 --script res://tests/capture_acceptance.gd`（本机 Windows 4.8 与 `--headless` 同用会中止，采用同配方 gl_compatibility 真实窗口 fallback，脚本驱动输入）→ `artifacts/screenshots/v9_3-acceptance.png`；常规实机截图 `godot --path . --script res://tests/capture_v9_3.gd`。
+- Pixelfx 暂存隔离：`https://github.com/patch-gg/pixelfx` (MIT) 克隆/5 个 `src/fx/ink/*` 效果/`tools/render.mjs --sheet`/调色板导出脚本全部在工程外 `%TEMP%` 运行，用毕清理；仓内 `.gitignore` 含 `.staging/`、`.staging/.gdignore` 存在，`git ls-files .staging` 为空，无源码/node_modules/中间帧入 `res://`。可复现：在临时目录克隆 pixelfx，按 `assets/vfx/weapons/*.json` 的 `meta.source`（ink/*）与 19 色 `palette` 重新渲染并最近色映射硬边 alpha。
+- 5 套帧表（`res://assets/vfx/weapons/`，透明 PNG SpriteSheet + Aseprite/JSON；19 色冷灰水墨 + 宣纸白/苍青/暖琥珀/朱砂；硬边 alpha 仅 0/255，无霓虹/无抗锯齿）：
+  - `sword_arc_sheet.png` + `sword_arc.json`：长剑清冽弧斩，10 帧 @20fps，windup/freeze/recovery = 0.080/0.048/0.133s，tag `sword_arc`（模板 `sword`）。
+  - `spear_thrust_sheet.png` + `spear_thrust.json`：长枪窄长墨芒突刺，10 帧 @20fps，0.070/0.045/0.113s，tags `spear_thrust` + `spear_sweep`（模板 `spear` 第 3 段复用）。
+  - `greatsword_arc_sheet.png` + `greatsword_arc.json`：大剑大弧厚重拖尾+暖琥珀重势，12 帧 @20fps，0.180/0.073/0.240s，tag `greatsword_arc`（模板 `greatsword`）。
+  - `axe_arc_sheet.png` + `axe_arc.json`：斧短宽破甲横抡+朱砂/暖琥珀，10 帧 @20fps，0.130/0.065/0.210s，tag `axe_arc`（模板 `axe`）。
+  - `dart_glint_sheet.png` + `dart_glint.json`：暗器短促墨针寒光+苍青尾迹，8 帧 @20fps，0.057/0.031/0.097s，tag `dart_glint`（模板 `ranged_dart`）。
+- 时间轴对齐：`data/weapon_templates.json` 5 模板根字段含 `sheet_path/meta_path/frame_count/fps/windup/freeze/recovery/active/vfx_arc_tag/vfx_arc_tags`（= combo_steps 前摇/顿帧 hitstop_ms→freeze/收招均值），顶层 `vfx_sheets` 按 6 个 tag 映射；`DataLoader.get_weapon_vfx_sheet(type_id)` / `get_vfx_sheet_for_tag(tag)` 可读，未知/第 6 类返回空。
+- 最小接入：`InkSlashArc.gd` 按 tag 解析帧表，`texture_filter = TEXTURE_FILTER_NEAREST`、按 active→freeze→recovery 推进帧索引、朝向水平翻转；无帧表 tag/第 6 自定义模板走原程序化回退；unique 仍叠加朱砂裂痕+余烬+强化拖尾，common 不叠。`WeaponProjectile.gd` 暗器使用 `dart_glint` 帧表尾迹（Nearest，针尖对齐前端，飞行帧推进）；命中/伤害/音效逻辑未改。
+- 截图（1440×810，`artifacts/screenshots/`，已逐张目视）：`v9_3-hud.png`、`v9_3-vfx-sheet.png`（5 套关键帧 + 19 色板 + 时间轴）、`v9_3-weapon-{sword,spear,greatsword,axe,dart}.png`（5 类实机帧表刀光）、`v9_3-acceptance.png`（engine-guide --write-movie 配方关键画面）。
+- 测试：新增 `tests/verify_v9_3_godogen_pixelfx.gd`（142 checks：engine-guide 实文件/非软链/git 不忽略、截图 PNG/非空、5 套 PNG+JSON 色板/硬边/帧变化、模板与 DataLoader 对齐、InkSlashArc/WeaponProjectile 接入与回退/unique、暂存隔离、normalize 25 项、零 ch2/13 动作/键位红线）；旧 23 套全过 → 共 24 套 ALL PASS。
+- 构建/回归：`godot --headless --import` 0 ERROR；`godot --headless --quit` 0 ERROR；`python tools/normalize_pixel_art.py --check` 25 项 ALL PASS；全套 24 套 verify 0 FAIL / 0 SCRIPT ERROR（共 3277 条 PASS：旧 23 套 3135 + V9.3 142）。
+- 已知边界：`G:\我的云端硬盘` 仍未挂载（当前仅 C/D/E），本文件为仓库同步副本，摘要随回报；V9.3 仅做帧表导出/最小接入，不重做 5 类动作数值/音效；暂不新增第二章、不 push、不合 main。

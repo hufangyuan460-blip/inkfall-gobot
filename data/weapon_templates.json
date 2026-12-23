@@ -261,7 +261,19 @@
         "vfx_arc_tag": "sword_arc",
         "crit_chance": 0.38,
         "crit_mult": 1.85
-      }
+      },
+      "vfx_arc_tag": "sword_arc",
+      "vfx_arc_tags": [
+        "sword_arc"
+      ],
+      "sheet_path": "res://assets/vfx/weapons/sword_arc_sheet.png",
+      "meta_path": "res://assets/vfx/weapons/sword_arc.json",
+      "frame_count": 10,
+      "fps": 20,
+      "windup": 0.08,
+      "freeze": 0.048,
+      "recovery": 0.133,
+      "active": 0.107
     },
     {
       "type_id": "spear",
@@ -450,7 +462,20 @@
         "vfx_arc_tag": "spear_sweep",
         "crit_chance": 0.34,
         "crit_mult": 1.75
-      }
+      },
+      "vfx_arc_tag": "spear_thrust",
+      "vfx_arc_tags": [
+        "spear_thrust",
+        "spear_sweep"
+      ],
+      "sheet_path": "res://assets/vfx/weapons/spear_thrust_sheet.png",
+      "meta_path": "res://assets/vfx/weapons/spear_thrust.json",
+      "frame_count": 10,
+      "fps": 20,
+      "windup": 0.07,
+      "freeze": 0.045,
+      "recovery": 0.113,
+      "active": 0.097
     },
     {
       "type_id": "greatsword",
@@ -604,7 +629,19 @@
         "vfx_arc_tag": "greatsword_arc",
         "crit_chance": 0.38,
         "crit_mult": 1.9
-      }
+      },
+      "vfx_arc_tag": "greatsword_arc",
+      "vfx_arc_tags": [
+        "greatsword_arc"
+      ],
+      "sheet_path": "res://assets/vfx/weapons/greatsword_arc_sheet.png",
+      "meta_path": "res://assets/vfx/weapons/greatsword_arc.json",
+      "frame_count": 12,
+      "fps": 20,
+      "windup": 0.18,
+      "freeze": 0.073,
+      "recovery": 0.24,
+      "active": 0.13
     },
     {
       "type_id": "axe",
@@ -793,7 +830,19 @@
         "vfx_arc_tag": "axe_arc",
         "crit_chance": 0.34,
         "crit_mult": 1.8
-      }
+      },
+      "vfx_arc_tag": "axe_arc",
+      "vfx_arc_tags": [
+        "axe_arc"
+      ],
+      "sheet_path": "res://assets/vfx/weapons/axe_arc_sheet.png",
+      "meta_path": "res://assets/vfx/weapons/axe_arc.json",
+      "frame_count": 10,
+      "fps": 20,
+      "windup": 0.13,
+      "freeze": 0.065,
+      "recovery": 0.21,
+      "active": 0.117
     },
     {
       "type_id": "ranged_dart",
@@ -982,7 +1031,19 @@
         "vfx_arc_tag": "dart_plunge",
         "crit_chance": 0.28,
         "crit_mult": 1.6
-      }
+      },
+      "vfx_arc_tag": "dart_glint",
+      "vfx_arc_tags": [
+        "dart_glint"
+      ],
+      "sheet_path": "res://assets/vfx/weapons/dart_glint_sheet.png",
+      "meta_path": "res://assets/vfx/weapons/dart_glint.json",
+      "frame_count": 8,
+      "fps": 20,
+      "windup": 0.057,
+      "freeze": 0.031,
+      "recovery": 0.097,
+      "active": 0.053
     }
   ],
   "vfx_arcs": {
@@ -1132,6 +1193,106 @@
       "glow": 0.45,
       "crimson_cracks": true,
       "embers": true
+    }
+  },
+  "vfx_sheets": {
+    "sword_arc": {
+      "weapon_type": "sword",
+      "vfx_arc_tag": "sword_arc",
+      "sheet_tag": "sword_arc",
+      "tags": [
+        "sword_arc"
+      ],
+      "sheet_path": "res://assets/vfx/weapons/sword_arc_sheet.png",
+      "meta_path": "res://assets/vfx/weapons/sword_arc.json",
+      "frame_count": 10,
+      "fps": 20,
+      "windup": 0.08,
+      "freeze": 0.048,
+      "recovery": 0.133,
+      "active": 0.107
+    },
+    "spear_thrust": {
+      "weapon_type": "spear",
+      "vfx_arc_tag": "spear_thrust",
+      "sheet_tag": "spear_thrust",
+      "tags": [
+        "spear_thrust",
+        "spear_sweep"
+      ],
+      "sheet_path": "res://assets/vfx/weapons/spear_thrust_sheet.png",
+      "meta_path": "res://assets/vfx/weapons/spear_thrust.json",
+      "frame_count": 10,
+      "fps": 20,
+      "windup": 0.07,
+      "freeze": 0.045,
+      "recovery": 0.113,
+      "active": 0.097
+    },
+    "spear_sweep": {
+      "weapon_type": "spear",
+      "vfx_arc_tag": "spear_sweep",
+      "sheet_tag": "spear_thrust",
+      "tags": [
+        "spear_thrust",
+        "spear_sweep"
+      ],
+      "sheet_path": "res://assets/vfx/weapons/spear_thrust_sheet.png",
+      "meta_path": "res://assets/vfx/weapons/spear_thrust.json",
+      "frame_count": 10,
+      "fps": 20,
+      "windup": 0.07,
+      "freeze": 0.045,
+      "recovery": 0.113,
+      "active": 0.097
+    },
+    "greatsword_arc": {
+      "weapon_type": "greatsword",
+      "vfx_arc_tag": "greatsword_arc",
+      "sheet_tag": "greatsword_arc",
+      "tags": [
+        "greatsword_arc"
+      ],
+      "sheet_path": "res://assets/vfx/weapons/greatsword_arc_sheet.png",
+      "meta_path": "res://assets/vfx/weapons/greatsword_arc.json",
+      "frame_count": 12,
+      "fps": 20,
+      "windup": 0.18,
+      "freeze": 0.073,
+      "recovery": 0.24,
+      "active": 0.13
+    },
+    "axe_arc": {
+      "weapon_type": "axe",
+      "vfx_arc_tag": "axe_arc",
+      "sheet_tag": "axe_arc",
+      "tags": [
+        "axe_arc"
+      ],
+      "sheet_path": "res://assets/vfx/weapons/axe_arc_sheet.png",
+      "meta_path": "res://assets/vfx/weapons/axe_arc.json",
+      "frame_count": 10,
+      "fps": 20,
+      "windup": 0.13,
+      "freeze": 0.065,
+      "recovery": 0.21,
+      "active": 0.117
+    },
+    "dart_glint": {
+      "weapon_type": "ranged_dart",
+      "vfx_arc_tag": "dart_glint",
+      "sheet_tag": "dart_glint",
+      "tags": [
+        "dart_glint"
+      ],
+      "sheet_path": "res://assets/vfx/weapons/dart_glint_sheet.png",
+      "meta_path": "res://assets/vfx/weapons/dart_glint.json",
+      "frame_count": 8,
+      "fps": 20,
+      "windup": 0.057,
+      "freeze": 0.031,
+      "recovery": 0.097,
+      "active": 0.053
     }
   }
 }

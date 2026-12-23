@@ -21,6 +21,22 @@ var has_ember_fx: bool = false
 var shape_kind: String = "arc"
 var ember_particles: CPUParticles2D = null
 
+# V9.3 帧表刀光（Pixelfx 导出统一水墨色板；无帧表 tag / 第 6 自定义模板保持程序化回退）
+var vfx_tag: String = ""
+var vfx_sheet_def: Dictionary = {}
+var sheet_texture: Texture2D = null
+var sheet_frame_count: int = 0
+var sheet_frame_index: int = 0
+var sheet_fps: float = 0.0
+var sheet_windup: float = 0.0
+var sheet_freeze: float = 0.0
+var sheet_recovery: float = 0.0
+var sheet_pivot: Vector2 = Vector2.ZERO
+var sheet_frame_size: Vector2 = Vector2.ZERO
+var sheet_columns: int = 1
+var using_sheet: bool = false
+var _sheet_tag_ranges: Dictionary = {}
+
 var _ink_col: Color = Color(0.045, 0.055, 0.068, 0.93)
 var _edge_col: Color = Color(0.45, 0.66, 0.72, 1.0)
 var _dry_col: Color = Color(0.94, 0.91, 0.85, 1.0)
@@ -41,10 +57,13 @@ var _streaks: Array[Dictionary] = []
 var _seal_pos: Vector2 = Vector2.ZERO
 
 
-func setup(p_facing: int, p_style: String, p_heavy: bool = false, p_crit: bool = false, p_def: Dictionary = {}, p_rarity: String = "common") -> void:
+func setup(p_facing: int, p_style: String, p_heavy: bool = false, p_crit: bool = false, p_def: Dictionary = {}, p_rarity: String = "common", p_tag: String = "", p_sheet: Dictionary = {}) -> void:
 	z_index = 14
 	facing = 1 if p_facing >= 0 else -1
 	arc_style = p_style
+	vfx_tag = p_tag if not p_tag.is_empty() else p_style
+	if vfx_tag.is_empty() and not p_def.is_empty():
+		vfx_tag = str(p_def.get("vfx_arc_tag", ""))
 	is_heavy = p_heavy
 	is_crit = p_crit
 	rarity = p_rarity if not p_rarity.is_empty() else "common"
@@ -90,6 +109,14 @@ func setup(p_facing: int, p_style: String, p_heavy: bool = false, p_crit: bool =
 	_seed_droplets()
 	_seed_streaks()
 	_spawn_ember_particles()
+	# V9.3：按 vfx_arc_tag（或显式传入）解析帧表配置；缺失时 using_sheet=false 走原程序化绘制
+	var sdef: Dictionary = p_sheet.duplicate(true) if not p_sheet.is_empty() else {}
+	if sdef.is_empty() and not vfx_tag.is_empty():
+		if dl_node != null and dl_node.has_method("get_vfx_sheet_for_tag"):
+			var looked: Variant = dl_node.call("get_vfx_sheet_for_tag", vfx_tag)
+			if typeof(looked) == TYPE_DICTIONARY:
+				sdef = looked as Dictionary
+	_setup_vfx_sheet(sdef)
 	queue_redraw()
 
 
@@ -116,6 +143,123 @@ func _spawn_ember_particles() -> void:
 	ember_particles.z_index = 1
 	add_child(ember_particles)
 	ember_particles.emitting = true
+
+
+func _load_sheet_json(meta_path: String) -> Dictionary:
+	if meta_path.is_empty() or not FileAccess.file_exists(meta_path):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(meta_path))
+	if typeof(parsed) == TYPE_DICTIONARY:
+		return parsed as Dictionary
+	return {}
+
+
+## V9.3 加载帧表（PNG + JSON 元数据），强制 Nearest 像素过滤。
+func _setup_vfx_sheet(sdef: Dictionary) -> void:
+	using_sheet = false
+	sheet_texture = null
+	sheet_frame_count = 0
+	sheet_frame_index = 0
+	vfx_sheet_def = sdef.duplicate(true) if not sdef.is_empty() else {}
+	if vfx_sheet_def.is_empty():
+		return
+	var sp: String = str(vfx_sheet_def.get("sheet_path", ""))
+	var mp: String = str(vfx_sheet_def.get("meta_path", ""))
+	if sp.is_empty():
+		return
+	var meta_doc: Dictionary = _load_sheet_json(mp)
+	var mm: Dictionary = {}
+	if typeof(meta_doc.get("meta", null)) == TYPE_DICTIONARY:
+		mm = meta_doc.get("meta", {}) as Dictionary
+	var tex: Texture2D = null
+	if ResourceLoader.exists(sp):
+		tex = load(sp) as Texture2D
+	if tex == null and FileAccess.file_exists(sp):
+		var abs_path: String = ProjectSettings.globalize_path(sp) if sp.begins_with("res://") else sp
+		var img: Image = Image.load_from_file(abs_path)
+		if img != null:
+			tex = ImageTexture.create_from_image(img)
+	if tex == null:
+		return
+	sheet_texture = tex
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sheet_frame_count = int(vfx_sheet_def.get("frame_count", int(mm.get("frame_count", 0))))
+	sheet_fps = float(vfx_sheet_def.get("fps", float(mm.get("fps", 0.0))))
+	sheet_windup = float(vfx_sheet_def.get("windup", float(mm.get("windup", 0.0))))
+	sheet_freeze = float(vfx_sheet_def.get("freeze", float(mm.get("freeze", 0.0))))
+	sheet_recovery = float(vfx_sheet_def.get("recovery", float(mm.get("recovery", 0.0))))
+	sheet_columns = maxi(1, int(mm.get("columns", 1)))
+	var fs_v: Variant = mm.get("frame_size", null)
+	if typeof(fs_v) == TYPE_DICTIONARY:
+		var fs: Dictionary = fs_v as Dictionary
+		sheet_frame_size = Vector2(float(fs.get("w", 0.0)), float(fs.get("h", 0.0)))
+	if sheet_frame_size.x <= 0.0 or sheet_frame_size.y <= 0.0:
+		var rows: int = int(ceil(float(maxi(1, sheet_frame_count)) / float(sheet_columns)))
+		sheet_frame_size = Vector2(float(tex.get_width()) / float(sheet_columns), float(tex.get_height()) / float(maxi(1, rows)))
+	var piv_v: Variant = mm.get("pivot", null)
+	if typeof(piv_v) == TYPE_ARRAY and (piv_v as Array).size() >= 2:
+		sheet_pivot = Vector2(float((piv_v as Array)[0]), float((piv_v as Array)[1]))
+	_sheet_tag_ranges.clear()
+	var tags_v: Variant = mm.get("frameTags", [])
+	if typeof(tags_v) == TYPE_ARRAY:
+		for ft_v in (tags_v as Array):
+			if typeof(ft_v) == TYPE_DICTIONARY:
+				var ft: Dictionary = ft_v as Dictionary
+				_sheet_tag_ranges[str(ft.get("name", ""))] = Vector2i(int(ft.get("from", 0)), int(ft.get("to", 0)))
+	using_sheet = sheet_frame_count > 0 and sheet_frame_size.x > 0.0 and sheet_frame_size.y > 0.0
+	if using_sheet:
+		set_meta("using_sheet", true)
+		set_meta("vfx_sheet_path", sp)
+		set_meta("vfx_tag", vfx_tag)
+		sheet_frame_index = _compute_sheet_frame_index(_elapsed)
+
+
+func _phase_range(tag: String, fallback_from: int, fallback_to: int) -> Vector2i:
+	if _sheet_tag_ranges.has(tag):
+		var r_v: Variant = _sheet_tag_ranges[tag]
+		if typeof(r_v) == TYPE_VECTOR2I:
+			return r_v as Vector2i
+	return Vector2i(clampi(fallback_from, 0, maxi(0, sheet_frame_count - 1)), clampi(fallback_to, 0, maxi(0, sheet_frame_count - 1)))
+
+
+func _lerp_frame_range(r: Vector2i, u: float) -> int:
+	var lo: int = mini(r.x, r.y)
+	var hi: int = maxi(r.x, r.y)
+	var count: int = hi - lo + 1
+	return clampi(lo + int(floor(clampf(u, 0.0, 1.0) * float(count))), lo, hi)
+
+
+## 时间轴：Player 在 active 起始帧生成刀光，因此游戏内从 active/freeze 段起播，再按 recovery 段权重消散。
+## （windup 段保留在帧表/JSON frameTags 与 Aseprite 预览中，供 windup→freeze→recovery 完整参考。）
+func _compute_sheet_frame_index(elapsed: float) -> int:
+	if sheet_frame_count <= 1:
+		return 0
+	var t: float = clampf(elapsed / maxf(_duration, 0.001), 0.0, 1.0)
+	var n: int = sheet_frame_count
+	var sr: Vector2i = Vector2i(0, 0)
+	if _sheet_tag_ranges.has("active") or _sheet_tag_ranges.has("freeze"):
+		var a_r: Vector2i = _phase_range("active", 0, 0)
+		var f_r: Vector2i = _phase_range("freeze", 0, 0)
+		var lo: int = 0
+		var hi: int = 0
+		if _sheet_tag_ranges.has("active"):
+			lo = mini(a_r.x, a_r.y)
+			hi = maxi(a_r.x, a_r.y)
+		if _sheet_tag_ranges.has("freeze"):
+			lo = mini(lo, mini(f_r.x, f_r.y))
+			hi = maxi(hi, maxi(f_r.x, f_r.y))
+		sr = Vector2i(lo, hi)
+	else:
+		sr = Vector2i(clampi(int(ceil(float(n) * 0.30)), 0, n - 1), clampi(int(round(float(n) * 0.60)) - 1, 0, n - 1))
+	var rr: Vector2i = _phase_range("recovery", maxi(0, sr.y + 1), n - 1)
+	# active/freeze 段占总时长比重来自时间轴参考参数（freeze 段按后面 recovery 前的占比）
+	var strike_end: float = 0.40
+	var total: float = maxf(0.001, sheet_freeze + sheet_recovery)
+	if sheet_freeze > 0.0 and sheet_recovery > 0.0:
+		strike_end = clampf(sheet_freeze / total, 0.18, 0.72)
+	if t <= strike_end:
+		return _lerp_frame_range(sr, t / maxf(strike_end, 0.001))
+	return _lerp_frame_range(rr, (t - strike_end) / maxf(1.0 - strike_end, 0.001))
 
 
 func _arc_angles() -> Vector2:
@@ -173,6 +317,8 @@ func _seed_droplets() -> void:
 
 func _process(delta: float) -> void:
 	_elapsed += delta
+	if using_sheet:
+		sheet_frame_index = _compute_sheet_frame_index(_elapsed)
 	if _elapsed >= _duration:
 		queue_free()
 		return
@@ -184,6 +330,10 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if using_sheet:
+		_draw_sheet_frame()
+		_draw_sheet_overlays()
+		return
 	if shape_kind == "thrust":
 		_draw_thrust()
 		return
@@ -191,6 +341,53 @@ func _draw() -> void:
 		_draw_glint()
 		return
 	_draw_arc_shape()
+
+
+## V9.3：绘制当前帧表帧（硬边 Nearest，朝向翻转，pivot 对齐 node 原点）。
+func _draw_sheet_frame() -> void:
+	if sheet_texture == null or sheet_frame_count <= 0:
+		return
+	sheet_frame_index = _compute_sheet_frame_index(_elapsed)
+	var idx: int = clampi(sheet_frame_index, 0, sheet_frame_count - 1)
+	var cols: int = maxi(1, sheet_columns)
+	var src: Rect2 = Rect2(float(idx % cols) * sheet_frame_size.x, float(idx / cols) * sheet_frame_size.y, sheet_frame_size.x, sheet_frame_size.y)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(float(facing), 1.0))
+	draw_texture_rect_region(sheet_texture, Rect2(-sheet_pivot, sheet_frame_size), src, Color.WHITE)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## 帧表之上的品质/暴击叠层：绝世朱砂裂痕 + 余烬光点 + 暴击方印 + 飞溅墨点（不替代帧表）。
+func _draw_sheet_overlays() -> void:
+	var t: float = clampf(_elapsed / maxf(_duration, 0.001), 0.0, 1.0)
+	var alpha: float = sin((1.0 - t) * PI * 0.5)
+	if crimson_cracks:
+		for i in range(6):
+			var ang: float = lerpf(-2.15, 0.85, float(i) / 5.0)
+			var p0: Vector2 = Vector2(cos(ang) * _radius_x * 0.55 * float(facing), sin(ang) * _radius_y * 0.55)
+			var p1: Vector2 = Vector2(cos(ang + 0.2) * _radius_x * 0.72 * float(facing), sin(ang + 0.2) * _radius_y * 0.72)
+			draw_line(p0, p1, Color(0.95, 0.34, 0.24, 0.82 * alpha), maxf(1.0, _base_thickness * 0.10))
+		for ei in range(4):
+			var ang_e: float = float(ei) * 1.57 + t * 2.4
+			var ep: Vector2 = Vector2(cos(ang_e) * _radius_x * 0.72 * float(facing), sin(ang_e) * _radius_y * 0.72)
+			draw_circle(ep, maxf(0.8, 2.0 * (1.0 - t * 0.5)), Color(0.98, 0.46, 0.28, 0.80 * alpha))
+	if is_crit:
+		var seal_t: float = clampf(t / 0.28, 0.0, 1.0)
+		var seal_size: float = 6.5 * lerpf(1.35, 1.0, seal_t)
+		var c: Vector2 = Vector2(_seal_pos.x * 0.9, _seal_pos.y * 0.75)
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-seal_size, -seal_size), c + Vector2(seal_size, -seal_size), c + Vector2(seal_size, seal_size), c + Vector2(-seal_size, seal_size)]), Color(0.80, 0.20, 0.16, 0.90 * alpha))
+		draw_line(c + Vector2(-seal_size * 0.5, -seal_size * 0.5), c + Vector2(seal_size * 0.5, seal_size * 0.5), Color(0.98, 0.92, 0.82, 0.90 * alpha), 1.2)
+		draw_line(c + Vector2(seal_size * 0.5, -seal_size * 0.5), c + Vector2(-seal_size * 0.5, seal_size * 0.5), Color(0.98, 0.92, 0.82, 0.90 * alpha), 1.2)
+	# 黑墨飞溅（沿用原水滴模拟，缩为点缀）
+	for d in _droplets:
+		var pos: Vector2 = d["pos"] as Vector2
+		var sz: float = float(d["size"]) * (1.0 - t * 0.55) * 0.72
+		var col: Color = _ink_col
+		col.a = 0.80 * alpha
+		if bool(d["is_red"]):
+			col = Color(0.86, 0.24, 0.20, 0.90 * alpha)
+		elif bool(d["is_white"]):
+			col = Color(_dry_col.r, _dry_col.g, _dry_col.b, 0.75 * alpha)
+		draw_circle(pos, maxf(0.7, sz), col)
 
 
 func _draw_arc_shape() -> void:

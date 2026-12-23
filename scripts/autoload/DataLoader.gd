@@ -67,6 +67,8 @@ var _weapon_templates_by_id: Dictionary = {}
 var _weapon_template_order: Array[String] = []
 var _weapon_projectiles_by_id: Dictionary = {}
 var _weapon_vfx_arcs_by_id: Dictionary = {}
+var _weapon_vfx_sheets_by_type: Dictionary = {}
+var _weapon_vfx_sheets_by_tag: Dictionary = {}
 var _weapon_rarity_fx: Dictionary = {}
 var _weapon_template_revision: int = 0
 
@@ -228,6 +230,8 @@ func _load_weapon_templates() -> void:
 	_weapon_template_order.clear()
 	_weapon_projectiles_by_id.clear()
 	_weapon_vfx_arcs_by_id.clear()
+	_weapon_vfx_sheets_by_type.clear()
+	_weapon_vfx_sheets_by_tag.clear()
 	_weapon_rarity_fx.clear()
 	for entry in _weapon_template_doc.get("templates", []):
 		if typeof(entry) != TYPE_DICTIONARY:
@@ -239,6 +243,7 @@ func _load_weapon_templates() -> void:
 		_weapon_templates_by_id[tid] = tpl
 		if not _weapon_template_order.has(tid):
 			_weapon_template_order.append(tid)
+		_register_vfx_sheet_from_template(tpl)
 	var proj_v: Variant = _weapon_template_doc.get("projectiles", {})
 	if typeof(proj_v) == TYPE_DICTIONARY:
 		for pid in (proj_v as Dictionary).keys():
@@ -251,6 +256,15 @@ func _load_weapon_templates() -> void:
 			var ad: Variant = (arcs_v as Dictionary)[tag]
 			if typeof(ad) == TYPE_DICTIONARY:
 				_weapon_vfx_arcs_by_id[str(tag)] = (ad as Dictionary).duplicate(true)
+	var sheets_v: Variant = _weapon_template_doc.get("vfx_sheets", {})
+	if typeof(sheets_v) == TYPE_DICTIONARY:
+		for stag in (sheets_v as Dictionary).keys():
+			var sd: Variant = (sheets_v as Dictionary)[stag]
+			if typeof(sd) == TYPE_DICTIONARY:
+				var entry: Dictionary = (sd as Dictionary).duplicate(true)
+				if not entry.has("vfx_arc_tag"):
+					entry["vfx_arc_tag"] = str(stag)
+				_weapon_vfx_sheets_by_tag[str(stag)] = entry
 	var rfx_v: Variant = _weapon_template_doc.get("rarity_fx", {})
 	if typeof(rfx_v) == TYPE_DICTIONARY:
 		for rar in (rfx_v as Dictionary).keys():
@@ -258,6 +272,40 @@ func _load_weapon_templates() -> void:
 			if typeof(rd) == TYPE_DICTIONARY:
 				_weapon_rarity_fx[str(rar)] = (rd as Dictionary).duplicate(true)
 	_weapon_template_revision += 1
+
+
+## V9.3：从模板根字段生成帧表映射（含 sheet_path/meta_path/frame_count/fps/windup/freeze/recovery）。
+## 缺失任何帧表字段的自定义第 6+ 模板不会被登记 → 保持程序化刀光回退。
+func _register_vfx_sheet_from_template(tpl: Dictionary) -> void:
+	var tid: String = str(tpl.get("type_id", ""))
+	if tid.is_empty() or not tpl.has("sheet_path") or not tpl.has("meta_path"):
+		return
+	var base: Dictionary = {
+		"weapon_type": tid,
+		"vfx_arc_tag": str(tpl.get("vfx_arc_tag", "")),
+		"sheet_path": str(tpl.get("sheet_path", "")),
+		"meta_path": str(tpl.get("meta_path", "")),
+		"frame_count": int(tpl.get("frame_count", 0)),
+		"fps": float(tpl.get("fps", 0.0)),
+		"windup": float(tpl.get("windup", 0.0)),
+		"freeze": float(tpl.get("freeze", 0.0)),
+		"recovery": float(tpl.get("recovery", 0.0)),
+		"active": float(tpl.get("active", 0.0)),
+		"tags": (tpl.get("vfx_arc_tags", []) as Array).duplicate(),
+	}
+	if base["sheet_path"] == "" or int(base["frame_count"]) <= 0:
+		return
+	_weapon_vfx_sheets_by_type[tid] = base
+	# 仅当标签映射尚未由顶层 vfx_sheets 建立时，用模板主标签兜底
+	var main_tag: String = str(base["vfx_arc_tag"])
+	if not main_tag.is_empty() and not _weapon_vfx_sheets_by_tag.has(main_tag):
+		_weapon_vfx_sheets_by_tag[main_tag] = base.duplicate(true)
+	for tg_v in (base["tags"] as Array):
+		var tg: String = str(tg_v)
+		if not tg.is_empty() and not _weapon_vfx_sheets_by_tag.has(tg):
+			var e: Dictionary = base.duplicate(true)
+			e["vfx_arc_tag"] = tg
+			_weapon_vfx_sheets_by_tag[tg] = e
 
 
 func get_weapon_template_revision() -> int:
@@ -345,6 +393,16 @@ func register_weapon_template(template: Dictionary) -> bool:
 			var ad: Variant = (arcs_v as Dictionary)[tag]
 			if typeof(ad) == TYPE_DICTIONARY:
 				_weapon_vfx_arcs_by_id[str(tag)] = (ad as Dictionary).duplicate(true)
+	_register_vfx_sheet_from_template(tpl)
+	var sheets_v: Variant = tpl.get("vfx_sheets", {})
+	if typeof(sheets_v) == TYPE_DICTIONARY:
+		for stag in (sheets_v as Dictionary).keys():
+			var sd: Variant = (sheets_v as Dictionary)[stag]
+			if typeof(sd) == TYPE_DICTIONARY:
+				var entry: Dictionary = (sd as Dictionary).duplicate(true)
+				if not entry.has("vfx_arc_tag"):
+					entry["vfx_arc_tag"] = str(stag)
+				_weapon_vfx_sheets_by_tag[str(stag)] = entry
 	_weapon_template_revision += 1
 	return true
 
@@ -372,6 +430,20 @@ func register_projectile_def(projectile_id: String, def: Dictionary) -> bool:
 func get_vfx_arc_def(tag: String) -> Dictionary:
 	if _weapon_vfx_arcs_by_id.has(tag):
 		return (_weapon_vfx_arcs_by_id[tag] as Dictionary).duplicate(true)
+	return {}
+
+
+## V9.3：按武器类型取刀光/尾迹帧表配置；未注册/自定义第 6 类武器返回空字典（回退程序化）。
+func get_weapon_vfx_sheet(type_id: String) -> Dictionary:
+	if _weapon_vfx_sheets_by_type.has(type_id):
+		return (_weapon_vfx_sheets_by_type[type_id] as Dictionary).duplicate(true)
+	return {}
+
+
+## V9.3：按 vfx_arc_tag 取帧表配置（sword_arc/spear_thrust/spear_sweep/greatsword_arc/axe_arc/dart_glint）。
+func get_vfx_sheet_for_tag(tag: String) -> Dictionary:
+	if _weapon_vfx_sheets_by_tag.has(tag):
+		return (_weapon_vfx_sheets_by_tag[tag] as Dictionary).duplicate(true)
 	return {}
 
 

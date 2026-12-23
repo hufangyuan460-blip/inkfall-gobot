@@ -31,6 +31,19 @@ var _hit_targets: Dictionary = {}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _expired: bool = false
 
+# V9.3 暗器帧表尾迹（Pixelfx 导出 dart_glint；无表时保持原程序化绘制）
+var vfx_tag: String = ""
+var vfx_sheet_def: Dictionary = {}
+var sheet_texture: Texture2D = null
+var sheet_frame_count: int = 0
+var sheet_frame_index: int = 0
+var sheet_columns: int = 1
+var sheet_frame_size: Vector2 = Vector2.ZERO
+var sheet_pivot: Vector2 = Vector2.ZERO
+var sheet_tip_x: float = 0.0
+var using_sheet: bool = false
+var _sheet_tag_ranges: Dictionary = {}
+
 
 func setup(def: Dictionary, step: Dictionary, facing: int, origin: Vector2, damage: int, crit_chance: float, crit_mult: float, p_id: String = "") -> void:
 	_rng.randomize()
@@ -71,6 +84,7 @@ func setup(def: Dictionary, step: Dictionary, facing: int, origin: Vector2, dama
 	set_meta("hit_sfx_tag", _hit_sfx_tag)
 	set_meta("hit_sfx_slot", _hit_sfx_slot)
 	set_meta("size_cfg", [float(def.get("size", [12.0, 5.0])[0]), float(def.get("size", [12.0, 5.0])[1])])
+	_setup_vfx_sheet_from_data(def, step)
 
 	var col: CollisionShape2D = CollisionShape2D.new()
 	var rect: RectangleShape2D = RectangleShape2D.new()
@@ -94,13 +108,117 @@ func get_projectile_info() -> Dictionary:
 		"color_hex": _color.to_html(false),
 		"hit_sfx_tag": _hit_sfx_tag,
 		"hit_sfx_slot": _hit_sfx_slot,
+		"using_sheet": using_sheet,
+		"vfx_tag": vfx_tag,
+		"sheet_frame_index": sheet_frame_index,
 	}
+
+
+## V9.3：解析暗器尾迹帧表（按 step.vfx_arc_tag，默认 dart_glint；缺失则回退程序化）。
+func _setup_vfx_sheet_from_data(def: Dictionary, step: Dictionary) -> void:
+	using_sheet = false
+	sheet_texture = null
+	sheet_frame_count = 0
+	sheet_frame_index = 0
+	vfx_tag = str(step.get("vfx_arc_tag", def.get("vfx_arc_tag", "dart_glint")))
+	var sdef: Dictionary = {}
+	var dl_node: Node = Engine.get_main_loop().root.get_node_or_null("DataLoader") if Engine.get_main_loop() != null else null
+	if dl_node != null and dl_node.has_method("get_vfx_sheet_for_tag") and not vfx_tag.is_empty():
+		var looked: Variant = dl_node.call("get_vfx_sheet_for_tag", vfx_tag)
+		if typeof(looked) == TYPE_DICTIONARY:
+			sdef = looked as Dictionary
+	vfx_sheet_def = sdef.duplicate(true)
+	if vfx_sheet_def.is_empty():
+		return
+	var sp: String = str(vfx_sheet_def.get("sheet_path", ""))
+	var mp: String = str(vfx_sheet_def.get("meta_path", ""))
+	if sp.is_empty():
+		return
+	var mm: Dictionary = {}
+	if not mp.is_empty() and FileAccess.file_exists(mp):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(mp))
+		if typeof(parsed) == TYPE_DICTIONARY and typeof((parsed as Dictionary).get("meta", null)) == TYPE_DICTIONARY:
+			mm = (parsed as Dictionary).get("meta", {}) as Dictionary
+	var tex: Texture2D = null
+	if ResourceLoader.exists(sp):
+		tex = load(sp) as Texture2D
+	if tex == null and FileAccess.file_exists(sp):
+		var abs_path: String = ProjectSettings.globalize_path(sp) if sp.begins_with("res://") else sp
+		var img: Image = Image.load_from_file(abs_path)
+		if img != null:
+			tex = ImageTexture.create_from_image(img)
+	if tex == null:
+		return
+	sheet_texture = tex
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sheet_frame_count = int(vfx_sheet_def.get("frame_count", int(mm.get("frame_count", 0))))
+	sheet_columns = maxi(1, int(mm.get("columns", 1)))
+	var fs_v: Variant = mm.get("frame_size", null)
+	if typeof(fs_v) == TYPE_DICTIONARY:
+		var fs: Dictionary = fs_v as Dictionary
+		sheet_frame_size = Vector2(float(fs.get("w", 0.0)), float(fs.get("h", 0.0)))
+	if sheet_frame_size.x <= 0.0 or sheet_frame_size.y <= 0.0:
+		var rows: int = int(ceil(float(maxi(1, sheet_frame_count)) / float(sheet_columns)))
+		sheet_frame_size = Vector2(float(tex.get_width()) / float(sheet_columns), float(tex.get_height()) / float(maxi(1, rows)))
+	var piv_v: Variant = mm.get("pivot", null)
+	if typeof(piv_v) == TYPE_ARRAY and (piv_v as Array).size() >= 2:
+		sheet_pivot = Vector2(float((piv_v as Array)[0]), float((piv_v as Array)[1]))
+	_sheet_tag_ranges.clear()
+	var tags_v: Variant = mm.get("frameTags", [])
+	if typeof(tags_v) == TYPE_ARRAY:
+		for ft_v in (tags_v as Array):
+			if typeof(ft_v) == TYPE_DICTIONARY:
+				var ft: Dictionary = ft_v as Dictionary
+				_sheet_tag_ranges[str(ft.get("name", ""))] = Vector2i(int(ft.get("from", 0)), int(ft.get("to", 0)))
+	sheet_tip_x = float(mm.get("content_tip_x", sheet_frame_size.x - sheet_pivot.x - 13.0))
+	using_sheet = sheet_frame_count > 0 and sheet_frame_size.x > 0.0 and sheet_frame_size.y > 0.0
+	if using_sheet:
+		set_meta("using_sheet", true)
+		set_meta("vfx_sheet_path", sp)
+		set_meta("vfx_tag", vfx_tag)
+
+
+## V9.3：暗器飞行按帧表 active/freeze→recovery 阶段推进（跳过起手 glint 帧）。
+func _compute_sheet_frame_index() -> int:
+	if not using_sheet or sheet_frame_count <= 1:
+		return 0
+	var t: float = clampf(_elapsed / maxf(_lifetime, 0.001), 0.0, 1.0)
+	var n: int = sheet_frame_count
+	var lo: int = int(ceil(float(n) * 0.25))
+	var hi: int = int(round(float(n) * 0.52))
+	if _sheet_tag_ranges.has("active"):
+		var ar_v: Variant = _sheet_tag_ranges["active"]
+		if typeof(ar_v) == TYPE_VECTOR2I:
+			lo = mini((ar_v as Vector2i).x, (ar_v as Vector2i).y)
+			hi = maxi((ar_v as Vector2i).x, (ar_v as Vector2i).y)
+	if _sheet_tag_ranges.has("freeze"):
+		var fr_v: Variant = _sheet_tag_ranges["freeze"]
+		if typeof(fr_v) == TYPE_VECTOR2I:
+			hi = maxi(hi, maxi((fr_v as Vector2i).x, (fr_v as Vector2i).y))
+	var r_lo: int = maxi(lo, hi + 1)
+	var r_hi: int = n - 1
+	if _sheet_tag_ranges.has("recovery"):
+		var rr_v: Variant = _sheet_tag_ranges["recovery"]
+		if typeof(rr_v) == TYPE_VECTOR2I:
+			r_lo = mini((rr_v as Vector2i).x, (rr_v as Vector2i).y)
+			r_hi = maxi((rr_v as Vector2i).x, (rr_v as Vector2i).y)
+	lo = clampi(lo, 0, n - 1)
+	hi = clampi(maxi(hi, lo), 0, n - 1)
+	r_lo = clampi(r_lo, hi, n - 1)
+	r_hi = clampi(maxi(r_hi, r_lo), r_lo, n - 1)
+	if t <= 0.6:
+		var u: float = t / 0.6
+		return clampi(lo + int(floor(clampf(u, 0.0, 1.0) * float(hi - lo + 1))), lo, hi)
+	var u2: float = (t - 0.6) / 0.4
+	return clampi(r_lo + int(floor(clampf(u2, 0.0, 1.0) * float(r_hi - r_lo + 1))), r_lo, r_hi)
 
 
 func _physics_process(delta: float) -> void:
 	if _expired:
 		return
 	_elapsed += delta
+	if using_sheet and sheet_frame_count > 1:
+		sheet_frame_index = _compute_sheet_frame_index()
 	global_position.x += float(_dir) * _speed * delta
 	if not is_zero_approx(_gravity):
 		_vy += _gravity * delta
@@ -196,6 +314,8 @@ func _hit_enemy(body: Node) -> void:
 func _draw() -> void:
 	var fade: float = clampf(1.0 - maxf(0.0, (_elapsed - _lifetime * 0.72) / (_lifetime * 0.28)), 0.0, 1.0)
 	var d: float = float(_dir)
+	if using_sheet and sheet_texture != null:
+		_draw_sheet_trail()
 	var half_l: float = maxf(5.0, _size.x * 0.5)
 	var half_w: float = maxf(1.6, _size.y * 0.5)
 	# 1. 墨气拖尾（渐淡笔触，非霓虹光）
@@ -232,3 +352,17 @@ func _draw() -> void:
 	# 镖尖寒光点 + 镖身墨点（水墨余韵）
 	draw_circle(Vector2(half_l * d, 0.0), maxf(1.0, half_w * 0.42), Color(0.99, 0.99, 0.96, 0.90 * fade))
 	draw_circle(Vector2(half_l * 0.25 * d, -half_w * 0.25), maxf(0.7, half_w * 0.22), Color(0.90, 0.94, 0.95, 0.72 * fade))
+
+
+## V9.3：按 Nearest 绘制暗器帧表尾迹（针尖对齐投射物前端，尾迹拖在身后）。
+func _draw_sheet_trail() -> void:
+	if sheet_texture == null or sheet_frame_count <= 0:
+		return
+	var idx: int = clampi(sheet_frame_index, 0, sheet_frame_count - 1)
+	var cols: int = maxi(1, sheet_columns)
+	var src: Rect2 = Rect2(float(idx % cols) * sheet_frame_size.x, float(idx / cols) * sheet_frame_size.y, sheet_frame_size.x, sheet_frame_size.y)
+	var half_l: float = maxf(5.0, _size.x * 0.5)
+	var offset_x: float = float(_dir) * (half_l - sheet_tip_x)
+	draw_set_transform(Vector2(offset_x, 0.0), 0.0, Vector2(float(_dir), 1.0))
+	draw_texture_rect_region(sheet_texture, Rect2(-sheet_pivot, sheet_frame_size), src, Color.WHITE)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
