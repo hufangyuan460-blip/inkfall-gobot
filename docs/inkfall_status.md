@@ -1,11 +1,11 @@
 # 《墨劫》V9.5 / T-036 手持武器挂载返工与多武器连招动作 交付状态
-- 提交/状态：V9.5（T-036）基于 V9.4（T-035 `9f7fea9`）在本地分支 `hufangyuan460-blip/T-036-v9-5-weapon-mount-rework` 完成强制返工；不 push、不合 main，零 ch2/9 图/13 动作/键位红线全保留。
+- 提交/状态：V9.5（T-036）基于 V9.4（T-035 `9f7fea9`）完成强制返工，架构师已逐张目视复核 4 张 3×~4× 放大截图并判定通过，已 `--ff-only` 合入本地 `main`（未 `git push`）；零 ch2/9 图/13 动作/键位红线全保留。
 - 同源武器挂载（100% 复用背包图标）：全部 18 把武器 `WeaponSprite.texture.resource_path == item["icon_path"]`（`items.json`/`Player.gd` 零 `mount_*.png` 引用），通过无损 `region_enabled = true` + `region_rect` + `centered = false` + `offset = -grip_pivot_local_px` + `TEXTURE_FILTER_NEAREST` 直接渲染；4 把原带方框底板剑图标（`icon_{iron_sword,bamboo_blade,heavy_sword,bridge_remnant}.png`）已完成透明去底抠图，全部 18 把武器 `grip_pivot_px` 精确落于手柄实心像素（`alpha > 0.5`）。
 - 零悬浮手掌锁死与真水平镜像：`data/skins.json` 为 `hero_chinese_swordsman` 录入全部 8 套动画 20 帧真实手掌质心 `hand_sockets`；`Player.gd` 经 `AnimatedSprite2D.transform` 实时锁定 `WeaponMount`，新增 3×3 像素握拳遮挡层 `HandGripOverlay`（世界像素对齐、z_index 高于武器）；左右朝向/全动画帧/挥舞全阶段握点误差 `0.00px`（`< 0.5px`），左朝向严格 `scale.x = -1` + `rotation = -angle`；全部 `assets/sprites/player_cn/*.png` 原画旧剑已彻底擦除（零双武器重影）。
 - 六类三段招式数据化重构：`data/weapon_templates.json` 按 V9.5 规格精确落地 6 类 × 3 段（sword 轻快平斩/斜挑/长突进、spear 轴向戳刺/横扫/穿心刺且轴滑不脱手、greatsword 全程 `hyper_armor` 重竖劈/回旋/跳砸、axe 全段破盾、hammer 横抡/过顶砸地 92px/蓄力震波 138px、ranged_dart 1发 3墨 / 3发扇形 `[-8,0,8]` 6墨 / 后撤 `-40` 穿透 8墨）；重锤独立 `sfx.weapon.hammer.swing/hit` 与剑声 0 混用；`Player.gd`/`WeaponProjectile.gd` 零 `weapon_type` 分支与武器名字面量。
 - 时间缩放与配对石碑（V9.4 保留）：全仓仅 `GameState.gd` 单点写 `Engine.time_scale`（真单调时钟硬超时复位 1.0）；4 对配对传送石碑 `point_a`→`point_b` 顺序与序章门禁保留；品质轮廓着色器适配缩放后 1px 细边（common 关 / mystic 琥珀 / unique 朱砂+余烬）。
 - V9.3 保留：Godogen `.agents/skills/engine-guide` + Pixelfx `assets/vfx/weapons` 5 套水墨帧表/JSON（时间轴均值同步 V9.5 连招）、`tests/capture_acceptance.gd` 配方保留。
-- V9.5 实机 3×~4× 特写截图（`artifacts/screenshots/`，1440×810，逐张目视核验零悬浮/零旧剑/同源一致）：`v9_5-zoom-sword-idle-vs-bag.png`、`v9_5-zoom-hammer-idle.png`、`v9_5-zoom-spear-idle.png`、`v9_5-zoom-hammer-swing.png`（由 `tests/capture_v9_5.gd` 生成）。
-- 自动化验证：新增 `tests/verify_v9_5_weapon_mount_rework.gd` 覆盖 18 武器同源切换/全帧左右零悬浮/旧剑擦除/6×3 精确数值/暗器3态/大剑霸体/重锤音效/静态守卫；全部 26 套 `tests/verify_*.gd` ALL PASS（0 FAIL / 0 SCRIPT ERROR）。
+- V9.5 实机 3×~4× 特写截图（架构师目视通过，1440×810，落盘 `artifacts/screenshots/`）：`artifacts/screenshots/v9_5-zoom-sword-idle-vs-bag.png`、`artifacts/screenshots/v9_5-zoom-hammer-idle.png`、`artifacts/screenshots/v9_5-zoom-spear-idle.png`、`artifacts/screenshots/v9_5-zoom-hammer-swing.png`（`tests/capture_v9_5.gd` 生成）。
+- 自动化验证：新增 `tests/verify_v9_5_weapon_mount_rework.gd`（26/26 PASS）覆盖 18 武器同源切换/全帧左右零悬浮/旧剑擦除/6×3 精确数值/暗器3态/大剑霸体/重锤音效/静态守卫；全部 26 套 `tests/verify_*.gd` 全绿（26/26 PASS，0 FAIL / 0 SCRIPT ERROR）。
 - 构建与资源校验：`Godot_v4.8-stable_win64_console.exe --headless --path . --import` 0 ERROR；`--headless --path . --quit` 0 ERROR；`python tools/normalize_pixel_art.py --check` 31 项 ALL PASS。
-- 环境说明：`G:` 云盘在本机未挂载，本文件为仓库内状态副本，结果同步汇报架构师；仅本地分支提交，未 push、未合 main、未新增第二章。
+- 环境说明：`G:` 云盘在本机未挂载，本文件为仓库内状态副本；已 `--ff-only` 合入本地 `main`（未 `git push`），未新增第二章。
