@@ -2,7 +2,7 @@ extends SceneTree
 ## 《墨劫》V9.6 / T-037 实机 3×~4× 放大特写验收截图脚本（1440×810 实机渲染，落盘 artifacts/screenshots/）：
 ## - v9_6-zoom-back-sword.png        ：待机背负长剑（真实等待 >=1.5s 自动收刀，贴背、像素统一）
 ## - v9_6-zoom-back-greatsword.png   ：待机背负大剑（贴背不浮空、像素密度一致、柄端露右肩上方）
-## - v9_6-zoom-greatsword-swing.png  ：手持大剑挥砍中帧（开刃朝外、握柄锁死掌心）
+## - v9_6-zoom-greatsword-swing.png  ：手持大剑真实 active 中段（0.27s+ 物理推进：前冲/刀光墨弧同拍、亮刃朝右外、握柄锁死掌心）
 ## - v9_6-zoom-hammer-axe.png        ：2×2 实机复合图（重锤/斧头 手持待机 + 挥动帧，2880×1620 无损）
 ## 附加：v9_6-zoom-hammer-idle/swing.png、v9_6-zoom-axe-idle/swing.png、v9_6-zoom-back-spear/hammer/axe/dart.png、v9_6-zoom-sword-back-left.png
 ## 运行：Godot_v4.8-stable_win64_console.exe --path . --script res://tests/capture_v9_6.gd
@@ -216,26 +216,45 @@ func _run() -> void:
 	await _save_shot("v9_6-zoom-back-greatsword.png", 1)
 	print("[V9.6 GS BACK] socket=%s stowed=%s err=%.3f" % [str(st_gs.get("socket", "")), str(st_gs.get("stowed", false)), float(st_gs.get("back_grip_error_px", -1.0))])
 
-	# 3. 手持大剑挥砍中帧（开刃朝外、握柄在手心；3.2× 特写）
+	# 3. 手持大剑真实 active 中段挥砍帧（真实物理推进至 0.27s+：前冲位移/刀光墨弧同拍、开刃朝右外、握柄在手心；3.1× 特写）
 	_equip("wpn_ch1_xuanmo_greatsword")
-	player = await _place_player(room, 520.0, 230.0, 1)
-	player.set("controls_enabled", true)
+	player = await _place_player(room, 500.0, 230.0, 1)
+	player.set("controls_enabled", false)
 	player.call("debug_hold_weapon_in_hand_ms", 8000)
 	player.call("_finish_attack")
 	player.call("debug_hold_weapon_in_hand_ms", 8000)
+	(player as Node2D).global_position = Vector2(500.0, 230.0)
+	(player as Node2D).set("velocity", Vector2.ZERO)
+	player.call("set_facing", 1)
 	player.set("_combo_step", 0)
 	await _wait_physics(2)
+	var start_x: float = (player as Node2D).global_position.x
 	player.call("_queue_attack", "light", 0)
-	await _wait_physics(1)
-	_freeze_and_pose(player, 0.10)
-	_setup_zoom_camera(room, (player as Node2D).global_position + Vector2(7.0, -42.0), 3.0)
+	var target_elapsed: float = 0.270
+	var actual_elapsed: float = -1.0
+	var shot_frames: int = 0
+	while shot_frames < 120:
+		await physics_frame
+		gs.call("cancel_hitstop")
+		shot_frames += 1
+		var tm_gs: Dictionary = player.call("get_attack_timing") as Dictionary
+		if str(tm_gs.get("phase", "")) == "active" and float(tm_gs.get("elapsed", 0.0)) >= target_elapsed:
+			actual_elapsed = float(tm_gs.get("elapsed", 0.0))
+			break
+	player.set_physics_process(false)
+	var spr_gs: AnimatedSprite2D = player.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+	if spr_gs != null:
+		spr_gs.pause()
+	if actual_elapsed > 0.0:
+		player.call("_update_weapon_pose", actual_elapsed)
+	var lunge_dx: float = (player as Node2D).global_position.x - start_x
+	_setup_zoom_camera(room, (player as Node2D).global_position + Vector2(22.0, -31.0), 3.1)
 	await _wait_frames(2)
 	var st_gsw: Dictionary = player.call("get_weapon_mount_state") as Dictionary
 	await _save_shot("v9_6-zoom-greatsword-swing.png", 1)
-	print("[V9.6 GS SWING] socket=%s rot=%.1f edge_out=%.3f err=%.3f" % [
-		str(st_gsw.get("socket", "")), float(st_gsw.get("hand_rotation_deg", 0.0)),
-		(st_gsw.get("hand_edge_normal_world", Vector2.ZERO) as Vector2).dot(Vector2(1.0, 0.0)),
-		float(st_gsw.get("grip_error_px", -1.0))])
+	print("[V9.6 GS SWING] socket=%s elapsed=%.3fs rot=%.1f edge_meta=%s lunge=%.1fpx err=%.3f" % [
+		str(st_gsw.get("socket", "")), actual_elapsed, float(st_gsw.get("hand_rotation_deg", 0.0)),
+		str(st_gsw.get("hand_edge_normal_world", Vector2.ZERO)), lunge_dx, float(st_gsw.get("grip_error_px", -1.0))])
 	_thaw(player)
 	await _wait_physics(2)
 
