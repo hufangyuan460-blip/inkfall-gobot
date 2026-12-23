@@ -57,6 +57,7 @@ const HITSTOP_HEAVY_MAX: int = 70
 @onready var attack_shape: CollisionShape2D = $AttackHitbox/CollisionShape2D
 @onready var weapon_mount: Node2D = $WeaponMount
 @onready var weapon_sprite: Sprite2D = $WeaponMount/WeaponSprite
+@onready var hand_grip_overlay: Sprite2D = $WeaponMount/HandGripOverlay
 @onready var weapon_quality_fx: Node2D = $WeaponMount/WeaponQualityFx
 
 var facing: int = 1
@@ -209,8 +210,18 @@ var _mount_sprite_path: String = ""
 var _mount_quality_level: int = 0
 var _mount_current_angle_deg: float = 0.0
 var _mount_current_offset: Vector2 = Vector2.ZERO
+var _mount_current_thrust_px: float = 0.0
 var _mount_attack_angle_deg: float = 0.0
 var _mount_attack_offset: Vector2 = Vector2.ZERO
+var _mount_used_rect: Rect2 = Rect2()
+var _mount_grip_pivot_px: Vector2 = Vector2.ZERO
+var _mount_grip_pivot_local_px: Vector2 = Vector2.ZERO
+var _mount_base_orient_deg: float = 0.0
+var _mount_native_length_px: float = 256.0
+var _mount_effective_scale: float = 1.0
+var _skin_hand_sockets: Dictionary = {}
+var _skin_frame_w: int = 128
+var _skin_frame_h: int = 128
 var last_mount_attack_state: Dictionary = {}
 var mount_refresh_count: int = 0
 var _attack_shock_fired: bool = false
@@ -250,7 +261,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("player")
 	_rng.randomize()
-	_flash_mat = CharacterSkinLoader.apply_skin(sprite, DataLoader.get_active_hero_skin_id())
+	var active_skin_id: String = DataLoader.get_active_hero_skin_id()
+	_flash_mat = CharacterSkinLoader.apply_skin(sprite, active_skin_id)
+	_load_skin_hand_sockets(active_skin_id)
 	_sprite_base_pos = sprite.position
 	_sprite_base_scale = sprite.scale
 	_build_lantern_light()
@@ -396,6 +409,8 @@ func _process(delta: float) -> void:
 			_parry_flash_rect.visible = _parry_screen_flash_timer > 0.0
 	if _micro_hint_panel != null and _micro_hint_panel.visible:
 		WorldHintClamp.apply(_micro_hint_panel, self, Vector2(-46.0, -76.0))
+	if not _is_attacking and weapon_mount != null:
+		_update_weapon_mount_passive()
 
 
 func _build_micro_hint() -> void:
@@ -491,7 +506,10 @@ func _on_leveled_up(new_level: int, _pts: int) -> void:
 
 func apply_skin_by_id(skin_id: String) -> void:
 	_flash_mat = CharacterSkinLoader.apply_skin(sprite, skin_id)
+	_load_skin_hand_sockets(skin_id)
 	_play_anim("idle", true)
+	if weapon_mount != null and not _is_attacking:
+		_update_weapon_mount_passive()
 
 
 func _on_input_reset_requested(_reason: String) -> void:
@@ -1153,14 +1171,6 @@ func _consume_buffered_attack() -> void:
 	else:
 		candidate_step = _combo_step % steps.size()
 
-	# 资源消耗（远程暗器耗少量墨意）：在起手时统一扣除；不足则安全轻提示不生成不扣负
-	var res_type: String = str(_weapon_template.get("resource_type", "none"))
-	var res_cost: float = float(_weapon_template.get("resource_cost", 0.0))
-	if res_cost > 0.0 and res_type == "ink_intent":
-		if not GameState.consume_ink_intent(res_cost):
-			_deny_weapon_attack("ink_intent", "墨意不足 · 无法催动暗器")
-			return
-
 	var step_dict: Dictionary = {}
 	var is_finisher: bool = false
 	if want_plunge:
@@ -1169,11 +1179,22 @@ func _consume_buffered_attack() -> void:
 	elif want_air:
 		var air_steps2: Array = _get_air_steps()
 		step_dict = air_steps2[candidate_step] as Dictionary
-		_air_combo_step = candidate_step + 1
 	else:
 		step_dict = steps[candidate_step] as Dictionary
-		_combo_step = candidate_step + 1
 		is_finisher = (candidate_step >= steps.size() - 1)
+
+	# 资源消耗（远程暗器按段 ink_cost 或模板 resource_cost 扣墨意）：在起手时统一扣除；不足则安全轻提示不生成不扣负
+	var res_type: String = str(_weapon_template.get("resource_type", "none"))
+	var res_cost: float = float(step_dict.get("ink_cost", _weapon_template.get("resource_cost", 0.0)))
+	if res_cost > 0.0 and res_type == "ink_intent":
+		if not GameState.consume_ink_intent(res_cost):
+			_deny_weapon_attack("ink_intent", "墨意不足 · 无法催动暗器")
+			return
+
+	if want_air:
+		_air_combo_step = candidate_step + 1
+	elif not want_plunge:
+		_combo_step = candidate_step + 1
 
 	_begin_attack_from_step(step_dict, candidate_step, want_air, want_plunge, is_finisher)
 
@@ -1607,6 +1628,8 @@ func _physics_process(delta: float) -> void:
 		_parry_flash_timer = maxf(0.0, _parry_flash_timer - delta)
 	_tick_parry_phase(delta)
 	_update_parry_pose()
+	if not _is_attacking and weapon_mount != null:
+		_update_weapon_mount_passive()
 	if _levelup_burst_timer > 0.0:
 		_levelup_burst_timer = maxf(0.0, _levelup_burst_timer - delta)
 	if _gourd_flash_timer > 0.0:
@@ -1718,6 +1741,8 @@ func _physics_process(delta: float) -> void:
 	velocity.y += GRAVITY * delta
 	move_and_slide()
 	_update_locomotion_animation()
+	if not _is_attacking and weapon_mount != null:
+		_update_weapon_mount_passive()
 	queue_redraw()
 
 	if not _buffered_attack.is_empty() and combat_enabled:
@@ -2426,11 +2451,19 @@ func _fire_weapon_projectile(proj_id: String) -> void:
 	var proj_hit_slot: String = _resolve_weapon_hit_slot()
 	var volley_count: int = clampi(int(_attack_data.get("projectile_count", 1)), 1, 5)
 	var spread_deg: float = maxf(0.0, float(_attack_data.get("spread_deg", 0.0)))
+	var spread_angles_v: Variant = _attack_data.get("spread_angles", null)
+	var spread_angles: Array = spread_angles_v as Array if typeof(spread_angles_v) == TYPE_ARRAY else []
+	if not spread_angles.is_empty():
+		volley_count = clampi(maxi(volley_count, spread_angles.size()), 1, 5)
 	var pierce_override: int = int(_attack_data.get("pierce_count", -1))
+	if pierce_override < 0 and _attack_data.has("pierce"):
+		pierce_override = 3 if bool(_attack_data.get("pierce", false)) else 0
 	last_projectile_volley.clear()
 	for i in range(volley_count):
 		var angle_deg: float = 0.0
-		if volley_count > 1:
+		if i < spread_angles.size():
+			angle_deg = float(spread_angles[i])
+		elif volley_count > 1:
 			angle_deg = lerpf(-spread_deg * 0.5, spread_deg * 0.5, float(i) / float(volley_count - 1))
 		var proj: WeaponProjectile = WeaponProjectile.new()
 		proj.name = "WeaponProjectile_%s" % proj_id if volley_count == 1 else ("WeaponProjectile_%s_%d" % [proj_id, i])
@@ -2518,15 +2551,52 @@ func _vec2_from_variant(v: Variant, fallback: Vector2 = Vector2.ZERO) -> Vector2
 	return fallback
 
 
+func _load_skin_hand_sockets(skin_id: String) -> void:
+	_skin_hand_sockets = {}
+	_skin_frame_w = 128
+	_skin_frame_h = 128
+	var dl_node: Node = get_node_or_null("/root/DataLoader")
+	if dl_node == null or not dl_node.has_method("get_skin"):
+		return
+	var skin: Dictionary = dl_node.call("get_skin", skin_id) as Dictionary
+	if skin.is_empty():
+		return
+	_skin_frame_w = maxi(1, int(skin.get("frame_width", 128)))
+	_skin_frame_h = maxi(1, int(skin.get("frame_height", 128)))
+	var hs_v: Variant = skin.get("hand_sockets", null)
+	if typeof(hs_v) == TYPE_DICTIONARY:
+		_skin_hand_sockets = (hs_v as Dictionary).duplicate(true)
+
+
+func _build_hand_grip_overlay_texture() -> ImageTexture:
+	var img: Image = Image.create(3, 3, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.0, 0.0, 0.0, 0.0))
+	var hi: Color = Color(0.961, 0.749, 0.573, 1.0)      # #f5bf92
+	var mid: Color = Color(0.729, 0.576, 0.455, 1.0)     # #ba9374
+	var sh: Color = Color(0.522, 0.369, 0.290, 1.0)      # #855e4a
+	var rim: Color = Color(0.310, 0.220, 0.192, 0.92)    # soft wrist/knuckle shadow
+	img.set_pixel(0, 0, mid)
+	img.set_pixel(1, 0, hi)
+	img.set_pixel(2, 0, mid)
+	img.set_pixel(0, 1, hi)
+	img.set_pixel(1, 1, hi)
+	img.set_pixel(2, 1, sh)
+	img.set_pixel(0, 2, sh)
+	img.set_pixel(1, 2, sh)
+	img.set_pixel(2, 2, rim)
+	return ImageTexture.create_from_image(img)
+
+
 func _mount_default_config() -> Dictionary:
 	return {
-		"grip_pivot": [0.5, 0.86],
-		"hand_offset": [10.0, -18.0],
+		"grip_pivot": [0.25, 0.50],
+		"hand_offset": [9.5, -26.5],
+		"target_length_px": 36.0,
 		"mount_scale": 1.0,
-		"idle_angle": 14.0,
-		"guard_angle": -62.0,
-		"guard_offset": [2.0, -2.0],
-		"fx_anchors": [[0.60, 0.18], [0.66, 0.40], [0.55, 0.60]],
+		"idle_angle": -38.0,
+		"guard_angle": -78.0,
+		"guard_offset": [0.0, 0.0],
+		"fx_anchors": [[0.42, 0.0], [0.64, 0.0], [0.82, 0.0]],
 	}
 
 
@@ -2543,10 +2613,16 @@ func _build_weapon_mount_fx() -> void:
 	if weapon_mount == null or weapon_sprite == null:
 		return
 	_mount_config = _mount_default_config()
-	# 武器主体置于主角身后，避免长兵/大剑横盖头脸；手部握持点仍锚在右手附近
 	weapon_mount.z_index = 0
 	weapon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	weapon_sprite.centered = false
+	if hand_grip_overlay != null:
+		hand_grip_overlay.texture = _build_hand_grip_overlay_texture()
+		hand_grip_overlay.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		hand_grip_overlay.centered = true
+		hand_grip_overlay.position = Vector2.ZERO
+		hand_grip_overlay.z_index = 2
+		hand_grip_overlay.visible = true
 	if weapon_quality_fx == null:
 		return
 	if _mount_glow == null:
@@ -2597,13 +2673,10 @@ func _refresh_weapon_mount_sprite() -> void:
 				iid = str(def.get("id", ""))
 	else:
 		def = DataLoader.get_item(iid)
-	var path: String = str(def.get("mount_sprite_path", ""))
-	if path.is_empty():
-		path = str(def.get("icon_path", ""))
-	if not path.is_empty() and not ResourceLoader.exists(path):
-		var alt: String = str(def.get("icon_path", ""))
-		if not alt.is_empty() and ResourceLoader.exists(alt):
-			path = alt
+	# V9.5 强制同源贴图：直接复用背包 icon_path（无独立 mount_*.png 二次重绘）
+	var path: String = str(def.get("icon_path", ""))
+	if path.is_empty() or not ResourceLoader.exists(path):
+		path = str(def.get("mount_sprite_path", ""))
 	_mount_sprite_path = path
 	_mount_texture = null
 	if not path.is_empty() and ResourceLoader.exists(path):
@@ -2611,28 +2684,61 @@ func _refresh_weapon_mount_sprite() -> void:
 	weapon_sprite.texture = _mount_texture
 	weapon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	weapon_sprite.centered = false
-	var mscale: float = maxf(0.1, float(_mount_config.get("mount_scale", 1.0)))
-	weapon_sprite.scale = Vector2(mscale, mscale)
-	var tex_size: Vector2 = Vector2(12.0, 32.0)
+
+	var tex_size: Vector2 = Vector2(242.0, 242.0)
 	if _mount_texture != null:
 		tex_size = Vector2(float(_mount_texture.get_width()), float(_mount_texture.get_height()))
-	var gp: Vector2 = _vec2_from_variant(_mount_config.get("grip_pivot", [0.5, 0.86]), Vector2(0.5, 0.86))
-	var gp_px: Vector2 = gp
-	if gp.x <= 1.5 and gp.y <= 1.5:
-		gp_px = Vector2(gp.x * tex_size.x, gp.y * tex_size.y)
-	weapon_sprite.position = -gp_px * mscale
+	var used_rect: Rect2 = Rect2(Vector2.ZERO, tex_size)
+	var ur_v: Variant = def.get("mount_used_rect", null)
+	if typeof(ur_v) == TYPE_ARRAY and (ur_v as Array).size() >= 4:
+		var ur: Array = ur_v as Array
+		used_rect = Rect2(float(ur[0]), float(ur[1]), maxf(1.0, float(ur[2])), maxf(1.0, float(ur[3])))
+	elif _mount_texture != null:
+		var img: Image = _mount_texture.get_image()
+		if img != null:
+			var r_i: Rect2i = img.get_used_rect()
+			if r_i.size.x > 0 and r_i.size.y > 0:
+				used_rect = Rect2(Vector2(r_i.position), Vector2(r_i.size))
+	_mount_used_rect = used_rect
+
+	var gp_px: Vector2 = used_rect.position + Vector2(used_rect.size.x * 0.25, used_rect.size.y * 0.50)
+	var gp_v: Variant = def.get("grip_pivot_px", null)
+	if typeof(gp_v) == TYPE_ARRAY and (gp_v as Array).size() >= 2:
+		gp_px = _vec2_from_variant(gp_v, gp_px)
+	_mount_grip_pivot_px = gp_px
+	_mount_grip_pivot_local_px = gp_px - used_rect.position
+	_mount_base_orient_deg = float(def.get("base_orient_deg", 0.0))
+	var default_native_len: float = maxf(used_rect.size.x, used_rect.size.y)
+	if absf(_mount_base_orient_deg) > 10.0:
+		default_native_len = used_rect.size.length()
+	_mount_native_length_px = maxf(1.0, float(def.get("native_length_px", default_native_len)))
+	var target_len: float = maxf(10.0, float(_mount_config.get("target_length_px", 36.0)))
+	var cfg_scale: float = maxf(0.1, float(_mount_config.get("mount_scale", 1.0)))
+	_mount_effective_scale = clampf((target_len / _mount_native_length_px) * cfg_scale, 0.04, 2.0)
+
+	weapon_sprite.region_enabled = true
+	weapon_sprite.region_rect = _mount_used_rect
+	weapon_sprite.position = Vector2.ZERO
+	weapon_sprite.offset = -_mount_grip_pivot_local_px
+	weapon_sprite.rotation = deg_to_rad(_mount_base_orient_deg)
+	weapon_sprite.scale = Vector2(_mount_effective_scale, _mount_effective_scale)
+
 	if _mount_glow != null:
 		_mount_glow.texture = _mount_texture
+		_mount_glow.region_enabled = true
+		_mount_glow.region_rect = _mount_used_rect
 		_mount_glow.centered = false
 		_mount_glow.position = weapon_sprite.position
+		_mount_glow.offset = weapon_sprite.offset
+		_mount_glow.rotation = weapon_sprite.rotation
 		_mount_glow.scale = weapon_sprite.scale
 		_mount_glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_refresh_weapon_quality_fx(tex_size)
+	_refresh_weapon_quality_fx(target_len)
 	mount_refresh_count += 1
 	_update_weapon_mount_passive()
 
 
-func _refresh_weapon_quality_fx(tex_size: Vector2) -> void:
+func _refresh_weapon_quality_fx(target_len: float) -> void:
 	var glow_amt: float = float(_weapon_fx_profile.get("glow", 0.0))
 	_mount_quality_level = 0
 	if glow_amt > 0.0:
@@ -2665,14 +2771,18 @@ func _refresh_weapon_quality_fx(tex_size: Vector2) -> void:
 	_mount_glow_metric = _mount_glow_color.a * _mount_glow_strength
 	if _mount_glow != null:
 		_mount_glow.texture = _mount_texture
+		_mount_glow.region_enabled = weapon_sprite.region_enabled if weapon_sprite != null else false
+		_mount_glow.region_rect = weapon_sprite.region_rect if weapon_sprite != null else Rect2()
 		_mount_glow.position = weapon_sprite.position if weapon_sprite != null else Vector2.ZERO
+		_mount_glow.offset = weapon_sprite.offset if weapon_sprite != null else Vector2.ZERO
+		_mount_glow.rotation = weapon_sprite.rotation if weapon_sprite != null else 0.0
 		_mount_glow.scale = weapon_sprite.scale if weapon_sprite != null else Vector2.ONE
 		_mount_glow.visible = _mount_quality_level > 0 and _mount_texture != null
 		if _mount_glow_shader != null:
 			_mount_glow_shader.set_shader_parameter("outline_color", _mount_glow_color)
 			_mount_glow_shader.set_shader_parameter("outline_strength", _mount_glow_strength)
-	var mscale: float = maxf(0.1, float(_mount_config.get("mount_scale", 1.0)))
-	var sprite_pos: Vector2 = weapon_sprite.position if weapon_sprite != null else Vector2.ZERO
+			_mount_glow_shader.set_shader_parameter("outline_radius", clampf(0.9 / maxf(0.05, _mount_effective_scale), 1.0, 7.0))
+	var grip_frac: float = clampf(_mount_grip_pivot_local_px.x / maxf(1.0, _mount_used_rect.size.x), 0.1, 0.5)
 	var anchors_v: Variant = _mount_config.get("fx_anchors", [])
 	var anchors: Array = anchors_v as Array if typeof(anchors_v) == TYPE_ARRAY else []
 	var active_motes: int = mini(mini(_mount_ember_count, _mount_ember_motes.size()), anchors.size())
@@ -2682,10 +2792,10 @@ func _refresh_weapon_quality_fx(tex_size: Vector2) -> void:
 			mote.visible = false
 			continue
 		var uv_v: Variant = anchors[i]
-		var uv: Array = uv_v as Array if typeof(uv_v) == TYPE_ARRAY else [0.5, 0.3]
-		var u: float = float(uv[0]) if uv.size() >= 1 else 0.5
-		var v: float = float(uv[1]) if uv.size() >= 2 else 0.3
-		var base_pos: Vector2 = sprite_pos + Vector2(u * tex_size.x, v * tex_size.y) * mscale
+		var uv: Array = uv_v as Array if typeof(uv_v) == TYPE_ARRAY else [0.6, 0.0]
+		var u: float = float(uv[0]) if uv.size() >= 1 else 0.6
+		var v: float = float(uv[1]) if uv.size() >= 2 else 0.0
+		var base_pos: Vector2 = Vector2((u - grip_frac) * target_len, v * target_len * 0.35)
 		mote.set_meta("base_pos", base_pos)
 		mote.position = base_pos
 		if _mount_quality_level == 3:
@@ -2718,18 +2828,55 @@ func _update_quality_fx_anim() -> void:
 		mote.modulate = Color(c.r, c.g, c.b, a)
 
 
-func _apply_mount_transform(angle_deg: float, offset: Vector2) -> void:
+## V9.5 逐动画帧手部像素锚点：严格跟随 AnimatedSprite2D 的当前动画帧/翻转/攻防形变，零悬浮误差。
+func get_current_hand_socket_local() -> Vector2:
+	var anim_name: String = str(sprite.animation) if sprite != null else "idle"
+	var frame_idx: int = sprite.frame if sprite != null else 0
+	var px: float = 73.5
+	var py: float = 85.5
+	var arr_v: Variant = _skin_hand_sockets.get(anim_name, _skin_hand_sockets.get("idle", null))
+	if typeof(arr_v) == TYPE_ARRAY and not (arr_v as Array).is_empty():
+		var arr: Array = arr_v as Array
+		var idx: int = clampi(frame_idx, 0, arr.size() - 1)
+		var pt: Vector2 = _vec2_from_variant(arr[idx], Vector2(px, py))
+		px = pt.x
+		py = pt.y
+	var flip_sign: float = -1.0 if (sprite != null and sprite.flip_h) else 1.0
+	var raw_x: float = (px - float(_skin_frame_w) * 0.5) * flip_sign
+	var raw_y: float = (py - float(_skin_frame_h) * 0.5) + (sprite.offset.y if sprite != null else -48.0)
+	if sprite != null:
+		return sprite.transform * Vector2(raw_x, raw_y)
+	return Vector2(raw_x, raw_y)
+
+
+func get_hand_socket_global_pos() -> Vector2:
+	return to_global(get_current_hand_socket_local())
+
+
+func get_weapon_grip_global_pos() -> Vector2:
+	if weapon_sprite != null and is_zero_approx(_mount_current_thrust_px):
+		return weapon_sprite.to_global(Vector2.ZERO)
+	if weapon_mount != null:
+		return weapon_mount.global_position
+	return global_position
+
+
+func _apply_mount_transform(angle_deg: float, thrust_slide_px: float = 0.0, logical_offset: Vector2 = Vector2.ZERO) -> void:
 	if weapon_mount == null:
 		return
-	var hand_v: Variant = _mount_config.get("hand_offset", [7.0, -24.0])
-	var hand: Array = hand_v as Array if typeof(hand_v) == TYPE_ARRAY else [7.0, -24.0]
-	var hx: float = float(hand[0]) if hand.size() >= 1 else 7.0
-	var hy: float = float(hand[1]) if hand.size() >= 2 else -24.0
 	_mount_current_angle_deg = angle_deg
-	_mount_current_offset = offset
+	_mount_current_offset = logical_offset
+	_mount_current_thrust_px = thrust_slide_px
+	weapon_mount.position = get_current_hand_socket_local()
 	weapon_mount.scale = Vector2(float(facing), 1.0)
-	weapon_mount.position = Vector2(hx * float(facing), hy) + Vector2(offset.x * float(facing), offset.y)
-	weapon_mount.rotation = deg_to_rad(angle_deg)
+	weapon_mount.rotation = deg_to_rad(angle_deg * float(facing))
+	if weapon_sprite != null:
+		weapon_sprite.position = Vector2(thrust_slide_px, 0.0)
+	if _mount_glow != null and weapon_sprite != null:
+		_mount_glow.position = weapon_sprite.position
+	if hand_grip_overlay != null:
+		hand_grip_overlay.visible = weapon_mount.visible and _mount_texture != null
+		hand_grip_overlay.rotation = deg_to_rad(-angle_deg)
 
 
 func _update_weapon_mount_passive() -> void:
@@ -2741,20 +2888,21 @@ func _update_weapon_mount_passive() -> void:
 	weapon_mount.visible = not _is_dead
 	if _is_dead:
 		return
-	var ang: float = float(_mount_config.get("idle_angle", 15.0))
+	var ang: float = float(_mount_config.get("idle_angle", -38.0))
 	var off: Vector2 = Vector2.ZERO
 	var phase: String = "idle"
 	if parry_phase != "none" or _is_blocking or _parry_recover_timer > 0.0:
-		ang = float(_mount_config.get("guard_angle", -48.0))
-		off = _vec2_from_variant(_mount_config.get("guard_offset", [2.0, -2.0]))
+		ang = float(_mount_config.get("guard_angle", -78.0))
+		off = _vec2_from_variant(_mount_config.get("guard_offset", [0.0, 0.0]))
 		phase = "guard"
-	_apply_mount_transform(ang, off)
+	_apply_mount_transform(ang, 0.0, off)
 	_update_quality_fx_anim()
 	last_mount_attack_state = {
 		"step_id": "",
 		"phase": phase,
 		"angle_deg": ang,
 		"offset": off,
+		"thrust_px": 0.0,
 		"mount_rotation": weapon_mount.rotation,
 		"mount_position": weapon_mount.position,
 		"keys": {},
@@ -2767,43 +2915,58 @@ func _update_weapon_mount_attack(elapsed: float, w: float, a: float, r: float) -
 	weapon_mount.visible = not (execution_active or GameState.execution_active)
 	var keys_v: Variant = _attack_data.get("mount_keys", {})
 	var keys: Dictionary = keys_v as Dictionary if typeof(keys_v) == TYPE_DICTIONARY else {}
-	var idle_ang: float = float(_mount_config.get("idle_angle", 15.0))
+	var idle_ang: float = float(_mount_config.get("idle_angle", -38.0))
+	var swing_v: Variant = _attack_data.get("swing_deg", null)
 	var w_ang: float = float(keys.get("windup_angle", idle_ang - 25.0))
 	var a_ang: float = float(keys.get("active_angle", idle_ang + 45.0))
+	if typeof(swing_v) == TYPE_ARRAY and (swing_v as Array).size() >= 2:
+		var sw_arr: Array = swing_v as Array
+		w_ang = float(sw_arr[0])
+		a_ang = float(sw_arr[1])
 	var r_ang: float = float(keys.get("recovery_angle", idle_ang))
-	var w_off: Vector2 = _vec2_from_variant(keys.get("windup_offset", [-2.0, -2.0]), Vector2(-2.0, -2.0))
-	var a_off: Vector2 = _vec2_from_variant(keys.get("active_offset", [3.0, 0.0]), Vector2(3.0, 0.0))
-	var r_off: Vector2 = _vec2_from_variant(keys.get("recovery_offset", [0.0, 0.0]), Vector2.ZERO)
+	var thrust_v: Variant = _attack_data.get("thrust_px", null)
+	var t_start: float = 0.0
+	var t_end: float = 0.0
+	if typeof(thrust_v) == TYPE_ARRAY and (thrust_v as Array).size() >= 2:
+		var tp_arr: Array = thrust_v as Array
+		t_start = float(tp_arr[0])
+		t_end = float(tp_arr[1])
 	var ang: float = idle_ang
-	var off: Vector2 = Vector2.ZERO
+	var raw_thrust: float = 0.0
 	var ph: String = ATTACK_PHASE_WINDUP
 	if elapsed < w:
 		var u: float = clampf(elapsed / maxf(0.001, w), 0.0, 1.0)
 		var e: float = sin(u * PI * 0.5)
 		ang = lerpf(idle_ang, w_ang, e)
-		off = Vector2.ZERO.lerp(w_off, e)
+		raw_thrust = lerpf(0.0, t_start, e)
 		ph = ATTACK_PHASE_WINDUP
 	elif elapsed < w + a:
 		var u2: float = clampf((elapsed - w) / maxf(0.001, a), 0.0, 1.0)
 		var e2: float = 1.0 - pow(1.0 - u2, 2.0)
 		ang = lerpf(w_ang, a_ang, e2)
-		off = w_off.lerp(a_off, e2)
+		raw_thrust = lerpf(t_start, t_end, e2)
 		ph = ATTACK_PHASE_ACTIVE
 	else:
 		var u3: float = clampf((elapsed - w - a) / maxf(0.001, r), 0.0, 1.0)
 		var e3: float = 1.0 - pow(1.0 - u3, 2.0)
 		ang = lerpf(a_ang, r_ang, e3)
-		off = a_off.lerp(r_off, e3)
+		raw_thrust = lerpf(t_end, 0.0, e3)
 		ph = ATTACK_PHASE_RECOVERY
+	# 长兵轴向突刺沿杆身在掌心内滑移，严禁滑出杆尾导致悬浮
+	var max_forward_slide: float = maxf(0.0, _mount_grip_pivot_local_px.x * _mount_effective_scale - 2.5)
+	var clamped_thrust: float = clampf(raw_thrust, -10.0, max_forward_slide) if not is_zero_approx(raw_thrust) else 0.0
+	var logical_off: Vector2 = Vector2(raw_thrust, 0.0)
 	_mount_attack_angle_deg = ang
-	_mount_attack_offset = off
-	_apply_mount_transform(ang, off)
+	_mount_attack_offset = logical_off
+	_apply_mount_transform(ang, clamped_thrust, logical_off)
 	_update_quality_fx_anim()
 	last_mount_attack_state = {
 		"step_id": _attack_id,
 		"phase": ph,
 		"angle_deg": ang,
-		"offset": off,
+		"offset": logical_off,
+		"thrust_px": clamped_thrust,
+		"raw_thrust_px": raw_thrust,
 		"mount_rotation": weapon_mount.rotation,
 		"mount_position": weapon_mount.position,
 		"keys": keys.duplicate(true),
@@ -2889,22 +3052,40 @@ func get_weapon_mount_info() -> Dictionary:
 	for i in range(_mount_ember_count):
 		if i < _mount_ember_motes.size() and _mount_ember_motes[i].visible:
 			ember_positions.append(_mount_ember_motes[i].position)
+	var hand_local: Vector2 = get_current_hand_socket_local()
+	var hand_global: Vector2 = get_hand_socket_global_pos()
+	var grip_global: Vector2 = get_weapon_grip_global_pos()
+	var grip_pivot_global: Vector2 = weapon_sprite.to_global(Vector2.ZERO) if weapon_sprite != null else grip_global
 	return {
 		"has_mount": weapon_mount != null,
 		"has_sprite": weapon_sprite != null,
 		"has_quality_fx": weapon_quality_fx != null,
+		"has_hand_grip_overlay": hand_grip_overlay != null and hand_grip_overlay.texture != null,
 		"sprite_path": _mount_sprite_path,
 		"texture_path": tex_path,
 		"texture_loaded": _mount_texture != null,
 		"texture_size": tex_size,
+		"region_enabled": weapon_sprite.region_enabled if weapon_sprite != null else false,
+		"region_rect": weapon_sprite.region_rect if weapon_sprite != null else Rect2(),
 		"texture_filter": int(weapon_sprite.texture_filter) if weapon_sprite != null else -1,
 		"weapon_sprite_scale": weapon_sprite.scale if weapon_sprite != null else Vector2.ZERO,
 		"mount_scale": mscale,
-		"grip_pivot": _mount_config.get("grip_pivot", [0.5, 0.86]),
-		"hand_offset": _mount_config.get("hand_offset", [7.0, -24.0]),
-		"idle_angle": float(_mount_config.get("idle_angle", 15.0)),
-		"guard_angle": float(_mount_config.get("guard_angle", -48.0)),
-		"guard_offset": _mount_config.get("guard_offset", [2.0, -2.0]),
+		"effective_scale": _mount_effective_scale,
+		"target_length_px": float(_mount_config.get("target_length_px", 36.0)),
+		"grip_pivot": _mount_config.get("grip_pivot", [0.25, 0.50]),
+		"grip_pivot_px": _mount_grip_pivot_px,
+		"grip_pivot_local_px": _mount_grip_pivot_local_px,
+		"base_orient_deg": _mount_base_orient_deg,
+		"hand_offset": _mount_config.get("hand_offset", [9.5, -26.5]),
+		"hand_socket_local": hand_local,
+		"hand_socket_global_pos": hand_global,
+		"grip_global_pos": grip_global,
+		"grip_pivot_global_pos": grip_pivot_global,
+		"grip_error_px": grip_global.distance_to(hand_global),
+		"thrust_px": _mount_current_thrust_px,
+		"idle_angle": float(_mount_config.get("idle_angle", -38.0)),
+		"guard_angle": float(_mount_config.get("guard_angle", -78.0)),
+		"guard_offset": _mount_config.get("guard_offset", [0.0, 0.0]),
 		"rotation_deg": _mount_current_angle_deg,
 		"rotation": weapon_mount.rotation if weapon_mount != null else 0.0,
 		"mount_position": weapon_mount.position if weapon_mount != null else Vector2.ZERO,

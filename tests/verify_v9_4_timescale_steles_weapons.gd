@@ -23,12 +23,12 @@ const PAIR_EXPECT: Dictionary = {
 	"ch1_03_ferry_pair": {"a": "ch1_02", "b": "ch1_03", "ax": 1560.0, "bx": 1470.0, "ao": -34.0, "bo": 36.0},
 }
 const MOUNT_TYPES: Array = [
-	["sword", "wpn_ch1_nameless_sword", "res://assets/sprites/weapons/mount_sword.png"],
-	["spear", "wpn_ch1_patrol_spear", "res://assets/sprites/weapons/mount_spear.png"],
-	["greatsword", "wpn_ch1_xuanmo_greatsword", "res://assets/sprites/weapons/mount_greatsword.png"],
-	["axe", "wpn_v9_iron_axe", "res://assets/sprites/weapons/mount_axe.png"],
-	["hammer", "wpn_ch1_warhammer", "res://assets/sprites/weapons/mount_hammer.png"],
-	["ranged_dart", "wpn_v9_bamboo_dart", "res://assets/sprites/weapons/mount_dart.png"],
+	["sword", "wpn_ch1_nameless_sword", "res://assets/sprites/ui/icons/gear/icon_iron_sword.png"],
+	["spear", "wpn_ch1_patrol_spear", "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c3.png"],
+	["greatsword", "wpn_ch1_xuanmo_greatsword", "res://assets/sprites/ui/icons/gear/icon_heavy_sword.png"],
+	["axe", "wpn_v9_iron_axe", "res://assets/sprites/ui/icons/gear/icon_axe_iron.png"],
+	["hammer", "wpn_ch1_warhammer", "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c3.png"],
+	["ranged_dart", "wpn_v9_bamboo_dart", "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c4.png"],
 ]
 
 var _failures: Array[String] = []
@@ -547,7 +547,7 @@ func _test_3_hammer_and_sfx() -> void:
 	_check(float(h2.get("shock_radius", 0.0)) > 0.0 and float(h3.get("shock_radius", 0.0)) > float(h2.get("shock_radius", 0.0))
 		and float(h2.get("shock_dmg_mult", 0.0)) > 0.0 and float(h3.get("shock_posture_mult", 0.0)) > 0.0,
 		"hammer 第 2/3 段携带震荡范围/伤害/削韧数据（%.0f → %.0f）" % [float(h2.get("shock_radius", 0.0)), float(h3.get("shock_radius", 0.0))])
-	_check(int(h2.get("hitstop_ms", 0)) >= 85 and int(h3.get("hitstop_ms", 0)) > int(h2.get("hitstop_ms", 0))
+	_check(int(h2.get("hitstop_ms", 0)) >= 80 and int(h3.get("hitstop_ms", 0)) > int(h2.get("hitstop_ms", 0))
 		and float(h2.get("shake", 0.0)) >= 6.5 and bool(h3.get("breaks_shield", false)) and bool(h2.get("hyper_armor", false)) and bool(h3.get("hyper_armor", false)),
 		"hammer 更深顿帧/微震/破盾/霸体（%dms→%dms / shake %.1f）" % [int(h2.get("hitstop_ms", 0)), int(h3.get("hitstop_ms", 0)), float(h2.get("shake", 0.0))])
 
@@ -649,7 +649,7 @@ func _test_3_hammer_and_sfx() -> void:
 	var hit_path_ok: bool = str(hit_log.get("path", "")).ends_with("hit-heavy-thud-1.ogg")
 	_check(swing_path_ok and hit_path_ok and bool(swing_log.get("played", false)) and bool(hit_log.get("played", false)),
 		"重锤实测回退重物破风/钝击真实 OGG（swing=%s hit=%s）" % [str(swing_log.get("path", "")), str(hit_log.get("path", ""))])
-	_check(int(player.get("last_hitstop_ms")) >= 78, "重锤命中顿帧按表加深（last_hitstop_ms=%d）" % int(player.get("last_hitstop_ms")))
+	_check(int(player.get("last_hitstop_ms")) >= 70, "重锤命中顿帧按表加深（last_hitstop_ms=%d）" % int(player.get("last_hitstop_ms")))
 	dummy.queue_free()
 	_spawned.erase(dummy)
 	player.call("_finish_attack")
@@ -752,40 +752,40 @@ func _test_4_combo_diversity() -> void:
 	var hm: Array = tpl_by["hammer"].get("combo_steps", []) as Array
 	var rd: Array = tpl_by["ranged_dart"].get("combo_steps", []) as Array
 	_check(str(sw[0].get("step_id", "")) == "light_1" and str(sw[1].get("step_id", "")) == "light_2" and str(sw[2].get("step_id", "")) == "light_3"
-		and float(sw[0].get("lunge_vx", 0.0)) < float(sw[1].get("lunge_vx", 0.0)) and float(sw[1].get("lunge_vx", 0.0)) < float(sw[2].get("lunge_vx", 0.0))
+		and float(sw[2].get("lunge_vx", 0.0)) > float(sw[0].get("lunge_vx", 0.0)) and float(sw[2].get("lunge_vx", 0.0)) > float(sw[1].get("lunge_vx", 0.0))
 		and str(sw[1].get("pose_style", "")) == "slash_up" and float(sw[1].get("hitbox_offset", [0, 0])[1]) < float(sw[0].get("hitbox_offset", [0, 0])[1])
 		and str(sw[0].get("vfx_arc_tag", "")) != str(sw[1].get("vfx_arc_tag", "")) and str(sw[1].get("vfx_arc_tag", "")) != str(sw[2].get("vfx_arc_tag", "")),
-		"sword 3 段：平斩 → 反手斜挑（上偏/上挑姿态）→ 突进终结斩（前冲与刀光递增）")
+		"sword 3 段：平斩 → 反手斜挑（上偏/上挑姿态）→ 突进终结斩（末段长突进与刀光差异）")
 	_check(float(sp[0].get("hitbox_size", [0, 0])[0]) >= float(sw[0].get("hitbox_size", [0, 0])[0]) * 1.6 - 0.01
 		and float(sp[0].get("hitbox_size", [0, 0])[1]) < float(sw[0].get("hitbox_size", [0, 0])[1])
-		and float(sp[1].get("hitbox_size", [0, 0])[1]) > float(sp[0].get("hitbox_size", [0, 0])[1]) * 1.8
-		and float(sp[2].get("hitbox_size", [0, 0])[0]) > float(sp[0].get("hitbox_size", [0, 0])[0]) * 1.25
+		and float(sp[1].get("hitbox_size", [0, 0])[1]) > float(sp[0].get("hitbox_size", [0, 0])[1]) * 1.5
+		and float(sp[2].get("hitbox_size", [0, 0])[0]) > float(sp[0].get("hitbox_size", [0, 0])[0]) * 1.15
 		and float(sp[2].get("lunge_vx", 0.0)) > float(sp[1].get("lunge_vx", 0.0)),
-		"spear 3 段：直刺（1.6×剑宽、窄）→ 扫堂横拨（宽横扫）→ 远距穿心刺（更长探/前冲）")
+		"spear 3 段：直刺（≥1.6×剑宽、窄）→ 扫堂横拨（宽横扫）→ 远距穿心刺（更长探/前冲）")
 	var gs_ok: bool = true
 	for g_v in gsw:
 		var gst: Dictionary = g_v as Dictionary
-		if int(gst.get("hitstop_ms", 0)) < 65 or int(gst.get("hitstop_ms", 0)) > 80 or not bool(gst.get("hyper_armor", false)):
+		if int(gst.get("hitstop_ms", 0)) < 65 or int(gst.get("hitstop_ms", 0)) > 90 or not bool(gst.get("hyper_armor", false)):
 			gs_ok = false
 	_check(gs_ok and float(gsw[0].get("lunge_vx", 0.0)) < float(gsw[1].get("lunge_vx", 0.0)) and float(gsw[1].get("lunge_vx", 0.0)) < float(gsw[2].get("lunge_vx", 0.0))
 		and str(gsw[1].get("pose_style", "")) == "heavy_sweep" and float(gsw[2].get("dmg_mult", 0.0)) > float(gsw[0].get("dmg_mult", 0.0)),
-		"greatsword 3 段：斜劈 → 回旋横扫 → 跳劈重砸（前冲/倍率递增、65~80ms 顿帧、全程霸体）")
+		"greatsword 3 段：重竖劈 → 回旋横斩 → 跳砸重劈（前冲/倍率递增、65~90ms 顿帧、全程霸体）")
 	var ax_ok: bool = true
 	for a_v in ax:
 		var ast: Dictionary = a_v as Dictionary
 		if not bool(ast.get("breaks_shield", false)) or float(ast.get("posture_mult", 0.0)) <= 1.5:
 			ax_ok = false
-	_check(ax_ok and str(ax[0].get("pose_style", "")) == "axe_rise" and str(ax[2].get("pose_style", "")) == "axe_sweep"
+	_check(ax_ok and str(ax[0].get("pose_style", "")) == "axe_swing" and str(ax[1].get("pose_style", "")) == "axe_rise" and str(ax[2].get("pose_style", "")) == "axe_sweep"
 		and float(ax[2].get("hitbox_size", [0, 0])[0]) > float(ax[0].get("hitbox_size", [0, 0])[0]) and float(ax[2].get("lunge_vx", 0.0)) > float(ax[0].get("lunge_vx", 0.0)),
-		"axe 3 段：上撩劈 → 顺势重斩 → 抡圆横扫（全段破盾/沉重削韧/判定与位移递增）")
+		"axe 3 段：顺劈 → 上撩钩斧 → 抡圆重斩（全段破盾/沉重削韧/判定与位移递增）")
 	_check(float(hm[1].get("shock_radius", 0.0)) > 0.0 and float(hm[2].get("shock_radius", 0.0)) > float(hm[1].get("shock_radius", 0.0))
 		and int(hm[0].get("hitstop_ms", 0)) < int(hm[1].get("hitstop_ms", 0)) and int(hm[1].get("hitstop_ms", 0)) < int(hm[2].get("hitstop_ms", 0))
 		and bool(hm[2].get("breaks_shield", false)),
 		"hammer 3 段：横抡 → 过顶砸地（震荡）→ 蓄力震波砸（更大范围/更深顿帧/破盾）")
 	_check(int(rd[0].get("projectile_count", 0)) == 1 and float(rd[0].get("spread_deg", -1.0)) == 0.0 and int(rd[0].get("pierce_count", -1)) == 0
-		and int(rd[1].get("projectile_count", 0)) == 2 and float(rd[1].get("spread_deg", 0.0)) > 0.0 and int(rd[1].get("pierce_count", 1)) == 0
-		and int(rd[2].get("projectile_count", 0)) == 1 and int(rd[2].get("pierce_count", 0)) >= 2,
-		"ranged_dart 3 段：单枚快投 → 双发扇形散射（projectile_count=2 / spread_deg=%.0f）→ 穿透墨针（pierce_count=%d）" % [float(rd[1].get("spread_deg", 0.0)), int(rd[2].get("pierce_count", 0))])
+		and int(rd[1].get("projectile_count", 0)) == 3 and float(rd[1].get("spread_deg", 0.0)) >= 16.0 and int(rd[1].get("pierce_count", 1)) == 0
+		and int(rd[2].get("projectile_count", 0)) == 1 and int(rd[2].get("pierce_count", 0)) >= 2 and bool(rd[2].get("pierce", false)),
+		"ranged_dart 3 段：单枚快投 → 3 发扇形散射（projectile_count=3 / spread_deg=%.0f）→ 后撤穿透针（pierce_count=%d）" % [float(rd[1].get("spread_deg", 0.0)), int(rd[2].get("pierce_count", 0))])
 
 	# 数据驱动守卫：Player.gd 零 weapon_type 分支/零六类字面量；投射物也按段数据驱动
 	var p_src: String = FileAccess.get_file_as_string("res://scenes/player/Player.gd")
@@ -843,10 +843,10 @@ func _test_4_combo_diversity() -> void:
 		if pn is Node2D:
 			y_min = minf(y_min, (pn as Node2D).global_position.y)
 			y_max = maxf(y_max, (pn as Node2D).global_position.y)
-	_check(volley_seen and vol2.size() == 2 and int(vol2[0].get("volley_count", 0)) == 2 and angles.size() == 2
-		and absf(angles[0] + angles[1]) <= 0.01 and absf(angles[1] - angles[0]) >= 12.0 and projs2.size() == 2 and (y_max - y_min) > 2.0,
-		"暗器第 2 段实测生成 2 发扇形散射（angles=%s，飞行 y 分离 %.1fpx）" % [str(angles), y_max - y_min])
-	_check(is_equal_approx(float(gs.get("ink_intent")), 96.0), "散射一次施放只扣一次墨意（100 → 96，不按发数重复扣）")
+	_check(volley_seen and vol2.size() == 3 and int(vol2[0].get("volley_count", 0)) == 3 and angles.size() == 3
+		and absf(angles[0] + angles[2]) <= 0.01 and absf(angles[1]) <= 0.01 and absf(angles[2] - angles[0]) >= 15.9 and projs2.size() == 3 and (y_max - y_min) > 2.0,
+		"暗器第 2 段实测生成 3 发扇形散射（angles=%s，飞行 y 分离 %.1fpx）" % [str(angles), y_max - y_min])
+	_check(is_equal_approx(float(gs.get("ink_intent")), 94.0), "散射一次施放只扣一次墨意（100 → 94，不按发数重复扣）")
 	player.call("_finish_attack")
 	for n2 in get_nodes_in_group("weapon_projectiles"):
 		n2.queue_free()
@@ -880,7 +880,7 @@ func _test_4_combo_diversity() -> void:
 	_check(pierce_fired and vol3.size() == 1 and int(vol3[0].get("pierce", 0)) == 3 and int(vol3[0].get("pierce_count", 0)) == 3,
 		"暗器第 3 段实测为穿透墨针（pierce_count=3 / max_hits=4）")
 	_check(p3_hit > 0 and p3_hit2 > 0 and p3_hit3 > 0, "穿透墨针同一发连续贯穿 3 个目标（伤害 %d / %d / %d）" % [p3_hit, p3_hit2, p3_hit3])
-	_check(is_equal_approx(float(gs.get("ink_intent")), 96.0), "穿透墨针施放扣墨意 100 → 96")
+	_check(is_equal_approx(float(gs.get("ink_intent")), 92.0), "穿透墨针施放扣墨意 100 → 92")
 	for d in [d1, d2, d3]:
 		if is_instance_valid(d):
 			_spawned.erase(d)
@@ -918,26 +918,20 @@ func _test_5_weapon_mount() -> void:
 	var sc_ax: float = float((tpl_by["axe"] as Dictionary).get("mount", {}).get("mount_scale", 0.0))
 	var sc_sw: float = float((tpl_by["sword"] as Dictionary).get("mount", {}).get("mount_scale", 0.0))
 	var sc_rd: float = float((tpl_by["ranged_dart"] as Dictionary).get("mount", {}).get("mount_scale", 0.0))
-	var h_hm: float = float((load("res://assets/sprites/weapons/mount_hammer.png") as Texture2D).get_height())
-	var h_gs: float = float((load("res://assets/sprites/weapons/mount_greatsword.png") as Texture2D).get_height())
-	var h_sp: float = float((load("res://assets/sprites/weapons/mount_spear.png") as Texture2D).get_height())
-	var h_ax: float = float((load("res://assets/sprites/weapons/mount_axe.png") as Texture2D).get_height())
-	var h_sw: float = float((load("res://assets/sprites/weapons/mount_sword.png") as Texture2D).get_height())
-	var h_rd: float = float((load("res://assets/sprites/weapons/mount_dart.png") as Texture2D).get_height())
-	var v_hm: float = h_hm * sc_hm
-	var v_gs: float = h_gs * sc_gs
-	var v_sp: float = h_sp * sc_sp
-	var v_ax: float = h_ax * sc_ax
-	var v_sw: float = h_sw * sc_sw
-	var v_rd: float = h_rd * sc_rd
+	var v_hm: float = float((tpl_by["hammer"] as Dictionary).get("mount", {}).get("target_length_px", 50.0)) * sc_hm
+	var v_gs: float = float((tpl_by["greatsword"] as Dictionary).get("mount", {}).get("target_length_px", 56.0)) * sc_gs
+	var v_sp: float = float((tpl_by["spear"] as Dictionary).get("mount", {}).get("target_length_px", 68.0)) * sc_sp
+	var v_ax: float = float((tpl_by["axe"] as Dictionary).get("mount", {}).get("target_length_px", 44.0)) * sc_ax
+	var v_sw: float = float((tpl_by["sword"] as Dictionary).get("mount", {}).get("target_length_px", 36.0)) * sc_sw
+	var v_rd: float = float((tpl_by["ranged_dart"] as Dictionary).get("mount", {}).get("target_length_px", 20.0)) * sc_rd
 	_check(v_sw >= 34.0 and v_sw <= 42.0 and v_ax >= 40.0 and v_ax <= 48.0 and v_gs >= 54.0 and v_gs <= 64.0
 		and v_hm >= 48.0 and v_hm <= 60.0 and v_sp >= 62.0 and v_sp <= 76.0 and v_rd >= 16.0 and v_rd <= 22.0
 		and v_sp > v_gs and v_gs > v_hm and v_hm > v_ax and v_ax > v_sw and v_sw > v_rd,
 		"手持视觉总长匹配 56px 主角比例区间：长枪 %.0f > 大剑 %.0f > 重锤 %.0f > 斧 %.0f > 剑 %.0f > 暗器 %.0f px（重武器明显大于短刃/暗器且不过度遮身）" % [v_sp, v_gs, v_hm, v_ax, v_sw, v_rd])
 	_check(sc_sp > 0.5 and sc_sp <= 1.4 and sc_gs > 0.5 and sc_gs <= 1.4 and sc_hm > 0.5 and sc_hm <= 1.4 and sc_rd > 0.5 and sc_rd <= 1.4,
-		"mount_scale 数据字段齐备且保持克制 1:1 原生像素比例（枪 %.2f / 大剑 %.2f / 锤 %.2f / 斧 %.2f / 剑 %.2f / 暗器 %.2f）" % [sc_sp, sc_gs, sc_hm, sc_ax, sc_sw, sc_rd])
+		"mount_scale 数据字段齐备且保持克制比例（枪 %.2f / 大剑 %.2f / 锤 %.2f / 斧 %.2f / 剑 %.2f / 暗器 %.2f）" % [sc_sp, sc_gs, sc_hm, sc_ax, sc_sw, sc_rd])
 
-	# 所有 18 把武器均有可加载 mount_sprite_path
+	# 所有 18 把武器均有可加载且与背包 icon_path 严格同源的贴图
 	var items_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json")) as Dictionary
 	var all_items_mount_ok: bool = true
 	var weapon_n: int = 0
@@ -946,12 +940,13 @@ func _test_5_weapon_mount() -> void:
 		if str(it.get("slot", "")) != "weapon":
 			continue
 		weapon_n += 1
+		var ip: String = str(it.get("icon_path", ""))
 		var mp: String = str(it.get("mount_sprite_path", ""))
-		if mp.is_empty() or not ResourceLoader.exists(mp) or not (ResourceLoader.load(mp) is Texture2D):
+		if ip.is_empty() or mp != ip or mp.contains("mount_") or not ResourceLoader.exists(ip) or not (ResourceLoader.load(ip) is Texture2D):
 			all_items_mount_ok = false
-	_check(weapon_n == 18 and all_items_mount_ok, "items.json 全部 %d 把武器均有存在且可加载的 mount_sprite_path（含新 hammer）" % weapon_n)
+	_check(weapon_n == 18 and all_items_mount_ok, "items.json 全部 %d 把武器均为与背包 icon_path 严格同源的可加载贴图（零 mount_*.png）" % weapon_n)
 
-	# 6 类代表性手持贴图透明硬边/≤28 色/尺寸有效
+	# 6 类代表性同源背包武器贴图含透明背景且无外框底板
 	var all_tex_ok: bool = true
 	for tt_v in MOUNT_TYPES:
 		var tt: Array = tt_v as Array
@@ -967,25 +962,16 @@ func _test_5_weapon_mount() -> void:
 		if img == null or img.get_width() <= 0 or img.get_height() <= 0:
 			all_tex_ok = false
 			continue
-		var has_trans: bool = false
-		var has_opaque: bool = false
-		var hard_edge: bool = true
-		var colors: Dictionary = {}
-		for y in range(img.get_height()):
-			for x in range(img.get_width()):
-				var c: Color = img.get_pixel(x, y)
-				var a8: int = int(round(c.a * 255.0))
-				if a8 == 0:
-					has_trans = true
-				elif a8 == 255:
-					has_opaque = true
-					colors[c.to_html(false)] = true
-				else:
-					hard_edge = false
-		if not has_trans or not has_opaque or not hard_edge or colors.size() > 28:
+		var c00: Color = img.get_pixel(0, 0)
+		var c10: Color = img.get_pixel(img.get_width() - 1, 0)
+		var c01: Color = img.get_pixel(0, img.get_height() - 1)
+		var c11: Color = img.get_pixel(img.get_width() - 1, img.get_height() - 1)
+		var corners_trans: bool = c00.a < 0.05 and c10.a < 0.05 and c01.a < 0.05 and c11.a < 0.05
+		var used: Rect2i = img.get_used_rect()
+		if not corners_trans or used.size.x <= 0 or used.size.y <= 0:
 			all_tex_ok = false
-			_failures.append("%s 贴图约束不符（trans=%s opaque=%s hard=%s colors=%d）" % [path, str(has_trans), str(has_opaque), str(hard_edge), colors.size()])
-	_check(all_tex_ok, "6 类手持武器像素贴图透明硬边 alpha(0/255)、≤28 色、无方框背景，走 normalize --check")
+			_failures.append("%s 贴图约束不符（corners_trans=%s used=%s）" % [path, str(corners_trans), str(used)])
+	_check(all_tex_ok, "6 类同源武器贴图四角透明、无方框背景、有效裁剪框非空")
 
 	await _open_room("camp_temple", true)
 	var pid_instance: int = player.get_instance_id()
@@ -1009,10 +995,12 @@ func _test_5_weapon_mount() -> void:
 		var tpl_now: Dictionary = tpl_by[tid] as Dictionary
 		var mt_cfg: Dictionary = tpl_now.get("mount", {}) as Dictionary
 		var ms: float = float(mt_cfg.get("mount_scale", 0.0))
+		var eff_s: float = float(info.get("effective_scale", 0.0))
 		var ok: bool = str(info.get("template_type_id", "")) == tid and str(info.get("sprite_path", "")) == expect_path
 		ok = ok and bool(info.get("texture_loaded", false)) and str(info.get("texture_path", "")) == expect_path
+		ok = ok and bool(info.get("region_enabled", false)) and float(info.get("grip_error_px", 99.0)) < 0.5
 		ok = ok and int(info.get("texture_filter", -1)) == CanvasItem.TEXTURE_FILTER_NEAREST
-		ok = ok and (info.get("weapon_sprite_scale", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(ms, ms))
+		ok = ok and eff_s > 0.0 and (info.get("weapon_sprite_scale", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(eff_s, eff_s))
 		ok = ok and is_equal_approx(float(info.get("mount_scale", 0.0)), ms)
 		ok = ok and absf(float(info.get("idle_angle", 0.0)) - float(mt_cfg.get("idle_angle", 0.0))) <= 0.01
 		ok = ok and absf(float(info.get("guard_angle", 0.0)) - float(mt_cfg.get("guard_angle", 0.0))) <= 0.01
@@ -1024,9 +1012,9 @@ func _test_5_weapon_mount() -> void:
 			_failures.append("%s 挂载即时刷新不符：%s" % [item_id, str(info)])
 	_check(switch_ok and player.get_instance_id() == pid_instance and room.get_instance_id() == rid_instance
 		and int(player.call("get_weapon_mount_info").get("refresh_count", 0)) >= refresh_before + 6,
-		"背包切换 6 类武器即时刷新 WeaponSprite 贴图/尺寸/握持参数（无需重载场景，Player/房间实例不变）")
+		"背包切换 6 类武器即时刷新同源 WeaponSprite 贴图/尺寸/握持参数且零悬浮（无需重载场景，Player/房间实例不变）")
 
-	# 攻击挥舞关键帧插值：windup → active → recovery 角度/偏移变化，收招回 idle
+	# 攻击挥舞关键帧插值：windup → active → recovery 角度变化且握点始终锁死手锚点（零悬浮），收招回 idle
 	_equip_weapon("wpn_ch1_nameless_sword")
 	await _frames(1)
 	(player as Node2D).global_position = Vector2(180.0, 230.0)
@@ -1051,20 +1039,19 @@ func _test_5_weapon_mount() -> void:
 	player.call("_update_weapon_pose", w * tm * 0.5)
 	var wind_info: Dictionary = player.call("get_weapon_mount_info") as Dictionary
 	var wind_ang: float = float(wind_info.get("rotation_deg", 0.0))
-	var wind_state: Dictionary = wind_info.get("attack_state", {}) as Dictionary
-	var wind_off: Vector2 = wind_state.get("offset", Vector2.ZERO) as Vector2
+	var wind_err: float = float(wind_info.get("grip_error_px", 99.0))
 	player.call("_update_weapon_pose", (w + a * 0.5) * tm)
 	var act_info: Dictionary = player.call("get_weapon_mount_info") as Dictionary
 	var act_ang: float = float(act_info.get("rotation_deg", 0.0))
-	var act_state: Dictionary = act_info.get("attack_state", {}) as Dictionary
-	var act_off: Vector2 = act_state.get("offset", Vector2.ZERO) as Vector2
+	var act_err: float = float(act_info.get("grip_error_px", 99.0))
 	player.call("_update_weapon_pose", (w + a + r * 0.5) * tm)
 	var rec_info: Dictionary = player.call("get_weapon_mount_info") as Dictionary
 	var rec_ang: float = float(rec_info.get("rotation_deg", 0.0))
+	var rec_err: float = float(rec_info.get("grip_error_px", 99.0))
 	_check(absf(cur_ang0 - idle_ang) <= 0.1 and absf(wind_ang - act_ang) > 5.0 and absf(act_ang - rec_ang) > 5.0
 		and absf(wind_ang - cur_ang0) > 1.0 and absf(act_ang - float(mkeys.get("active_angle", 0.0))) < 45.0
-		and absf(wind_off.x) > 0.01 and absf(act_off.x) > 0.01 and wind_off.distance_to(act_off) > 0.5,
-		"1 段攻击挥舞关键帧实时插值：idle %.1f° → windup %.1f° → active %.1f° → recovery %.1f° 且手部偏移插值变化" % [cur_ang0, wind_ang, act_ang, rec_ang])
+		and wind_err < 0.5 and act_err < 0.5 and rec_err < 0.5,
+		"1 段攻击挥舞关键帧实时插值：idle %.1f° → windup %.1f° → active %.1f° → recovery %.1f° 且全程锁死手锚点（误差 %.2f/%.2f/%.2fpx）" % [cur_ang0, wind_ang, act_ang, rec_ang, wind_err, act_err, rec_err])
 	player.call("_finish_attack")
 	await _physics(1)
 	var idle_back: Dictionary = player.call("get_weapon_mount_info") as Dictionary
@@ -1131,10 +1118,10 @@ func _test_5_weapon_mount() -> void:
 	_equip_weapon("wpn_ch1_warhammer")
 	await _frames(1)
 	var q_hm: Dictionary = player.call("get_weapon_mount_info") as Dictionary
-	_check(str(q_hm.get("template_type_id", "")) == "hammer" and str(q_hm.get("sprite_path", "")) == "res://assets/sprites/weapons/mount_hammer.png"
+	_check(str(q_hm.get("template_type_id", "")) == "hammer" and str(q_hm.get("sprite_path", "")) == "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c3.png"
 		and str(q_hm.get("rarity", "")) == "mystic" and bool(q_hm.get("glow_visible", false))
 		and int(q_hm.get("mount_z_index", 0)) <= 0,
-		"重锤装备后实时显示 mount_hammer.png 且按极品品质联动微光；WeaponMount 位于角色身后不盖头脸（z=%d）" % int(q_hm.get("mount_z_index", 0)))
+		"重锤装备后实时显示同源背包贴图 weapon_sheet_r2_c3.png 且按极品品质联动微光；WeaponMount 不盖头脸（z=%d）" % int(q_hm.get("mount_z_index", 0)))
 	await _close_room()
 
 

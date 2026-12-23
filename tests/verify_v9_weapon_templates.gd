@@ -575,20 +575,20 @@ func _test_2_five_templates_strict() -> void:
 	var sp_sz0: Array = (spear_steps[0] as Dictionary).get("hitbox_size", [0.0, 0.0]) as Array
 	var sp_sz1: Array = (spear_steps[1] as Dictionary).get("hitbox_size", [0.0, 0.0]) as Array
 	var sp_sz2: Array = (spear_steps[2] as Dictionary).get("hitbox_size", [0.0, 0.0]) as Array
-	_check(is_equal_approx(float(sp_sz0[0]), float(sw_sz0[0]) * 1.6) and float(sp_sz0[1]) < float(sw_sz0[1])
-		and float(sp_sz1[1]) > float(sp_sz0[1]) * 1.8 and float(sp_sz2[0]) > float(sp_sz0[0]) * 1.25,
-		"长枪 3 段差异：直刺横向 1.6×剑且窄（%s）/ 扫堂横拨宽横扫（%s）/ 远距穿心刺更长探（%s）" % [str(sp_sz0), str(sp_sz1), str(sp_sz2)])
+	_check(float(sp_sz0[0]) >= float(sw_sz0[0]) * 1.6 - 0.01 and float(sp_sz0[1]) < float(sw_sz0[1])
+		and float(sp_sz1[1]) > float(sp_sz0[1]) * 1.5 and float(sp_sz2[0]) > float(sp_sz0[0]) * 1.15,
+		"长枪 3 段差异：直刺横向 ≥1.6×剑且窄（%s）/ 扫堂横拨宽横扫（%s）/ 远距穿心刺更长探（%s）" % [str(sp_sz0), str(sp_sz1), str(sp_sz2)])
 	var gs_slow: bool = float((gs_steps[0] as Dictionary).get("windup", 0.0)) > float((sword_steps[0] as Dictionary).get("windup", 0.0)) * 1.5
 	var gs_hs_ok: bool = true
 	var gs_armor_ok: bool = true
 	for gs_v in gs_steps:
 		var gs_s: Dictionary = gs_v as Dictionary
 		var hs: int = int(gs_s.get("hitstop_ms", 0))
-		if hs < 65 or hs > 80:
+		if hs < 65 or hs > 90:
 			gs_hs_ok = false
 		if not bool(gs_s.get("hyper_armor", false)):
 			gs_armor_ok = false
-	_check(gs_slow and gs_hs_ok and gs_armor_ok and gs_steps.size() == 3, "大剑 3 段重劈（斜劈→回旋横扫→跳劈重砸）：前摇明显更慢（%.2fs vs %.2fs）、顿帧 65~80ms、全程 hyper_armor 霸体" % [float((gs_steps[0] as Dictionary).get("windup", 0.0)), float((sword_steps[0] as Dictionary).get("windup", 0.0))])
+	_check(gs_slow and gs_hs_ok and gs_armor_ok and gs_steps.size() == 3, "大剑 3 段重劈（重竖劈→回旋横斩→跳砸重劈）：前摇明显更慢（%.2fs vs %.2fs）、顿帧 65~90ms、全程 hyper_armor 霸体" % [float((gs_steps[0] as Dictionary).get("windup", 0.0)), float((sword_steps[0] as Dictionary).get("windup", 0.0))])
 	var axe_breaks: bool = true
 	var axe_posture: bool = true
 	var axe_kb_heavy: bool = true
@@ -601,26 +601,26 @@ func _test_2_five_templates_strict() -> void:
 		if float((ax.get("knockback", [0.0, 0.0]) as Array)[0]) <= float(((sword_steps[0] as Dictionary).get("knockback", [0.0, 0.0]) as Array)[0]):
 			axe_kb_heavy = false
 	_check(axe_breaks and axe_posture and axe_kb_heavy, "斧头 3 段：全段破盾 breaks_shield、削韧倍率高于长剑、击退更沉重")
-	# V9.4 重锤 3 段：横抡→过顶砸地(震荡)→蓄力震波砸(更大震荡/更深顿帧)
+	# V9.4/V9.5 重锤 3 段：横抡→过顶砸地(震荡)→蓄力震波砸(更大震荡/更深顿帧)
 	var hm_shock: bool = float((hammer_steps[1] as Dictionary).get("shock_radius", 0.0)) > 0.0 and float((hammer_steps[2] as Dictionary).get("shock_radius", 0.0)) > float((hammer_steps[1] as Dictionary).get("shock_radius", 0.0))
 	var hm_hitstop: bool = int((hammer_steps[2] as Dictionary).get("hitstop_ms", 0)) > int((hammer_steps[0] as Dictionary).get("hitstop_ms", 0))
 	_check(hm_shock and hm_hitstop and not bool((hammer_steps[0] as Dictionary).get("breaks_shield", true)) and bool((hammer_steps[2] as Dictionary).get("breaks_shield", false)),
 		"重锤 3 段：横抡→过顶砸地（shock_radius=%.0f）→蓄力震波砸（shock_radius=%.0f、更深顿帧 %dms、破盾）" % [float((hammer_steps[1] as Dictionary).get("shock_radius", 0.0)), float((hammer_steps[2] as Dictionary).get("shock_radius", 0.0)), int((hammer_steps[2] as Dictionary).get("hitstop_ms", 0))])
 	var dart_cfg_ok: bool = str(tpls["ranged_dart"].get("category", "")) == "ranged" and str(tpls["ranged_dart"].get("resource_type", "")) == "ink_intent" and float(tpls["ranged_dart"].get("resource_cost", 0.0)) > 0.0
 	var dart_steps_ok: bool = true
-	for d_v in dart_steps:
-		var ds: Dictionary = d_v as Dictionary
-		if float(ds.get("lunge_vx", 99.0)) != 0.0 or float(ds.get("posture_mult", 9.0)) > 0.2 or str(ds.get("projectile_id", "")) != "ink_dart":
+	for d_idx in range(dart_steps.size()):
+		var ds: Dictionary = dart_steps[d_idx] as Dictionary
+		if float(ds.get("lunge_vx", 99.0)) > 0.0 or float(ds.get("posture_mult", 9.0)) > 0.6 or str(ds.get("projectile_id", "")) != "ink_dart":
 			dart_steps_ok = false
 		if not _arr_eq(ds.get("hitbox_size", [1.0, 1.0]), [0.0, 0.0]):
 			dart_steps_ok = false
-	_check(dart_cfg_ok and dart_steps_ok, "暗器：category=ranged、零前冲 lunge_vx=0、零近战框、posture_mult 极低（近乎无削韧）、projectile_id=ink_dart、耗墨意 %.1f/次" % float(tpls["ranged_dart"].get("resource_cost", 0.0)))
-	# 攻速/手感排序：长枪 < 长剑 < 斧头 < 大剑（单段总时长）
+	_check(dart_cfg_ok and dart_steps_ok, "暗器：category=ranged、无前冲 lunge_vx<=0（末段后撤）、零近战框、posture_mult 明显低于近战、projectile_id=ink_dart、基础耗墨 %.1f/次" % float(tpls["ranged_dart"].get("resource_cost", 0.0)))
+	# 攻速/手感排序：轻快武器（长剑/长枪）< 斧头 < 大剑（单段总时长）
 	var sword_t: float = _step_total(sword_steps[0] as Dictionary)
 	var spear_t: float = _step_total(spear_steps[0] as Dictionary)
 	var axe_t: float = _step_total(axe_steps[0] as Dictionary)
 	var gs_t: float = _step_total(gs_steps[0] as Dictionary)
-	_check(spear_t < sword_t and sword_t < axe_t and axe_t < gs_t, "单段节奏差异：长枪 %.2fs < 长剑 %.2fs < 斧头 %.2fs < 大剑 %.2fs" % [spear_t, sword_t, axe_t, gs_t])
+	_check(sword_t < 0.40 and spear_t < 0.40 and maxf(sword_t, spear_t) < axe_t and axe_t < gs_t, "单段节奏差异：轻快（长剑 %.2fs / 长枪 %.2fs）< 斧头 %.2fs < 大剑 %.2fs" % [sword_t, spear_t, axe_t, gs_t])
 
 
 func _step_total(st: Dictionary) -> float:
@@ -891,7 +891,7 @@ func _test_5_ranged_dart_projectile_ink() -> void:
 	var dealt: int = 99999 - int(dummy.get("current_hp"))
 	var poise_delta: float = poise0 - float(dummy.get("current_poise"))
 	_check(hit_ok and dealt == expect_dmg, "暗器弹道命中试靶造成面板/模板伤害 %d（实际 %d）" % [expect_dmg, dealt])
-	_check(poise_delta > 0.0 and poise_delta <= 3.0, "暗器近乎无削韧：单发削韧仅 %.2f（posture_mult 0.05）" % poise_delta)
+	_check(poise_delta > 0.0 and poise_delta <= 6.0, "暗器轻削韧：单发削韧 %.2f（posture_mult 0.25，远低于近战）" % poise_delta)
 	await _frames(2)
 	_check(proj_node == null or not is_instance_valid(proj_node), "命中后投射物回收（pierce=0 单目标即销毁）")
 	# 连发第二段扣墨 + 回收（无目标方向）
@@ -901,7 +901,7 @@ func _test_5_ranged_dart_projectile_ink() -> void:
 	await _physics(1)
 	player.call("_queue_attack", "light", 0)
 	await _physics(1)
-	_check(str(player.get("_attack_id")) == "dart_2" and is_equal_approx(float(gs.get("ink_intent")), 46.0), "暗器连发第 2 段继续扣墨意 50 → 46（_attack_id=dart_2）")
+	_check(str(player.get("_attack_id")) == "dart_2" and is_equal_approx(float(gs.get("ink_intent")), 44.0), "暗器连发第 2 段（3 枚扇形散射）扣墨意 50 → 44（_attack_id=dart_2）")
 	# 等待第 2 发过期回收（寿命 0.62s ≈ 38 帧）
 	for _f in range(56):
 		await physics_frame

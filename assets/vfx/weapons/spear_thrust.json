@@ -1,377 +1,377 @@
 {
- "frames": [
-  {
-   "filename": "spear_thrust_sheet 0",
-   "frame": {
-    "x": 0,
-    "y": 0,
-    "w": 136,
-    "h": 56
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 136,
-    "h": 56
-   },
-   "sourceSize": {
-    "w": 136,
-    "h": 56
-   },
-   "duration": 50,
-   "phase": "windup"
-  },
-  {
-   "filename": "spear_thrust_sheet 1",
-   "frame": {
-    "x": 136,
-    "y": 0,
-    "w": 136,
-    "h": 56
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 136,
-    "h": 56
-   },
-   "sourceSize": {
-    "w": 136,
-    "h": 56
-   },
-   "duration": 50,
-   "phase": "windup"
-  },
-  {
-   "filename": "spear_thrust_sheet 2",
-   "frame": {
-    "x": 272,
-    "y": 0,
-    "w": 136,
-    "h": 56
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 136,
-    "h": 56
-   },
-   "sourceSize": {
-    "w": 136,
-    "h": 56
-   },
-   "duration": 50,
-   "phase": "windup"
-  },
-  {
-   "filename": "spear_thrust_sheet 3",
-   "frame": {
-    "x": 0,
-    "y": 56,
-    "w": 136,
-    "h": 56
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 136,
-    "h": 56
-   },
-   "sourceSize": {
-    "w": 136,
-    "h": 56
-   },
-   "duration": 50,
-   "phase": "active"
-  },
-  {
-   "filename": "spear_thrust_sheet 4",
-   "frame": {
-    "x": 136,
-    "y": 56,
-    "w": 136,
-    "h": 56
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 136,
-    "h": 56
-   },
-   "sourceSize": {
-    "w": 136,
-    "h": 56
-   },
-   "duration": 50,
-   "phase": "active"
-  },
-  {
-   "filename": "spear_thrust_sheet 5",
-   "frame": {
-    "x": 272,
-    "y": 56,
-    "w": 136,
-    "h": 56
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 136,
-    "h": 56
-   },
-   "sourceSize": {
-    "w": 136,
-    "h": 56
-   },
-   "duration": 50,
-   "phase": "freeze"
-  },
-  {
-   "filename": "spear_thrust_sheet 6",
-   "frame": {
-    "x": 0,
-    "y": 112,
-    "w": 136,
-    "h": 56
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 136,
-    "h": 56
-   },
-   "sourceSize": {
-    "w": 136,
-    "h": 56
-   },
-   "duration": 50,
-   "phase": "recovery"
-  },
-  {
-   "filename": "spear_thrust_sheet 7",
-   "frame": {
-    "x": 136,
-    "y": 112,
-    "w": 136,
-    "h": 56
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 136,
-    "h": 56
-   },
-   "sourceSize": {
-    "w": 136,
-    "h": 56
-   },
-   "duration": 50,
-   "phase": "recovery"
-  },
-  {
-   "filename": "spear_thrust_sheet 8",
-   "frame": {
-    "x": 272,
-    "y": 112,
-    "w": 136,
-    "h": 56
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 136,
-    "h": 56
-   },
-   "sourceSize": {
-    "w": 136,
-    "h": 56
-   },
-   "duration": 50,
-   "phase": "recovery"
-  },
-  {
-   "filename": "spear_thrust_sheet 9",
-   "frame": {
-    "x": 0,
-    "y": 168,
-    "w": 136,
-    "h": 56
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 136,
-    "h": 56
-   },
-   "sourceSize": {
-    "w": 136,
-    "h": 56
-   },
-   "duration": 50,
-   "phase": "recovery"
-  }
- ],
- "meta": {
-  "app": "https://github.com/patch-gg/pixelfx",
-  "version": "1",
-  "image": "spear_thrust_sheet.png",
-  "format": "RGBA8888",
-  "size": {
-   "w": 408,
-   "h": 224
-  },
-  "scale": "1",
-  "frameTags": [
-   {
-    "name": "spear_thrust",
-    "from": 0,
-    "to": 9,
-    "direction": "forward"
-   },
-   {
-    "name": "windup",
-    "from": 0,
-    "to": 2,
-    "direction": "forward"
-   },
-   {
-    "name": "active",
-    "from": 3,
-    "to": 4,
-    "direction": "forward"
-   },
-   {
-    "name": "freeze",
-    "from": 5,
-    "to": 5,
-    "direction": "forward"
-   },
-   {
-    "name": "recovery",
-    "from": 6,
-    "to": 9,
-    "direction": "forward"
-   }
+  "frames": [
+    {
+      "filename": "spear_thrust_sheet 0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 136,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 136,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 136,
+        "h": 56
+      },
+      "duration": 50,
+      "phase": "windup"
+    },
+    {
+      "filename": "spear_thrust_sheet 1",
+      "frame": {
+        "x": 136,
+        "y": 0,
+        "w": 136,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 136,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 136,
+        "h": 56
+      },
+      "duration": 50,
+      "phase": "windup"
+    },
+    {
+      "filename": "spear_thrust_sheet 2",
+      "frame": {
+        "x": 272,
+        "y": 0,
+        "w": 136,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 136,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 136,
+        "h": 56
+      },
+      "duration": 50,
+      "phase": "windup"
+    },
+    {
+      "filename": "spear_thrust_sheet 3",
+      "frame": {
+        "x": 0,
+        "y": 56,
+        "w": 136,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 136,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 136,
+        "h": 56
+      },
+      "duration": 50,
+      "phase": "active"
+    },
+    {
+      "filename": "spear_thrust_sheet 4",
+      "frame": {
+        "x": 136,
+        "y": 56,
+        "w": 136,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 136,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 136,
+        "h": 56
+      },
+      "duration": 50,
+      "phase": "active"
+    },
+    {
+      "filename": "spear_thrust_sheet 5",
+      "frame": {
+        "x": 272,
+        "y": 56,
+        "w": 136,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 136,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 136,
+        "h": 56
+      },
+      "duration": 50,
+      "phase": "freeze"
+    },
+    {
+      "filename": "spear_thrust_sheet 6",
+      "frame": {
+        "x": 0,
+        "y": 112,
+        "w": 136,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 136,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 136,
+        "h": 56
+      },
+      "duration": 50,
+      "phase": "recovery"
+    },
+    {
+      "filename": "spear_thrust_sheet 7",
+      "frame": {
+        "x": 136,
+        "y": 112,
+        "w": 136,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 136,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 136,
+        "h": 56
+      },
+      "duration": 50,
+      "phase": "recovery"
+    },
+    {
+      "filename": "spear_thrust_sheet 8",
+      "frame": {
+        "x": 272,
+        "y": 112,
+        "w": 136,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 136,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 136,
+        "h": 56
+      },
+      "duration": 50,
+      "phase": "recovery"
+    },
+    {
+      "filename": "spear_thrust_sheet 9",
+      "frame": {
+        "x": 0,
+        "y": 168,
+        "w": 136,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 136,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 136,
+        "h": 56
+      },
+      "duration": 50,
+      "phase": "recovery"
+    }
   ],
-  "pixelfx": {
-   "id": "ink/spear-thrust",
-   "name": "Ink spear thrust",
-   "fps": 20,
-   "loop": false,
-   "frames": 10,
-   "frameSize": [
-    136,
-    56
-   ],
-   "pivot": [
-    20,
-    34
-   ],
-   "columns": 3,
-   "act": {
-    "windup": 0,
-    "recovery": 0,
-    "onBody": false,
-    "targets": [],
-    "hits": [
-     {
-      "t": 0.12,
-      "freeze": 0.045,
-      "shake": 0.12,
-      "amp": 1,
-      "push": 0
-     }
+  "meta": {
+    "app": "https://github.com/patch-gg/pixelfx",
+    "version": "1",
+    "image": "spear_thrust_sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 408,
+      "h": 224
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "spear_thrust",
+        "from": 0,
+        "to": 9,
+        "direction": "forward"
+      },
+      {
+        "name": "windup",
+        "from": 0,
+        "to": 2,
+        "direction": "forward"
+      },
+      {
+        "name": "active",
+        "from": 3,
+        "to": 4,
+        "direction": "forward"
+      },
+      {
+        "name": "freeze",
+        "from": 5,
+        "to": 5,
+        "direction": "forward"
+      },
+      {
+        "name": "recovery",
+        "from": 6,
+        "to": 9,
+        "direction": "forward"
+      }
     ],
-    "poses": [
-     {
-      "t": 0,
-      "how": "smooth",
-      "pose": {}
-     },
-     {
-      "t": 0.45,
-      "how": "smooth",
-      "pose": {}
-     }
-    ]
-   }
-  },
-  "source": "pixelfx (https://github.com/patch-gg/pixelfx, MIT) custom effect ink/spear-thrust rendered via tools/render.mjs --sheet; V9.3 palette-mapped to Inkfall ink-wash ramp",
-  "license": "MIT (pixelfx core/effects); Inkfall palette mapping and timeline alignment original",
-  "palette": [
-   "#0b0e11",
-   "#151a1e",
-   "#242b2f",
-   "#394348",
-   "#566166",
-   "#7c898e",
-   "#a4b1b5",
-   "#c9d2d0",
-   "#f0e8d6",
-   "#fbf7ec",
-   "#3f6570",
-   "#73a8b8",
-   "#a9cdd6",
-   "#8a5a22",
-   "#d9a441",
-   "#f2cf86",
-   "#7d2a22",
-   "#c23a2b",
-   "#d95a44"
-  ],
-  "alpha_mode": "hard (0 or 255)",
-  "weapon_type": "spear",
-  "vfx_arc_tag": "spear_thrust",
-  "vfx_arc_tags": [
-   "spear_thrust",
-   "spear_sweep"
-  ],
-  "frame_count": 10,
-  "fps": 20,
-  "frame_duration_ms": 50,
-  "frame_size": {
-   "w": 136,
-   "h": 56
-  },
-  "columns": 3,
-  "rows": 4,
-  "pivot": [
-   20,
-   34
-  ],
-  "sheet_path": "res://assets/vfx/weapons/spear_thrust_sheet.png",
-  "meta_path": "res://assets/vfx/weapons/spear_thrust.json",
-  "windup": 0.08,
-  "freeze": 0.048,
-  "recovery": 0.13,
-  "active": 0.1067,
-  "timeline_reference": {
-   "source": "weapon_templates.json combo_steps mean (windup / hitstop_ms→freeze / recovery)",
-   "combo_step_count": 3,
-   "windup": 0.07,
-   "active": 0.097,
-   "freeze": 0.045,
-   "recovery": 0.113
+    "pixelfx": {
+      "id": "ink/spear-thrust",
+      "name": "Ink spear thrust",
+      "fps": 20,
+      "loop": false,
+      "frames": 10,
+      "frameSize": [
+        136,
+        56
+      ],
+      "pivot": [
+        20,
+        34
+      ],
+      "columns": 3,
+      "act": {
+        "windup": 0,
+        "recovery": 0,
+        "onBody": false,
+        "targets": [],
+        "hits": [
+          {
+            "t": 0.12,
+            "freeze": 0.045,
+            "shake": 0.12,
+            "amp": 1,
+            "push": 0
+          }
+        ],
+        "poses": [
+          {
+            "t": 0,
+            "how": "smooth",
+            "pose": {}
+          },
+          {
+            "t": 0.45,
+            "how": "smooth",
+            "pose": {}
+          }
+        ]
+      }
+    },
+    "source": "pixelfx (https://github.com/patch-gg/pixelfx, MIT) custom effect ink/spear-thrust rendered via tools/render.mjs --sheet; V9.3 palette-mapped to Inkfall ink-wash ramp",
+    "license": "MIT (pixelfx core/effects); Inkfall palette mapping and timeline alignment original",
+    "palette": [
+      "#0b0e11",
+      "#151a1e",
+      "#242b2f",
+      "#394348",
+      "#566166",
+      "#7c898e",
+      "#a4b1b5",
+      "#c9d2d0",
+      "#f0e8d6",
+      "#fbf7ec",
+      "#3f6570",
+      "#73a8b8",
+      "#a9cdd6",
+      "#8a5a22",
+      "#d9a441",
+      "#f2cf86",
+      "#7d2a22",
+      "#c23a2b",
+      "#d95a44"
+    ],
+    "alpha_mode": "hard (0 or 255)",
+    "weapon_type": "spear",
+    "vfx_arc_tag": "spear_thrust",
+    "vfx_arc_tags": [
+      "spear_thrust",
+      "spear_sweep"
+    ],
+    "frame_count": 10,
+    "fps": 20,
+    "frame_duration_ms": 50,
+    "frame_size": {
+      "w": 136,
+      "h": 56
+    },
+    "columns": 3,
+    "rows": 4,
+    "pivot": [
+      20,
+      34
+    ],
+    "sheet_path": "res://assets/vfx/weapons/spear_thrust_sheet.png",
+    "meta_path": "res://assets/vfx/weapons/spear_thrust.json",
+    "windup": 0.1233,
+    "freeze": 0.05,
+    "recovery": 0.2,
+    "active": 0.1033,
+    "timeline_reference": {
+      "source": "weapon_templates.json combo_steps mean (windup / hitstop_ms→freeze / recovery)",
+      "combo_step_count": 3,
+      "windup": 0.07,
+      "active": 0.097,
+      "freeze": 0.045,
+      "recovery": 0.113
+    }
   }
- }
 }

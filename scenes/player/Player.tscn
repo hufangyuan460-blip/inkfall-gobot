@@ -23,6 +23,11 @@ z_index = 0
 texture_filter = 1
 centered = false
 
+[node name="HandGripOverlay" type="Sprite2D" parent="WeaponMount"]
+z_index = 2
+texture_filter = 1
+centered = true
+
 [node name="WeaponQualityFx" type="Node2D" parent="WeaponMount"]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]

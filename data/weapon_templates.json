@@ -16,23 +16,23 @@
       "combo_steps": [
         {
           "step_id": "light_1",
-          "windup": 0.07,
-          "active": 0.1,
-          "recovery": 0.12,
+          "windup": 0.08,
+          "active": 0.09,
+          "recovery": 0.14,
           "cancel_window": 0.035,
-          "lunge_vx": 72.0,
+          "lunge_vx": 90.0,
           "hitbox_size": [
-            44.0,
-            44.0
+            46.0,
+            28.0
           ],
           "hitbox_offset": [
-            24.0,
-            -16.0
+            25.0,
+            -18.0
           ],
           "dmg_mult": 1.0,
           "flat_damage": 24.0,
           "posture_mult": 1.0,
-          "hitstop_ms": 42,
+          "hitstop_ms": 40,
           "shake": 2.4,
           "knockback": [
             115.0,
@@ -49,41 +49,45 @@
           "crit_chance": 0.2,
           "crit_mult": 1.65,
           "mount_keys": {
-            "windup_angle": -30,
-            "active_angle": 68,
-            "recovery_angle": 18,
+            "windup_angle": -35.0,
+            "active_angle": 105.0,
+            "recovery_angle": -38.0,
             "windup_offset": [
-              -2,
-              -2
+              0.0,
+              0.0
             ],
             "active_offset": [
-              3,
-              0
+              0.0,
+              0.0
             ],
             "recovery_offset": [
-              0,
-              0
+              0.0,
+              0.0
             ]
-          }
+          },
+          "swing_deg": [
+            -35.0,
+            105.0
+          ]
         },
         {
           "step_id": "light_2",
-          "windup": 0.08,
-          "active": 0.1,
-          "recovery": 0.12,
+          "windup": 0.09,
+          "active": 0.09,
+          "recovery": 0.15,
           "cancel_window": 0.035,
-          "lunge_vx": 88.0,
+          "lunge_vx": 80.0,
           "hitbox_size": [
-            46.0,
-            48.0
+            48.0,
+            34.0
           ],
           "hitbox_offset": [
             26.0,
-            -22.0
+            -24.0
           ],
-          "dmg_mult": 1.0,
+          "dmg_mult": 1.1,
           "flat_damage": 28.0,
-          "posture_mult": 1.15,
+          "posture_mult": 1.1,
           "hitstop_ms": 45,
           "shake": 2.8,
           "knockback": [
@@ -101,42 +105,46 @@
           "crit_chance": 0.24,
           "crit_mult": 1.65,
           "mount_keys": {
-            "windup_angle": 55,
-            "active_angle": -48,
-            "recovery_angle": 18,
+            "windup_angle": 115.0,
+            "active_angle": -60.0,
+            "recovery_angle": -38.0,
             "windup_offset": [
-              2,
-              0
+              0.0,
+              0.0
             ],
             "active_offset": [
-              1,
-              -3
+              0.0,
+              0.0
             ],
             "recovery_offset": [
-              0,
-              0
+              0.0,
+              0.0
             ]
-          }
+          },
+          "swing_deg": [
+            115.0,
+            -60.0
+          ]
         },
         {
           "step_id": "light_3",
-          "windup": 0.09,
-          "active": 0.12,
-          "recovery": 0.16,
+          "windup": 0.13,
+          "active": 0.11,
+          "recovery": 0.22,
           "cancel_window": 0.045,
-          "lunge_vx": 128.0,
+          "lunge_vx": 165.0,
           "hitbox_size": [
-            56.0,
-            46.0
+            62.0,
+            36.0
           ],
           "hitbox_offset": [
             34.0,
-            -16.0
+            -18.0
           ],
-          "dmg_mult": 1.0,
+          "dmg_mult": 1.45,
           "flat_damage": 40.0,
-          "posture_mult": 1.45,
-          "hitstop_ms": 58,
+          "posture_mult": 1.5,
+          "hitstop_ms": 60,
           "shake": 3.8,
           "knockback": [
             200.0,
@@ -153,22 +161,26 @@
           "crit_chance": 0.34,
           "crit_mult": 1.75,
           "mount_keys": {
-            "windup_angle": -36,
-            "active_angle": 86,
-            "recovery_angle": 22,
+            "windup_angle": -80.0,
+            "active_angle": 125.0,
+            "recovery_angle": -38.0,
             "windup_offset": [
-              -3,
-              -2
+              0.0,
+              0.0
             ],
             "active_offset": [
-              8,
-              1
+              0.0,
+              0.0
             ],
             "recovery_offset": [
-              1,
-              0
+              0.0,
+              0.0
             ]
-          }
+          },
+          "swing_deg": [
+            -80.0,
+            125.0
+          ]
         }
       ],
       "air_attack_step": {
@@ -391,42 +403,43 @@
       "meta_path": "res://assets/vfx/weapons/sword_arc.json",
       "frame_count": 10,
       "fps": 20,
-      "windup": 0.08,
-      "freeze": 0.048,
-      "recovery": 0.133,
-      "active": 0.107,
+      "windup": 0.1,
+      "freeze": 0.0483,
+      "recovery": 0.17,
+      "active": 0.0967,
       "mount": {
-        "grip_pivot": [
-          0.5,
-          0.86
+        "target_length_px": 36.0,
+        "mount_scale": 1.0,
+        "idle_angle": -38.0,
+        "guard_angle": -78.0,
+        "guard_offset": [
+          0.0,
+          0.0
         ],
         "hand_offset": [
-          10.0,
-          -18.0
+          9.5,
+          -26.5
         ],
-        "mount_scale": 1.0,
-        "idle_angle": 14.0,
-        "guard_angle": -62.0,
-        "guard_offset": [
-          2.0,
-          -2.0
+        "grip_pivot": [
+          0.23,
+          0.75
         ],
         "fx_anchors": [
           [
-            0.62,
-            0.18
+            0.42,
+            0.0
           ],
           [
-            0.66,
-            0.38
+            0.64,
+            0.0
           ],
           [
-            0.6,
-            0.58
+            0.82,
+            0.0
           ],
           [
-            0.56,
-            0.8
+            0.92,
+            0.0
           ]
         ]
       }
@@ -445,20 +458,20 @@
       "combo_steps": [
         {
           "step_id": "spear_1",
-          "windup": 0.06,
+          "windup": 0.1,
           "active": 0.09,
-          "recovery": 0.1,
-          "cancel_window": 0.03,
-          "lunge_vx": 96.0,
+          "recovery": 0.16,
+          "cancel_window": 0.035,
+          "lunge_vx": 110.0,
           "hitbox_size": [
-            70.4,
-            28.0
+            78.0,
+            16.0
           ],
           "hitbox_offset": [
-            38.0,
-            -18.0
+            42.0,
+            -20.0
           ],
-          "dmg_mult": 1.0,
+          "dmg_mult": 0.95,
           "flat_damage": 20.0,
           "posture_mult": 1.0,
           "hitstop_ms": 40,
@@ -478,33 +491,41 @@
           "crit_chance": 0.2,
           "crit_mult": 1.6,
           "mount_keys": {
-            "windup_angle": -18,
-            "active_angle": 12,
-            "recovery_angle": 10,
+            "windup_angle": 0.0,
+            "active_angle": 0.0,
+            "recovery_angle": -24.0,
             "windup_offset": [
-              -3,
-              -1
+              0.0,
+              0.0
             ],
             "active_offset": [
-              7,
-              0
+              22.0,
+              0.0
             ],
             "recovery_offset": [
-              0,
-              0
+              0.0,
+              0.0
             ]
-          }
+          },
+          "thrust_px": [
+            0.0,
+            22.0
+          ],
+          "swing_deg": [
+            0.0,
+            0.0
+          ]
         },
         {
           "step_id": "spear_2",
-          "windup": 0.08,
-          "active": 0.11,
-          "recovery": 0.13,
+          "windup": 0.11,
+          "active": 0.1,
+          "recovery": 0.18,
           "cancel_window": 0.04,
           "lunge_vx": 70.0,
           "hitbox_size": [
-            78.0,
-            58.0
+            70.0,
+            26.0
           ],
           "hitbox_offset": [
             36.0,
@@ -512,8 +533,8 @@
           ],
           "dmg_mult": 1.05,
           "flat_damage": 22.0,
-          "posture_mult": 1.2,
-          "hitstop_ms": 46,
+          "posture_mult": 1.25,
+          "hitstop_ms": 45,
           "shake": 2.8,
           "knockback": [
             130.0,
@@ -530,42 +551,46 @@
           "crit_chance": 0.22,
           "crit_mult": 1.6,
           "mount_keys": {
-            "windup_angle": -42,
-            "active_angle": 78,
-            "recovery_angle": 14,
+            "windup_angle": 35.0,
+            "active_angle": -25.0,
+            "recovery_angle": -24.0,
             "windup_offset": [
-              -2,
-              -1
+              0.0,
+              0.0
             ],
             "active_offset": [
-              3,
-              2
+              0.0,
+              0.0
             ],
             "recovery_offset": [
-              0,
-              0
+              0.0,
+              0.0
             ]
-          }
+          },
+          "swing_deg": [
+            35.0,
+            -25.0
+          ]
         },
         {
           "step_id": "spear_3",
-          "windup": 0.1,
+          "windup": 0.16,
           "active": 0.12,
-          "recovery": 0.16,
+          "recovery": 0.26,
           "cancel_window": 0.045,
-          "lunge_vx": 124.0,
+          "lunge_vx": 190.0,
           "hitbox_size": [
             94.0,
-            30.0
+            18.0
           ],
           "hitbox_offset": [
             50.0,
-            -18.0
+            -20.0
           ],
-          "dmg_mult": 1.25,
+          "dmg_mult": 1.5,
           "flat_damage": 32.0,
-          "posture_mult": 1.55,
-          "hitstop_ms": 58,
+          "posture_mult": 1.6,
+          "hitstop_ms": 65,
           "shake": 3.8,
           "knockback": [
             195.0,
@@ -582,22 +607,30 @@
           "crit_chance": 0.3,
           "crit_mult": 1.7,
           "mount_keys": {
-            "windup_angle": -26,
-            "active_angle": 16,
-            "recovery_angle": 12,
+            "windup_angle": -5.0,
+            "active_angle": -5.0,
+            "recovery_angle": -24.0,
             "windup_offset": [
-              -4,
-              -1
+              -8.0,
+              0.0
             ],
             "active_offset": [
-              10,
-              0
+              34.0,
+              0.0
             ],
             "recovery_offset": [
-              1,
-              0
+              0.0,
+              0.0
             ]
-          }
+          },
+          "thrust_px": [
+            -8.0,
+            34.0
+          ],
+          "swing_deg": [
+            -5.0,
+            -5.0
+          ]
         }
       ],
       "air_attack_step": {
@@ -714,42 +747,43 @@
       "meta_path": "res://assets/vfx/weapons/spear_thrust.json",
       "frame_count": 10,
       "fps": 20,
-      "windup": 0.08,
-      "freeze": 0.048,
-      "recovery": 0.13,
-      "active": 0.1067,
+      "windup": 0.1233,
+      "freeze": 0.05,
+      "recovery": 0.2,
+      "active": 0.1033,
       "mount": {
-        "grip_pivot": [
-          0.5,
-          0.74
+        "target_length_px": 68.0,
+        "mount_scale": 1.0,
+        "idle_angle": -24.0,
+        "guard_angle": -68.0,
+        "guard_offset": [
+          0.0,
+          0.0
         ],
         "hand_offset": [
-          11.0,
-          -17.0
+          9.5,
+          -26.5
         ],
-        "mount_scale": 1.0,
-        "idle_angle": 9.0,
-        "guard_angle": -74.0,
-        "guard_offset": [
-          2.0,
-          -3.0
+        "grip_pivot": [
+          0.3,
+          0.5
         ],
         "fx_anchors": [
           [
-            0.6,
-            0.1
-          ],
-          [
-            0.38,
-            0.3
-          ],
-          [
             0.55,
-            0.55
+            0.0
           ],
           [
-            0.52,
-            0.72
+            0.72,
+            0.0
+          ],
+          [
+            0.86,
+            0.0
+          ],
+          [
+            0.96,
+            0.0
           ]
         ]
       }
@@ -768,23 +802,23 @@
       "combo_steps": [
         {
           "step_id": "greatsword_1",
-          "windup": 0.16,
-          "active": 0.12,
-          "recovery": 0.22,
+          "windup": 0.22,
+          "active": 0.13,
+          "recovery": 0.28,
           "cancel_window": 0.08,
-          "lunge_vx": 70.0,
+          "lunge_vx": 85.0,
           "hitbox_size": [
-            62.0,
-            58.0
+            72.0,
+            48.0
           ],
           "hitbox_offset": [
-            34.0,
+            38.0,
             -20.0
           ],
-          "dmg_mult": 1.6,
+          "dmg_mult": 1.55,
           "flat_damage": 26.0,
           "posture_mult": 1.8,
-          "hitstop_ms": 68,
+          "hitstop_ms": 70,
           "shake": 5.0,
           "knockback": [
             190.0,
@@ -801,49 +835,53 @@
           "crit_chance": 0.25,
           "crit_mult": 1.8,
           "mount_keys": {
-            "windup_angle": -55,
-            "active_angle": 78,
-            "recovery_angle": 20,
+            "windup_angle": -120.0,
+            "active_angle": 115.0,
+            "recovery_angle": -48.0,
             "windup_offset": [
-              -4,
-              -3
+              0.0,
+              0.0
             ],
             "active_offset": [
-              5,
-              1
+              0.0,
+              0.0
             ],
             "recovery_offset": [
-              1,
-              0
+              0.0,
+              0.0
             ]
-          }
+          },
+          "swing_deg": [
+            -120.0,
+            115.0
+          ]
         },
         {
           "step_id": "greatsword_2",
-          "windup": 0.19,
+          "windup": 0.2,
           "active": 0.14,
-          "recovery": 0.25,
-          "cancel_window": 0.09,
-          "lunge_vx": 96.0,
+          "recovery": 0.3,
+          "cancel_window": 0.08,
+          "lunge_vx": 95.0,
           "hitbox_size": [
             78.0,
-            52.0
+            38.0
           ],
           "hitbox_offset": [
-            34.0,
-            -14.0
+            40.0,
+            -18.0
           ],
-          "dmg_mult": 1.85,
+          "dmg_mult": 1.65,
           "flat_damage": 32.0,
-          "posture_mult": 2.25,
-          "hitstop_ms": 76,
+          "posture_mult": 2.0,
+          "hitstop_ms": 72,
           "shake": 6.0,
           "knockback": [
             230.0,
             -45.0
           ],
           "hyper_armor": true,
-          "breaks_shield": true,
+          "breaks_shield": false,
           "projectile_id": "",
           "animation": "attack1",
           "pose_style": "heavy_sweep",
@@ -853,42 +891,46 @@
           "crit_chance": 0.33,
           "crit_mult": 1.85,
           "mount_keys": {
-            "windup_angle": -60,
-            "active_angle": 95,
-            "recovery_angle": 22,
+            "windup_angle": 130.0,
+            "active_angle": -110.0,
+            "recovery_angle": -48.0,
             "windup_offset": [
-              -4,
-              -2
+              0.0,
+              0.0
             ],
             "active_offset": [
-              6,
-              2
+              0.0,
+              0.0
             ],
             "recovery_offset": [
-              1,
-              0
+              0.0,
+              0.0
             ]
-          }
+          },
+          "swing_deg": [
+            130.0,
+            -110.0
+          ]
         },
         {
           "step_id": "greatsword_3",
-          "windup": 0.22,
+          "windup": 0.28,
           "active": 0.15,
-          "recovery": 0.28,
+          "recovery": 0.36,
           "cancel_window": 0.09,
-          "lunge_vx": 112.0,
+          "lunge_vx": 120.0,
           "hitbox_size": [
-            72.0,
-            64.0
+            76.0,
+            58.0
           ],
           "hitbox_offset": [
-            36.0,
+            40.0,
             -22.0
           ],
-          "dmg_mult": 2.15,
+          "dmg_mult": 2.1,
           "flat_damage": 40.0,
-          "posture_mult": 2.7,
-          "hitstop_ms": 80,
+          "posture_mult": 2.6,
+          "hitstop_ms": 85,
           "shake": 7.4,
           "knockback": [
             270.0,
@@ -905,22 +947,26 @@
           "crit_chance": 0.38,
           "crit_mult": 1.95,
           "mount_keys": {
-            "windup_angle": -75,
-            "active_angle": 82,
-            "recovery_angle": 24,
+            "windup_angle": -155.0,
+            "active_angle": 95.0,
+            "recovery_angle": -48.0,
             "windup_offset": [
-              -5,
-              -5
+              0.0,
+              0.0
             ],
             "active_offset": [
-              8,
-              3
+              0.0,
+              0.0
             ],
             "recovery_offset": [
-              2,
-              0
+              0.0,
+              0.0
             ]
-          }
+          },
+          "swing_deg": [
+            -155.0,
+            95.0
+          ]
         }
       ],
       "air_attack_step": {
@@ -1037,42 +1083,43 @@
       "meta_path": "res://assets/vfx/weapons/greatsword_arc.json",
       "frame_count": 12,
       "fps": 20,
-      "windup": 0.19,
-      "freeze": 0.0747,
-      "recovery": 0.25,
-      "active": 0.1367,
+      "windup": 0.2333,
+      "freeze": 0.0757,
+      "recovery": 0.3133,
+      "active": 0.14,
       "mount": {
-        "grip_pivot": [
-          0.5,
-          0.86
+        "target_length_px": 56.0,
+        "mount_scale": 1.0,
+        "idle_angle": -48.0,
+        "guard_angle": -82.0,
+        "guard_offset": [
+          0.0,
+          0.0
         ],
         "hand_offset": [
-          11.0,
-          -17.0
+          9.5,
+          -26.5
         ],
-        "mount_scale": 1.0,
-        "idle_angle": 15.0,
-        "guard_angle": -70.0,
-        "guard_offset": [
-          2.0,
-          -3.0
+        "grip_pivot": [
+          0.26,
+          0.75
         ],
         "fx_anchors": [
           [
-            0.72,
-            0.16
+            0.38,
+            0.0
           ],
           [
-            0.78,
-            0.4
+            0.58,
+            0.0
           ],
           [
-            0.62,
-            0.6
+            0.76,
+            0.0
           ],
           [
-            0.55,
-            0.15
+            0.9,
+            0.0
           ]
         ]
       }
@@ -1091,23 +1138,23 @@
       "combo_steps": [
         {
           "step_id": "axe_1",
-          "windup": 0.13,
+          "windup": 0.17,
           "active": 0.11,
-          "recovery": 0.2,
+          "recovery": 0.24,
           "cancel_window": 0.06,
-          "lunge_vx": 74.0,
+          "lunge_vx": 75.0,
           "hitbox_size": [
-            54.0,
-            58.0
+            58.0,
+            44.0
           ],
           "hitbox_offset": [
-            28.0,
-            -24.0
+            30.0,
+            -20.0
           ],
           "dmg_mult": 1.35,
           "flat_damage": 20.0,
-          "posture_mult": 1.7,
-          "hitstop_ms": 58,
+          "posture_mult": 1.85,
+          "hitstop_ms": 62,
           "shake": 4.6,
           "knockback": [
             180.0,
@@ -1116,50 +1163,54 @@
           "hyper_armor": false,
           "breaks_shield": true,
           "projectile_id": "",
-          "animation": "attack2",
-          "pose_style": "axe_rise",
+          "animation": "attack1",
+          "pose_style": "axe_swing",
           "sfx_tag": "swing_heavy",
           "sfx_pitch": 0.95,
-          "vfx_arc_tag": "axe_rise",
+          "vfx_arc_tag": "axe_arc",
           "crit_chance": 0.22,
           "crit_mult": 1.75,
           "mount_keys": {
-            "windup_angle": 55,
-            "active_angle": -38,
-            "recovery_angle": 16,
+            "windup_angle": -105.0,
+            "active_angle": 110.0,
+            "recovery_angle": -34.0,
             "windup_offset": [
-              1,
-              1
+              0.0,
+              0.0
             ],
             "active_offset": [
-              2,
-              -3
+              0.0,
+              0.0
             ],
             "recovery_offset": [
-              0,
-              0
+              0.0,
+              0.0
             ]
-          }
+          },
+          "swing_deg": [
+            -105.0,
+            110.0
+          ]
         },
         {
           "step_id": "axe_2",
-          "windup": 0.14,
-          "active": 0.11,
-          "recovery": 0.21,
+          "windup": 0.16,
+          "active": 0.1,
+          "recovery": 0.22,
           "cancel_window": 0.06,
-          "lunge_vx": 82.0,
+          "lunge_vx": 80.0,
           "hitbox_size": [
-            58.0,
-            54.0
+            54.0,
+            46.0
           ],
           "hitbox_offset": [
-            34.0,
-            -14.0
+            28.0,
+            -24.0
           ],
-          "dmg_mult": 1.45,
+          "dmg_mult": 1.3,
           "flat_damage": 23.0,
-          "posture_mult": 1.8,
-          "hitstop_ms": 66,
+          "posture_mult": 1.75,
+          "hitstop_ms": 58,
           "shake": 5.2,
           "knockback": [
             200.0,
@@ -1169,55 +1220,59 @@
           "breaks_shield": true,
           "projectile_id": "",
           "animation": "attack2",
-          "pose_style": "axe_swing",
+          "pose_style": "axe_rise",
           "sfx_tag": "swing_heavy",
           "sfx_pitch": 0.9,
-          "vfx_arc_tag": "axe_arc",
+          "vfx_arc_tag": "axe_rise",
           "crit_chance": 0.25,
           "crit_mult": 1.75,
           "mount_keys": {
-            "windup_angle": -48,
-            "active_angle": 82,
-            "recovery_angle": 18,
+            "windup_angle": 110.0,
+            "active_angle": -85.0,
+            "recovery_angle": -34.0,
             "windup_offset": [
-              -3,
-              -2
+              0.0,
+              0.0
             ],
             "active_offset": [
-              5,
-              2
+              0.0,
+              0.0
             ],
             "recovery_offset": [
-              1,
-              0
+              0.0,
+              0.0
             ]
-          }
+          },
+          "swing_deg": [
+            110.0,
+            -85.0
+          ]
         },
         {
           "step_id": "axe_3",
-          "windup": 0.12,
-          "active": 0.13,
-          "recovery": 0.22,
+          "windup": 0.24,
+          "active": 0.14,
+          "recovery": 0.32,
           "cancel_window": 0.07,
-          "lunge_vx": 100.0,
+          "lunge_vx": 115.0,
           "hitbox_size": [
-            74.0,
-            44.0
+            70.0,
+            46.0
           ],
           "hitbox_offset": [
-            34.0,
-            -12.0
+            36.0,
+            -20.0
           ],
-          "dmg_mult": 1.6,
+          "dmg_mult": 1.85,
           "flat_damage": 27.0,
-          "posture_mult": 2.05,
-          "hitstop_ms": 72,
+          "posture_mult": 2.4,
+          "hitstop_ms": 78,
           "shake": 5.8,
           "knockback": [
             250.0,
             -70.0
           ],
-          "hyper_armor": false,
+          "hyper_armor": true,
           "breaks_shield": true,
           "projectile_id": "",
           "animation": "attack1",
@@ -1228,22 +1283,26 @@
           "crit_chance": 0.32,
           "crit_mult": 1.85,
           "mount_keys": {
-            "windup_angle": -55,
-            "active_angle": 96,
-            "recovery_angle": 20,
+            "windup_angle": -140.0,
+            "active_angle": 130.0,
+            "recovery_angle": -34.0,
             "windup_offset": [
-              -4,
-              -1
+              0.0,
+              0.0
             ],
             "active_offset": [
-              6,
-              1
+              0.0,
+              0.0
             ],
             "recovery_offset": [
-              1,
-              0
+              0.0,
+              0.0
             ]
-          }
+          },
+          "swing_deg": [
+            -140.0,
+            130.0
+          ]
         }
       ],
       "air_attack_step": {
@@ -1360,42 +1419,43 @@
       "meta_path": "res://assets/vfx/weapons/axe_arc.json",
       "frame_count": 10,
       "fps": 20,
-      "windup": 0.13,
-      "freeze": 0.0653,
-      "recovery": 0.21,
+      "windup": 0.19,
+      "freeze": 0.066,
+      "recovery": 0.26,
       "active": 0.1167,
       "mount": {
-        "grip_pivot": [
-          0.48,
-          0.72
+        "target_length_px": 44.0,
+        "mount_scale": 1.0,
+        "idle_angle": -34.0,
+        "guard_angle": -76.0,
+        "guard_offset": [
+          0.0,
+          0.0
         ],
         "hand_offset": [
-          11.0,
-          -18.0
+          9.5,
+          -26.5
         ],
-        "mount_scale": 1.0,
-        "idle_angle": 16.0,
-        "guard_angle": -66.0,
-        "guard_offset": [
-          2.0,
-          -2.0
+        "grip_pivot": [
+          0.26,
+          0.5
         ],
         "fx_anchors": [
           [
-            0.72,
-            0.18
+            0.64,
+            -0.14
+          ],
+          [
+            0.78,
+            0.0
           ],
           [
             0.84,
-            0.42
+            0.12
           ],
           [
-            0.62,
-            0.58
-          ],
-          [
-            0.32,
-            0.6
+            0.7,
+            0.16
           ]
         ]
       }
@@ -1407,17 +1467,17 @@
       "speed_tag": "迅捷",
       "range_tag": "远程",
       "resource_type": "ink_intent",
-      "resource_cost": 4.0,
+      "resource_cost": 3.0,
       "sfx_swing_tag": "sfx.weapon.ranged_dart.cast",
       "sfx_hit_tag": "sfx.weapon.ranged_dart.hit",
       "combo_reset_time": 0.5,
       "combo_steps": [
         {
           "step_id": "dart_1",
-          "windup": 0.06,
+          "windup": 0.07,
           "active": 0.05,
-          "recovery": 0.09,
-          "cancel_window": 0.02,
+          "recovery": 0.12,
+          "cancel_window": 0.03,
           "lunge_vx": 0.0,
           "hitbox_size": [
             0.0,
@@ -1427,9 +1487,9 @@
             0.0,
             0.0
           ],
-          "dmg_mult": 0.45,
+          "dmg_mult": 0.7,
           "flat_damage": 4.0,
-          "posture_mult": 0.05,
+          "posture_mult": 0.25,
           "hitstop_ms": 30,
           "shake": 1.0,
           "knockback": [
@@ -1450,29 +1510,38 @@
           "spread_deg": 0.0,
           "pierce_count": 0,
           "mount_keys": {
-            "windup_angle": -15,
-            "active_angle": 20,
-            "recovery_angle": 8,
+            "windup_angle": -20.0,
+            "active_angle": 25.0,
+            "recovery_angle": -18.0,
             "windup_offset": [
-              -1,
-              -1
+              0.0,
+              0.0
             ],
             "active_offset": [
-              2,
-              0
+              0.0,
+              0.0
             ],
             "recovery_offset": [
-              0,
-              0
+              0.0,
+              0.0
             ]
-          }
+          },
+          "swing_deg": [
+            -20.0,
+            25.0
+          ],
+          "spread_angles": [
+            0.0
+          ],
+          "pierce": false,
+          "ink_cost": 3
         },
         {
           "step_id": "dart_2",
-          "windup": 0.05,
-          "active": 0.05,
-          "recovery": 0.08,
-          "cancel_window": 0.02,
+          "windup": 0.1,
+          "active": 0.06,
+          "recovery": 0.16,
+          "cancel_window": 0.035,
           "lunge_vx": 0.0,
           "hitbox_size": [
             0.0,
@@ -1482,9 +1551,9 @@
             0.0,
             0.0
           ],
-          "dmg_mult": 0.42,
+          "dmg_mult": 0.5,
           "flat_damage": 4.0,
-          "posture_mult": 0.05,
+          "posture_mult": 0.2,
           "hitstop_ms": 30,
           "shake": 1.1,
           "knockback": [
@@ -1501,34 +1570,45 @@
           "vfx_arc_tag": "dart_spread",
           "crit_chance": 0.24,
           "crit_mult": 1.5,
-          "projectile_count": 2,
+          "projectile_count": 3,
           "spread_deg": 16.0,
           "pierce_count": 0,
           "mount_keys": {
-            "windup_angle": -28,
-            "active_angle": 42,
-            "recovery_angle": 10,
+            "windup_angle": -35.0,
+            "active_angle": 35.0,
+            "recovery_angle": -18.0,
             "windup_offset": [
-              -2,
-              -1
+              0.0,
+              0.0
             ],
             "active_offset": [
-              3,
-              1
+              0.0,
+              0.0
             ],
             "recovery_offset": [
-              0,
-              0
+              0.0,
+              0.0
             ]
-          }
+          },
+          "swing_deg": [
+            -35.0,
+            35.0
+          ],
+          "spread_angles": [
+            -8.0,
+            0.0,
+            8.0
+          ],
+          "pierce": false,
+          "ink_cost": 6
         },
         {
           "step_id": "dart_3",
-          "windup": 0.08,
+          "windup": 0.14,
           "active": 0.06,
-          "recovery": 0.13,
-          "cancel_window": 0.03,
-          "lunge_vx": 0.0,
+          "recovery": 0.2,
+          "cancel_window": 0.04,
+          "lunge_vx": -40.0,
           "hitbox_size": [
             0.0,
             0.0
@@ -1537,10 +1617,10 @@
             0.0,
             0.0
           ],
-          "dmg_mult": 0.65,
+          "dmg_mult": 1.25,
           "flat_damage": 8.0,
-          "posture_mult": 0.1,
-          "hitstop_ms": 40,
+          "posture_mult": 0.55,
+          "hitstop_ms": 38,
           "shake": 1.8,
           "knockback": [
             60.0,
@@ -1560,22 +1640,31 @@
           "spread_deg": 0.0,
           "pierce_count": 3,
           "mount_keys": {
-            "windup_angle": -22,
-            "active_angle": 12,
-            "recovery_angle": 10,
+            "windup_angle": -45.0,
+            "active_angle": 20.0,
+            "recovery_angle": -18.0,
             "windup_offset": [
-              -3,
-              -1
+              0.0,
+              0.0
             ],
             "active_offset": [
-              7,
-              0
+              0.0,
+              0.0
             ],
             "recovery_offset": [
-              1,
-              0
+              0.0,
+              0.0
             ]
-          }
+          },
+          "swing_deg": [
+            -45.0,
+            20.0
+          ],
+          "spread_angles": [
+            0.0
+          ],
+          "pierce": true,
+          "ink_cost": 8
         }
       ],
       "air_attack_step": {
@@ -1695,42 +1784,43 @@
       "meta_path": "res://assets/vfx/weapons/dart_glint.json",
       "frame_count": 8,
       "fps": 20,
-      "windup": 0.0633,
-      "freeze": 0.0333,
-      "recovery": 0.1,
-      "active": 0.0533,
+      "windup": 0.1033,
+      "freeze": 0.0327,
+      "recovery": 0.16,
+      "active": 0.0567,
       "mount": {
-        "grip_pivot": [
-          0.5,
-          0.86
+        "target_length_px": 20.0,
+        "mount_scale": 1.0,
+        "idle_angle": -18.0,
+        "guard_angle": -48.0,
+        "guard_offset": [
+          0.0,
+          0.0
         ],
         "hand_offset": [
-          11.0,
-          -17.0
+          9.5,
+          -26.5
         ],
-        "mount_scale": 1.0,
-        "idle_angle": 20.0,
-        "guard_angle": -34.0,
-        "guard_offset": [
-          2.0,
-          -1.0
+        "grip_pivot": [
+          0.12,
+          0.5
         ],
         "fx_anchors": [
           [
-            0.28,
-            0.18
+            0.52,
+            -0.2
           ],
           [
-            0.55,
-            0.12
+            0.76,
+            0.0
           ],
           [
-            0.78,
+            0.52,
             0.2
           ],
           [
-            0.55,
-            0.45
+            0.84,
+            -0.12
           ]
         ]
       }
@@ -1749,24 +1839,24 @@
       "combo_steps": [
         {
           "step_id": "hammer_1",
-          "windup": 0.17,
+          "windup": 0.2,
           "active": 0.12,
-          "recovery": 0.24,
-          "cancel_window": 0.08,
-          "lunge_vx": 64.0,
+          "recovery": 0.28,
+          "cancel_window": 0.07,
+          "lunge_vx": 65.0,
           "hitbox_size": [
-            64.0,
-            50.0
+            58.0,
+            42.0
           ],
           "hitbox_offset": [
-            34.0,
-            -18.0
+            30.0,
+            -20.0
           ],
-          "dmg_mult": 1.65,
+          "dmg_mult": 1.4,
           "flat_damage": 30.0,
           "posture_mult": 2.2,
-          "hitstop_ms": 78,
-          "shake": 5.8,
+          "hitstop_ms": 70,
+          "shake": 5.5,
           "knockback": [
             220.0,
             -70.0
@@ -1782,54 +1872,58 @@
           "crit_chance": 0.24,
           "crit_mult": 1.8,
           "mount_keys": {
-            "windup_angle": -58,
-            "active_angle": 88,
-            "recovery_angle": 22,
+            "windup_angle": -90.0,
+            "active_angle": 105.0,
+            "recovery_angle": -38.0,
             "windup_offset": [
-              -4,
-              -2
+              0.0,
+              0.0
             ],
             "active_offset": [
-              6,
-              1
+              0.0,
+              0.0
             ],
             "recovery_offset": [
-              1,
-              0
+              0.0,
+              0.0
             ]
-          }
+          },
+          "swing_deg": [
+            -90.0,
+            105.0
+          ]
         },
         {
           "step_id": "hammer_2",
-          "windup": 0.2,
+          "windup": 0.24,
           "active": 0.13,
-          "recovery": 0.26,
+          "recovery": 0.32,
           "cancel_window": 0.08,
-          "lunge_vx": 78.0,
+          "lunge_vx": 80.0,
           "hitbox_size": [
-            70.0,
-            56.0
+            62.0,
+            54.0
           ],
           "hitbox_offset": [
-            36.0,
-            -20.0
+            34.0,
+            -18.0
           ],
-          "dmg_mult": 2.05,
+          "dmg_mult": 1.7,
           "flat_damage": 36.0,
-          "posture_mult": 2.6,
-          "hitstop_ms": 88,
-          "shake": 7.2,
+          "posture_mult": 2.7,
+          "hitstop_ms": 80,
+          "shake": 6.8,
           "knockback": [
             250.0,
             -40.0
           ],
           "hyper_armor": true,
-          "breaks_shield": true,
+          "breaks_shield": false,
           "projectile_id": "",
           "shock_radius": 92.0,
-          "shock_dmg_mult": 0.55,
+          "shock_dmg_mult": 0.5,
           "shock_posture_mult": 0.55,
-          "shock_knockback_mult": 0.4,
+          "shock_knockback_mult": 0.45,
           "animation": "attack2",
           "pose_style": "hammer_slam",
           "sfx_tag": "swing_charge",
@@ -1838,43 +1932,47 @@
           "crit_chance": 0.3,
           "crit_mult": 1.85,
           "mount_keys": {
-            "windup_angle": -88,
-            "active_angle": 72,
-            "recovery_angle": 24,
+            "windup_angle": -160.0,
+            "active_angle": 95.0,
+            "recovery_angle": -38.0,
             "windup_offset": [
-              -5,
-              -6
+              0.0,
+              0.0
             ],
             "active_offset": [
-              7,
-              5
+              0.0,
+              0.0
             ],
             "recovery_offset": [
-              2,
-              2
+              0.0,
+              0.0
             ]
-          }
+          },
+          "swing_deg": [
+            -160.0,
+            95.0
+          ]
         },
         {
           "step_id": "hammer_3",
-          "windup": 0.26,
-          "active": 0.15,
-          "recovery": 0.32,
-          "cancel_window": 0.1,
-          "lunge_vx": 90.0,
+          "windup": 0.3,
+          "active": 0.16,
+          "recovery": 0.38,
+          "cancel_window": 0.09,
+          "lunge_vx": 100.0,
           "hitbox_size": [
-            78.0,
-            64.0
+            86.0,
+            52.0
           ],
           "hitbox_offset": [
-            40.0,
-            -22.0
+            42.0,
+            -16.0
           ],
-          "dmg_mult": 2.35,
+          "dmg_mult": 2.15,
           "flat_damage": 44.0,
-          "posture_mult": 3.1,
-          "hitstop_ms": 102,
-          "shake": 8.4,
+          "posture_mult": 3.2,
+          "hitstop_ms": 90,
+          "shake": 8.0,
           "knockback": [
             320.0,
             -80.0
@@ -1883,9 +1981,9 @@
           "breaks_shield": true,
           "projectile_id": "",
           "shock_radius": 138.0,
-          "shock_dmg_mult": 0.75,
-          "shock_posture_mult": 0.7,
-          "shock_knockback_mult": 0.5,
+          "shock_dmg_mult": 0.62,
+          "shock_posture_mult": 0.68,
+          "shock_knockback_mult": 0.55,
           "animation": "attack2",
           "pose_style": "hammer_slam",
           "sfx_tag": "swing_charge",
@@ -1894,22 +1992,26 @@
           "crit_chance": 0.36,
           "crit_mult": 1.95,
           "mount_keys": {
-            "windup_angle": -105,
-            "active_angle": 84,
-            "recovery_angle": 26,
+            "windup_angle": -170.0,
+            "active_angle": 90.0,
+            "recovery_angle": -38.0,
             "windup_offset": [
-              -6,
-              -7
+              0.0,
+              0.0
             ],
             "active_offset": [
-              8,
-              6
+              0.0,
+              0.0
             ],
             "recovery_offset": [
-              2,
-              2
+              0.0,
+              0.0
             ]
-          }
+          },
+          "swing_deg": [
+            -170.0,
+            90.0
+          ]
         }
       ],
       "air_attack_step": {
@@ -2024,42 +2126,43 @@
       "vfx_arc_tags": [
         "hammer_arc"
       ],
-      "windup": 0.21,
-      "freeze": 0.0893,
-      "recovery": 0.2733,
-      "active": 0.1333,
+      "windup": 0.2467,
+      "freeze": 0.08,
+      "recovery": 0.3267,
+      "active": 0.1367,
       "mount": {
-        "grip_pivot": [
-          0.48,
-          0.76
+        "target_length_px": 50.0,
+        "mount_scale": 1.0,
+        "idle_angle": -38.0,
+        "guard_angle": -76.0,
+        "guard_offset": [
+          0.0,
+          0.0
         ],
         "hand_offset": [
-          11.0,
-          -18.0
+          9.5,
+          -26.5
         ],
-        "mount_scale": 1.0,
-        "idle_angle": 15.0,
-        "guard_angle": -68.0,
-        "guard_offset": [
-          2.0,
-          -3.0
+        "grip_pivot": [
+          0.26,
+          0.5
         ],
         "fx_anchors": [
           [
-            0.28,
-            0.18
-          ],
-          [
             0.72,
-            0.2
+            -0.16
           ],
           [
-            0.52,
-            0.36
+            0.82,
+            0.0
           ],
           [
-            0.46,
-            0.64
+            0.78,
+            0.14
+          ],
+          [
+            0.68,
+            0.0
           ]
         ]
       }
@@ -2363,10 +2466,10 @@
       "meta_path": "res://assets/vfx/weapons/sword_arc.json",
       "frame_count": 10,
       "fps": 20,
-      "windup": 0.08,
-      "freeze": 0.048,
-      "recovery": 0.133,
-      "active": 0.107
+      "windup": 0.1,
+      "freeze": 0.0483,
+      "recovery": 0.17,
+      "active": 0.0967
     },
     "spear_thrust": {
       "weapon_type": "spear",
@@ -2380,10 +2483,10 @@
       "meta_path": "res://assets/vfx/weapons/spear_thrust.json",
       "frame_count": 10,
       "fps": 20,
-      "windup": 0.08,
-      "freeze": 0.048,
-      "recovery": 0.13,
-      "active": 0.1067
+      "windup": 0.1233,
+      "freeze": 0.05,
+      "recovery": 0.2,
+      "active": 0.1033
     },
     "spear_sweep": {
       "weapon_type": "spear",
@@ -2397,10 +2500,10 @@
       "meta_path": "res://assets/vfx/weapons/spear_thrust.json",
       "frame_count": 10,
       "fps": 20,
-      "windup": 0.08,
-      "freeze": 0.048,
-      "recovery": 0.13,
-      "active": 0.1067
+      "windup": 0.1233,
+      "freeze": 0.05,
+      "recovery": 0.2,
+      "active": 0.1033
     },
     "greatsword_arc": {
       "weapon_type": "greatsword",
@@ -2413,10 +2516,10 @@
       "meta_path": "res://assets/vfx/weapons/greatsword_arc.json",
       "frame_count": 12,
       "fps": 20,
-      "windup": 0.19,
-      "freeze": 0.0747,
-      "recovery": 0.25,
-      "active": 0.1367
+      "windup": 0.2333,
+      "freeze": 0.0757,
+      "recovery": 0.3133,
+      "active": 0.14
     },
     "axe_arc": {
       "weapon_type": "axe",
@@ -2429,9 +2532,9 @@
       "meta_path": "res://assets/vfx/weapons/axe_arc.json",
       "frame_count": 10,
       "fps": 20,
-      "windup": 0.13,
-      "freeze": 0.0653,
-      "recovery": 0.21,
+      "windup": 0.19,
+      "freeze": 0.066,
+      "recovery": 0.26,
       "active": 0.1167
     },
     "dart_glint": {
@@ -2445,10 +2548,10 @@
       "meta_path": "res://assets/vfx/weapons/dart_glint.json",
       "frame_count": 8,
       "fps": 20,
-      "windup": 0.0633,
-      "freeze": 0.0333,
-      "recovery": 0.1,
-      "active": 0.0533
+      "windup": 0.1033,
+      "freeze": 0.0327,
+      "recovery": 0.16,
+      "active": 0.0567
     },
     "sword_rise": {
       "weapon_type": "sword",
@@ -2461,10 +2564,10 @@
       "meta_path": "res://assets/vfx/weapons/sword_arc.json",
       "frame_count": 10,
       "fps": 20,
-      "windup": 0.08,
-      "freeze": 0.048,
-      "recovery": 0.133,
-      "active": 0.107
+      "windup": 0.1,
+      "freeze": 0.0483,
+      "recovery": 0.17,
+      "active": 0.0967
     },
     "sword_lunge": {
       "weapon_type": "sword",
@@ -2477,10 +2580,10 @@
       "meta_path": "res://assets/vfx/weapons/sword_arc.json",
       "frame_count": 10,
       "fps": 20,
-      "windup": 0.08,
-      "freeze": 0.048,
-      "recovery": 0.133,
-      "active": 0.107
+      "windup": 0.1,
+      "freeze": 0.0483,
+      "recovery": 0.17,
+      "active": 0.0967
     },
     "spear_pierce": {
       "weapon_type": "spear",
@@ -2493,10 +2596,10 @@
       "meta_path": "res://assets/vfx/weapons/spear_thrust.json",
       "frame_count": 10,
       "fps": 20,
-      "windup": 0.08,
-      "freeze": 0.048,
-      "recovery": 0.13,
-      "active": 0.1067
+      "windup": 0.1233,
+      "freeze": 0.05,
+      "recovery": 0.2,
+      "active": 0.1033
     },
     "greatsword_sweep": {
       "weapon_type": "greatsword",
@@ -2509,10 +2612,10 @@
       "meta_path": "res://assets/vfx/weapons/greatsword_arc.json",
       "frame_count": 12,
       "fps": 20,
-      "windup": 0.19,
-      "freeze": 0.0747,
-      "recovery": 0.25,
-      "active": 0.1367
+      "windup": 0.2333,
+      "freeze": 0.0757,
+      "recovery": 0.3133,
+      "active": 0.14
     },
     "greatsword_slam": {
       "weapon_type": "greatsword",
@@ -2525,10 +2628,10 @@
       "meta_path": "res://assets/vfx/weapons/greatsword_arc.json",
       "frame_count": 12,
       "fps": 20,
-      "windup": 0.19,
-      "freeze": 0.0747,
-      "recovery": 0.25,
-      "active": 0.1367
+      "windup": 0.2333,
+      "freeze": 0.0757,
+      "recovery": 0.3133,
+      "active": 0.14
     },
     "axe_rise": {
       "weapon_type": "axe",
@@ -2541,9 +2644,9 @@
       "meta_path": "res://assets/vfx/weapons/axe_arc.json",
       "frame_count": 10,
       "fps": 20,
-      "windup": 0.13,
-      "freeze": 0.0653,
-      "recovery": 0.21,
+      "windup": 0.19,
+      "freeze": 0.066,
+      "recovery": 0.26,
       "active": 0.1167
     },
     "axe_sweep": {
@@ -2557,9 +2660,9 @@
       "meta_path": "res://assets/vfx/weapons/axe_arc.json",
       "frame_count": 10,
       "fps": 20,
-      "windup": 0.13,
-      "freeze": 0.0653,
-      "recovery": 0.21,
+      "windup": 0.19,
+      "freeze": 0.066,
+      "recovery": 0.26,
       "active": 0.1167
     },
     "dart_spread": {
@@ -2573,10 +2676,10 @@
       "meta_path": "res://assets/vfx/weapons/dart_glint.json",
       "frame_count": 8,
       "fps": 20,
-      "windup": 0.0633,
-      "freeze": 0.0333,
-      "recovery": 0.1,
-      "active": 0.0533
+      "windup": 0.1033,
+      "freeze": 0.0327,
+      "recovery": 0.16,
+      "active": 0.0567
     },
     "dart_pierce": {
       "weapon_type": "ranged_dart",
@@ -2589,10 +2692,10 @@
       "meta_path": "res://assets/vfx/weapons/dart_glint.json",
       "frame_count": 8,
       "fps": 20,
-      "windup": 0.0633,
-      "freeze": 0.0333,
-      "recovery": 0.1,
-      "active": 0.0533
+      "windup": 0.1033,
+      "freeze": 0.0327,
+      "recovery": 0.16,
+      "active": 0.0567
     }
   }
 }
