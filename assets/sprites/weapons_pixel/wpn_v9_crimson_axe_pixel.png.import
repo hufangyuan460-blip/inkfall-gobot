@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cy4r8q60l46se"
-path="res://.godot/imported/mount_spear.png-275eb100bd702c5fdf6db8b3ae2371cb.ctex"
+uid="uid://q6vhbpetx3vd"
+path="res://.godot/imported/wpn_v9_crimson_axe_pixel.png-8492b50752258574937d367ba5df77c9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/weapons/mount_spear.png"
-dest_files=["res://.godot/imported/mount_spear.png-275eb100bd702c5fdf6db8b3ae2371cb.ctex"]
+source_file="res://assets/sprites/weapons_pixel/wpn_v9_crimson_axe_pixel.png"
+dest_files=["res://.godot/imported/wpn_v9_crimson_axe_pixel.png-8492b50752258574937d367ba5df77c9.ctex"]
 
 [params]
 

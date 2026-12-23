@@ -442,6 +442,29 @@
             0.0
           ]
         ]
+      },
+      "sfx_guard_tag": "sfx.weapon.sword.swing",
+      "sfx_fallback_pool": "swing_light",
+      "sfx_extra_hit_pool": "hit_heavy_thud",
+      "sfx_crit_pool": "hit_crit_metal",
+      "orientation": {
+        "grip_end": "-x",
+        "tip_end": "+x",
+        "edge_normal_local": [
+          0.0,
+          1.0
+        ],
+        "back_angle": 145.0,
+        "back_anchor_offset": [
+          2.0,
+          -1.0
+        ],
+        "stow_mode": "back",
+        "hilt_protrude_px": [
+          6.0,
+          10.0
+        ],
+        "carry": "diagonal_back"
       }
     },
     {
@@ -786,6 +809,25 @@
             0.0
           ]
         ]
+      },
+      "sfx_guard_tag": "sfx.weapon.spear.swing",
+      "sfx_fallback_pool": "swing_light",
+      "sfx_extra_hit_pool": "hit_heavy_thud",
+      "sfx_crit_pool": "hit_crit_metal",
+      "orientation": {
+        "grip_end": "-x",
+        "tip_end": "+x",
+        "edge_normal_local": [
+          1.0,
+          0.0
+        ],
+        "back_angle": -45.0,
+        "back_anchor_offset": [
+          -4.0,
+          16.0
+        ],
+        "stow_mode": "back",
+        "carry": "diagonal_back_head_up"
       }
     },
     {
@@ -1122,6 +1164,29 @@
             0.0
           ]
         ]
+      },
+      "sfx_guard_tag": "sfx.weapon.greatsword.swing",
+      "sfx_fallback_pool": "swing_heavy",
+      "sfx_extra_hit_pool": "hit_heavy_thud",
+      "sfx_crit_pool": "hit_crit_metal",
+      "orientation": {
+        "grip_end": "-x",
+        "tip_end": "+x",
+        "edge_normal_local": [
+          0.0,
+          1.0
+        ],
+        "back_angle": 135.0,
+        "back_anchor_offset": [
+          4.0,
+          1.0
+        ],
+        "stow_mode": "back",
+        "hilt_protrude_px": [
+          6.0,
+          10.0
+        ],
+        "carry": "diagonal_back"
       }
     },
     {
@@ -1458,6 +1523,25 @@
             0.16
           ]
         ]
+      },
+      "sfx_guard_tag": "sfx.weapon.axe.swing",
+      "sfx_fallback_pool": "swing_charge",
+      "sfx_extra_hit_pool": "",
+      "sfx_crit_pool": "",
+      "orientation": {
+        "grip_end": "-x",
+        "tip_end": "+x",
+        "edge_normal_local": [
+          1.0,
+          0.0
+        ],
+        "back_angle": -45.0,
+        "back_anchor_offset": [
+          -3.0,
+          20.0
+        ],
+        "stow_mode": "back",
+        "carry": "diagonal_back_head_up"
       }
     },
     {
@@ -1823,6 +1907,25 @@
             -0.12
           ]
         ]
+      },
+      "sfx_guard_tag": "sfx.weapon.ranged_dart.cast",
+      "sfx_fallback_pool": "dash_whoosh",
+      "sfx_extra_hit_pool": "hit_heavy_thud",
+      "sfx_crit_pool": "hit_crit_metal",
+      "orientation": {
+        "grip_end": "-x",
+        "tip_end": "+x",
+        "edge_normal_local": [
+          1.0,
+          0.0
+        ],
+        "back_angle": -25.0,
+        "back_anchor_offset": [
+          -14.0,
+          20.0
+        ],
+        "stow_mode": "waist",
+        "carry": "waist_tuck"
       }
     },
     {
@@ -2165,6 +2268,25 @@
             0.0
           ]
         ]
+      },
+      "sfx_guard_tag": "sfx.weapon.hammer.swing",
+      "sfx_fallback_pool": "swing_charge",
+      "sfx_extra_hit_pool": "",
+      "sfx_crit_pool": "",
+      "orientation": {
+        "grip_end": "-x",
+        "tip_end": "+x",
+        "edge_normal_local": [
+          1.0,
+          0.0
+        ],
+        "back_angle": -45.0,
+        "back_anchor_offset": [
+          -3.0,
+          20.0
+        ],
+        "stow_mode": "back",
+        "carry": "diagonal_back_head_up"
       }
     }
   ],

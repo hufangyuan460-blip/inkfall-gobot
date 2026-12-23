@@ -1,7 +1,7 @@
 {
   "version": 1,
   "schema": "sfx_config_v1",
-  "notes": "V8.2 10 条锁定真实录音（11 槽，stagger/death 共用 mojia_death_cave.ogg）+ 7 热替换预留槽；全部 48kHz OGG；零合成波、Boss 墨蛟槽零金属刀剑池。 V9.2 新增 10 个武器独立音效槽（sfx.weapon.*，真实 CC0 回退 + pending_file 热替换路径）。 V9.4 新增 sfx.weapon.hammer.swing/hit 独立重锤槽（重物破风 swing-charge + 沉重钝击 hit-heavy-thud 真实 CC0 回退；零剑声/零合成）。",
+  "notes": "V8.2 10 条锁定真实录音（11 槽，stagger/death 共用 mojia_death_cave.ogg）+ 7 热替换预留槽；全部 48kHz OGG；零合成波、Boss 墨蛟槽零金属刀剑池。 V9.2 新增 10 个武器独立音效槽（sfx.weapon.*，真实 CC0 回退 + pending_file 热替换路径）。 V9.4 新增 sfx.weapon.hammer.swing/hit 独立重锤槽（重物破风 swing-charge + 沉重钝击 hit-heavy-thud 真实 CC0 回退；零剑声/零合成）。 V9.6: sfx.weapon.axe.swing 回退改为专属重型斧风 axe-whoosh-*（源自 CC0 重型 whoosh），与长剑/大剑/重锤槽文件零重叠。",
   "locked_file_count": 10,
   "locked_slot_count": 11,
   "reserved_slot_count": 7,
@@ -754,21 +754,21 @@
       "todo": "将 pending_file 替换为定制真实 CC0 OGG（48kHz），缺失期间走真实 CC0 回退+音高/增益区分"
     },
     "sfx.weapon.axe.swing": {
-      "path": "res://assets/audio/sfx/swing-heavy-1.ogg",
+      "path": "res://assets/audio/sfx/axe-whoosh-1.ogg",
       "paths": [
         "res://assets/audio/sfx_custom/sfx_weapon_axe_swing.ogg",
-        "res://assets/audio/sfx/swing-heavy-1.ogg",
-        "res://assets/audio/sfx/swing-heavy-2.ogg",
-        "res://assets/audio/sfx/swing-heavy-3.ogg",
-        "res://assets/audio/sfx/swing-heavy-4.ogg"
+        "res://assets/audio/sfx/axe-whoosh-1.ogg",
+        "res://assets/audio/sfx/axe-whoosh-2.ogg",
+        "res://assets/audio/sfx/axe-whoosh-3.ogg",
+        "res://assets/audio/sfx/axe-whoosh-4.ogg"
       ],
       "pending_file": "res://assets/audio/sfx_custom/sfx_weapon_axe_swing.ogg",
-      "fallback_path": "res://assets/audio/sfx/swing-heavy-1.ogg",
+      "fallback_path": "res://assets/audio/sfx/axe-whoosh-1.ogg",
       "fallback_paths": [
-        "res://assets/audio/sfx/swing-heavy-1.ogg",
-        "res://assets/audio/sfx/swing-heavy-2.ogg",
-        "res://assets/audio/sfx/swing-heavy-3.ogg",
-        "res://assets/audio/sfx/swing-heavy-4.ogg"
+        "res://assets/audio/sfx/axe-whoosh-1.ogg",
+        "res://assets/audio/sfx/axe-whoosh-2.ogg",
+        "res://assets/audio/sfx/axe-whoosh-3.ogg",
+        "res://assets/audio/sfx/axe-whoosh-4.ogg"
       ],
       "pitch_min": 0.7,
       "pitch_max": 0.76,
@@ -780,17 +780,17 @@
       "trim_start_sec": 0.0,
       "trim_duration_sec": 0.0,
       "source": {
-        "site": "opengameart",
-        "author": "StarNinjas / MedicineStorm",
-        "title": "20 Sword Sound Effects (Attacks and Clashes)",
+        "site": "freesound",
+        "author": "Qvantor",
+        "title": "Whoosh Deep Heavy (877977) — pitch/trim derivatives per V7.3 real-CC0 mastering",
         "license": "CC0 1.0",
-        "url": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes"
+        "url": "https://freesound.org/people/Qvantor/sounds/877977/"
       },
       "category": "weapon",
       "status": "pending_custom_fallback_cc0",
       "reserved": false,
-      "hot_swap": "pending_file 就位优先加载；缺失回退 fallback_paths 现有真实 CC0 录音（零合成）",
-      "todo": "将 pending_file 替换为定制真实 CC0 OGG（48kHz），缺失期间走真实 CC0 回退+音高/增益区分"
+      "hot_swap": "pending_file 热替换优先加载；缺失时回退 fallback_paths 的专属重型斧风真实 CC0 录音（axe-whoosh-1..4，零剑/刃/金属音、零合成）",
+      "todo": "待 pending_file 替换为锁定真实 CC0 OGG（48kHz，重型斧风）；缺失期间回退真实 CC0 重型谁风（非轻剑声、非金属斩击）"
     },
     "sfx.weapon.axe.hit": {
       "path": "res://assets/audio/sfx/hit-heavy-thud-1.ogg",

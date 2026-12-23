@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://yjr6jjffm2lg"
-path="res://.godot/imported/mount_greatsword.png-28e3be5603ba08988dfbeb61f41715c1.ctex"
+uid="uid://dwumvhardlnap"
+path="res://.godot/imported/wpn_ch1_warhammer_pixel.png-0f18fe6e77fd10a9f970b63bb9719645.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/weapons/mount_greatsword.png"
-dest_files=["res://.godot/imported/mount_greatsword.png-28e3be5603ba08988dfbeb61f41715c1.ctex"]
+source_file="res://assets/sprites/weapons_pixel/wpn_ch1_warhammer_pixel.png"
+dest_files=["res://.godot/imported/wpn_ch1_warhammer_pixel.png-0f18fe6e77fd10a9f970b63bb9719645.ctex"]
 
 [params]
 

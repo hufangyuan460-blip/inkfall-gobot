@@ -1704,7 +1704,7 @@ func _test_9_npc_contrast() -> void:
 	var out_txt: String = ""
 	for s_v in out_arr:
 		out_txt += str(s_v)
-	_check(rc == 0 and out_txt.contains("SUMMARY: 31 items, ALL PASS"), "normalize_pixel_art.py --check 幂等校验全部 31 项 PASS（含 V8.1 引魂灯 + V9.2 双态石碑，rc=%d）" % rc)
+	_check(rc == 0 and out_txt.contains("SUMMARY: 43 items, ALL PASS"), "normalize_pixel_art.py --check 幂等校验全部 43 项 PASS（含 V8.1 引魂灯 + V9.2 双态石碑，rc=%d）" % rc)
 	for rel in ["assets/sprites/bosses_npcs/npc_blacksmith.png", "assets/sprites/bosses_npcs/npc_blind_musician.png"]:
 		var img: Image = Image.load_from_file(ProjectSettings.globalize_path("res://" + rel))
 		_check(img != null and img.get_height() == 44 and img.get_width() >= 30, "%s 像素硬标尺 44px（%dx%d）" % [rel.get_file(), img.get_width() if img != null else 0, img.get_height() if img != null else 0])

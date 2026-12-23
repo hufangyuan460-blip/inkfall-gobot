@@ -20,7 +20,10 @@
 from __future__ import annotations
 
 import argparse
+import colorsys
 import hashlib
+import json
+import math
 import shutil
 import sys
 from pathlib import Path
@@ -119,25 +122,6 @@ SINGLE_TARGETS = {
     "props/exploration/tattered_banner.png": {
         "target": 52, "tol": 2, "luma_cap": 184, "desat": 0.34, "shadow": 0.38,
     },
-    # V9.4 手持武器像素贴图（透明硬边 alpha ≤28 色，握持比例经 WeaponMount 缩放到主角）
-    "weapons/mount_sword.png": {
-        "target": 39, "tol": 1, "quantize": False,
-    },
-    "weapons/mount_spear.png": {
-        "target": 70, "tol": 1, "quantize": False,
-    },
-    "weapons/mount_greatsword.png": {
-        "target": 58, "tol": 1, "quantize": False,
-    },
-    "weapons/mount_axe.png": {
-        "target": 44, "tol": 1, "quantize": False,
-    },
-    "weapons/mount_hammer.png": {
-        "target": 54, "tol": 1, "quantize": False,
-    },
-    "weapons/mount_dart.png": {
-        "target": 20, "tol": 1, "quantize": False,
-    },
     # V8.1 引魂灯：像素化到 56px 主角同款 texel 密度（52~58），暖琥珀高对比
     # 兜底：由现有 shrine-lamp-prop.png 亮灯半幅派生（不冒充 v2）；v2 到图后热替换覆写
     "props/shrine-lamp-fallback-lit.png": {
@@ -148,6 +132,34 @@ SINGLE_TARGETS = {
         "optional": True,
     },
 }
+
+# ---- V9.6 手持/背负武器统一像素化管线 ----
+# 唯一来源：assets/sprites/ui/icons/gear/<背包 icon_path>（保留轮廓/标志色相），
+# 旋转到统一水平朝向（握柄 -x / 尖端与武器头 +x）、NEAREST 硬缩放到 1:1 主角世界像素比例、
+# 冷灰水墨色板量化（保留标志色相）+ 1px 深墨外描边 → assets/sprites/weapons_pixel/<weapon_id>_pixel.png
+WEAPON_PIXEL_OUTLINE = (13, 16, 20)  # #0d1014 深墨外描边
+WEAPON_PIXEL_BASE_COLORS = 23        # + 1 描边色 = ≤24 色（≤ PALETTE_COLORS 28）
+WEAPON_PIXEL_SPECS = [
+    # (weapon_id, source rel to assets/sprites, target long-axis px, tol, source diagonal->horizontal cw deg)
+    ("wpn_ch1_nameless_sword", "ui/icons/gear/icon_iron_sword.png", 38, 1, 45),
+    ("wpn_ch1_bamboo_blade", "ui/icons/gear/icon_bamboo_blade.png", 38, 1, 45),
+    ("wpn_ch1_xuanmo_greatsword", "ui/icons/gear/icon_heavy_sword.png", 52, 1, 45),
+    ("wpn_ch1_bridge_remnant", "ui/icons/gear/icon_bridge_remnant.png", 52, 1, 45),
+    ("wpn_ch1_patrol_spear", "ui/icons/gear/weapon_sheet_r1_c3.png", 62, 1, 0),
+    ("wpn_ch1_halberd", "ui/icons/gear/weapon_sheet_r2_c1.png", 62, 1, 0),
+    ("wpn_ch1_warhammer", "ui/icons/gear/weapon_sheet_r2_c3.png", 42, 1, 0),
+    ("wpn_v9_iron_greatsword", "ui/icons/gear/weapon_sheet_r1_c1.png", 52, 1, 0),
+    ("wpn_v9_iron_axe", "ui/icons/gear/icon_axe_iron.png", 44, 1, 0),
+    ("wpn_v9_iron_hammer", "ui/icons/gear/weapon_sheet_r2_c3.png", 42, 1, 0),
+    ("wpn_v9_breaker_axe", "ui/icons/gear/icon_axe_breaker.png", 44, 1, 0),
+    ("wpn_v9_crimson_axe", "ui/icons/gear/icon_axe_crimson.png", 44, 1, 0),
+    ("wpn_v9_bamboo_dart", "ui/icons/gear/weapon_sheet_r2_c4.png", 20, 1, 0),
+    ("wpn_v9_ink_dart", "ui/icons/gear/icon_dart_ink.png", 20, 1, 0),
+    ("wpn_v9_frost_dart", "ui/icons/gear/icon_dart_frost.png", 20, 1, 0),
+    ("wpn_v9_crimson_dart", "ui/icons/gear/icon_dart_crimson.png", 20, 1, 0),
+    ("wpn_v9_crimson_sword", "ui/icons/gear/weapon_sheet_r1_c2.png", 38, 1, 0),
+    ("wpn_v9_crimson_spear", "ui/icons/gear/weapon_sheet_r1_c4.png", 62, 1, 0),
+]
 
 # 墨蛟 4 帧横向 sheet：只读源（原 sheet 的只读副本）→ 输出新的运行期像素 sheet
 MOJIA_SOURCE = SOURCES / "boss" / "boss-mojia-source.png"
@@ -297,6 +309,311 @@ def quantize_and_tint(rgba: Image.Image, colors: int, luma_cap: float, desat: fl
             r, g, b = opaque_colors[ordinal]
         out_px[x, y] = (r, g, b, 255)
     return out
+
+
+def _weapon_items_by_id() -> dict:
+    """读取 data/items.json 用于强校验 _pixel.png 与背包图标/装备字段的一致性（只读）。"""
+    path = ROOT / "data" / "items.json"
+    if not path.exists():
+        return {}
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    out = {}
+    for it in doc.get("items", []):
+        if isinstance(it, dict) and str(it.get("slot", "")) == "weapon":
+            out[str(it.get("id", ""))] = it
+    return out
+
+
+def _weapon_fit_max_exact(rgba: Image.Image, target_max: int) -> Image.Image:
+    """裁剪透明边后以 NEAREST 硬缩放到 max(w,h) == target_max（迭代收紧边界）。"""
+    work = binarize_alpha(rgba)
+    for _ in range(6):
+        bb = work.getchannel("A").getbbox()
+        if bb is None:
+            return work
+        work = work.crop(bb)
+        m = max(work.size)
+        if m == target_max:
+            break
+        scale = float(target_max) / float(max(1, m))
+        nw = max(1, int(round(work.width * scale)))
+        nh = max(1, int(round(work.height * scale)))
+        work = work.resize((nw, nh), Image.Resampling.NEAREST)
+    work = binarize_alpha(work)
+    bb = work.getchannel("A").getbbox()
+    if bb is not None and bb != (0, 0, work.width, work.height):
+        work = work.crop(bb)
+    return work
+
+
+def _weapon_map_color(rgb: tuple[int, int, int]) -> tuple[int, int, int]:
+    """冷灰水墨色板映射：低饱和金属/石质向冷墨灰收敛（对齐 56px 主角），保留高饱和标志色相。"""
+    r, g, b = (float(v) for v in rgb)
+    h, s, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+    if s < 0.20:
+        luma = 0.299 * r + 0.587 * g + 0.114 * b
+        nl = max(20.0, min(172.0, 18.0 + luma * 0.74))
+        rr, gg, bb = nl * 0.93, nl * 1.00, nl * 1.08
+    else:
+        rr, gg, bb = colorsys.hsv_to_rgb(h, min(0.82, s * 0.78), min(0.80, v * 0.84))
+        rr *= 255.0
+        gg *= 255.0
+        bb *= 255.0
+    return (
+        max(0, min(255, int(round(rr)))),
+        max(0, min(255, int(round(gg)))),
+        max(0, min(255, int(round(bb)))),
+    )
+
+
+def _weapon_quantize(rgba: Image.Image, max_colors: int) -> Image.Image:
+    """硬边 alpha + 中位切分 ≤max_colors + 冷灰水墨映射（保留标志色相），确定性无抖动。"""
+    w, h = rgba.size
+    src = rgba.load()
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    coords = []
+    colors = []
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = src[x, y]
+            if a >= 128:
+                coords.append((x, y))
+                colors.append((int(r), int(g), int(b)))
+    if not colors:
+        return out
+    k = max(1, min(max_colors, len(set(colors))))
+    tmp = Image.new("RGB", (len(colors), 1))
+    tmp.putdata(colors)
+    q = tmp.quantize(colors=k, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    qpx = q.load()
+    pal = q.getpalette() or []
+    mapped = {}
+    for idx in range(max(1, len(pal) // 3)):
+        c = (pal[idx * 3], pal[idx * 3 + 1], pal[idx * 3 + 2])
+        mapped[idx] = _weapon_map_color(c)
+    op = out.load()
+    for n, (x, y) in enumerate(coords):
+        pi = qpx[n, 0]
+        rr, gg, bb = mapped.get(pi, colors[n])
+        op[x, y] = (rr, gg, bb, 255)
+    return out
+
+
+def _weapon_add_outline(rgba: Image.Image, outline_rgb: tuple[int, int, int]) -> Image.Image:
+    """统一 1px 深墨 4 邻域像素外描边。"""
+    w, h = rgba.size
+    out = Image.new("RGBA", (w + 2, h + 2), (0, 0, 0, 0))
+    out.alpha_composite(rgba, (1, 1))
+    base = out.copy()
+    bp = base.load()
+    op = out.load()
+    ow, oh = out.size
+    for y in range(oh):
+        for x in range(ow):
+            if bp[x, y][3] >= 128:
+                continue
+            near = ((x > 0 and bp[x - 1, y][3] >= 128) or (x + 1 < ow and bp[x + 1, y][3] >= 128)
+                    or (y > 0 and bp[x, y - 1][3] >= 128) or (y + 1 < oh and bp[x, y + 1][3] >= 128))
+            if near:
+                op[x, y] = (outline_rgb[0], outline_rgb[1], outline_rgb[2], 255)
+    return out
+
+
+def _weapon_render(src_path: Path, target: int, rotate_cw: int) -> Image.Image:
+    """源背包图标 -> 统一水平朝向（握柄 -x / 尖端 +x）-> NEAREST 硬缩放 -> 色板量化 -> 1px 深墨描边。"""
+    im = Image.open(src_path).convert("RGBA")
+    im = binarize_alpha(im)
+    bb = im.getchannel("A").getbbox()
+    if bb is None:
+        raise ValueError(f"empty alpha icon: {src_path}")
+    im = im.crop(bb)
+    if rotate_cw:
+        im = im.rotate(-int(rotate_cw), expand=True, resample=Image.Resampling.NEAREST)
+        im = binarize_alpha(im)
+        bb2 = im.getchannel("A").getbbox()
+        if bb2 is None:
+            raise ValueError(f"empty alpha after rotate: {src_path}")
+        im = im.crop(bb2)
+    body = _weapon_fit_max_exact(im, max(4, int(target) - 2))
+    quant = _weapon_quantize(body, WEAPON_PIXEL_BASE_COLORS)
+    return _weapon_add_outline(quant, WEAPON_PIXEL_OUTLINE)
+
+
+def _weapon_map_grip_pivot(src_path: Path, grip_src: list, rotate_cw: int, final_img: Image.Image):
+    """把 items.json 的背包 grip_pivot_px 经同一裁边/旋转/缩放映射到 _pixel.png 像素坐标，并吸附到最近实心像素。"""
+    im = Image.open(src_path).convert("RGBA")
+    im = binarize_alpha(im)
+    bb = im.getchannel("A").getbbox()
+    if bb is None:
+        return None
+    crop = im.crop(bb)
+    gx = int(round(float(grip_src[0]) - bb[0]))
+    gy = int(round(float(grip_src[1]) - bb[1]))
+    marker = Image.new("L", crop.size, 0)
+    for dy in range(-2, 3):
+        for dx in range(-2, 3):
+            x = gx + dx
+            y = gy + dy
+            if 0 <= x < crop.width and 0 <= y < crop.height:
+                marker.putpixel((x, y), 255)
+    if rotate_cw:
+        crop = binarize_alpha(crop.rotate(-int(rotate_cw), expand=True, resample=Image.Resampling.NEAREST))
+        bb2 = crop.getchannel("A").getbbox()
+        if bb2 is None:
+            return None
+        crop = crop.crop(bb2)
+        marker = marker.rotate(-int(rotate_cw), expand=True, resample=Image.Resampling.NEAREST).crop(bb2)
+    bb3 = crop.getchannel("A").getbbox()
+    if bb3 is not None and bb3 != (0, 0, crop.width, crop.height):
+        crop = crop.crop(bb3)
+        marker = marker.crop(bb3)
+    mw, mh = crop.size
+    mp = marker.load()
+    sx = 0.0
+    sy = 0.0
+    cnt = 0
+    for y in range(mh):
+        for x in range(mw):
+            if mp[x, y] >= 128:
+                sx += float(x)
+                sy += float(y)
+                cnt += 1
+    if cnt <= 0:
+        return None
+    mx = sx / float(cnt)
+    my = sy / float(cnt)
+    bw = final_img.width - 2
+    bh = final_img.height - 2
+    fx = float(bw) / float(max(1, mw))
+    fy = float(bh) / float(max(1, mh))
+    bx = int(round(1.0 + mx * fx))
+    by = int(round(1.0 + my * fy))
+    fp = final_img.load()
+    for rad in range(0, 5):
+        for dy in range(-rad, rad + 1):
+            for dx in range(-rad, rad + 1):
+                if max(abs(dx), abs(dy)) != rad:
+                    continue
+                x = bx + dx
+                y = by + dy
+                if 0 <= x < final_img.width and 0 <= y < final_img.height and fp[x, y][3] >= 255:
+                    return (x, y)
+    return None
+
+
+def _weapon_outline_ok(im: Image.Image, outline_rgb: tuple[int, int, int]) -> bool:
+    """校验硬边 alpha + 轮廓边界 1px 全为深墨描边色。"""
+    w, h = im.size
+    px = im.load()
+    outline_found = 0
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a not in (0, 255):
+                return False
+            if a == 0:
+                continue
+            edge = x == 0 or y == 0 or x == w - 1 or y == h - 1
+            if not edge:
+                edge = (px[x - 1, y][3] == 0 or px[x + 1, y][3] == 0
+                        or px[x, y - 1][3] == 0 or px[x, y + 1][3] == 0)
+            if edge:
+                if (r, g, b) != outline_rgb:
+                    return False
+                outline_found += 1
+    return outline_found > 0
+
+
+def process_weapon_pixel(wid: str, source_rel: str, target: int, tol: int, rotate_cw: int, write: bool) -> dict:
+    rel = f"weapons_pixel/{wid}_pixel.png"
+    runtime = SPRITES / rel
+    src_path = SPRITES / source_rel
+    items_map = _weapon_items_by_id()
+    item = items_map.get(wid, {})
+    expected_icon = "res://assets/sprites/" + source_rel
+    expected_pixel = "res://assets/sprites/" + rel
+    reasons = []
+    rendered = None
+    if not src_path.exists():
+        reasons.append(f"missing_source:{source_rel}")
+    else:
+        try:
+            rendered = _weapon_render(src_path, target, rotate_cw)
+        except Exception as exc:
+            reasons.append(f"render_error:{exc}")
+    if write and rendered is not None:
+        runtime.parent.mkdir(parents=True, exist_ok=True)
+        rendered.save(runtime, format="PNG", optimize=False)
+    pivot_expected = None
+    if rendered is not None:
+        grip_src = item.get("grip_pivot_px", None)
+        if isinstance(grip_src, list) and len(grip_src) >= 2:
+            pivot_expected = _weapon_map_grip_pivot(src_path, grip_src, rotate_cw, rendered)
+    if not runtime.exists():
+        return {
+            "path": rel, "size": "-", "actual": "missing", "target": target, "tol": tol,
+            "ok": False, "colors": 0, "reason": ",".join(reasons) or "missing_runtime",
+            "pivot": pivot_expected,
+        }
+    im = Image.open(runtime).convert("RGBA")
+    bb = im.getchannel("A").getbbox()
+    actual = max(im.size) if bb is not None else 0
+    opaque_colors = set()
+    px = im.load()
+    alpha_ok = True
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a not in (0, 255):
+                alpha_ok = False
+            if a == 255:
+                opaque_colors.add((r, g, b))
+    color_count = len(opaque_colors)
+    ok = abs(int(actual) - int(target)) <= int(tol)
+    if color_count > PALETTE_COLORS:
+        ok = False
+        reasons.append(f"colors>{PALETTE_COLORS}:{color_count}")
+    if not alpha_ok:
+        ok = False
+        reasons.append("non_hard_alpha")
+    if not _weapon_outline_ok(im, WEAPON_PIXEL_OUTLINE):
+        ok = False
+        reasons.append("outline_invalid")
+    # 确定性同源校验：_pixel.png 必须与源图标重新渲染的结果像素级一致
+    if rendered is not None and (rendered.size != im.size or list(rendered.getdata()) != list(im.getdata())):
+        ok = False
+        reasons.append("not_derived_from_source")
+    # items.json 唯一来源字段 + 握点校验
+    if str(item.get("icon_path", "")) != expected_icon:
+        ok = False
+        reasons.append("items_icon_path_mismatch")
+    if str(item.get("pixel_sprite_path", "")) != expected_pixel:
+        ok = False
+        reasons.append("items_pixel_sprite_path_mismatch")
+    if str(item.get("mount_sprite_path", "")) != expected_pixel:
+        ok = False
+        reasons.append("items_mount_sprite_path_mismatch")
+    item_pivot = item.get("pixel_grip_pivot_px", None)
+    if pivot_expected is None:
+        ok = False
+        reasons.append("pivot_unmapped")
+    elif not (isinstance(item_pivot, list) and len(item_pivot) >= 2
+              and int(round(float(item_pivot[0]))) == pivot_expected[0]
+              and int(round(float(item_pivot[1]))) == pivot_expected[1]):
+        ok = False
+        reasons.append(f"pivot_mismatch:expect{pivot_expected}")
+    elif not (0 <= pivot_expected[0] < im.width and 0 <= pivot_expected[1] < im.height
+              and px[pivot_expected[0], pivot_expected[1]][3] == 255):
+        ok = False
+        reasons.append("pivot_not_opaque")
+    return {
+        "path": rel, "size": im.size, "actual": actual, "target": target, "tol": tol,
+        "ok": ok, "colors": color_count,
+        "reason": ",".join(reasons), "pivot": pivot_expected,
+    }
 
 
 def _apply_npc_contrast(rgba: Image.Image, cfg: dict) -> Image.Image:
@@ -516,6 +833,8 @@ def main() -> int:
     for rel, cfg in SINGLE_TARGETS.items():
         results.append(process_single(rel, cfg, write))
     results.append(process_mojia(write))
+    for wid, source_rel, target, tol, rotate_cw in WEAPON_PIXEL_SPECS:
+        results.append(process_weapon_pixel(wid, source_rel, target, tol, rotate_cw, write))
 
     print("== Inkfall V7.1 pixel normalize %s ==" % ("CHECK" if args.check else "RUN"))
     all_ok = True
@@ -525,8 +844,13 @@ def main() -> int:
             status = "PASS"
         if not r["ok"]:
             all_ok = False
-        print("[%s] %-48s actual=%-10s target=%s±%s colors=%d size=%s" % (
-            status, r["path"], str(r["actual"]), r["target"], r["tol"], r["colors"], r["size"]))
+        extra = ""
+        if r.get("pivot") is not None:
+            extra += " pivot=%s" % (str(r["pivot"]),)
+        if not r["ok"] and r.get("reason"):
+            extra += " reason=%s" % str(r["reason"])
+        print("[%s] %-52s actual=%-10s target=%s±%s colors=%d size=%s%s" % (
+            status, r["path"], str(r["actual"]), r["target"], r["tol"], r["colors"], r["size"], extra))
     print("SUMMARY: %d items, %s" % (len(results), "ALL PASS" if all_ok else "FAILED"))
     return 0 if all_ok else 1
 

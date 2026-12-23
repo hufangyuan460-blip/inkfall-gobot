@@ -164,13 +164,17 @@ func _test_1_same_source_all_18_weapons() -> void:
 	var data_ok: bool = true
 	var pivot_alpha_ok: bool = true
 	var corners_ok: bool = true
+	var pixel_derived_ok: bool = true
 	for w in weapons:
 		var wid: String = str(w.get("id", ""))
 		var ip: String = str(w.get("icon_path", ""))
 		var mp: String = str(w.get("mount_sprite_path", ""))
-		if ip.is_empty() or mp != ip or not ResourceLoader.exists(ip):
+		var pp: String = str(w.get("pixel_sprite_path", ""))
+		var psi: String = str(w.get("pixel_source_icon", ""))
+		if ip.is_empty() or mp != pp or psi != ip or not ip.contains("/ui/icons/gear/") or not pp.contains("weapons_pixel/") \
+			or not pp.ends_with("_pixel.png") or not pp.ends_with(wid + "_pixel.png") or not ResourceLoader.exists(ip) or not ResourceLoader.exists(pp):
 			data_ok = false
-			_failures.append("%s icon_path/mount_sprite_path 不一致: ip=%s mp=%s" % [wid, ip, mp])
+			_failures.append("%s icon/pixel 同源字段不一致: ip=%s pp=%s mp=%s psi=%s" % [wid, ip, pp, mp, psi])
 			continue
 		var tex: Texture2D = load(ip) as Texture2D
 		var img: Image = tex.get_image() if tex != null else null
@@ -198,34 +202,57 @@ func _test_1_same_source_all_18_weapons() -> void:
 		if not c_ok:
 			corners_ok = false
 			_failures.append("%s icon_path 背景非透明（透明角数=%d/4）" % [wid, trans_corners])
-	_check(data_ok, "全部 18 把武器 mount_sprite_path == icon_path 且均可加载")
+		var ptex: Texture2D = load(pp) as Texture2D
+		var pimg: Image = ptex.get_image() if ptex != null else null
+		var pgp: Array = w.get("pixel_grip_pivot_px", []) as Array
+		if pimg == null or pgp.size() < 2:
+			pixel_derived_ok = false
+			_failures.append("%s pixel_sprite_path 无法加载或缺失 pixel_grip_pivot_px" % wid)
+		else:
+			var pgx: int = clampi(int(round(float(pgp[0]))), 0, pimg.get_width() - 1)
+			var pgy: int = clampi(int(round(float(pgp[1]))), 0, pimg.get_height() - 1)
+			if pimg.get_pixel(pgx, pgy).a <= 0.5:
+				pixel_derived_ok = false
+				_failures.append("%s pixel_grip_pivot_px=(%d,%d) not opaque" % [wid, pgx, pgy])
+			if pimg.get_width() > 80 or pimg.get_height() > 80:
+				pixel_derived_ok = false
+				_failures.append("%s _pixel.png 未像素化（尺寸 %dx%d）" % [wid, pimg.get_width(), pimg.get_height()])
+	_check(data_ok, "全部 18 把武器 mount_sprite_path == pixel_sprite_path 且 pixel_source_icon == icon_path（源图标身份同源）")
 	_check(pivot_alpha_ok, "全部 18 把武器 grip_pivot_px 均落在图标实心手柄像素上（alpha > 0.5）")
 	_check(corners_ok, "全部 18 把武器背包图标透明抠图（零方框底板，4 把去底剑图标四角全透明）")
+	_check(pixel_derived_ok, "全部 18 把武器 _pixel.png 由对应背包图标像素化派生（weapons_pixel/<id>_pixel.png、握点实心、1:1 小尺寸非高清原图）")
 
 	await _open_room("camp_temple")
-	var sprite_node: Sprite2D = player.get_node_or_null("WeaponMount/WeaponSprite") as Sprite2D
-	var grip_overlay: Sprite2D = player.get_node_or_null("WeaponMount/HandGripOverlay") as Sprite2D
+	var sprite_node: Sprite2D = player.get_node_or_null("HandSocket/WeaponSprite") as Sprite2D
+	var grip_overlay: Sprite2D = player.get_node_or_null("HandSocket/HandGripOverlay") as Sprite2D
+	var back_socket_node: Node2D = player.get_node_or_null("BackSocket") as Node2D
+	var back_sprite_node: Sprite2D = player.get_node_or_null("BackSocket/BackWeaponSprite") as Sprite2D
 	_check(sprite_node != null and grip_overlay != null and grip_overlay.z_index > sprite_node.z_index
-		and grip_overlay.texture != null and grip_overlay.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST,
-		"WeaponMount 下包含 HandGripOverlay（z_index > WeaponSprite，NEAREST，提供手握遮挡）")
+		and grip_overlay.texture != null and grip_overlay.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST
+		and back_socket_node != null and back_sprite_node != null and back_sprite_node.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST
+		and back_sprite_node.z_index < 0,
+		"HandSocket/WeaponSprite + BackSocket/BackWeaponSprite(z<0) + HandGripOverlay（z_index > WeaponSprite，NEAREST，提供手握遮挡）")
 
 	var runtime_all_ok: bool = true
 	for w2 in weapons:
 		var wid2: String = str(w2.get("id", ""))
-		var expect_ip: String = str(w2.get("icon_path", ""))
+		var expect_pp: String = str(w2.get("pixel_sprite_path", ""))
 		_equip_weapon(wid2)
 		await _frames(1)
 		var info: Dictionary = player.call("get_weapon_mount_info") as Dictionary
 		var tex_res_path: String = sprite_node.texture.resource_path if sprite_node.texture != null else ""
-		var ok: bool = tex_res_path == expect_ip \
-			and sprite_node.region_enabled \
-			and not sprite_node.centered \
+		var back_tex_path: String = back_sprite_node.texture.resource_path if back_sprite_node.texture != null else ""
+		var ok: bool = tex_res_path == expect_pp and back_tex_path == expect_pp \
+			and not sprite_node.region_enabled and not back_sprite_node.region_enabled \
+			and not sprite_node.centered and not back_sprite_node.centered \
 			and sprite_node.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST \
-			and float(info.get("grip_error_px", 99.0)) < 0.5
+			and back_sprite_node.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST \
+			and sprite_node.scale.is_equal_approx(Vector2.ONE) and back_sprite_node.scale.is_equal_approx(Vector2.ONE) \
+			and float(info.get("grip_error_px", 99.0)) < 0.5 and float(info.get("back_grip_error_px", 99.0)) < 0.5
 		if not ok:
 			runtime_all_ok = false
-			_failures.append("%s 运行时同源挂载失败: tex=%s expect=%s region=%s err=%.3f" % [wid2, tex_res_path, expect_ip, str(sprite_node.region_enabled), float(info.get("grip_error_px", 99.0))])
-	_check(runtime_all_ok, "运行时逐把切换全部 18 把武器：WeaponSprite.texture.resource_path == item[icon_path]、region_enabled=true、NEAREST、grip_error_px < 0.5")
+			_failures.append("%s 运行时像素化挂载失败: tex=%s expect=%s region=%s err=%.3f backerr=%.3f" % [wid2, tex_res_path, expect_pp, str(sprite_node.region_enabled), float(info.get("grip_error_px", 99.0)), float(info.get("back_grip_error_px", 99.0))])
+	_check(runtime_all_ok, "运行时逐把切换全部 18 把武器：WeaponSprite/BackWeaponSprite.texture.resource_path == item[pixel_sprite_path]、1:1 整数缩放、NEAREST、region 关闭、手/背 grip_error_px < 0.5")
 
 
 func _test_2_zero_float_hand_lock_and_mirror() -> void:
@@ -243,11 +270,12 @@ func _test_2_zero_float_hand_lock_and_mirror() -> void:
 			_failures.append("skins.json hand_sockets.%s 帧数不符" % ak)
 	_check(hs_ok, "data/skins.json hero_chinese_swordsman 携带完整 8 套动画 × 20 帧 hand_sockets")
 
-	# 全动画帧 × 左右朝向零悬浮 + 真水平镜像
+	# 全动画帧 × 左右朝向零悬浮 + 真水平镜像（强制 HandSocket 持握态测手握锁死）
 	_equip_weapon("wpn_ch1_warhammer")
 	await _frames(1)
+	player.call("debug_hold_weapon_in_hand_ms", 60000)
 	var anim_sprite: AnimatedSprite2D = player.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
-	var mount_node: Node2D = player.get_node_or_null("WeaponMount") as Node2D
+	var mount_node: Node2D = player.get_node_or_null("HandSocket") as Node2D
 	var max_err: float = 0.0
 	var mirror_ok: bool = true
 	for dir in [1, -1]:
@@ -567,7 +595,7 @@ func _test_4_static_guards_and_deliverables() -> void:
 	var out_norm: Array = []
 	var rc: int = OS.execute("python", [ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py"), "--check"], out_norm, true)
 	var norm_txt: String = str(out_norm[0]) if not out_norm.is_empty() else ""
-	_check(rc == 0 and norm_txt.contains("SUMMARY: 31 items, ALL PASS"), "normalize_pixel_art.py --check 31 项 ALL PASS")
+	_check(rc == 0 and norm_txt.contains("SUMMARY: 43 items, ALL PASS"), "normalize_pixel_art.py --check 43 项 ALL PASS（含 18 把 weapons_pixel/*_pixel.png）")
 
 	var shots: Array[String] = [
 		"v9_5-zoom-sword-idle-vs-bag.png",

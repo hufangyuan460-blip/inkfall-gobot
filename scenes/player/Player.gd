@@ -55,10 +55,12 @@ const HITSTOP_HEAVY_MAX: int = 70
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var attack_hitbox: Area2D = $AttackHitbox
 @onready var attack_shape: CollisionShape2D = $AttackHitbox/CollisionShape2D
-@onready var weapon_mount: Node2D = $WeaponMount
-@onready var weapon_sprite: Sprite2D = $WeaponMount/WeaponSprite
-@onready var hand_grip_overlay: Sprite2D = $WeaponMount/HandGripOverlay
-@onready var weapon_quality_fx: Node2D = $WeaponMount/WeaponQualityFx
+@onready var weapon_mount: Node2D = $HandSocket
+@onready var weapon_sprite: Sprite2D = $HandSocket/WeaponSprite
+@onready var hand_grip_overlay: Sprite2D = $HandSocket/HandGripOverlay
+@onready var weapon_quality_fx: Node2D = $HandSocket/WeaponQualityFx
+@onready var back_socket: Node2D = $BackSocket
+@onready var back_weapon_sprite: Sprite2D = $BackSocket/BackWeaponSprite
 
 var facing: int = 1
 var controls_enabled: bool = true
@@ -220,8 +222,25 @@ var _mount_base_orient_deg: float = 0.0
 var _mount_native_length_px: float = 256.0
 var _mount_effective_scale: float = 1.0
 var _skin_hand_sockets: Dictionary = {}
+var _skin_back_sockets: Dictionary = {}
 var _skin_frame_w: int = 128
 var _skin_frame_h: int = 128
+## ---- V9.6 双挂点（HandSocket / BackSocket）+ 1.5s 收刀保留计时 ----
+const HAND_HOLD_MS: int = 1500
+const WEAPON_SOCKET_HAND: String = "hand"
+const WEAPON_SOCKET_BACK: String = "back"
+var _weapon_socket_mode: String = WEAPON_SOCKET_BACK
+var _hand_hold_until_ms: int = 0
+var _back_socket_local_current: Vector2 = Vector2.ZERO
+var _back_sprite_visible: bool = false
+var _mount_pixel_pivot_px: Vector2 = Vector2.ZERO
+var _mount_sprite_size_px: Vector2 = Vector2.ZERO
+var _mount_edge_normal_local: Vector2 = Vector2(0.0, 1.0)
+var _mount_back_angle_deg: float = 135.0
+var _mount_back_anchor_offset: Vector2 = Vector2.ZERO
+var _mount_stow_mode: String = "back"
+var _hand_edge_normal_world: Vector2 = Vector2(0.0, 1.0)
+var _back_edge_normal_world: Vector2 = Vector2(0.0, 1.0)
 var last_mount_attack_state: Dictionary = {}
 var mount_refresh_count: int = 0
 var _attack_shock_fired: bool = false
@@ -409,8 +428,12 @@ func _process(delta: float) -> void:
 			_parry_flash_rect.visible = _parry_screen_flash_timer > 0.0
 	if _micro_hint_panel != null and _micro_hint_panel.visible:
 		WorldHintClamp.apply(_micro_hint_panel, self, Vector2(-46.0, -76.0))
-	if not _is_attacking and weapon_mount != null:
-		_update_weapon_mount_passive()
+	if weapon_mount != null:
+		if _is_attacking:
+			# V9.6：process_priority=10 晚于 AnimatedSprite2D 帧推进后重算当前帧手锚点，实机出招全程握点误差 0.00px
+			_update_weapon_pose(_attack_elapsed)
+		else:
+			_update_weapon_mount_passive()
 
 
 func _build_micro_hint() -> void:
@@ -579,8 +602,13 @@ func set_facing(dir: int) -> void:
 	facing = 1 if dir >= 0 else -1
 	sprite.flip_h = (facing < 0)
 	_sync_hitbox_transform()
-	if weapon_mount != null and not _is_attacking:
-		_update_weapon_mount_passive()
+	if weapon_mount != null:
+		if _is_attacking:
+			# 朝向翻转瞬间同步左右镜像手/背挂点（误差 0.00px）
+			_apply_mount_transform(_mount_current_angle_deg, _mount_current_thrust_px, _mount_current_offset)
+			_apply_back_mount_transform()
+		else:
+			_update_weapon_mount_passive()
 
 
 func _sync_hitbox_transform() -> void:
@@ -683,8 +711,17 @@ func start_parry() -> bool:
 	_spawn_parry_ghost(Vector2(-float(facing) * 4.0, 1.0), 0.32)
 	_spawn_parry_ghost(Vector2(-float(facing) * 8.0, 2.0), 0.20)
 	_spawn_parry_foot_dust()
-	AudioManager.play_sfx("swing_light", 0.05, -3.0)
+	# V9.6 弹反/格挡瞬间切 HandSocket 并刷新 1.5s 计时；起手音按当前武器模板数据槽，零全局硬编码剑声
+	_touch_hand_hold(HAND_HOLD_MS)
+	var guard_slot: String = str(_weapon_template.get("sfx_guard_tag", _weapon_template.get("sfx_swing_tag", "")))
+	if not guard_slot.is_empty() and _has_weapon_sfx_slot(guard_slot):
+		AudioManager.play_sfx_slot(guard_slot, {"pitch_mult": 1.0})
+	else:
+		var guard_fb: String = str(_weapon_template.get("sfx_fallback_pool", ""))
+		if not guard_fb.is_empty() and AudioManager.SFX_POOLS.has(guard_fb):
+			AudioManager.play_sfx(guard_fb, 0.05, -3.0)
 	_update_parry_pose()
+	_update_weapon_mount_passive()
 	queue_redraw()
 	return true
 
@@ -859,6 +896,7 @@ func try_execute_nearby() -> bool:
 	_exec_target = target
 	execution_active = true
 	GameState.execution_active = true
+	_touch_hand_hold(HAND_HOLD_MS)
 	velocity = Vector2.ZERO
 	# V7.3 一笔绝墨起手：BGM 瞬时压低 + 分层起势音 + 微推镜 + 长重震
 	AudioManager.duck_bgm(-6.0, 0.22)
@@ -1092,6 +1130,8 @@ func _end_execution() -> void:
 		_parry_blade_glint.modulate.a = 0.0
 	_play_anim("idle", false)
 	_update_locomotion_animation()
+	_touch_hand_hold(HAND_HOLD_MS)
+	_update_weapon_mount_passive()
 
 
 func _push_move(dir: int) -> void:
@@ -1203,6 +1243,8 @@ func _begin_attack_from_step(step_dict: Dictionary, step_index: int, is_air: boo
 	var is_template_step: bool = step_dict.has("dmg_mult")
 	var runtime: Dictionary = _build_step_runtime(step_dict, step_index, is_finisher or is_plunge) if is_template_step else step_dict.duplicate(true)
 	last_attack_denied_reason = ""
+	# V9.6 按下攻击瞬间切 HandSocket 并刷新 1.5s 收刀保留计时
+	_touch_hand_hold(HAND_HOLD_MS)
 	_is_attacking = true
 	_attack_step_index = step_index
 	_attack_is_air = is_air
@@ -1251,18 +1293,20 @@ func _begin_attack_from_step(step_dict: Dictionary, step_index: int, is_air: boo
 			velocity.y = minf(velocity.y, -75.0)
 		velocity.x = facing * lunge
 	last_combo_pitch = float(COMBO_PITCH_STEPS.get(_attack_id, 1.0 + 0.04 * float(step_index)))
-	var sfx_pool: String = str(runtime.get("sfx_pool", runtime.get("sfx_tag", "swing_light")))
-	if not AudioManager.SFX_POOLS.has(sfx_pool):
-		sfx_pool = "swing_light"
 	if is_template_step:
-		# V9.2 每类武器独立可配置音效槽（模板 sfx_swing_tag / 段级覆盖；缺失配置回退旧真实池）
+		# V9.2/V9.6 每类武器独立配置槽（模板 sfx_swing_tag / 段级覆盖）；缺槽仅按模板 sfx_fallback_pool 数据回退，零硬编码剑声默认
 		var swing_slot: String = _resolve_weapon_swing_slot(runtime)
 		if not swing_slot.is_empty():
 			AudioManager.play_sfx_slot(swing_slot, {"pitch_mult": last_combo_pitch})
 		else:
-			AudioManager.play_sfx(sfx_pool, 0.07, 0.0, last_combo_pitch * float(runtime.get("sfx_pitch", 1.0)))
+			var fb_pool: String = str(_weapon_template.get("sfx_fallback_pool", ""))
+			if not fb_pool.is_empty() and AudioManager.SFX_POOLS.has(fb_pool):
+				AudioManager.play_sfx(fb_pool, 0.07, 0.0, last_combo_pitch * float(runtime.get("sfx_pitch", 1.0)))
 	else:
-		AudioManager.play_sfx(sfx_pool, 0.07, 0.0, last_combo_pitch * float(runtime.get("sfx_pitch", 1.0)))
+		# 旧 skills.json 兼容路径：只播数据自带 sfx_tag，无默认剑声兜底
+		var legacy_pool: String = str(runtime.get("sfx_pool", runtime.get("sfx_tag", "")))
+		if not legacy_pool.is_empty() and AudioManager.SFX_POOLS.has(legacy_pool):
+			AudioManager.play_sfx(legacy_pool, 0.07, 0.0, last_combo_pitch * float(runtime.get("sfx_pitch", 1.0)))
 	_play_anim(str(runtime.get("animation", "attack1")), true)
 	_update_weapon_pose(0.0)
 	if _weapon_rarity == "unique" and not is_air:
@@ -1330,7 +1374,7 @@ func _build_step_runtime(step_dict: Dictionary, step_index: int, is_finisher: bo
 	out["shake_px"] = float(step_dict.get("shake", 2.6))
 	out["crit_chance"] = float(step_dict.get("crit_chance", 0.20))
 	out["crit_mult"] = float(step_dict.get("crit_mult", 1.65))
-	out["sfx_pool"] = str(step_dict.get("sfx_tag", "swing_light"))
+	out["sfx_pool"] = str(step_dict.get("sfx_tag", ""))
 	out["arc_style"] = str(step_dict.get("vfx_arc_tag", "slash_down"))
 	out["damage"] = float(step_dict.get("flat_damage", 0.0))
 	return out
@@ -2163,7 +2207,9 @@ func try_cast_active_skill(slot_index: int) -> bool:
 	var skill_cat: String = str(skill_def.get("category", ""))
 	var cat_slot_ok: bool = AudioManager.play_sfx_slot_for_category(skill_cat)
 	if not cat_slot_ok:
-		AudioManager.play_sfx(str(skill_def.get("sfx_pool", "swing_light")), 0.06)
+		var sk_pool: String = str(skill_def.get("sfx_pool", ""))
+		if not sk_pool.is_empty() and AudioManager.SFX_POOLS.has(sk_pool):
+			AudioManager.play_sfx(sk_pool, 0.06)
 
 	var parent_node: Node = get_parent()
 	match behavior:
@@ -2409,6 +2455,8 @@ func _finish_attack() -> void:
 		sprite.position = _sprite_base_pos
 		sprite.rotation = 0.0
 		sprite.scale = _sprite_base_scale
+	# V9.6 连招收招：保留 1.5s 手持窗口，到期自动收回 BackSocket 背负
+	_touch_hand_hold(HAND_HOLD_MS)
 	_update_weapon_mount_passive()
 
 
@@ -2566,6 +2614,10 @@ func _load_skin_hand_sockets(skin_id: String) -> void:
 	var hs_v: Variant = skin.get("hand_sockets", null)
 	if typeof(hs_v) == TYPE_DICTIONARY:
 		_skin_hand_sockets = (hs_v as Dictionary).duplicate(true)
+	_skin_back_sockets = {}
+	var bs_v: Variant = skin.get("back_sockets", null)
+	if typeof(bs_v) == TYPE_DICTIONARY:
+		_skin_back_sockets = (bs_v as Dictionary).duplicate(true)
 
 
 func _build_hand_grip_overlay_texture() -> ImageTexture:
@@ -2597,6 +2649,10 @@ func _mount_default_config() -> Dictionary:
 		"guard_angle": -78.0,
 		"guard_offset": [0.0, 0.0],
 		"fx_anchors": [[0.42, 0.0], [0.64, 0.0], [0.82, 0.0]],
+		"back_angle": 135.0,
+		"back_anchor_offset": [0.0, 0.0],
+		"stow_mode": "back",
+		"edge_normal_local": [0.0, 1.0],
 	}
 
 
@@ -2606,6 +2662,18 @@ func _mount_dict_from_template(tpl: Dictionary) -> Dictionary:
 	if typeof(mv) == TYPE_DICTIONARY:
 		for k in (mv as Dictionary).keys():
 			out[k] = (mv as Dictionary)[k]
+	# V9.6 数据驱动朝向/背负元数据（模板 orientation 块；零按武器种类硬编码分支）
+	var ov: Variant = tpl.get("orientation", null)
+	if typeof(ov) == TYPE_DICTIONARY:
+		var o: Dictionary = ov as Dictionary
+		if o.has("back_angle"):
+			out["back_angle"] = float(o.get("back_angle", 135.0))
+		if o.has("back_anchor_offset"):
+			out["back_anchor_offset"] = o.get("back_anchor_offset", [0.0, 0.0])
+		if o.has("stow_mode"):
+			out["stow_mode"] = str(o.get("stow_mode", "back"))
+		if o.has("edge_normal_local"):
+			out["edge_normal_local"] = o.get("edge_normal_local", [0.0, 1.0])
 	return out
 
 
@@ -2616,6 +2684,17 @@ func _build_weapon_mount_fx() -> void:
 	weapon_mount.z_index = 0
 	weapon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	weapon_sprite.centered = false
+	weapon_sprite.region_enabled = false
+	if back_socket != null:
+		back_socket.z_index = -1
+		back_socket.position = Vector2.ZERO
+	if back_weapon_sprite != null:
+		back_weapon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		back_weapon_sprite.centered = false
+		back_weapon_sprite.region_enabled = false
+		back_weapon_sprite.z_as_relative = false
+		back_weapon_sprite.z_index = -1
+		back_weapon_sprite.visible = false
 	if hand_grip_overlay != null:
 		hand_grip_overlay.texture = _build_hand_grip_overlay_texture()
 		hand_grip_overlay.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -2673,10 +2752,13 @@ func _refresh_weapon_mount_sprite() -> void:
 				iid = str(def.get("id", ""))
 	else:
 		def = DataLoader.get_item(iid)
-	# V9.5 强制同源贴图：直接复用背包 icon_path（无独立 mount_*.png 二次重绘）
-	var path: String = str(def.get("icon_path", ""))
-	if path.is_empty() or not ResourceLoader.exists(path):
+	# V9.6 唯一来源：items.json pixel_sprite_path（由背包 icon_path 经 normalize_pixel_art.py 像素化派生）
+	# 严格禁止直接复用未像素化的高清背包图标 / 旧 mount_*.png 作为手持或背负贴图。
+	var path: String = str(def.get("pixel_sprite_path", ""))
+	if path.is_empty():
 		path = str(def.get("mount_sprite_path", ""))
+	if not path.contains("weapons_pixel/") or not path.ends_with("_pixel.png"):
+		path = ""
 	_mount_sprite_path = path
 	_mount_texture = null
 	if not path.is_empty() and ResourceLoader.exists(path):
@@ -2684,57 +2766,60 @@ func _refresh_weapon_mount_sprite() -> void:
 	weapon_sprite.texture = _mount_texture
 	weapon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	weapon_sprite.centered = false
+	weapon_sprite.region_enabled = false
+	weapon_sprite.region_rect = Rect2()
 
-	var tex_size: Vector2 = Vector2(242.0, 242.0)
+	var tex_size: Vector2 = Vector2(1.0, 1.0)
 	if _mount_texture != null:
 		tex_size = Vector2(float(_mount_texture.get_width()), float(_mount_texture.get_height()))
-	var used_rect: Rect2 = Rect2(Vector2.ZERO, tex_size)
-	var ur_v: Variant = def.get("mount_used_rect", null)
-	if typeof(ur_v) == TYPE_ARRAY and (ur_v as Array).size() >= 4:
-		var ur: Array = ur_v as Array
-		used_rect = Rect2(float(ur[0]), float(ur[1]), maxf(1.0, float(ur[2])), maxf(1.0, float(ur[3])))
-	elif _mount_texture != null:
-		var img: Image = _mount_texture.get_image()
-		if img != null:
-			var r_i: Rect2i = img.get_used_rect()
-			if r_i.size.x > 0 and r_i.size.y > 0:
-				used_rect = Rect2(Vector2(r_i.position), Vector2(r_i.size))
-	_mount_used_rect = used_rect
-
-	var gp_px: Vector2 = used_rect.position + Vector2(used_rect.size.x * 0.25, used_rect.size.y * 0.50)
-	var gp_v: Variant = def.get("grip_pivot_px", null)
+	_mount_sprite_size_px = tex_size
+	_mount_used_rect = Rect2(Vector2.ZERO, tex_size)
+	var gp_px: Vector2 = Vector2(tex_size.x * 0.25, tex_size.y * 0.50)
+	var gp_v: Variant = def.get("pixel_grip_pivot_px", null)
 	if typeof(gp_v) == TYPE_ARRAY and (gp_v as Array).size() >= 2:
 		gp_px = _vec2_from_variant(gp_v, gp_px)
 	_mount_grip_pivot_px = gp_px
-	_mount_grip_pivot_local_px = gp_px - used_rect.position
-	_mount_base_orient_deg = float(def.get("base_orient_deg", 0.0))
-	var default_native_len: float = maxf(used_rect.size.x, used_rect.size.y)
-	if absf(_mount_base_orient_deg) > 10.0:
-		default_native_len = used_rect.size.length()
-	_mount_native_length_px = maxf(1.0, float(def.get("native_length_px", default_native_len)))
-	var target_len: float = maxf(10.0, float(_mount_config.get("target_length_px", 36.0)))
-	var cfg_scale: float = maxf(0.1, float(_mount_config.get("mount_scale", 1.0)))
-	_mount_effective_scale = clampf((target_len / _mount_native_length_px) * cfg_scale, 0.04, 2.0)
-
-	weapon_sprite.region_enabled = true
-	weapon_sprite.region_rect = _mount_used_rect
+	_mount_grip_pivot_local_px = gp_px
+	_mount_pixel_pivot_px = gp_px
+	_mount_base_orient_deg = 0.0
+	_mount_native_length_px = maxf(1.0, maxf(tex_size.x, tex_size.y))
+	# V9.6：已是 1:1 主角世界像素密度，强制整数 1.0 缩放（严禁非整数拉伸/平滑）
+	_mount_effective_scale = 1.0
 	weapon_sprite.position = Vector2.ZERO
-	weapon_sprite.offset = -_mount_grip_pivot_local_px
-	weapon_sprite.rotation = deg_to_rad(_mount_base_orient_deg)
-	weapon_sprite.scale = Vector2(_mount_effective_scale, _mount_effective_scale)
-
+	weapon_sprite.offset = -gp_px
+	weapon_sprite.rotation = 0.0
+	weapon_sprite.scale = Vector2.ONE
+	if back_weapon_sprite != null:
+		back_weapon_sprite.texture = _mount_texture
+		back_weapon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		back_weapon_sprite.centered = false
+		back_weapon_sprite.region_enabled = false
+		back_weapon_sprite.region_rect = Rect2()
+		back_weapon_sprite.position = Vector2.ZERO
+		back_weapon_sprite.offset = -gp_px
+		back_weapon_sprite.rotation = 0.0
+		back_weapon_sprite.scale = Vector2.ONE
+	_mount_back_angle_deg = float(_mount_config.get("back_angle", 135.0))
+	_mount_back_anchor_offset = _vec2_from_variant(_mount_config.get("back_anchor_offset", [0.0, 0.0]), Vector2.ZERO)
+	_mount_stow_mode = str(_mount_config.get("stow_mode", "back"))
+	_mount_edge_normal_local = _vec2_from_variant(_mount_config.get("edge_normal_local", [0.0, 1.0]), Vector2(0.0, 1.0))
+	if _mount_edge_normal_local.length() < 0.001:
+		_mount_edge_normal_local = Vector2(0.0, 1.0)
+	_mount_edge_normal_local = _mount_edge_normal_local.normalized()
 	if _mount_glow != null:
 		_mount_glow.texture = _mount_texture
-		_mount_glow.region_enabled = true
-		_mount_glow.region_rect = _mount_used_rect
+		_mount_glow.region_enabled = false
+		_mount_glow.region_rect = Rect2()
 		_mount_glow.centered = false
 		_mount_glow.position = weapon_sprite.position
 		_mount_glow.offset = weapon_sprite.offset
-		_mount_glow.rotation = weapon_sprite.rotation
-		_mount_glow.scale = weapon_sprite.scale
+		_mount_glow.rotation = 0.0
+		_mount_glow.scale = Vector2.ONE
 		_mount_glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_refresh_weapon_quality_fx(target_len)
+	_refresh_weapon_quality_fx(_mount_native_length_px)
 	mount_refresh_count += 1
+	# 换装短时持握展示：重置为标准 1.5s 无攻击/弹反自动收回 BackSocket（不继承测试长持握/旧计时）
+	_hand_hold_until_ms = Time.get_ticks_msec() + HAND_HOLD_MS
 	_update_weapon_mount_passive()
 
 
@@ -2853,6 +2938,94 @@ func get_hand_socket_global_pos() -> Vector2:
 	return to_global(get_current_hand_socket_local())
 
 
+func _effective_weapon_z(node: CanvasItem) -> int:
+	if node == null:
+		return 0
+	if node.z_as_relative and node.get_parent() is CanvasItem:
+		return int((node.get_parent() as CanvasItem).z_index) + int(node.z_index)
+	return int(node.z_index)
+
+
+func _basis_normal(node: Node2D, local_n: Vector2) -> Vector2:
+	if node == null:
+		return local_n
+	var v: Vector2 = node.transform.basis_xform(local_n)
+	if v.length() < 0.0001:
+		return local_n
+	return v.normalized()
+
+
+func get_current_back_socket_local() -> Vector2:
+	var anim_name: String = str(sprite.animation) if sprite != null else "idle"
+	var frame_idx: int = sprite.frame if sprite != null else 0
+	var px: float = 64.1
+	var py: float = 67.0
+	var arr_v: Variant = _skin_back_sockets.get(anim_name, _skin_back_sockets.get("idle", null))
+	if typeof(arr_v) == TYPE_ARRAY and not (arr_v as Array).is_empty():
+		var arr: Array = arr_v as Array
+		var idx: int = clampi(frame_idx, 0, arr.size() - 1)
+		var pt: Vector2 = _vec2_from_variant(arr[idx], Vector2(px, py))
+		px = pt.x
+		py = pt.y
+	var flip_sign: float = -1.0 if (sprite != null and sprite.flip_h) else 1.0
+	var raw_x: float = (px - float(_skin_frame_w) * 0.5) * flip_sign + _mount_back_anchor_offset.x * float(facing)
+	var raw_y: float = (py - float(_skin_frame_h) * 0.5) + (sprite.offset.y if sprite != null else -48.0) + _mount_back_anchor_offset.y
+	if sprite != null:
+		return sprite.transform * Vector2(raw_x, raw_y)
+	return Vector2(raw_x, raw_y)
+
+
+func get_back_socket_global_pos() -> Vector2:
+	return to_global(get_current_back_socket_local())
+
+
+func get_back_weapon_grip_global_pos() -> Vector2:
+	if back_weapon_sprite != null:
+		return back_weapon_sprite.to_global(Vector2.ZERO)
+	if back_socket != null:
+		return back_socket.global_position
+	return global_position
+
+
+func get_hand_hold_remaining_ms() -> int:
+	return maxi(0, _hand_hold_until_ms - Time.get_ticks_msec())
+
+
+func get_weapon_socket_mode() -> String:
+	return _weapon_socket_mode
+
+
+func is_weapon_stowed() -> bool:
+	return _weapon_socket_mode == WEAPON_SOCKET_BACK and _back_sprite_visible and not weapon_mount.visible
+
+
+func _touch_hand_hold(duration_ms: int = HAND_HOLD_MS) -> void:
+	var now: int = Time.get_ticks_msec()
+	_hand_hold_until_ms = maxi(_hand_hold_until_ms, now + maxi(0, duration_ms))
+
+
+func _weapon_hand_active() -> bool:
+	if _is_attacking:
+		return true
+	if parry_phase != "none" or _is_blocking or _parry_recover_timer > 0.0:
+		return true
+	if execution_active or GameState.execution_active:
+		return true
+	if _hurt_timer > 0.0:
+		return true
+	return Time.get_ticks_msec() < _hand_hold_until_ms
+
+
+func debug_hold_weapon_in_hand_ms(duration_ms: int = HAND_HOLD_MS) -> void:
+	_touch_hand_hold(duration_ms)
+	_update_weapon_mount_passive()
+
+
+func debug_expire_hand_hold() -> void:
+	_hand_hold_until_ms = 0
+	_update_weapon_mount_passive()
+
+
 func get_weapon_grip_global_pos() -> Vector2:
 	if weapon_sprite != null and is_zero_approx(_mount_current_thrust_px):
 		return weapon_sprite.to_global(Vector2.ZERO)
@@ -2875,18 +3048,62 @@ func _apply_mount_transform(angle_deg: float, thrust_slide_px: float = 0.0, logi
 	if _mount_glow != null and weapon_sprite != null:
 		_mount_glow.position = weapon_sprite.position
 	if hand_grip_overlay != null:
-		hand_grip_overlay.visible = weapon_mount.visible and _mount_texture != null
 		hand_grip_overlay.rotation = deg_to_rad(-angle_deg)
+	_hand_edge_normal_world = _basis_normal(weapon_mount, _mount_edge_normal_local)
+
+
+func _apply_back_mount_transform() -> void:
+	if back_socket == null:
+		return
+	var local_pos: Vector2 = get_current_back_socket_local()
+	_back_socket_local_current = local_pos
+	back_socket.visible = true
+	back_socket.position = local_pos
+	back_socket.scale = Vector2(float(facing), 1.0)
+	back_socket.rotation = deg_to_rad(_mount_back_angle_deg * float(facing))
+	_back_edge_normal_world = _basis_normal(back_socket, _mount_edge_normal_local)
+
+
+func _refresh_weapon_socket_visibility(hand_active: bool) -> void:
+	var hidden_all: bool = _is_dead or execution_active or GameState.execution_active
+	var has_tex: bool = _mount_texture != null
+	var hand_vis: bool = hand_active and not hidden_all and has_tex
+	var back_vis: bool = (not hand_active) and not hidden_all and has_tex and _mount_stow_mode != "hidden"
+	_weapon_socket_mode = WEAPON_SOCKET_HAND if hand_active else WEAPON_SOCKET_BACK
+	if weapon_mount != null:
+		weapon_mount.visible = hand_vis
+	if weapon_sprite != null:
+		weapon_sprite.visible = hand_vis
+	if hand_grip_overlay != null:
+		hand_grip_overlay.visible = hand_vis
+	if back_socket != null:
+		back_socket.visible = true
+	if back_weapon_sprite != null:
+		back_weapon_sprite.visible = back_vis
+	if weapon_quality_fx != null:
+		weapon_quality_fx.visible = hand_vis
+	_back_sprite_visible = back_vis
 
 
 func _update_weapon_mount_passive() -> void:
 	if weapon_mount == null:
 		return
-	if execution_active or GameState.execution_active:
-		weapon_mount.visible = false
-		return
-	weapon_mount.visible = not _is_dead
-	if _is_dead:
+	var hand_active: bool = _weapon_hand_active()
+	_apply_back_mount_transform()
+	if execution_active or GameState.execution_active or _is_dead:
+		_refresh_weapon_socket_visibility(hand_active)
+		last_mount_attack_state = {
+			"step_id": "",
+			"phase": "hidden",
+			"angle_deg": _mount_current_angle_deg,
+			"offset": _mount_current_offset,
+			"thrust_px": _mount_current_thrust_px,
+			"mount_rotation": weapon_mount.rotation,
+			"mount_position": weapon_mount.position,
+			"keys": {},
+			"socket": _weapon_socket_mode,
+			"stowed": _weapon_socket_mode == WEAPON_SOCKET_BACK and _back_sprite_visible,
+		}
 		return
 	var ang: float = float(_mount_config.get("idle_angle", -38.0))
 	var off: Vector2 = Vector2.ZERO
@@ -2896,7 +3113,9 @@ func _update_weapon_mount_passive() -> void:
 		off = _vec2_from_variant(_mount_config.get("guard_offset", [0.0, 0.0]))
 		phase = "guard"
 	_apply_mount_transform(ang, 0.0, off)
-	_update_quality_fx_anim()
+	_refresh_weapon_socket_visibility(hand_active)
+	if hand_active:
+		_update_quality_fx_anim()
 	last_mount_attack_state = {
 		"step_id": "",
 		"phase": phase,
@@ -2906,13 +3125,14 @@ func _update_weapon_mount_passive() -> void:
 		"mount_rotation": weapon_mount.rotation,
 		"mount_position": weapon_mount.position,
 		"keys": {},
+		"socket": _weapon_socket_mode,
+		"stowed": _weapon_socket_mode == WEAPON_SOCKET_BACK and _back_sprite_visible,
 	}
 
 
 func _update_weapon_mount_attack(elapsed: float, w: float, a: float, r: float) -> void:
 	if weapon_mount == null:
 		return
-	weapon_mount.visible = not (execution_active or GameState.execution_active)
 	var keys_v: Variant = _attack_data.get("mount_keys", {})
 	var keys: Dictionary = keys_v as Dictionary if typeof(keys_v) == TYPE_DICTIONARY else {}
 	var idle_ang: float = float(_mount_config.get("idle_angle", -38.0))
@@ -2959,6 +3179,8 @@ func _update_weapon_mount_attack(elapsed: float, w: float, a: float, r: float) -
 	_mount_attack_angle_deg = ang
 	_mount_attack_offset = logical_off
 	_apply_mount_transform(ang, clamped_thrust, logical_off)
+	_apply_back_mount_transform()
+	_refresh_weapon_socket_visibility(true)
 	_update_quality_fx_anim()
 	last_mount_attack_state = {
 		"step_id": _attack_id,
@@ -2970,6 +3192,111 @@ func _update_weapon_mount_attack(elapsed: float, w: float, a: float, r: float) -
 		"mount_rotation": weapon_mount.rotation,
 		"mount_position": weapon_mount.position,
 		"keys": keys.duplicate(true),
+		"socket": WEAPON_SOCKET_HAND,
+		"stowed": false,
+	}
+
+
+func get_hand_socket() -> Node2D:
+	return weapon_mount
+
+
+func get_back_socket() -> Node2D:
+	return back_socket
+
+
+func get_hand_weapon_sprite() -> Sprite2D:
+	return weapon_sprite
+
+
+func get_back_weapon_sprite() -> Sprite2D:
+	return back_weapon_sprite
+
+
+func get_hand_edge_normal_world() -> Vector2:
+	return _basis_normal(weapon_mount, _mount_edge_normal_local)
+
+
+func get_back_edge_normal_world() -> Vector2:
+	return _basis_normal(back_socket, _mount_edge_normal_local)
+
+
+func get_weapon_mount_state() -> Dictionary:
+	var now_ms: int = Time.get_ticks_msec()
+	var hand_active: bool = _weapon_hand_active()
+	var hand_local: Vector2 = get_current_hand_socket_local()
+	var hand_global: Vector2 = to_global(hand_local)
+	var back_local: Vector2 = get_current_back_socket_local()
+	var back_global: Vector2 = to_global(back_local)
+	var hand_grip_global: Vector2 = get_weapon_grip_global_pos()
+	var back_grip_global: Vector2 = get_back_weapon_grip_global_pos()
+	var hand_edge: Vector2 = get_hand_edge_normal_world()
+	var back_edge: Vector2 = get_back_edge_normal_world()
+	var char_z: int = _effective_weapon_z(sprite)
+	var hand_z: int = _effective_weapon_z(weapon_mount)
+	var back_z: int = _effective_weapon_z(back_weapon_sprite)
+	var ws_vis: bool = weapon_sprite != null and weapon_sprite.visible and weapon_mount != null and weapon_mount.visible
+	var bs_vis: bool = back_weapon_sprite != null and back_weapon_sprite.visible and _back_sprite_visible
+	# 几何探针：握柄近端/远端（尖端/锤头）世界坐标 + 身体中心，供朝向/开刃/露肩断言（不依赖视觉猜测）
+	var hilt_local_pt: Vector2 = Vector2(-_mount_pixel_pivot_px.x, 0.0)
+	var tip_local_pt: Vector2 = Vector2(_mount_sprite_size_px.x - 1.0 - _mount_pixel_pivot_px.x, 0.0)
+	var back_hilt_world: Vector2 = back_socket.to_global(hilt_local_pt) if back_socket != null else Vector2.ZERO
+	var back_tip_world: Vector2 = back_socket.to_global(tip_local_pt) if back_socket != null else Vector2.ZERO
+	var hand_tip_world: Vector2 = weapon_sprite.to_global(tip_local_pt) if weapon_sprite != null else Vector2.ZERO
+	var body_center_world: Vector2 = to_global(Vector2(0.0, -28.0))
+	return {
+		"socket": _weapon_socket_mode,
+		"stowed": _weapon_socket_mode == WEAPON_SOCKET_BACK and bs_vis,
+		"weapon_sprite_visible": ws_vis,
+		"back_sprite_visible": bs_vis,
+		"hand_socket_visible": weapon_mount != null and weapon_mount.visible,
+		"both_visible": ws_vis and bs_vis,
+		"back_z": back_z,
+		"hand_z": hand_z,
+		"char_z": char_z,
+		"back_socket_z": back_socket.z_index if back_socket != null else -99,
+		"back_socket_pos": back_socket.position if back_socket != null else Vector2.ZERO,
+		"back_socket_global_pos": back_socket.global_position if back_socket != null else Vector2.ZERO,
+		"expected_back_socket_global_pos": back_global,
+		"back_socket_anchor_error_px": (back_socket.global_position.distance_to(back_global) if back_socket != null else 99.0),
+		"hand_socket_pos": weapon_mount.position if weapon_mount != null else Vector2.ZERO,
+		"hand_socket_global_pos": hand_global,
+		"hand_socket_node_global_pos": weapon_mount.global_position if weapon_mount != null else Vector2.ZERO,
+		"grip_global_pos": hand_grip_global,
+		"grip_error_px": hand_grip_global.distance_to(hand_global),
+		"back_grip_global_pos": back_grip_global,
+		"back_grip_error_px": back_grip_global.distance_to(back_global),
+		"back_socket_rotation_rad": back_socket.rotation if back_socket != null else 0.0,
+		"back_socket_scale": back_socket.scale if back_socket != null else Vector2.ONE,
+		"back_angle_deg": _mount_back_angle_deg,
+		"hand_rotation_deg": _mount_current_angle_deg,
+		"hold_timer_ms": maxi(0, _hand_hold_until_ms - now_ms),
+		"hand_hold_until_ms": _hand_hold_until_ms,
+		"hand_active": hand_active,
+		"facing": facing,
+		"stow_mode": _mount_stow_mode,
+		"back_anchor_offset": _mount_back_anchor_offset,
+		"edge_normal_local": _mount_edge_normal_local,
+		"edge_normal_world": hand_edge if hand_active else back_edge,
+		"hand_edge_normal_world": hand_edge,
+		"back_edge_normal_world": back_edge,
+		"sprite_path": _mount_sprite_path,
+		"texture_path": (weapon_sprite.texture.resource_path if weapon_sprite != null and weapon_sprite.texture != null else ""),
+		"back_texture_path": (back_weapon_sprite.texture.resource_path if back_weapon_sprite != null and back_weapon_sprite.texture != null else ""),
+		"texture_size": _mount_sprite_size_px,
+		"pixel_grip_pivot_px": _mount_pixel_pivot_px,
+		"texture_filter": int(weapon_sprite.texture_filter) if weapon_sprite != null else -1,
+		"back_texture_filter": int(back_weapon_sprite.texture_filter) if back_weapon_sprite != null else -1,
+		"weapon_sprite_scale": weapon_sprite.scale if weapon_sprite != null else Vector2.ZERO,
+		"back_sprite_scale": back_weapon_sprite.scale if back_weapon_sprite != null else Vector2.ZERO,
+		"back_sprite_rotation": back_weapon_sprite.rotation if back_weapon_sprite != null else 0.0,
+		"template_type_id": _template_type_id,
+		"rarity": _weapon_rarity,
+		"refresh_count": mount_refresh_count,
+		"back_hilt_world": back_hilt_world,
+		"back_tip_world": back_tip_world,
+		"hand_tip_world": hand_tip_world,
+		"body_center_world": body_center_world,
 	}
 
 
@@ -3040,12 +3367,7 @@ func get_weapon_sprite() -> Sprite2D:
 
 func get_weapon_mount_info() -> Dictionary:
 	var mscale: float = float(_mount_config.get("mount_scale", 1.0))
-	var tex_size: Vector2 = Vector2.ZERO
-	if weapon_sprite != null and weapon_sprite.texture != null:
-		tex_size = weapon_sprite.texture.get_size()
-	var tex_path: String = ""
-	if weapon_sprite != null and weapon_sprite.texture != null:
-		tex_path = weapon_sprite.texture.resource_path
+	var tex_path: String = (weapon_sprite.texture.resource_path if weapon_sprite != null and weapon_sprite.texture != null else "")
 	var glow_visible: bool = _mount_glow != null and _mount_glow.visible
 	var embers_on: bool = _mount_ember_count > 0 and not _mount_ember_motes.is_empty() and _mount_ember_motes[0].visible
 	var ember_positions: Array = []
@@ -3056,19 +3378,17 @@ func get_weapon_mount_info() -> Dictionary:
 	var hand_global: Vector2 = get_hand_socket_global_pos()
 	var grip_global: Vector2 = get_weapon_grip_global_pos()
 	var grip_pivot_global: Vector2 = weapon_sprite.to_global(Vector2.ZERO) if weapon_sprite != null else grip_global
-	return {
+	var out: Dictionary = get_weapon_mount_state()
+	out.merge({
 		"has_mount": weapon_mount != null,
 		"has_sprite": weapon_sprite != null,
+		"has_back_socket": back_socket != null,
+		"has_back_sprite": back_weapon_sprite != null,
 		"has_quality_fx": weapon_quality_fx != null,
 		"has_hand_grip_overlay": hand_grip_overlay != null and hand_grip_overlay.texture != null,
-		"sprite_path": _mount_sprite_path,
-		"texture_path": tex_path,
 		"texture_loaded": _mount_texture != null,
-		"texture_size": tex_size,
 		"region_enabled": weapon_sprite.region_enabled if weapon_sprite != null else false,
 		"region_rect": weapon_sprite.region_rect if weapon_sprite != null else Rect2(),
-		"texture_filter": int(weapon_sprite.texture_filter) if weapon_sprite != null else -1,
-		"weapon_sprite_scale": weapon_sprite.scale if weapon_sprite != null else Vector2.ZERO,
 		"mount_scale": mscale,
 		"effective_scale": _mount_effective_scale,
 		"target_length_px": float(_mount_config.get("target_length_px", 36.0)),
@@ -3090,9 +3410,6 @@ func get_weapon_mount_info() -> Dictionary:
 		"rotation": weapon_mount.rotation if weapon_mount != null else 0.0,
 		"mount_position": weapon_mount.position if weapon_mount != null else Vector2.ZERO,
 		"mount_scale_transform": weapon_mount.scale if weapon_mount != null else Vector2.ONE,
-		"facing": facing,
-		"template_type_id": _template_type_id,
-		"rarity": _weapon_rarity,
 		"quality_level": _mount_quality_level,
 		"quality_fx_visible": glow_visible or embers_on,
 		"glow_visible": glow_visible,
@@ -3100,13 +3417,13 @@ func get_weapon_mount_info() -> Dictionary:
 		"ember_count": _mount_ember_count,
 		"ember_positions": ember_positions,
 		"visible": weapon_mount.visible if weapon_mount != null else false,
-		"refresh_count": mount_refresh_count,
 		"attack_state": last_mount_attack_state.duplicate(true),
 		"glow_alpha": _mount_glow_metric,
 		"glow_color": _mount_glow_color,
 		"mount_z_index": weapon_mount.z_index if weapon_mount != null else 0,
 		"fx_anchors": _mount_config.get("fx_anchors", []),
-	}
+	})
+	return out
 
 
 func get_mount_runtime_state() -> Dictionary:
@@ -3221,16 +3538,23 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 	# V9.2 模板招式主命中走每类武器独立 sfx_hit_tag 配置槽（保留 combo_pitch 与终结/暴击额外打击层）
 	var template_hit_slot: String = _resolve_weapon_hit_slot() if is_template_step else ""
 	if not template_hit_slot.is_empty():
+		# V9.6 数据驱动命中叠层：模板 sfx_extra_hit_pool / sfx_crit_pool 为空即严禁任何额外金属/剑声层
+		# （hammer/axe 仅播放自身 hit 槽：低沉钝击/沉重劈砍，一次攻击只 1 swing + 1 hit，绝不叠剑声）
+		var extra_pool: String = str(_weapon_template.get("sfx_extra_hit_pool", "hit_heavy_thud"))
+		var crit_pool: String = str(_weapon_template.get("sfx_crit_pool", "hit_crit_metal"))
 		var hit_slot_played: bool = AudioManager.play_sfx_slot(template_hit_slot, {"pitch_mult": combo_pitch})
 		last_hit_sfx_layers = [{"slot": template_hit_slot, "pitch_mult": combo_pitch, "played": hit_slot_played}]
-		if triggered_execute:
+		if hit_slot_played and triggered_execute:
 			AudioManager.play_sfx("execute_ink", 0.06, 1.0)
-			AudioManager.play_sfx("hit_heavy_thud", 0.06, -3.0)
-			AudioManager.play_sfx("hit_crit_metal", 0.05, 2.0, 1.1)
-		elif heavy_impact:
-			AudioManager.play_sfx("hit_heavy_thud", 0.06, -2.5 if finisher else -5.5)
-			if is_crit:
-				AudioManager.play_sfx("hit_crit_metal", 0.06, 2.0, combo_pitch)
+			if not extra_pool.is_empty() and AudioManager.SFX_POOLS.has(extra_pool):
+				AudioManager.play_sfx(extra_pool, 0.06, -3.0)
+			if not crit_pool.is_empty() and AudioManager.SFX_POOLS.has(crit_pool):
+				AudioManager.play_sfx(crit_pool, 0.05, 2.0, 1.1)
+		elif hit_slot_played and heavy_impact:
+			if not extra_pool.is_empty() and AudioManager.SFX_POOLS.has(extra_pool):
+				AudioManager.play_sfx(extra_pool, 0.06, -2.5 if finisher else -5.5)
+			if is_crit and not crit_pool.is_empty() and AudioManager.SFX_POOLS.has(crit_pool):
+				AudioManager.play_sfx(crit_pool, 0.06, 2.0, combo_pitch)
 	else:
 		if triggered_execute:
 			last_hit_sfx_layers = [
@@ -3392,6 +3716,7 @@ func take_hit(damage: int, from_x: float, attacker: Node = null, is_red_glint: b
 		var knock_dir: int = 1 if global_position.x >= from_x else -1
 		velocity = Vector2(knock_dir * 135.0, -85.0)
 		_hurt_timer = HURT_STAGGER_TIME
+		_touch_hand_hold(HAND_HOLD_MS)
 		_invuln_timer = INVULN_DURATION
 		AudioManager.play_sfx("player_hurt", 0.06)
 		InputConfigSystem.vibrate(0.25, 0.6, 0.14, "player_hurt", 160)

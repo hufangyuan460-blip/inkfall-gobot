@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dtcerjgwgresc"
-path="res://.godot/imported/mount_axe.png-8a9077b6eaf7185c337fd6fb19b2292e.ctex"
+uid="uid://d1iw4d5tjfg5u"
+path="res://.godot/imported/wpn_v9_bamboo_dart_pixel.png-2bd7e3b8aade17a6b7a66a2397640b24.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/weapons/mount_axe.png"
-dest_files=["res://.godot/imported/mount_axe.png-8a9077b6eaf7185c337fd6fb19b2292e.ctex"]
+source_file="res://assets/sprites/weapons_pixel/wpn_v9_bamboo_dart_pixel.png"
+dest_files=["res://.godot/imported/wpn_v9_bamboo_dart_pixel.png-2bd7e3b8aade17a6b7a66a2397640b24.ctex"]
 
 [params]
 

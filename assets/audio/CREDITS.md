@@ -65,3 +65,11 @@
 | `combat.parry_perfect` | `assets/audio/sfx_custom/parry_perfect.ogg` | ethanchase7744 / 439508《Badass Sword Clang!.wav》 | CC0 1.0 | 原速 48k；pitch 0.96~1.08 |
 
 预留热替换槽（`data/sfx_config.json`，`reserved: true`，当前指向既有真实 CC0 占位音，改 `path`/`paths` 即可热替换）：`combat.execute`、`ui.level_up`、`ui.mastery_chime`、`world.chest_open_t1..t4`（共 7 槽）。
+
+---
+
+## V9.6 新增 / 调整音效（`assets/audio/sfx/`）
+
+| 文件 | 作者 / 来源 | 许可 | 处理 |
+| --- | --- | --- | --- |
+| `axe-whoosh-1..4.ogg` | Qvantor / 877977《Whoosh Deep Heavy》(Freesound) | CC0 1.0 | 由 `assets/audio/boss_mojia/mojia_sweep.ogg` 截取 0.03s 起 0.66s，asetrate 0.76/0.84/0.93/1.02 变调 + 35Hz 高通 / 4.2kHz 低通 + 淡入淡出 + -15 LUFS 母带（48kHz 单声道 OGG，零合成）；专供 `sfx.weapon.axe.swing` 回退，替换原 `swing-heavy-*`（原为剑刃录音），与 sword/greatsword/hammer 槽零文件重叠。 |

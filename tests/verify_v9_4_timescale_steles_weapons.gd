@@ -23,12 +23,12 @@ const PAIR_EXPECT: Dictionary = {
 	"ch1_03_ferry_pair": {"a": "ch1_02", "b": "ch1_03", "ax": 1560.0, "bx": 1470.0, "ao": -34.0, "bo": 36.0},
 }
 const MOUNT_TYPES: Array = [
-	["sword", "wpn_ch1_nameless_sword", "res://assets/sprites/ui/icons/gear/icon_iron_sword.png"],
-	["spear", "wpn_ch1_patrol_spear", "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c3.png"],
-	["greatsword", "wpn_ch1_xuanmo_greatsword", "res://assets/sprites/ui/icons/gear/icon_heavy_sword.png"],
-	["axe", "wpn_v9_iron_axe", "res://assets/sprites/ui/icons/gear/icon_axe_iron.png"],
-	["hammer", "wpn_ch1_warhammer", "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c3.png"],
-	["ranged_dart", "wpn_v9_bamboo_dart", "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c4.png"],
+	["sword", "wpn_ch1_nameless_sword", "res://assets/sprites/weapons_pixel/wpn_ch1_nameless_sword_pixel.png"],
+	["spear", "wpn_ch1_patrol_spear", "res://assets/sprites/weapons_pixel/wpn_ch1_patrol_spear_pixel.png"],
+	["greatsword", "wpn_ch1_xuanmo_greatsword", "res://assets/sprites/weapons_pixel/wpn_ch1_xuanmo_greatsword_pixel.png"],
+	["axe", "wpn_v9_iron_axe", "res://assets/sprites/weapons_pixel/wpn_v9_iron_axe_pixel.png"],
+	["hammer", "wpn_ch1_warhammer", "res://assets/sprites/weapons_pixel/wpn_ch1_warhammer_pixel.png"],
+	["ranged_dart", "wpn_v9_bamboo_dart", "res://assets/sprites/weapons_pixel/wpn_v9_bamboo_dart_pixel.png"],
 ]
 
 var _failures: Array[String] = []
@@ -897,8 +897,9 @@ func _test_4_combo_diversity() -> void:
 func _test_5_weapon_mount() -> void:
 	print("--- 5. 手持武器实时可视化挂载：WeaponMount/WeaponSprite(NEAREST)/品质特效 + 6 类热切换 + 挥舞关键帧/朝向/格挡/品质联动 ---")
 	var tscn_src: String = FileAccess.get_file_as_string("res://scenes/player/Player.tscn")
-	_check(tscn_src.contains("WeaponMount") and tscn_src.contains("WeaponSprite") and tscn_src.contains("WeaponQualityFx"),
-		"Player.tscn 声明独立 WeaponMount / WeaponSprite / WeaponQualityFx 节点")
+	_check(tscn_src.contains("HandSocket") and tscn_src.contains("BackSocket") and tscn_src.contains("WeaponSprite")
+		and tscn_src.contains("BackWeaponSprite") and tscn_src.contains("WeaponQualityFx"),
+		"Player.tscn 声明独立双挂点 HandSocket/BackSocket + WeaponSprite/BackWeaponSprite/WeaponQualityFx 节点")
 	var tdoc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/weapon_templates.json")) as Dictionary
 	var tpl_by: Dictionary = {}
 	for t_v in (tdoc.get("templates", []) as Array):
@@ -942,9 +943,11 @@ func _test_5_weapon_mount() -> void:
 		weapon_n += 1
 		var ip: String = str(it.get("icon_path", ""))
 		var mp: String = str(it.get("mount_sprite_path", ""))
-		if ip.is_empty() or mp != ip or mp.contains("mount_") or not ResourceLoader.exists(ip) or not (ResourceLoader.load(ip) is Texture2D):
+		var pp: String = str(it.get("pixel_sprite_path", ""))
+		var psi: String = str(it.get("pixel_source_icon", ""))
+		if ip.is_empty() or psi != ip or mp != pp or not pp.contains("weapons_pixel/") or not pp.ends_with("_pixel.png") 			or not ResourceLoader.exists(ip) or not ResourceLoader.exists(pp) or not (ResourceLoader.load(pp) is Texture2D) 			or pp.contains("mount_sword.png") or pp.contains("mount_spear.png") or pp.contains("mount_heavy"):
 			all_items_mount_ok = false
-	_check(weapon_n == 18 and all_items_mount_ok, "items.json 全部 %d 把武器均为与背包 icon_path 严格同源的可加载贴图（零 mount_*.png）" % weapon_n)
+	_check(weapon_n == 18 and all_items_mount_ok, "items.json 全部 %d 把武器 pixel_sprite_path 指向由背包 icon_path 像素化派生的 weapons_pixel/*_pixel.png（零旧 mount_*.png）" % weapon_n)
 
 	# 6 类代表性同源背包武器贴图含透明背景且无外框底板
 	var all_tex_ok: bool = true
@@ -976,12 +979,15 @@ func _test_5_weapon_mount() -> void:
 	await _open_room("camp_temple", true)
 	var pid_instance: int = player.get_instance_id()
 	var rid_instance: int = room.get_instance_id()
-	var mount_node: Node = player.get_node_or_null("WeaponMount") as Node
-	var sprite_node: Sprite2D = player.get_node_or_null("WeaponMount/WeaponSprite") as Sprite2D
-	var fx_node: Node = player.get_node_or_null("WeaponMount/WeaponQualityFx") as Node
+	var mount_node: Node = player.get_node_or_null("HandSocket") as Node
+	var sprite_node: Sprite2D = player.get_node_or_null("HandSocket/WeaponSprite") as Sprite2D
+	var fx_node: Node = player.get_node_or_null("HandSocket/WeaponQualityFx") as Node
+	var back_socket_node: Node = player.get_node_or_null("BackSocket") as Node
+	var back_sprite_node: Sprite2D = player.get_node_or_null("BackSocket/BackWeaponSprite") as Sprite2D
 	_check(mount_node is Node2D and sprite_node is Sprite2D and fx_node != null and sprite_node.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST
-		and not sprite_node.centered,
-		"Player 挂载 WeaponMount(Node2D) + WeaponSprite(Sprite2D/NEAREST/centered=false) + WeaponQualityFx")
+		and not sprite_node.centered and back_socket_node is Node2D and back_sprite_node is Sprite2D
+		and back_sprite_node.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST and not back_sprite_node.centered,
+		"Player 挂载 HandSocket/WeaponSprite + BackSocket/BackWeaponSprite（均 NEAREST/centered=false）+ WeaponQualityFx")
 	var refresh_before: int = int(player.call("get_weapon_mount_info").get("refresh_count", 0))
 	var switch_ok: bool = true
 	for mt_v in MOUNT_TYPES:
@@ -998,9 +1004,14 @@ func _test_5_weapon_mount() -> void:
 		var eff_s: float = float(info.get("effective_scale", 0.0))
 		var ok: bool = str(info.get("template_type_id", "")) == tid and str(info.get("sprite_path", "")) == expect_path
 		ok = ok and bool(info.get("texture_loaded", false)) and str(info.get("texture_path", "")) == expect_path
-		ok = ok and bool(info.get("region_enabled", false)) and float(info.get("grip_error_px", 99.0)) < 0.5
+		ok = ok and not bool(info.get("region_enabled", true)) and float(info.get("grip_error_px", 99.0)) < 0.5
 		ok = ok and int(info.get("texture_filter", -1)) == CanvasItem.TEXTURE_FILTER_NEAREST
-		ok = ok and eff_s > 0.0 and (info.get("weapon_sprite_scale", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(eff_s, eff_s))
+		ok = ok and is_equal_approx(eff_s, 1.0) and (info.get("weapon_sprite_scale", Vector2.ZERO) as Vector2).is_equal_approx(Vector2.ONE)
+		ok = ok and bool(info.get("has_back_socket", false)) and bool(info.get("has_back_sprite", false))
+		ok = ok and str(info.get("back_texture_path", "")) == expect_path
+		ok = ok and int(info.get("back_texture_filter", -1)) == CanvasItem.TEXTURE_FILTER_NEAREST
+		ok = ok and (info.get("back_sprite_scale", Vector2.ZERO) as Vector2).is_equal_approx(Vector2.ONE)
+		ok = ok and float(info.get("back_grip_error_px", 99.0)) < 0.5
 		ok = ok and is_equal_approx(float(info.get("mount_scale", 0.0)), ms)
 		ok = ok and absf(float(info.get("idle_angle", 0.0)) - float(mt_cfg.get("idle_angle", 0.0))) <= 0.01
 		ok = ok and absf(float(info.get("guard_angle", 0.0)) - float(mt_cfg.get("guard_angle", 0.0))) <= 0.01
@@ -1118,10 +1129,10 @@ func _test_5_weapon_mount() -> void:
 	_equip_weapon("wpn_ch1_warhammer")
 	await _frames(1)
 	var q_hm: Dictionary = player.call("get_weapon_mount_info") as Dictionary
-	_check(str(q_hm.get("template_type_id", "")) == "hammer" and str(q_hm.get("sprite_path", "")) == "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c3.png"
+	_check(str(q_hm.get("template_type_id", "")) == "hammer" and str(q_hm.get("sprite_path", "")) == "res://assets/sprites/weapons_pixel/wpn_ch1_warhammer_pixel.png"
 		and str(q_hm.get("rarity", "")) == "mystic" and bool(q_hm.get("glow_visible", false))
 		and int(q_hm.get("mount_z_index", 0)) <= 0,
-		"重锤装备后实时显示同源背包贴图 weapon_sheet_r2_c3.png 且按极品品质联动微光；WeaponMount 不盖头脸（z=%d）" % int(q_hm.get("mount_z_index", 0)))
+		"重锤装备后实时显示像素化贴图 wpn_ch1_warhammer_pixel.png 且按极品品质联动微光；HandSocket 不盖头脸（z=%d）" % int(q_hm.get("mount_z_index", 0)))
 	await _close_room()
 
 
@@ -1147,8 +1158,8 @@ func _test_6_static_and_delivery() -> void:
 			no_lits = false
 	_check(no_wt and no_lits, "静态守卫：Player.gd 零 weapon_type 分支/零六种武器名字面量（新 hammer 逻辑同样数据驱动）")
 	var norm_txt: String = _run_normalize_check()
-	_check(norm_txt.contains("SUMMARY: 31 items, ALL PASS") and norm_txt.contains("weapons/mount_hammer.png") and norm_txt.contains("weapons/mount_spear.png"),
-		"normalize_pixel_art.py --check 31 项 ALL PASS（新增 6 类手持武器像素贴图）")
+	_check(norm_txt.contains("SUMMARY: 43 items, ALL PASS") and norm_txt.contains("weapons_pixel/wpn_ch1_warhammer_pixel.png") and norm_txt.contains("weapons_pixel/wpn_ch1_patrol_spear_pixel.png"),
+		"normalize_pixel_art.py --check 43 项 ALL PASS（新增 6 类手持武器像素化 _pixel.png）")
 	var rooms_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms.json")) as Dictionary
 	var rooms_arr: Array = rooms_doc.get("rooms", []) as Array
 	var ch2: int = 0

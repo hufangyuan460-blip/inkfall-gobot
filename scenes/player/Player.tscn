@@ -9,26 +9,36 @@ size = Vector2(16, 40)
 size = Vector2(38, 28)
 
 [node name="Player" type="CharacterBody2D"]
+process_priority = 10
 collision_layer = 2
 collision_mask = 1
 script = ExtResource("1_player_script")
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
-texture_filter = 1
+[node name="BackSocket" type="Node2D" parent="."]
+z_index = -1
 
-[node name="WeaponMount" type="Node2D" parent="."]
-z_index = 0
-
-[node name="WeaponSprite" type="Sprite2D" parent="WeaponMount"]
+[node name="BackWeaponSprite" type="Sprite2D" parent="BackSocket"]
+z_index = -1
+z_as_relative = false
 texture_filter = 1
 centered = false
 
-[node name="HandGripOverlay" type="Sprite2D" parent="WeaponMount"]
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+texture_filter = 1
+
+[node name="HandSocket" type="Node2D" parent="."]
+z_index = 0
+
+[node name="WeaponSprite" type="Sprite2D" parent="HandSocket"]
+texture_filter = 1
+centered = false
+
+[node name="HandGripOverlay" type="Sprite2D" parent="HandSocket"]
 z_index = 2
 texture_filter = 1
 centered = true
 
-[node name="WeaponQualityFx" type="Node2D" parent="WeaponMount"]
+[node name="WeaponQualityFx" type="Node2D" parent="HandSocket"]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -20)

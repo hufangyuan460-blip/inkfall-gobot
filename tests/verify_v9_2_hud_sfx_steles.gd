@@ -31,7 +31,7 @@ const WEAPON_SFX_EXPECT: Dictionary = {
 	"sword": {"swing": "sfx.weapon.sword.swing", "hit": "sfx.weapon.sword.hit", "combo": 0.94, "fallback_swing": "swing-light-1.ogg", "fallback_hit": "hit-flesh-1.ogg"},
 	"spear": {"swing": "sfx.weapon.spear.swing", "hit": "sfx.weapon.spear.hit", "combo": 1.0, "fallback_swing": "swing-light-1.ogg", "fallback_hit": "hit-flesh-1.ogg"},
 	"greatsword": {"swing": "sfx.weapon.greatsword.swing", "hit": "sfx.weapon.greatsword.hit", "combo": 1.0, "fallback_swing": "swing-heavy-1.ogg", "fallback_hit": "hit-heavy-thud-1.ogg"},
-	"axe": {"swing": "sfx.weapon.axe.swing", "hit": "sfx.weapon.axe.hit", "combo": 1.0, "fallback_swing": "swing-heavy-1.ogg", "fallback_hit": "hit-heavy-thud-1.ogg"},
+	"axe": {"swing": "sfx.weapon.axe.swing", "hit": "sfx.weapon.axe.hit", "combo": 1.0, "fallback_swing": "axe-whoosh-1.ogg", "fallback_hit": "hit-heavy-thud-1.ogg"},
 	"hammer": {"swing": "sfx.weapon.hammer.swing", "hit": "sfx.weapon.hammer.hit", "combo": 1.0, "fallback_swing": "swing-charge-1.ogg", "fallback_hit": "hit-heavy-thud-1.ogg"},
 	"ranged_dart": {"swing": "sfx.weapon.ranged_dart.cast", "hit": "sfx.weapon.ranged_dart.hit", "combo": 1.0, "fallback_swing": "dash-whoosh-1.ogg", "fallback_hit": "hit-flesh-1.ogg"},
 }
