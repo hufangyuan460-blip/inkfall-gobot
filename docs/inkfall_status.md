@@ -1,16 +1,16 @@
-# 《墨劫》V9.1 / T-032 配对双向便捷传送点 + 角落紧凑小地图 —— 交付状态
-- 提交/状态：V9.1（T-032）已 ff 合入本地 `main`（代码提交 `6ac0b6c`，基线 V9 `f863234`/`a199855`；工作区 clean、未 push；G: 云盘暂未挂载，本文件为状态同步副本）；未新增第二章。
-- 数据层：`data/rooms.json` 顶层新增 `paired_warp_points[]`（`pair_id`/`chapter_id`/`label`/`point_a`/`point_b`，各含 `room_id,x,y,label,landing_offset_x`）；配对 `ch1_yidao_dukou_pair`：`ch1_01`(1690,230,驿道回碑) ↔ `ch1_03`(150,230,古渡渡碑)，两端均在第一章内。
-- DataLoader：`get_warp_pairs` / `get_warp_pair` / `get_warp_pair_ids` / `get_warp_points_for_room` / `get_warp_endpoint` / `validate_warp_pair`（拒绝同房、未知房、跨章及任何含序章的配对）；`reload_all` 重载。
-- GameState：新增 `unlocked_warp_pairs` + 存档字段 + 旧档兼容空集合 + 双写 `consumed_world_ids["warp:<pair_id>"]` + 双源读档互齐；`unlock_warp_pair` / `is_warp_pair_unlocked` / `get_unlocked_warp_pair_ids` / `get_warp_pair_status` / `request_warp_pair` / `consume_pending_warp_landing` / `is_warp_passage_allowed`；与 `unlocked_teleport_ids` 完全独立。
-- 门禁红线：`is_warp_passage_allowed` 硬拒任何序章相关/跨章通行；全部配对不落 `pro_*`；序章 `pro_01..pro_04` 无任何传送实体；`prologue_cleared` 不凭空解锁；`pro_04` 焚门守卫 / 右出口 / 左退雾门保持原样。
-- 实体 `scenes/stages/PairedWarpPoint.gd`：双端像素石碑（新切图 `warp_stele_locked.png` / `warp_stele_lit.png`，由 `old_stele.png` 派生，`tools/gen_warp_stele_assets.py` 可复现）+ 加法径向呼吸辉光 + `WarmPointLight` + 暖金余烬 + 靠近提示；未连通 `point_a` 暗淡锁闭、靠近仅提示「需先在另一端开启」、按 E 拒传；`point_b` 按 E 开启即点亮并永久持久；解锁后两端暖琥珀点亮可双向互传。
-- 传送表现：`RoomSceneBase` 挂载两端实体并接管交互（E / 手柄交互），落点=`另一端坐标.x + landing_offset_x`（ch1_03 落点 188、ch1_01 落点 1652，均在可走地面避开墙/崖/裂隙），经 `SceneRouter` 水墨淡入淡出 + 落点 ~0.45s 短无敌（`Player.grant_landing_invulnerability`，淡入结束续满）。
-- 小地图 `scenes/ui/MiniMapWidget.gd` 挂 `GameHud` 右上安全区 (372,96) 尺寸 104×54：`UiThemeFactory` 暗墨细铜框 inset 半透明九宫格底 + 自绘节点/连线；已探索暗墨铜框、未探索虚线暗格、当前房暖琥珀高亮 + 节点内玩家相对位置脉动圆点。
-- 小地图图标：引魂灯/Boss 前哨灯与配对传送点——已解锁/已连通=暖琥珀亮菱标+柔光（配对两端细虚线连通），未解锁/未到达/已到达未连通=暗灰空心菱 / 暗灰锁闭小标。
-- 小地图防遮挡：与顶行残卷/行囊/[M]音/难度/景名、左上血条、底部葫芦/提示条/技能槽、`ChestRewardPopup`(350,6,124×84) 坐标互不重叠；行囊/暂停/灵盘/引魂灯/铸匠/盲女/对话/存档/GM/技能轮盘/处决/标题演出/场景过渡时自动隐藏，关闭恢复。
-- 测试：新增 `tests/verify_v9_1_warps_minimap.gd`（160 checks，覆盖数据/校验/门禁、A 锁闭拒传与提示、B 开启持久化/旧档兼容/双源互齐、真实 E+SceneRouter A↔B 双向落点与短无敌、小地图节点/图标/玩家标记、全屏 UI 隐藏恢复、开箱 Toast 不重叠、切房/读档一致性、序章门禁与引魂灯规则）。
-- 回归：全套 21 套旧 verify + 新增 `verify_v9_1_warps_minimap`（160 checks）= 22 套全部 ALL PASS，共 2963 条 [PASS] 断言（0 FAIL / 0 SCRIPT ERROR，exit 0）。
-- headless：`godot --headless --import` 与 `godot --headless --quit` 均 0 ERROR / exit 0。
-- 截图（1440×810，`artifacts/screenshots/`，已逐张目视）：`v9_1-point-a-locked.png`、`v9_1-point-b-lit.png`、`v9_1-point-a-lit.png`、`v9_1-warp-a-to-b.png`、`v9_1-warp-b-to-a.png`、`v9_1-minimap-ch1-locked.png`、`v9_1-minimap-ch1-connected.png`、`v9_1-minimap-prologue.png`、`v9_1-minimap-hidden-inventory.png`、`v9_1-minimap-hidden-pause.png`、`v9_1-minimap-no-overlap-chest-toast.png`。
-- 已知边界：本环境未挂载 `G:` 云盘（`G:\我的云端硬盘` 不可达），本文件 `docs/inkfall_status.md` 为同步副本；未新增第二章、未 push。
+# 《墨劫》V9.2 / T-033 HUD 紧凑重构 + 五类武器独立音效 + 全图捷径传送石碑 —— 交付状态
+- 提交/状态：V9.2（T-033）代码提交 `9870a87`（分支 `feat/T-033-v9-2-hud-sfx-steles`，基线 `main @ 81742d8`；未 push、未合 main；零 ch2 新内容，9 图/13 动作/红线全保留；G: 云盘未挂载，本文件为仓库同步副本）。
+- HUD：`GameHud.gd` 暗墨古铜五区紧凑布局（480×270）：左上状态坞（菱形等级徽章 + 暗红血/青玉墨/琥珀耐力 + 细经验线 + 框底淡墨地区名副字）；右上贴边小地图 (372,4,104×54 半透明细铜框) + 正下方资源小条（残卷/行囊/静音图标+数字/难度角标）；左下 30×30 葫芦方槽（图标 + H 键帽 + 大号余量）；右下 4×28×28 紧邻墨技方槽（仅图标 + 1/Y 2/X 3/B 4/A 角标 + 冷却/墨能发光边）。
+- HUD 避让：`ChestRewardPopup` 移至左上状态坞下方 (4,54)（不与小地图/资源条/状态坞/葫芦/技能槽/中央战斗区重叠）；全屏模态 UI 自动隐藏小地图保留；`MiniMapWidget` 全部 4 对石碑端点图标亮/暗锁标与配对虚线同步。
+- 交互提示：`WorldHintClamp` 统一提高 Z-Index（绝对 60 > 角色/场景）并锚定主角头顶上方安全区（56px 身高 + 20px gap，严格避开角色身体/碰撞框，clamp 480×270）；石碑/NPC/告示/宝箱/引魂灯提示不遮角色、不截断。
+- 武器音效：`data/weapon_templates.json` 5 类模板新增独立 `sfx_swing_tag`/`sfx_hit_tag`（sword/spear/greatsword/axe/ranged_dart）；`data/sfx_config.json` 新增 10 槽 `sfx.weapon.*`（共 28 槽；11 锁定槽/7 预留槽/5 总线保持），真实 CC0 回退 + 差异音高/增益/冷却 0.04~0.08s。
+- 音效运行时：`Player.gd`/`WeaponProjectile.gd` 读模板槽经 `AudioManager.play_sfx_slot`（支持 `pitch_mult` 连击倍率 0.94/1.00/1.07）；保留 ±6% 抖动、±1.5dB 微调、冷却与 Boss 外置表/10 条真实录音/旧池兼容；零合成波、零硬编码种类映射。
+- 待替换文件（10 条，缺失时经 `paths` 回退现有 CC0 真实录音，就位优先加载）：`assets/audio/sfx_custom/sfx_weapon_{sword,spear,greatsword,axe}_{swing,hit}.ogg`、`sfx_weapon_ranged_dart_{cast,hit}.ogg`。
+- 全图捷径统一下沉：`rooms.json` 删除全部 `shortcut_gates`，`paired_warp_points` 共 4 对：保留 `ch1_yidao_dukou_pair`（ch1_01 1690↔ch1_03 150）+ 新增 `pro_03_duanbi_pair`（pro_03 1806↔pro_02 1450）/`ch1_01_lamp_pair`（ch1_01 1540↔camp_temple 338）/`ch1_03_ferry_pair`（ch1_03 1470↔ch1_02 1560），均同章内部；`RoomSceneBase` 不再生成 `ShortcutGate` 实体/碰撞/旧贴图。
+- 传送石碑：`PairedWarpPoint` 双态像素石碑（`warp_stele_locked.png` 暗石冷灰符文 / `warp_stele_lit.png` 暖琥珀发光符文 + 顶部悬浮菱形印 + 呼吸 `PointLight2D` + 上升余烬；`tools/gen_warp_stele_assets.py` 可复现，纳入 `normalize_pixel_art.py --check` 共 25 项）；未开 B 前 A 暗淡锁闭并提示「需先在另一端激活石碑」拒传；B 按 E 永久写 `unlocked_warp_pairs` + `warp:<id>`；A↔B 经 SceneRouter 淡入淡出 + 安全落点 + ~0.45s 短无敌；旧档 `unlocked_shortcuts` 自动迁移映射到新 pair 并双写。
+- 序章门禁：`validate_warp_pair`/`is_warp_passage_allowed` 允许同章内部（含 pro_02↔pro_03），硬拒任何序章↔第一章跨章配对；未击杀「焚门守卫」前 pro_04 无石碑/无右出口，任何石碑/旧门/引魂灯均不可提前进 camp_temple/ch1_*；pro_04 Boss 战禁传保持。
+- 测试：新增 `tests/verify_v9_2_hud_sfx_steles.gd`（170 checks：HUD 五区锚定/紧凑/不重叠/提示头顶层级/ChestRewardPopup/模态隐藏/五武器独立 swing+hit 槽与参数/旧捷径→石碑双态/未开 B 锁 A/开 B 兼容/双向安全落点/短无敌/存读档/旧档迁移/序章门禁）；旧 22 套最小适配（紧凑 HUD 标签与键帽、v7/v8 捷径改新石碑双向断言、normalize 25 项、sfx 28 槽），机制强度不降级。
+- 回归：全套 23 套 verify 全部 ALL PASS（0 FAIL / 0 SCRIPT ERROR，exit 0），共 3135 条 [PASS] 断言。
+- 构建/像素：`godot --headless --import` 与 `godot --headless --quit` 均 0 ERROR / exit 0；`python tools/normalize_pixel_art.py --check` SUMMARY 25 项 ALL PASS。
+- 截图（1440×810，`artifacts/screenshots/`，已逐张目视）：`v9_2-hud-compact.png`、`v9_2-hud-interact-prompt.png`、`v9_2-stele-locked.png`、`v9_2-stele-lit.png`、`v9_2-prologue-stele-pair.png`、`v9_2-shortcut-steles-ch1.png`、`v9_2-shortcut-stele-ch1_03.png`。
+- 已知边界/环境：两张参考附图未随 owner 消息传入，已按文字精确规格 + 架构师契约落地并重拍实机截图逐张目视；`G:\我的云端硬盘` 当前未挂载（无法同步覆写），本文件为仓库状态副本；未 push、未合 main、未新增第二章。
