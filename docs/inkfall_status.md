@@ -1,5 +1,5 @@
 # 《墨劫》V9.2 / T-033 HUD 紧凑重构 + 五类武器独立音效 + 全图捷径传送石碑 —— 交付状态（QA 修复后）
-- 提交/状态：V9.2（T-033）功能提交 `9870a87` + QA 阻断修复 `d2ed8ce`（分支 `feat/T-033-v9-2-hud-sfx-steles`，基线 `main @ 81742d8`；未 push、未合 main，仍待协调者验收后 ff 合入；零 ch2 新内容，9 图/13 动作/红线全保留；G: 云盘未挂载，本文件为仓库同步副本）。
+- 提交/状态：V9.2（T-033）功能 `9870a87` + QA 阻断修复 `bfa4bd9`（原 d2ed8ce）已 ff 合入本地 `main`（基线 `81742d8`；docs `a2a060b` 及后续 docs 提交；clean、未 push；零 ch2，9 图/13 动作/红线全保留；G: 云盘未挂载，本文件为仓库同步副本）。
 - HUD：`GameHud.gd` 暗墨古铜五区紧凑布局（480×270）：左上状态坞（菱形等级徽章 + 暗红血/青玉墨/琥珀耐力 + 细经验线 + 框底淡墨地区名副字）；右上贴边小地图 (372,4,104×54 半透明细铜框) + 正下方资源小条（残卷/行囊/静音图标+数字/难度角标）；左下 30×30 葫芦方槽（图标 + H 键帽 + 大号余量）；右下 4×28×28 紧邻墨技方槽（仅图标 + 1/Y 2/X 3/B 4/A 角标 + 冷却/墨能发光边）。
 - HUD 避让：`ChestRewardPopup` 移至左上状态坞下方 (4,54)（不与小地图/资源条/状态坞/葫芦/技能槽/中央战斗区重叠）；全屏模态 UI 自动隐藏小地图保留；`MiniMapWidget` 全部 4 对石碑端点图标亮/暗锁标与配对虚线同步。
 - 交互提示：`WorldHintClamp` 统一提高 Z-Index（绝对 60 > 角色/场景）并锚定主角头顶上方安全区（56px 身高 + 20px gap，严格避开角色身体/碰撞框，clamp 480×270）；石碑/NPC/告示/宝箱/引魂灯提示不遮角色、不截断。
@@ -14,4 +14,4 @@
 - 回归：修复后 `verify_v9_2_hud_sfx_steles.gd` 独立连跑 10/10 次全 PASS（每次 170 checks、0 FAIL）；全套 23 套 verify ALL PASS（0 FAIL / 0 SCRIPT ERROR，exit 0），当前总断言数以实测为准（本次 3135 条 [PASS]）。
 - 构建/像素：`godot --headless --import` 与 `godot --headless --quit` 均 0 ERROR / exit 0；`python tools/normalize_pixel_art.py --check` SUMMARY 25 项 ALL PASS。
 - 截图（1440×810，`artifacts/screenshots/`，已逐张目视未受本次修复影响）：`v9_2-hud-compact.png`、`v9_2-hud-interact-prompt.png`、`v9_2-stele-locked.png`、`v9_2-stele-lit.png`、`v9_2-prologue-stele-pair.png`、`v9_2-shortcut-steles-ch1.png`、`v9_2-shortcut-stele-ch1_03.png`。
-- 已知边界/环境：两张参考附图未随 owner 消息传入，已按文字规格 + 架构师契约落地；`G:\我的云端硬盘` 未挂载（无法同步覆写），本文件为仓库状态副本；未 push、未合 main，仍待协调者验收后 ff 合入本地 main。
+- 已知边界/环境：两张参考附图未随 owner 消息传入，已按文字规格 + 架构师契约落地；`G:\我的云端硬盘` 未挂载（无法同步覆写），本文件为仓库状态副本；已 ff 合入本地 main、未 push。
