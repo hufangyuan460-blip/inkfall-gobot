@@ -1,16 +1,17 @@
-# 《墨劫》V9.2 / T-033 HUD 紧凑重构 + 五类武器独立音效 + 全图捷径传送石碑 —— 交付状态
-- 提交/状态：V9.2（T-033）代码提交 `9870a87` 已 ff 合入本地 `main`（基线 `81742d8`，分支 docs `c00f309` 及本行后续 docs 提交；工作区 clean、未 push；零 ch2 新内容，9 图/13 动作/红线全保留；G: 云盘未挂载，本文件为仓库状态同步副本）。
+# 《墨劫》V9.2 / T-033 HUD 紧凑重构 + 五类武器独立音效 + 全图捷径传送石碑 —— 交付状态（QA 修复后）
+- 提交/状态：V9.2（T-033）功能提交 `9870a87` + QA 阻断修复 `d2ed8ce`（分支 `feat/T-033-v9-2-hud-sfx-steles`，基线 `main @ 81742d8`；未 push、未合 main，仍待协调者验收后 ff 合入；零 ch2 新内容，9 图/13 动作/红线全保留；G: 云盘未挂载，本文件为仓库同步副本）。
 - HUD：`GameHud.gd` 暗墨古铜五区紧凑布局（480×270）：左上状态坞（菱形等级徽章 + 暗红血/青玉墨/琥珀耐力 + 细经验线 + 框底淡墨地区名副字）；右上贴边小地图 (372,4,104×54 半透明细铜框) + 正下方资源小条（残卷/行囊/静音图标+数字/难度角标）；左下 30×30 葫芦方槽（图标 + H 键帽 + 大号余量）；右下 4×28×28 紧邻墨技方槽（仅图标 + 1/Y 2/X 3/B 4/A 角标 + 冷却/墨能发光边）。
 - HUD 避让：`ChestRewardPopup` 移至左上状态坞下方 (4,54)（不与小地图/资源条/状态坞/葫芦/技能槽/中央战斗区重叠）；全屏模态 UI 自动隐藏小地图保留；`MiniMapWidget` 全部 4 对石碑端点图标亮/暗锁标与配对虚线同步。
 - 交互提示：`WorldHintClamp` 统一提高 Z-Index（绝对 60 > 角色/场景）并锚定主角头顶上方安全区（56px 身高 + 20px gap，严格避开角色身体/碰撞框，clamp 480×270）；石碑/NPC/告示/宝箱/引魂灯提示不遮角色、不截断。
 - 武器音效：`data/weapon_templates.json` 5 类模板新增独立 `sfx_swing_tag`/`sfx_hit_tag`（sword/spear/greatsword/axe/ranged_dart）；`data/sfx_config.json` 新增 10 槽 `sfx.weapon.*`（共 28 槽；11 锁定槽/7 预留槽/5 总线保持），真实 CC0 回退 + 差异音高/增益/冷却 0.04~0.08s。
+- QA 修复区间：收紧 `greatsword` swing 0.80~0.88·hit 0.82~0.90 与 `axe` swing 0.70~0.76·hit 0.72~0.78，使 `axe.pitch_max < greatsword.pitch_min` 严格零重叠（长剑 1.04~1.12 / 长枪 1.10~1.20 / 暗器 cast 1.14~1.24 不变，冷却/增益不变）；断言改为确定性 config 区间层级校验 + 实测采样落各自 config 区间内（绝不对单次随机样本排序）。
 - 音效运行时：`Player.gd`/`WeaponProjectile.gd` 读模板槽经 `AudioManager.play_sfx_slot`（支持 `pitch_mult` 连击倍率 0.94/1.00/1.07）；保留 ±6% 抖动、±1.5dB 微调、冷却与 Boss 外置表/10 条真实录音/旧池兼容；零合成波、零硬编码种类映射。
 - 待替换文件（10 条，缺失时经 `paths` 回退现有 CC0 真实录音，就位优先加载）：`assets/audio/sfx_custom/sfx_weapon_{sword,spear,greatsword,axe}_{swing,hit}.ogg`、`sfx_weapon_ranged_dart_{cast,hit}.ogg`。
 - 全图捷径统一下沉：`rooms.json` 删除全部 `shortcut_gates`，`paired_warp_points` 共 4 对：保留 `ch1_yidao_dukou_pair`（ch1_01 1690↔ch1_03 150）+ 新增 `pro_03_duanbi_pair`（pro_03 1806↔pro_02 1450）/`ch1_01_lamp_pair`（ch1_01 1540↔camp_temple 338）/`ch1_03_ferry_pair`（ch1_03 1470↔ch1_02 1560），均同章内部；`RoomSceneBase` 不再生成 `ShortcutGate` 实体/碰撞/旧贴图。
 - 传送石碑：`PairedWarpPoint` 双态像素石碑（`warp_stele_locked.png` 暗石冷灰符文 / `warp_stele_lit.png` 暖琥珀发光符文 + 顶部悬浮菱形印 + 呼吸 `PointLight2D` + 上升余烬；`tools/gen_warp_stele_assets.py` 可复现，纳入 `normalize_pixel_art.py --check` 共 25 项）；未开 B 前 A 暗淡锁闭并提示「需先在另一端激活石碑」拒传；B 按 E 永久写 `unlocked_warp_pairs` + `warp:<id>`；A↔B 经 SceneRouter 淡入淡出 + 安全落点 + ~0.45s 短无敌；旧档 `unlocked_shortcuts` 自动迁移映射到新 pair 并双写。
 - 序章门禁：`validate_warp_pair`/`is_warp_passage_allowed` 允许同章内部（含 pro_02↔pro_03），硬拒任何序章↔第一章跨章配对；未击杀「焚门守卫」前 pro_04 无石碑/无右出口，任何石碑/旧门/引魂灯均不可提前进 camp_temple/ch1_*；pro_04 Boss 战禁传保持。
-- 测试：新增 `tests/verify_v9_2_hud_sfx_steles.gd`（170 checks：HUD 五区锚定/紧凑/不重叠/提示头顶层级/ChestRewardPopup/模态隐藏/五武器独立 swing+hit 槽与参数/旧捷径→石碑双态/未开 B 锁 A/开 B 兼容/双向安全落点/短无敌/存读档/旧档迁移/序章门禁）；旧 22 套最小适配（紧凑 HUD 标签与键帽、v7/v8 捷径改新石碑双向断言、normalize 25 项、sfx 28 槽），机制强度不降级。
-- 回归：全套 23 套 verify 全部 ALL PASS（0 FAIL / 0 SCRIPT ERROR，exit 0），共 3135 条 [PASS] 断言。
+- 测试：`tests/verify_v9_2_hud_sfx_steles.gd`（170 checks：HUD 五区锚定/紧凑/不重叠/提示头顶层级/ChestRewardPopup/模态隐藏/五武器独立 swing+hit 槽与参数/旧捷径→石碑双态/未开 B 锁 A/开 B 兼容/双向安全落点/短无敌/存读档/旧档迁移/序章门禁）；旧 22 套最小适配（紧凑 HUD 标签与键帽、v7/v8 捷径改新石碑双向断言、normalize 25 项、sfx 28 槽），机制强度不降级。
+- 回归：修复后 `verify_v9_2_hud_sfx_steles.gd` 独立连跑 10/10 次全 PASS（每次 170 checks、0 FAIL）；全套 23 套 verify ALL PASS（0 FAIL / 0 SCRIPT ERROR，exit 0），当前总断言数以实测为准（本次 3135 条 [PASS]）。
 - 构建/像素：`godot --headless --import` 与 `godot --headless --quit` 均 0 ERROR / exit 0；`python tools/normalize_pixel_art.py --check` SUMMARY 25 项 ALL PASS。
-- 截图（1440×810，`artifacts/screenshots/`，已逐张目视）：`v9_2-hud-compact.png`、`v9_2-hud-interact-prompt.png`、`v9_2-stele-locked.png`、`v9_2-stele-lit.png`、`v9_2-prologue-stele-pair.png`、`v9_2-shortcut-steles-ch1.png`、`v9_2-shortcut-stele-ch1_03.png`。
-- 已知边界/环境：两张参考附图未随 owner 消息传入，已按文字精确规格 + 架构师契约落地并重拍实机截图逐张目视；`G:\我的云端硬盘` 当前未挂载（无法同步覆写），本文件为仓库状态副本；未 push、未合 main、未新增第二章。
+- 截图（1440×810，`artifacts/screenshots/`，已逐张目视未受本次修复影响）：`v9_2-hud-compact.png`、`v9_2-hud-interact-prompt.png`、`v9_2-stele-locked.png`、`v9_2-stele-lit.png`、`v9_2-prologue-stele-pair.png`、`v9_2-shortcut-steles-ch1.png`、`v9_2-shortcut-stele-ch1_03.png`。
+- 已知边界/环境：两张参考附图未随 owner 消息传入，已按文字规格 + 架构师契约落地；`G:\我的云端硬盘` 未挂载（无法同步覆写），本文件为仓库状态副本；未 push、未合 main，仍待协调者验收后 ff 合入本地 main。
