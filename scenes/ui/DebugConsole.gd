@@ -14,7 +14,7 @@ const COLOR_INK_BASE: Color = Color(0.060, 0.076, 0.094, 0.96)
 const COLOR_INK_CARD: Color = Color(0.088, 0.108, 0.130, 0.96)
 const COLOR_BORDER_COOL: Color = Color(0.39, 0.49, 0.53, 0.85)
 const COLOR_PAPER_WHITE: Color = Color(0.92, 0.89, 0.83, 1.0)
-const COLOR_AMBER: Color = Color(0.84, 0.63, 0.30, 1.0)
+const COLOR_AMBER: Color = Color("ffcf82")
 const COLOR_VERMILION: Color = Color(0.86, 0.31, 0.23, 1.0)
 
 var _backdrop: ColorRect
@@ -119,9 +119,19 @@ func _make_box_style(bg: Color, border: Color, pad: float = 4.0) -> StyleBoxFlat
 func _make_section_label(text: String) -> Label:
 	var lbl: Label = Label.new()
 	lbl.text = text
-	lbl.add_theme_font_size_override("font_size", 7)
 	lbl.add_theme_color_override("font_color", COLOR_AMBER)
 	return lbl
+
+
+# The 12px theme uses the embedded CJK strike. Save space on padding, never type.
+func _style_control(btn: Button) -> void:
+	var normal := _make_box_style(Color("172129"), Color("455b66"), 2)
+	var hover := _make_box_style(Color("253947"), Color("90acb7"), 2)
+	var focus := _make_box_style(Color.TRANSPARENT, Color("ffe2a1"), 2)
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("pressed", hover)
+	btn.add_theme_stylebox_override("focus", focus)
 
 
 func _make_btn(text: String, cb: Callable, min_h: float = 17.0) -> Button:
@@ -129,7 +139,7 @@ func _make_btn(text: String, cb: Callable, min_h: float = 17.0) -> Button:
 	btn.text = text
 	btn.custom_minimum_size = Vector2(0.0, min_h)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn.add_theme_font_size_override("font_size", 7)
+	_style_control(btn)
 	btn.focus_mode = Control.FOCUS_ALL
 	btn.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", 0.04)
@@ -148,9 +158,9 @@ func _build_ui() -> void:
 
 	var frame: PanelContainer = PanelContainer.new()
 	frame.name = "DebugFrame"
-	frame.position = Vector2(14.0, 6.0)
-	frame.size = Vector2(452.0, 258.0)
-	frame.add_theme_stylebox_override("panel", _make_box_style(COLOR_INK_BASE, COLOR_VERMILION, 5.0))
+	frame.position = Vector2(4, 3)
+	frame.size = Vector2(472, 264)
+	frame.add_theme_stylebox_override("panel", _make_box_style(COLOR_INK_BASE, COLOR_VERMILION, 4.0))
 	_backdrop.add_child(frame)
 
 	var root_v: VBoxContainer = VBoxContainer.new()
@@ -163,15 +173,14 @@ func _build_ui() -> void:
 	root_v.add_child(header)
 
 	var title: Label = Label.new()
-	title.text = "GM 调 试 控 制 台 [DEV ONLY]"
+	title.text = "GM 调试控制台  ·  仅开发版"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 9)
-	title.add_theme_color_override("font_color", COLOR_VERMILION)
+	title.add_theme_color_override("font_color", Color("ffad8b"))
 	header.add_child(title)
 
 	var btn_close: Button = _make_btn("收起 [F1]", close_panel, 16.0)
 	btn_close.size_flags_horizontal = Control.SIZE_SHRINK_END
-	btn_close.custom_minimum_size = Vector2(54.0, 16.0)
+	btn_close.custom_minimum_size = Vector2(84, 17)
 	header.add_child(btn_close)
 
 	# 主体双栏
@@ -183,11 +192,11 @@ func _build_ui() -> void:
 	# ---- 左栏：1.资源发放 / 2.进度直达 / 3.预设快照 ----
 	var left_card: PanelContainer = PanelContainer.new()
 	left_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_card.add_theme_stylebox_override("panel", _make_box_style(COLOR_INK_CARD, COLOR_BORDER_COOL, 5.0))
+	left_card.add_theme_stylebox_override("panel", _make_box_style(COLOR_INK_CARD, COLOR_BORDER_COOL, 3.0))
 	body.add_child(left_card)
 
 	var lv: VBoxContainer = VBoxContainer.new()
-	lv.add_theme_constant_override("separation", 3)
+	lv.add_theme_constant_override("separation", 2)
 	left_card.add_child(lv)
 
 	lv.add_child(_make_section_label("一、资源发放"))
@@ -198,14 +207,14 @@ func _build_ui() -> void:
 	var res_row: HBoxContainer = HBoxContainer.new()
 	res_row.add_theme_constant_override("separation", 3)
 	lv.add_child(res_row)
-	res_row.add_child(_make_btn("补满神识20+墨意", func() -> void: fill_mind_capacity_test(20), 15.0))
+	res_row.add_child(_make_btn("神识 20 + 满墨意", func() -> void: fill_mind_capacity_test(20), 15.0))
 	res_row.add_child(_make_btn("补满葫芦", func() -> void: refill_gourd_full(), 15.0))
 
 	lv.add_child(_make_section_label("二、进度直达"))
 	var prog_row1: HBoxContainer = HBoxContainer.new()
 	prog_row1.add_theme_constant_override("separation", 3)
 	lv.add_child(prog_row1)
-	prog_row1.add_child(_make_btn("刷满熟练度", func() -> void: max_equipped_mastery(), 15.0))
+	prog_row1.add_child(_make_btn("满熟练度", func() -> void: max_equipped_mastery(), 15.0))
 	prog_row1.add_child(_make_btn("升级 +1", func() -> void: debug_level_up(), 15.0))
 	prog_row1.add_child(_make_btn("满级 Lv.20", func() -> void: debug_max_level(20), 15.0))
 
@@ -214,14 +223,14 @@ func _build_ui() -> void:
 	lv.add_child(prog_row2)
 	prog_row2.add_child(_make_btn("解锁 4 主动", func() -> void: unlock_all_four_ink_arts(), 15.0))
 	prog_row2.add_child(_make_btn("解锁整盘", func() -> void: unlock_all_skill_nodes(), 15.0))
-	prog_row2.add_child(_make_btn("集齐 8 残卷", func() -> void: collect_all_lore(), 15.0))
+	prog_row2.add_child(_make_btn("集齐残卷", func() -> void: collect_all_lore(), 15.0))
 
-	lv.add_child(_make_section_label("三、预设快照（Lv.15 / 强化+3 / 全灵盘 / 8 残卷）"))
+	lv.add_child(_make_section_label("三、满配 · 全套+3 / 灵盘 / 残卷"))
 	var preset_row: HBoxContainer = HBoxContainer.new()
 	preset_row.add_theme_constant_override("separation", 3)
 	lv.add_child(preset_row)
 	preset_row.add_child(_make_btn("开局号", func() -> void: load_preset_starter(true), 16.0))
-	preset_row.add_child(_make_btn("满配测试号 Lv.15", func() -> void: load_preset_maxed(), 16.0))
+	preset_row.add_child(_make_btn("满配 Lv.15", func() -> void: load_preset_maxed(), 16.0))
 	preset_row.add_child(_make_btn("重置", func() -> void: reset_save_to_fresh(true), 16.0))
 
 	lv.add_child(_make_section_label("四、战斗开关"))
@@ -232,7 +241,7 @@ func _build_ui() -> void:
 	_god_toggle.text = "无敌"
 	_god_toggle.custom_minimum_size = Vector2(0.0, 16.0)
 	_god_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_god_toggle.add_theme_font_size_override("font_size", 7)
+	_style_control(_god_toggle)
 	_god_toggle.focus_mode = Control.FOCUS_ALL
 	_god_toggle.toggled.connect(func(pressed: bool) -> void:
 		set_god_mode(pressed)
@@ -242,7 +251,7 @@ func _build_ui() -> void:
 	_ohk_toggle.text = "秒杀"
 	_ohk_toggle.custom_minimum_size = Vector2(0.0, 16.0)
 	_ohk_toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_ohk_toggle.add_theme_font_size_override("font_size", 7)
+	_style_control(_ohk_toggle)
 	_ohk_toggle.focus_mode = Control.FOCUS_ALL
 	_ohk_toggle.toggled.connect(func(pressed: bool) -> void:
 		set_one_hit_kill(pressed)
@@ -254,7 +263,6 @@ func _build_ui() -> void:
 	lv.add_child(loot_row)
 	var loot_lbl: Label = Label.new()
 	loot_lbl.text = "掉率"
-	loot_lbl.add_theme_font_size_override("font_size", 7)
 	loot_lbl.add_theme_color_override("font_color", COLOR_PAPER_WHITE)
 	loot_row.add_child(loot_lbl)
 	var modes: Array = [["1x", "1x"], ["5x", "5x"], ["100_chest", "100% 掉箱"]]
@@ -266,17 +274,17 @@ func _build_ui() -> void:
 		loot_row.add_child(mbtn)
 		_loot_mode_buttons[mid] = mbtn
 
-	# ---- 右栏：4.场景跳转 / 5.战斗开关 ----
+	# ---- 右栏：难度 / 场景跳转 ----
 	var right_card: PanelContainer = PanelContainer.new()
 	right_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_card.add_theme_stylebox_override("panel", _make_box_style(COLOR_INK_CARD, COLOR_BORDER_COOL, 5.0))
+	right_card.add_theme_stylebox_override("panel", _make_box_style(COLOR_INK_CARD, COLOR_BORDER_COOL, 3.0))
 	body.add_child(right_card)
 
 	var rv: VBoxContainer = VBoxContainer.new()
-	rv.add_theme_constant_override("separation", 4)
+	rv.add_theme_constant_override("separation", 3)
 	right_card.add_child(rv)
 
-	rv.add_child(_make_section_label("四、四档难度（战斗中锁定）"))
+	rv.add_child(_make_section_label("五、难度（战斗中锁定）"))
 	var diff_row: HBoxContainer = HBoxContainer.new()
 	diff_row.add_theme_constant_override("separation", 2)
 	rv.add_child(diff_row)
@@ -286,17 +294,17 @@ func _build_ui() -> void:
 		diff_row.add_child(dbtn)
 		_difficulty_buttons[did] = dbtn
 
-	rv.add_child(_make_section_label("五、9 图直跳（序章 4 + 营地 + 第一章 4）"))
+	rv.add_child(_make_section_label("六、场景跳转 · 共 9 图"))
 	_chapter_select = OptionButton.new()
 	_chapter_select.custom_minimum_size = Vector2(0.0, 16.0)
-	_chapter_select.add_theme_font_size_override("font_size", 7)
+	_style_control(_chapter_select)
 	_chapter_select.focus_mode = Control.FOCUS_ALL
 	_chapter_select.item_selected.connect(_on_chapter_selected)
 	rv.add_child(_chapter_select)
 
 	_room_select = OptionButton.new()
 	_room_select.custom_minimum_size = Vector2(0.0, 16.0)
-	_room_select.add_theme_font_size_override("font_size", 7)
+	_style_control(_room_select)
 	_room_select.focus_mode = Control.FOCUS_ALL
 	rv.add_child(_room_select)
 
@@ -338,8 +346,6 @@ func _build_ui() -> void:
 	for qi in range(5, 9):
 		var qid2: String = str(quick_labels[qi][0])
 		quick_row2.add_child(_make_btn(str(quick_labels[qi][1]), func() -> void: teleport_to_room(qid2), 15.0))
-
-	rv.add_child(_make_section_label("提示：所有按钮复用正式接口 · 发布构建自动禁用"))
 	# 底部状态行
 	var status_bar: PanelContainer = PanelContainer.new()
 	status_bar.add_theme_stylebox_override("panel", _make_box_style(Color(0.048, 0.062, 0.076, 0.96), Color(0.32, 0.42, 0.46, 0.70), 3.0))
@@ -347,7 +353,6 @@ func _build_ui() -> void:
 
 	_status_label = Label.new()
 	_status_label.text = "就绪 · 全部指令均走正式系统接口 · 发布构建自动禁用"
-	_status_label.add_theme_font_size_override("font_size", 7)
 	_status_label.add_theme_color_override("font_color", Color(0.74, 0.84, 0.86, 0.95))
 	status_bar.add_child(_status_label)
 
@@ -364,8 +369,9 @@ func _refresh_controls() -> void:
 		var ch: Dictionary = chapters[i]
 		var cid: String = str(ch.get("id", ""))
 		_chapter_ids.append(cid)
-		var label: String = "%s [%s]" % [str(ch.get("name", cid)), cid]
+		var label: String = str(ch.get("name", cid))
 		_chapter_select.add_item(label, i)
+		_chapter_select.get_popup().set_item_tooltip(i, cid)
 		if cid == GameState.current_chapter_id:
 			target_ch_idx = i
 	if not _chapter_ids.is_empty():
@@ -376,8 +382,7 @@ func _refresh_controls() -> void:
 		var dbtn: Button = _difficulty_buttons[did] as Button
 		var active: bool = str(did) == GameState.difficulty_id
 		dbtn.add_theme_color_override("font_color", COLOR_AMBER if active else COLOR_PAPER_WHITE)
-		if dbtn.has_method("add_theme_color_override"):
-			pass
+		dbtn.add_theme_color_override("font_focus_color", COLOR_AMBER if active else COLOR_PAPER_WHITE)
 	_god_toggle.set_pressed_no_signal(GameState.debug_god_mode)
 	_ohk_toggle.set_pressed_no_signal(GameState.debug_one_hit_kill)
 	_refresh_loot_mode_buttons()
@@ -388,6 +393,7 @@ func _refresh_loot_mode_buttons() -> void:
 		var btn: Button = _loot_mode_buttons[mid] as Button
 		var active: bool = str(mid) == GameState.debug_loot_mode
 		btn.add_theme_color_override("font_color", COLOR_AMBER if active else COLOR_PAPER_WHITE)
+		btn.add_theme_color_override("font_focus_color", COLOR_AMBER if active else COLOR_PAPER_WHITE)
 
 
 func _on_chapter_selected(idx: int) -> void:
@@ -407,9 +413,10 @@ func _populate_rooms_for_chapter(chapter_id: String) -> void:
 		if r.is_empty():
 			continue
 		_room_ids.append(rid)
-		var rname: String = str(r.get("name", rid)).split(" · ")[0]
+		var rname: String = str(r.get("name", rid))
 		var boss_tag: String = " [Boss房]" if i == rooms.size() - 1 else ""
-		_room_select.add_item("%s (%s)%s" % [rname, rid, boss_tag], _room_ids.size() - 1)
+		_room_select.add_item(rname + boss_tag, _room_ids.size() - 1)
+		_room_select.get_popup().set_item_tooltip(_room_ids.size() - 1, rid)
 		if rid == GameState.current_room_id:
 			cur_idx = _room_ids.size() - 1
 	if _room_ids.is_empty():
@@ -456,7 +463,7 @@ func grant_weapon_test_pack() -> Dictionary:
 			granted.append(iid)
 	GameState.refill_ink_intent()
 	InventorySystem.inventory_updated.emit()
-	_log_action("已发放 5 类武器测试包（新发 %d 件 · 已有跳过 %d 件 · 墨意回满）" % [granted.size(), skipped.size()])
+	_log_action("已发放 5 类武器测试包 · 新增%d件 · 跳过%d件 · 墨意回满" % [granted.size(), skipped.size()])
 	return {"ok": true, "granted": granted, "skipped": skipped, "ink_intent": GameState.ink_intent, "total_ids": ids.size()}
 
 
@@ -497,7 +504,7 @@ func unlock_all_four_ink_arts() -> void:
 	ActiveSkillSystem.unlock_all_active_skills()
 	ActiveSkillSystem.unlock_all_four_ink_arts()
 	GameState.add_ink_intent(GameState.max_ink_intent)
-	_log_action("GM 一键解锁全部主动招式并装配 4 基础槽位（Q+W / Q+D / Q+S / Q+A）")
+	_log_action("已解锁全部主动招式，装配 4 槽 · %s" % " / ".join(InputConfigSystem.get_wheel_combo_labels()))
 
 
 func debug_level_up() -> void:
@@ -692,7 +699,7 @@ func load_preset_maxed() -> void:
 			InventorySystem.equip_instance(uids[0], "trinket_%d" % trinket_idx, true)
 			trinket_idx += 1
 
-	# 4. 强化 +3 全套 / 刷满熟练度 / 补满神识并装配被动 / 4 主动墨技 / 8 残卷
+	# 4. 强化 +3 全套 / 满熟练度 / 补满神识并装配被动 / 4 主动墨技 / 8 残卷
 	enhance_equipped_to(3)
 	max_equipped_mastery()
 	fill_mind_capacity_test(20)
@@ -707,8 +714,9 @@ func load_preset_maxed() -> void:
 	GameState.set_player_hp(GameState.max_hp)
 	GameState.save_game()
 	_refresh_controls()
-	_log_action("已载入【满配测试号】：Lv.%d · 强化+3 全套 · 全灵盘 · 4 主动墨技 · 8/8 残卷 · 葫芦 %d/%d" % [
-		GameState.level, GameState.gourd_charges, GameState.gourd_max_charges
+	_log_action("满配 Lv.%d 全套+3 全灵盘 4主动 残卷%d/%d 葫芦%d/%d" % [
+		GameState.level, GameState.get_collected_lore_count(), GameState.get_lore_total(),
+		GameState.gourd_charges, GameState.gourd_max_charges
 	])
 
 
@@ -775,7 +783,7 @@ func refresh_current_boss(boss_id: String = "") -> bool:
 		return false
 	var ok: bool = bool(room.call("debug_refresh_boss", boss_id))
 	if ok:
-		_log_action("已刷新 Boss（测试重置 · 不写入正式进度/不改永久击杀标记）")
+		_log_action("已刷新 Boss · 保留正式进度和永久击杀标记")
 	else:
 		_log_action("当前房间无 Boss 可刷新")
 	return ok
