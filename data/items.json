@@ -348,7 +348,7 @@
       ],
       "grip_pivot_px": [
         26,
-        9
+        3
       ],
       "base_orient_deg": 0.0,
       "native_length_px": 319.0,
@@ -356,7 +356,7 @@
       "pixel_source_icon": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c3.png",
       "pixel_grip_pivot_px": [
         14,
-        4
+        2
       ],
       "visual_layer": "weapon",
       "palette_id": "rare",
@@ -395,7 +395,7 @@
       ],
       "grip_pivot_px": [
         26,
-        9
+        3
       ],
       "base_orient_deg": 0.0,
       "native_length_px": 323.0,
@@ -403,7 +403,7 @@
       "pixel_source_icon": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c1.png",
       "pixel_grip_pivot_px": [
         14,
-        4
+        2
       ],
       "visual_layer": "weapon",
       "palette_id": "mystic",
@@ -847,7 +847,7 @@
       "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_iron_greatsword_pixel.png"
     },
     {
-      "id": "wpn_v9_iron_axe",
+      "id": "wpn_v9_mountain_hammer",
       "chapter_id": "ch1",
       "category": "equipment",
       "slot": "weapon",
@@ -868,8 +868,8 @@
       "dismantle_yield": {
         "ink_crystal": 3
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_axe_iron.png",
-      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_iron_axe_pixel.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_hammer_mountain.png",
+      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_mountain_hammer_pixel.png",
       "mount_used_rect": [
         0,
         1,
@@ -882,15 +882,15 @@
       ],
       "base_orient_deg": 0.0,
       "native_length_px": 292.0,
-      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_iron_axe_pixel.png",
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_axe_iron.png",
+      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_mountain_hammer_pixel.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_hammer_mountain.png",
       "pixel_grip_pivot_px": [
         12,
         11
       ],
       "visual_layer": "weapon",
       "palette_id": "common",
-      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_iron_axe_pixel.png"
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_mountain_hammer_pixel.png"
     },
     {
       "id": "wpn_v9_iron_hammer",
@@ -940,7 +940,7 @@
       "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_iron_hammer_pixel.png"
     },
     {
-      "id": "wpn_v9_breaker_axe",
+      "id": "wpn_v9_breaker_hammer",
       "chapter_id": "ch1",
       "category": "equipment",
       "slot": "weapon",
@@ -962,8 +962,8 @@
       "dismantle_yield": {
         "ink_crystal": 6
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_axe_breaker.png",
-      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_breaker_axe_pixel.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_hammer_breaker.png",
+      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_breaker_hammer_pixel.png",
       "mount_used_rect": [
         0,
         1,
@@ -976,18 +976,18 @@
       ],
       "base_orient_deg": 0.0,
       "native_length_px": 292.0,
-      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_breaker_axe_pixel.png",
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_axe_breaker.png",
+      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_breaker_hammer_pixel.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_hammer_breaker.png",
       "pixel_grip_pivot_px": [
         12,
         11
       ],
       "visual_layer": "weapon",
       "palette_id": "rare",
-      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_breaker_axe_pixel.png"
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_breaker_hammer_pixel.png"
     },
     {
-      "id": "wpn_v9_crimson_axe",
+      "id": "wpn_v9_crimson_hammer",
       "chapter_id": "ch1",
       "category": "equipment",
       "slot": "weapon",
@@ -1009,8 +1009,8 @@
       "dismantle_yield": {
         "ink_crystal": 15
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_axe_crimson.png",
-      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_axe_pixel.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_hammer_crimson.png",
+      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_hammer_pixel.png",
       "mount_used_rect": [
         0,
         1,
@@ -1023,15 +1023,15 @@
       ],
       "base_orient_deg": 0.0,
       "native_length_px": 292.0,
-      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_axe_pixel.png",
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_axe_crimson.png",
+      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_hammer_pixel.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_hammer_crimson.png",
       "pixel_grip_pivot_px": [
         12,
         11
       ],
       "visual_layer": "weapon",
       "palette_id": "unique",
-      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_axe_pixel.png"
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_hammer_pixel.png"
     },
     {
       "id": "wpn_v9_bamboo_dart",
@@ -1301,7 +1301,7 @@
       ],
       "grip_pivot_px": [
         26,
-        9
+        3
       ],
       "base_orient_deg": 0.0,
       "native_length_px": 267.0,
@@ -1309,7 +1309,7 @@
       "pixel_source_icon": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c4.png",
       "pixel_grip_pivot_px": [
         14,
-        4
+        2
       ],
       "visual_layer": "weapon",
       "palette_id": "unique",

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "schema": "sfx_config_v1",
-  "notes": "V8.2 10 条锁定真实录音（11 槽，stagger/death 共用 mojia_death_cave.ogg）+ 7 热替换预留槽；全部 48kHz OGG；零合成波、Boss 墨蛟槽零金属刀剑池。 V9.2 新增 10 个武器独立音效槽（sfx.weapon.*，真实 CC0 回退 + pending_file 热替换路径）。 V9.4 新增 sfx.weapon.hammer.swing/hit 独立重锤槽（重物破风 swing-charge + 沉重钝击 hit-heavy-thud 真实 CC0 回退；零剑声/零合成）。 V9.6: 旧斧类槽改专属重型 whoosh。 V9.7: 清理旧斧类槽（5 类 10 武器槽，共 28 槽）；hammer.swing 回退 hammer-whoosh-*（CC0 重型 whoosh）；combat.execute 改为通用水墨 clean whoosh execute-ink-whoosh-*（零剑鸣金属）。",
+  "notes": "V8.2 10 条锁定真实录音（11 槽，stagger/death 共用 mojia_death_cave.ogg）+ 7 热替换预留槽；全部 48kHz OGG；零合成波、Boss 墨蛟槽零金属刀剑池。 V9.2 新增 10 个武器独立音效槽（sfx.weapon.*，真实 CC0 回退 + pending_file 热替换路径）。 V9.4 新增 sfx.weapon.hammer.swing/hit 独立重锤槽（重物破风 swing-charge + 沉重钝击 hit-heavy-thud 真实 CC0 回退；零剑声/零合成）。 V9.6: 旧重兵槽改专属重型 whoosh。 V9.7: 清理旧重兵槽（5 类 10 武器槽，共 28 槽）；hammer.swing 回退 hammer-whoosh-*（CC0 重型 whoosh）；combat.execute 改为通用水墨 clean whoosh execute-ink-whoosh-*（零剑鸣金属）。",
   "locked_file_count": 10,
   "locked_slot_count": 11,
   "reserved_slot_count": 7,

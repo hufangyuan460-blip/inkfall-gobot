@@ -3,7 +3,7 @@ extends SceneTree
 ## 覆盖：
 ## 1. 6 层 2D 像素纸娃娃（BackEquipLayer/BaseBodyLayer/BootsLayer/ArmorLayer/HeadAccLayer/WeaponHandLayer）同网格 128×128/8 动画 20 帧、
 ##    NEAREST、脚底基准一致、Base 驱动同步、换装仅替换对应层贴图零重载、palette_swap 品质色板、临时新装备配置零代码驱动；
-## 2. 5 类武器模板（sword/spear/greatsword/hammer/ranged_dart）精确 3 段数值、旧 axe 映射 hammer、无锤头/斧头命名、零硬编码分支；
+## 2. 5 类武器模板（sword/spear/greatsword/hammer/ranged_dart）精确 3 段数值、旧重兵 ID/类型别名映射 hammer、命名全量收口、零硬编码分支；
 ## 3. 收背 Tween：无 1.5s 滞留、尾段无续招立即 0.16~0.24s 收背、buffered 续招不收背、攻击/弹反/技能瞬间打断、全武器近竖直 12~20°、镜像、刃口朝外；
 ## 4. 纯配置音频：28 槽/10 武器槽、hammer 专属重型 whoosh + 钝击、combat.execute 通用水墨 clean whoosh、实测捕获零剑声；
 ## 5. 时间缩放唯一管理器：轮盘 freeze 0.0 + paused、Y/X/B/A 施放与 gourd 时停可用、退出/超时/死亡/切房/卸载保底 1.0、零裸写；
@@ -405,7 +405,7 @@ func _test_1_paperdoll() -> void:
 
 # ==================== 2. 模板与数据契约 ====================
 func _test_2_templates_contract() -> void:
-	print("--- 2. 5 类模板精确数值 + 命名清理 + 旧 axe 兼容 + 零硬编码 ---")
+	print("--- 2. 5 类模板精确数值 + 命名全链路清理 + 旧档别名迁移 + 铁枪精修 ---")
 	var docs: Dictionary = _load_docs()
 	var tdoc: Dictionary = docs.get("templates", {}) as Dictionary
 	var items_doc: Dictionary = docs.get("items", {}) as Dictionary
@@ -494,14 +494,138 @@ func _test_2_templates_contract() -> void:
 			_failures.append("物品可见文本残留旧命名: %s → %s" % [str(it.get("id", "")), vis_text])
 	_check(weapon_n == 18 and data_ok, "items.json 18 把武器 + 5 类可见装备：全部携带 visual_layer/paperdoll_sheet/palette_id/weapon_type/grip_pivot_px，贴图真实存在")
 	_check(naming_ok and int(visual_counts["armor"]) >= 2 and int(visual_counts["boots"]) >= 2 and int(visual_counts["head"]) >= 2 and int(visual_counts["cloak"]) >= 1,
-		"统一命名清理（零斧头/锤头/战斧/铁斧可见文本）；护甲 %d / 靴子 %d / 头饰 %d / 披风 %d 种可切换纸娃娃装备" % [int(visual_counts["armor"]), int(visual_counts["boots"]), int(visual_counts["head"]), int(visual_counts["cloak"])])
-	# 全部 18 把武器从 axe 兼容后仍 hammer
-	var axe_compat_ok: bool = true
-	for iid in ["wpn_v9_iron_axe", "wpn_v9_breaker_axe", "wpn_v9_crimson_axe"]:
-		var idef: Dictionary = dl.call("get_item", iid) as Dictionary
-		if idef.is_empty() or str(idef.get("weapon_type", "")) != "hammer" or str(dl.call("get_item_weapon_type", iid)) != "hammer":
-			axe_compat_ok = false
-	_check(axe_compat_ok, "3 把原斧类武器 weapon_type 已并入 hammer，旧 ID 仍可装备/掉落/存档（wpn_v9_iron/breaker/crimson_axe）")
+		"统一命名清理（可见文本零旧斧/锤头命名）；护甲 %d / 靴子 %d / 头饰 %d / 披风 %d 种可切换纸娃娃装备" % [int(visual_counts["armor"]), int(visual_counts["boots"]), int(visual_counts["head"]), int(visual_counts["cloak"])])
+	# ---- V9.7 R1：3 把原斧类装备彻底改名锤类新 ID（物品/图标/像素文件/掉落池/模板全链路） ----
+	var hammer_renames: Dictionary = {
+		"wpn_v9_mountain_hammer": ["山户铁锤", "icon_hammer_mountain.png", "wpn_v9_mountain_hammer_pixel.png"],
+		"wpn_v9_breaker_hammer": ["破阵战锤", "icon_hammer_breaker.png", "wpn_v9_breaker_hammer_pixel.png"],
+		"wpn_v9_crimson_hammer": ["朱砂·裂山锤", "icon_hammer_crimson.png", "wpn_v9_crimson_hammer_pixel.png"],
+	}
+	var rename_ok: bool = true
+	for nid in hammer_renames.keys():
+		var info: Array = hammer_renames[nid] as Array
+		var it_def: Dictionary = dl.call("get_item", str(nid)) as Dictionary
+		var want_icon: String = "res://assets/sprites/ui/icons/gear/" + str(info[1])
+		var want_pixel: String = "res://assets/sprites/weapons_pixel/" + str(info[2])
+		if it_def.is_empty() or str(it_def.get("id", "")) != str(nid) or str(it_def.get("name", "")) != str(info[0]) \
+			or str(it_def.get("weapon_type", "")) != "hammer" or str(it_def.get("icon_path", "")) != want_icon \
+			or str(it_def.get("pixel_source_icon", "")) != want_icon or str(it_def.get("pixel_sprite_path", "")) != want_pixel \
+			or str(it_def.get("mount_sprite_path", "")) != want_pixel or str(it_def.get("paperdoll_sheet", "")) != want_pixel \
+			or not FileAccess.file_exists(want_icon) or not FileAccess.file_exists(want_pixel):
+			rename_ok = false
+			_failures.append("改名装备 %s 定义/文件不符: %s" % [str(nid), str(it_def.get("id", ""))])
+	var old_asset_residue: bool = false
+	for old_path in [
+		"res://assets/sprites/ui/icons/gear/icon_axe_iron.png",
+		"res://assets/sprites/ui/icons/gear/icon_axe_breaker.png",
+		"res://assets/sprites/ui/icons/gear/icon_axe_crimson.png",
+		"res://assets/sprites/weapons_pixel/wpn_v9_iron_axe_pixel.png",
+		"res://assets/sprites/weapons_pixel/wpn_v9_breaker_axe_pixel.png",
+		"res://assets/sprites/weapons_pixel/wpn_v9_crimson_axe_pixel.png",
+	]:
+		if FileAccess.file_exists(old_path):
+			old_asset_residue = true
+	# 数据/文案/配置中零旧 axe/斧命名（legacy 映射仅在代码与测试中）
+	var raw_forbidden: bool = false
+	for dp in ["res://data/items.json", "res://data/loot_tables.json", "res://data/weapon_templates.json", "res://data/sfx_config.json", "res://data/passives.json", "res://data/skins.json"]:
+		var raw_txt: String = FileAccess.get_file_as_string(dp)
+		var low_txt: String = raw_txt.to_lower()
+		if low_txt.contains("axe") or raw_txt.contains("斧") or raw_txt.contains("锤头"):
+			raw_forbidden = true
+			_failures.append("数据文件残留旧命名: %s" % dp)
+	# 旧 ID 不在 items 现存集合中
+	var old_id_in_items: bool = false
+	for it_v2 in items:
+		var iid2: String = str((it_v2 as Dictionary).get("id", ""))
+		if iid2.ends_with("_axe"):
+			old_id_in_items = true
+	_check(rename_ok and weapon_n == 18 and not old_asset_residue and not old_id_in_items,
+		"3 把原斧类装备全链路改名为锤类新 ID：wpn_v9_mountain_hammer/wpn_v9_breaker_hammer/wpn_v9_crimson_hammer，源图标 icon_hammer_* 与 _pixel.png 同步更名，旧物品 ID/旧文件零暴露（18 把武器总数不变）")
+	_check(not raw_forbidden, "data/*.json（items/loot_tables/weapon_templates/sfx_config/passives/skins）零 axe / 斧 / 锤头 命名残留（legacy 映射集中代码与测试）")
+	# 三层集中旧存档 alias 表：DataLoader / InventorySystem / GameState 可查
+	var expected_aliases: Dictionary = {
+		"wpn_v9_iron_axe": "wpn_v9_mountain_hammer",
+		"wpn_v9_breaker_axe": "wpn_v9_breaker_hammer",
+		"wpn_v9_crimson_axe": "wpn_v9_crimson_hammer",
+	}
+	var aliases_dl: Dictionary = dl.call("get_legacy_item_id_aliases") as Dictionary
+	var aliases_inv: Dictionary = inv.call("get_legacy_item_id_aliases") as Dictionary
+	var aliases_gs: Dictionary = gs.call("get_legacy_item_id_aliases") as Dictionary
+	var alias_ok: bool = aliases_dl == expected_aliases and aliases_inv == expected_aliases and aliases_gs == expected_aliases
+	for old_id in expected_aliases.keys():
+		var new_id: String = str(expected_aliases[old_id])
+		if str(dl.call("normalize_item_id", old_id)) != new_id or str(inv.call("normalize_item_id", old_id)) != new_id or str(gs.call("normalize_item_id", old_id)) != new_id:
+			alias_ok = false
+		if str((dl.call("get_item", old_id) as Dictionary).get("id", "")) != new_id or str(dl.call("get_item_weapon_type", old_id)) != "hammer":
+			alias_ok = false
+	_check(alias_ok and str(dl.call("resolve_weapon_type_id", "axe", "weapon")) == "hammer",
+		"legacy alias 映射表集中可查（DataLoader/InventorySystem/GameState 同表）：旧物品 ID→新锤类 ID、旧 weapon_type=axe→hammer 规范解析")
+	# 铁枪枪头像素复核（细长叶形 10~13px / 宽 4~5px / 亮脊高光 / 小枪缨保留色相）
+	var spear_ids: Array[String] = ["wpn_ch1_patrol_spear", "wpn_ch1_halberd", "wpn_v9_crimson_spear"]
+	var spear_accent_hues: Array[float] = []
+	var spear_ok: bool = true
+	for sid in spear_ids:
+		var sdef: Dictionary = dl.call("get_item", sid) as Dictionary
+		var sp_path: String = str(sdef.get("pixel_sprite_path", ""))
+		var simg: Image = Image.load_from_file(ProjectSettings.globalize_path(sp_path)) if FileAccess.file_exists(sp_path) else null
+		if simg == null:
+			spear_ok = false
+			continue
+		var sw: int = simg.get_width()
+		var sh: int = simg.get_height()
+		# 枪杆（x=10）：≤4 行（1px 核心 + 深墨描边），不许粗杆
+		var shaft_rows: int = 0
+		var shaft_max_luma: float = 0.0
+		for yy in range(sh):
+			var sc: Color = simg.get_pixel(10, yy)
+			if sc.a8 >= 128:
+				shaft_rows += 1
+				shaft_max_luma = maxf(shaft_max_luma, 0.299 * sc.r + 0.587 * sc.g + 0.114 * sc.b)
+		# 枪头亮钢列数（10~13px）与最大轮廓宽（4~5px） + 亮脊 luma
+		var head_bright_cols: int = 0
+		var head_max_rows: int = 0
+		var head_max_luma: float = 0.0
+		var accent_n: int = 0
+		var hue_x: float = 0.0
+		var hue_y: float = 0.0
+		for xx in range(40, sw):
+			var col_rows: int = 0
+			var col_has_bright: bool = false
+			for yy in range(sh):
+				var c: Color = simg.get_pixel(xx, yy)
+				if c.a8 < 128:
+					continue
+				col_rows += 1
+				var luma: float = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b
+				var not_outline: bool = not (c.r8 == 13 and c.g8 == 16 and c.b8 == 20)
+				if not_outline:
+					head_max_luma = maxf(head_max_luma, luma)
+					if luma >= 0.60:
+						col_has_bright = true
+					if c.s >= 0.24 and c.v >= 0.28:
+						accent_n += 1
+						hue_x += cos(c.h * TAU)
+						hue_y += sin(c.h * TAU)
+			if col_has_bright:
+				head_bright_cols += 1
+			head_max_rows = maxi(head_max_rows, col_rows)
+		var this_ok: bool = shaft_rows >= 3 and shaft_rows <= 4 and head_bright_cols >= 10 and head_bright_cols <= 13 \
+			and head_max_rows >= 4 and head_max_rows <= 5 and head_max_luma >= shaft_max_luma + 0.30 \
+			and accent_n >= 3 and float(sdef.get("pixel_grip_pivot_px", [0, 0])[1]) == 2
+		if not this_ok:
+			spear_ok = false
+			_failures.append("铁枪像素复核失败 %s：shaft_rows=%d bright_cols=%d head_rows=%d head_luma=%.2f shaft_luma=%.2f accent=%d" % [sid, shaft_rows, head_bright_cols, head_max_rows, head_max_luma, shaft_max_luma, accent_n])
+		spear_accent_hues.append(fposmod(atan2(hue_y, hue_x) / TAU, 1.0))
+	_check(spear_ok, "3 把长枪 _pixel.png 精修复核：枪杆 ≤4 行（1px 实体直线+1px 描边）、枪头亮钢段 10~13px、轮廓宽 4~5px、冷钢亮脊 luma 明显高于枪杆、小枪缨色相保留")
+	var hue_distinct: bool = true
+	if spear_accent_hues.size() == 3:
+		for i in range(3):
+			for j in range(i + 1, 3):
+				var dh: float = absf(spear_accent_hues[i] - spear_accent_hues[j])
+				dh = minf(dh, 1.0 - dh)
+				if dh < 0.08:
+					hue_distinct = false
+	_check(hue_distinct and spear_accent_hues.size() == 3, "三把长枪枪缨/吞口标志色相互异保留（巡山青 / 破瘴金 / 朱砂赤）")
 	# 静态守卫：Player/WeaponProjectile 零 weapon_type 与五类名字面量
 	var p_src: String = FileAccess.get_file_as_string("res://scenes/player/Player.gd")
 	var wp_src: String = FileAccess.get_file_as_string("res://scripts/vfx/WeaponProjectile.gd")
@@ -510,17 +634,59 @@ func _test_2_templates_contract() -> void:
 		if p_src.contains(lit) or wp_src.contains(lit):
 			static_ok = false
 	_check(static_ok, "Player.gd / WeaponProjectile.gd 零 weapon_type 分支/零武器名字面量（动作/投射物/散射/穿透全数据驱动）")
-	# 旧存档注入 weapon_type=axe 的临时物品可正常装备并走 hammer 模板
+	# 旧存档兼容：旧 weapon_type + 旧物品 ID/旧存档文件读入迁移 canonical 新 ID，写回后只含新 ID
 	await _open_room("camp_temple", true)
-	var legacy_def: Dictionary = {"id": "wpn_v97_legacy_axe_save", "chapter_id": "ch1", "category": "equipment", "slot": "weapon", "rarity": "common", "name": "旧档测试锤", "weapon_type": "axe", "stats": {"attack": 10}, "mastery_max": 30, "mastery_passive_id": "pas_ch1_steady_grip", "mind_cost": 1, "is_unique": false, "icon_path": "res://assets/sprites/ui/icons/gear/icon_axe_iron.png", "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_iron_axe_pixel.png", "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_iron_axe_pixel.png", "visual_layer": "weapon", "palette_id": "common", "grip_pivot_px": [12, 11], "pixel_grip_pivot_px": [12, 11]}
+	var legacy_def: Dictionary = {"id": "wpn_v97_legacy_type_test", "chapter_id": "ch1", "category": "equipment", "slot": "weapon", "rarity": "common", "name": "旧档测试锤", "weapon_type": "axe", "stats": {"attack": 10}, "mastery_max": 30, "mastery_passive_id": "pas_ch1_steady_grip", "mind_cost": 1, "is_unique": false, "icon_path": "res://assets/sprites/ui/icons/gear/icon_hammer_mountain.png", "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_mountain_hammer_pixel.png", "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_mountain_hammer_pixel.png", "visual_layer": "weapon", "palette_id": "common", "grip_pivot_px": [12, 11], "pixel_grip_pivot_px": [12, 11]}
 	dl.call("register_item", legacy_def)
-	var uid_l: String = _equip_weapon("wpn_v97_legacy_axe_save")
+	var uid_l: String = _equip_weapon("wpn_v97_legacy_type_test")
 	await _frames(1)
 	_check(not uid_l.is_empty() and str(player.call("get_weapon_template_type_id")) == "hammer",
-		"旧存档物品 weapon_type=axe 装备后自动映射 hammer 模板（无报错、旧 ID 可用）")
-	dl.call("unregister_item", "wpn_v97_legacy_axe_save")
+		"旧存档物品 weapon_type=axe 装备后自动映射 hammer 模板（无报错）")
+	dl.call("unregister_item", "wpn_v97_legacy_type_test")
 	await _close_room()
-
+	# 旧 ID add_item 自动 canonical 化 + 旧存档 load 迁移/写回
+	await _open_room("camp_temple", true)
+	var add_old: String = _equip_weapon("wpn_v9_iron_axe")
+	await _frames(1)
+	_check(not add_old.is_empty() and str((inv.call("get_equipment_instance", add_old) as Dictionary).get("item_id", "")) == "wpn_v9_mountain_hammer" \
+		and str(player.call("get_weapon_template_type_id")) == "hammer",
+		"旧 ID 直接 add_item/装备：实例 item_id 规范为 wpn_v9_mountain_hammer 并按 hammer 模板生效")
+	# 构造旧存档文件：用旧 ID 替换当前存档中的新 ID（装备实例/已装备槽/背包），再 load_game 校验迁移与写回
+	_add_equip("wpn_v9_crimson_hammer", "weapon")
+	inv.call("add_item", "wpn_v9_breaker_hammer", 1, true)
+	var legacy_save_path: String = "user://inkfall_v97_legacy_save.json"
+	var saved_now: bool = bool(gs.call("save_game", legacy_save_path))
+	var raw_save: String = FileAccess.get_file_as_string(legacy_save_path)
+	raw_save = raw_save.replace("wpn_v9_mountain_hammer", "wpn_v9_iron_axe").replace("wpn_v9_breaker_hammer", "wpn_v9_breaker_axe").replace("wpn_v9_crimson_hammer", "wpn_v9_crimson_axe")
+	var wf: FileAccess = FileAccess.open(legacy_save_path, FileAccess.WRITE)
+	if wf != null:
+		wf.store_string(raw_save)
+		wf.close()
+	var loaded_legacy: bool = bool(gs.call("load_game", legacy_save_path))
+	await _frames(2)
+	var eq_inst_legacy: Dictionary = inv.call("get_equipped_instance", "weapon") as Dictionary
+	var all_canon_ok: bool = str(eq_inst_legacy.get("item_id", "")) == "wpn_v9_crimson_hammer"
+	for uid_v in inv.call("get_all_equipment_uids") as Array:
+		var inst_v: Dictionary = inv.call("get_equipment_instance", str(uid_v)) as Dictionary
+		if str(inst_v.get("item_id", "")).contains("_axe"):
+			all_canon_ok = false
+	# 写回迁移：再次存盘后文件内不再出现旧 ID
+	var saved_again: bool = bool(gs.call("save_game", legacy_save_path))
+	var raw_after: String = FileAccess.get_file_as_string(legacy_save_path)
+	var writeback_clean: bool = not raw_after.contains("wpn_v9_iron_axe") and not raw_after.contains("wpn_v9_breaker_axe") and not raw_after.contains("wpn_v9_crimson_axe") \
+		and raw_after.contains("wpn_v9_crimson_hammer")
+	var legacy_stack_data: Dictionary = inv.call("serialize") as Dictionary
+	legacy_stack_data["stacks"] = {"wpn_v9_breaker_axe": 2}
+	inv.call("deserialize", legacy_stack_data)
+	var stack_migrated: bool = int(inv.call("get_stack_count", "wpn_v9_breaker_hammer")) == 2 and int(inv.call("get_stack_count", "wpn_v9_breaker_axe")) == 2 \
+		and not (inv.call("serialize") as Dictionary)["stacks"].has("wpn_v9_breaker_axe")
+	if FileAccess.file_exists(legacy_save_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(legacy_save_path))
+	_check(saved_now and loaded_legacy and all_canon_ok and str(gs.call("get_equipped_template_id")) == "hammer" and str(player.call("get_weapon_template_type_id")) == "hammer",
+		"旧存档（旧装备实例 ID + 旧 equipped/背包引用）load_game 无报错：自动迁移为 canonical 新锤类 ID 并走 hammer 3 段模板")
+	_check(saved_again and writeback_clean and stack_migrated,
+		"旧存档再次写回后只含 canonical 新 ID（零 _axe 残留）；旧堆叠键 wpn_v9_breaker_axe 迁移到 wpn_v9_breaker_hammer 等价可查")
+	await _close_room()
 
 # ==================== 3. 收背 Tween + 姿态几何 ====================
 func _test_3_stow_geometry() -> void:
@@ -751,7 +917,7 @@ func _test_4_audio_config() -> void:
 	var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/sfx_config.json")) as Dictionary
 	var slots: Dictionary = cfg.get("slots", {}) as Dictionary
 	_check(slots.size() == 28 and int(cfg.get("weapon_slot_count", 0)) == 10 and not slots.has("sfx.weapon.axe.swing") and not slots.has("sfx.weapon.axe.hit"),
-		"sfx_config.json 清理旧斧槽后共 28 槽 / 10 武器槽（5 类×swing+hit 独立命名槽位）")
+		"sfx_config.json 清理旧重兵槽后共 28 槽 / 10 武器槽（5 类×swing+hit 独立命名槽位）")
 	_check((cfg.get("buses", []) as Array) == ["Master", "BGM", "SFX", "UI", "Ambience"] and is_equal_approx(float((cfg.get("defaults", {}) as Dictionary).get("pitch_jitter", 0.0)), 0.06) \
 		and is_equal_approx(float((cfg.get("defaults", {}) as Dictionary).get("volume_jitter_db", 0.0)), 1.5),
 		"保持 Master/BGM/SFX/UI/Ambience 五总线、±6% 音高抖动、±1.5dB 音量微调配置")

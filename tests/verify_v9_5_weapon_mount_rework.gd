@@ -148,7 +148,7 @@ func _test_1_same_source_all_18_weapons() -> void:
 	var items_txt: String = FileAccess.get_file_as_string("res://data/items.json")
 	var player_txt: String = FileAccess.get_file_as_string("res://scenes/player/Player.gd")
 	_check(not items_txt.contains("mount_sword.png") and not items_txt.contains("mount_spear.png")
-		and not items_txt.contains("mount_greatsword.png") and not items_txt.contains("mount_axe.png")
+		and not items_txt.contains("mount_greatsword.png") and not items_txt.contains("mount_hammer.png")
 		and not items_txt.contains("mount_hammer.png") and not items_txt.contains("mount_dart.png")
 		and not player_txt.contains("mount_sword") and not player_txt.contains("mount_hammer"),
 		"data/items.json 与 Player.gd 零 mount_*.png 独立贴图引用")

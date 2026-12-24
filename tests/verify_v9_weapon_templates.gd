@@ -1,7 +1,7 @@
 extends SceneTree
 ## 《墨劫》V9 多武器攻击模板两层可扩展架构验收（「招式归种类、强度归品质」）：
 ## 1) weapon_templates.json 5 类模板 + 投射物/刀光/品质特效表；DataLoader get/register 接口；items.json 全部武器绑定 weapon_type 且每类≥2 品质；
-## 2) 5 类装备后 Player 模板/段数/时序/判定框/位移/倍率/削韧/顿帧/霸体/破盾/投射物严格读表（长剑 3 / 长枪 3 / 大剑 2 / 斧头 3 / 暗器 3）；
+## 2) 5 类装备后 Player 模板/段数/时序/判定框/位移/倍率/削韧/顿帧/霸体/破盾/投射物严格读表（长剑 3 / 长枪 3 / 大剑 3 / 锤子 3 / 暗器 3）；
 ## 3) 同模板不同品质共享 combo_steps，但实际命中伤害随武器面板/品质正确缩放；unique 拖尾/朱砂裂痕/余烬独立于招式；
 ## 4) 动态注册第 6 种 weapon_type（test_katana）+ 动态武器实例，不改 Player.gd 即可解析并命中；测后清理；
 ## 5) 远程暗器真实发弹道/扣墨意/命中伤害/回收；墨意不足安全轻提示不报错不扣负；
@@ -399,7 +399,7 @@ func _test_1_data_layer() -> void:
 	for tid in ids:
 		if not unique_types.has(tid):
 			all_types_have_unique = false
-	_check(all_types_have_unique and unique_types.size() == 5, "5 类模板各有绝世朱砂武器进入朱砂匣独一池（原斧类绝世已并入 hammer；%s）" % str(unique_types.keys()))
+	_check(all_types_have_unique and unique_types.size() == 5, "5 类模板各有绝世朱砂武器进入朱砂匣独一池（原重兵绝世已并入 hammer；%s）" % str(unique_types.keys()))
 	var pack_ids: Array = dl.call("get_weapon_test_pack_item_ids") as Array
 	var pack_type_rar: Dictionary = {}
 	for pid in pack_ids:
@@ -416,8 +416,8 @@ func _test_1_data_layer() -> void:
 	# 新示例武器实际进入掉落表（可刷到）
 	var ch1_common_iw: Dictionary = (((loot_doc.get("chapters", {}) as Dictionary).get("ch1", {}) as Dictionary).get("tiers", {}) as Dictionary).get("common", {}).get("item_weights", {}) as Dictionary
 	var ch1_elite_iw: Dictionary = (((loot_doc.get("chapters", {}) as Dictionary).get("ch1", {}) as Dictionary).get("tiers", {}) as Dictionary).get("elite", {}).get("item_weights", {}) as Dictionary
-	_check(ch1_common_iw.has("wpn_v9_iron_axe") and ch1_common_iw.has("wpn_v9_bamboo_dart") and ch1_common_iw.has("wpn_v9_iron_greatsword")
-		and ch1_common_iw.has("wpn_v9_iron_hammer") and ch1_elite_iw.has("wpn_v9_ink_dart") and ch1_elite_iw.has("wpn_v9_frost_dart") and ch1_elite_iw.has("wpn_v9_breaker_axe"),
+	_check(ch1_common_iw.has("wpn_v9_mountain_hammer") and ch1_common_iw.has("wpn_v9_bamboo_dart") and ch1_common_iw.has("wpn_v9_iron_greatsword")
+		and ch1_common_iw.has("wpn_v9_iron_hammer") and ch1_elite_iw.has("wpn_v9_ink_dart") and ch1_elite_iw.has("wpn_v9_frost_dart") and ch1_elite_iw.has("wpn_v9_breaker_hammer"),
 		"V9/V9.4 新增多品质武器（含粗铁镇锤）接入 ch1 普通/精英掉落池（实际可刷）")
 	# 零 ch2 / rooms 9 / skills 7 接口
 	var rooms_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms.json")) as Dictionary
@@ -598,7 +598,7 @@ func _test_2_five_templates_strict() -> void:
 		if not _arr_eq(ds.get("hitbox_size", [1.0, 1.0]), [0.0, 0.0]):
 			dart_steps_ok = false
 	_check(dart_cfg_ok and dart_steps_ok, "暗器：category=ranged、无前冲 lunge_vx<=0（末段后撤）、零近战框、posture_mult 明显低于近战、projectile_id=ink_dart、基础耗墨 %.1f/次" % float(tpls["ranged_dart"].get("resource_cost", 0.0)))
-	# 攻速/手感排序：轻快武器（长剑/长枪）< 斧头 < 大剑（单段总时长）
+	# 攻速/手感排序：轻快武器（长剑/长枪）< 锤子 < 大剑（单段总时长）
 	var sword_t: float = _step_total(sword_steps[0] as Dictionary)
 	var spear_t: float = _step_total(spear_steps[0] as Dictionary)
 	var hammer_t: float = _step_total(hammer_steps[0] as Dictionary)
@@ -1216,7 +1216,7 @@ func _test_9_ui_and_gm() -> void:
 	await _fresh_room()
 	_check(panel != null and dbg != null, "营地房间挂载 InventoryPanel 与 DebugConsole")
 	# 准备 5 类 × 多品质武器进入背包
-	for wid in ["wpn_ch1_nameless_sword", "wpn_ch1_bamboo_blade", "wpn_v9_crimson_sword", "wpn_ch1_patrol_spear", "wpn_ch1_xuanmo_greatsword", "wpn_v9_iron_axe", "wpn_ch1_warhammer", "wpn_v9_ink_dart", "wpn_v9_crimson_dart"]:
+	for wid in ["wpn_ch1_nameless_sword", "wpn_ch1_bamboo_blade", "wpn_v9_crimson_sword", "wpn_ch1_patrol_spear", "wpn_ch1_xuanmo_greatsword", "wpn_v9_mountain_hammer", "wpn_ch1_warhammer", "wpn_v9_ink_dart", "wpn_v9_crimson_dart"]:
 		_add_weapon(wid)
 	var colors_ok: bool = true
 	var inv_colors: Dictionary = inv.get("RARITY_COLORS") as Dictionary
@@ -1231,7 +1231,7 @@ func _test_9_ui_and_gm() -> void:
 		["wpn_ch1_patrol_spear", "长枪", "3 段", "迅捷", "窄长", "rare", "稀有"],
 		["wpn_ch1_xuanmo_greatsword", "大剑", "3 段", "迟缓", "大弧", "mystic", "极品"],
 		["wpn_ch1_warhammer", "锤子", "3 段", "迟缓", "近身重砸", "mystic", "极品"],
-		["wpn_v9_iron_axe", "锤子", "3 段", "迟缓", "近身重砸", "common", "凡品"],
+		["wpn_v9_mountain_hammer", "锤子", "3 段", "迟缓", "近身重砸", "common", "凡品"],
 		["wpn_v9_ink_dart", "暗器", "3 段", "迅捷", "远程", "spirit", "良品"],
 		["wpn_v9_crimson_dart", "暗器", "3 段", "迅捷", "远程", "unique", "绝世朱砂"],
 	]

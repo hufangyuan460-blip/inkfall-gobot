@@ -286,7 +286,7 @@ func _run() -> void:
 		await physics_frame
 		if str(player.call("get_attack_phase")) == "active":
 			break
-	# 推进 4 个物理帧到挥舞中段（锤头前倾下砸 + 伸直手掌锁死最清晰）
+	# 推进 4 个物理帧到挥舞中段（锤面前倾下砸 + 伸直手掌锁死最清晰）
 	for _af in range(4):
 		await physics_frame
 		gs.call("cancel_hitstop")

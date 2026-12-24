@@ -441,7 +441,7 @@ func get_weapon_vfx_sheet(type_id: String) -> Dictionary:
 	return {}
 
 
-## V9.3：按 vfx_arc_tag 取帧表配置（sword_arc/spear_thrust/spear_sweep/greatsword_arc/axe_arc/dart_glint）。
+## V9.3：按 vfx_arc_tag 取帧表配置（sword_arc/spear_thrust/spear_sweep/greatsword_arc/dart_glint）。
 func get_vfx_sheet_for_tag(tag: String) -> Dictionary:
 	if _weapon_vfx_sheets_by_tag.has(tag):
 		return (_weapon_vfx_sheets_by_tag[tag] as Dictionary).duplicate(true)
@@ -454,8 +454,23 @@ func get_rarity_fx(rarity: String) -> Dictionary:
 	return {"trail_mult": 1.0, "glow": 0.0, "crimson_cracks": false, "embers": false}
 
 
-## V9.7 旧存档/旧数据兼容：已并入 hammer 的旧类型别名（只在解析入口映射，不再注册独立模板）。
+## V9.7 旧存档/旧数据兼容：已并入 hammer 的旧类型/旧物品 ID 别名（只在解析入口映射，不再暴露旧 ID 物品/文件）。
 const LEGACY_WEAPON_TYPE_ALIASES: Dictionary = {"axe": "hammer"}
+const LEGACY_ITEM_ID_ALIASES: Dictionary = {
+	"wpn_v9_iron_axe": "wpn_v9_mountain_hammer",
+	"wpn_v9_breaker_axe": "wpn_v9_breaker_hammer",
+	"wpn_v9_crimson_axe": "wpn_v9_crimson_hammer",
+}
+
+func normalize_item_id(item_id: String) -> String:
+	var iid: String = item_id.strip_edges()
+	if LEGACY_ITEM_ID_ALIASES.has(iid):
+		return str(LEGACY_ITEM_ID_ALIASES[iid])
+	return iid
+
+
+func get_legacy_item_id_aliases() -> Dictionary:
+	return LEGACY_ITEM_ID_ALIASES.duplicate(true)
 const PAPERDOLL_SLOT_LAYERS: Dictionary = {"weapon": "weapon", "armor": "armor", "boots": "boots", "head": "head", "cloak": "cloak"}
 const PALETTE_BY_RARITY: Dictionary = {"common": "common", "spirit": "fine", "fine": "fine", "rare": "rare", "mystic": "mystic", "unique": "unique"}
 
@@ -466,7 +481,7 @@ func normalize_weapon_type_alias(raw_type: String) -> String:
 	return t
 
 
-## 物品武器种类解析：优先 items.json 的 weapon_type；旧 axe 映射 hammer；缺失/非法回退 "sword"（旧档兼容）。
+## 物品武器种类解析：优先 items.json 的 weapon_type；旧重兵类型别名映射 hammer；缺失/非法回退 "sword"（旧档兼容）。
 func get_item_weapon_type(item_id: String) -> String:
 	var def: Dictionary = get_item(item_id)
 	return resolve_weapon_type_id(str(def.get("weapon_type", "")), str(def.get("slot", "")))
@@ -484,7 +499,8 @@ func resolve_weapon_type_id(raw_type: String, slot: String = "weapon") -> String
 ## V9.7 统一装备视觉解析契约：visual_layer / paperdoll_sheet / palette_id / weapon_type / grip_pivot_px。
 ## 新增任何装备只需在 items.json 填字段 + 同网格贴图，零改代码。
 func get_equipment_visual(item_id: String) -> Dictionary:
-	var def: Dictionary = get_item(item_id)
+	var canonical_id: String = normalize_item_id(item_id)
+	var def: Dictionary = get_item(canonical_id)
 	if def.is_empty():
 		return {}
 	var slot: String = str(def.get("slot", ""))
@@ -511,7 +527,7 @@ func get_equipment_visual(item_id: String) -> Dictionary:
 	if slot == "weapon":
 		wt = resolve_weapon_type_id(str(def.get("weapon_type", "")), slot)
 	return {
-		"item_id": item_id,
+		"item_id": canonical_id,
 		"slot": slot,
 		"visual_layer": layer,
 		"paperdoll_sheet": sheet,
@@ -923,8 +939,9 @@ func get_warp_endpoint(pair_id: String, end: String) -> Dictionary:
 # ---- Items ----
 
 func get_item(item_id: String) -> Dictionary:
-	if _items_by_id.has(item_id):
-		return _items_by_id[item_id] as Dictionary
+	var iid: String = normalize_item_id(item_id)
+	if _items_by_id.has(iid):
+		return _items_by_id[iid] as Dictionary
 	return {}
 
 

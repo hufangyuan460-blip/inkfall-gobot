@@ -2,7 +2,7 @@ extends SceneTree
 ## 《墨劫》V9.4 / T-035 实机渲染截图脚本（1440×810 → artifacts/screenshots/）：
 ## - v9_4-hammer-mount.png：主角手持镇阶重锤（WeaponMount + WeaponSprite NEAREST + 品质微光）
 ## - v9_4-spear-mount.png：主角手持长枪实机对比（明显更长比例）
-## - v9_4-sword-mount / greatsword / axe / dart-mount.png：其余 4 类武器手持外观（6 类对比）
+## - v9_4-sword-mount / greatsword / axe / dart-mount.png：其余 4 类武器手持外观（5 类对比）
 ## - v9_4-hammer-swing.png：重锤第 2 段过顶砸地挥舞/墨弧/震荡命中瞬间
 ## 运行：Godot_v4.8-stable_win64_console.exe --path . --script res://tests/capture_v9_4.gd
 
@@ -189,7 +189,7 @@ func _run() -> void:
 	await _capture_mount(room, "wpn_v9_crimson_spear", "v9_4-spear-mount.png")
 	await _capture_mount(room, "wpn_v9_crimson_sword", "v9_4-sword-mount.png")
 	await _capture_mount(room, "wpn_ch1_xuanmo_greatsword", "v9_4-greatsword-mount.png")
-	await _capture_mount(room, "wpn_v9_crimson_axe", "v9_4-axe-mount.png")
+	await _capture_mount(room, "wpn_v9_crimson_hammer", "v9_4-hammer_hammer-mount.png")
 	await _capture_mount(room, "wpn_v9_crimson_dart", "v9_4-dart-mount.png")
 
 	# 重锤第 2 段过顶砸地挥舞/震荡命中瞬间
@@ -213,7 +213,7 @@ func _run() -> void:
 		if str(player.call("get_attack_phase")) == "active":
 			captured = true
 			break
-	# 目标置于近战框外：保留干净 exhortation-free 的挥舞/墨弧画面，不让暴击文字遮住锤头
+	# 目标置于近战框外：保留干净 exhortation-free 的挥舞/墨弧画面，不让暴击文字遮住锤面
 	for _af in range(4):
 		await physics_frame
 		gs.call("cancel_hitstop")

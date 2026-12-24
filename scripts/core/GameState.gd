@@ -751,9 +751,14 @@ func load_game(path: String = "") -> bool:
 			var legacy_inv: Variant = data.get("inventory", {})
 			if typeof(legacy_inv) == TYPE_DICTIONARY:
 				for k in (legacy_inv as Dictionary).keys():
-					inv.call("add_item", str(k), int((legacy_inv as Dictionary)[k]), true)
+					inv.call("add_item", normalize_item_id(str(k)), int((legacy_inv as Dictionary)[k]), true)
 	else:
-		inventory = (data.get("inventory", {}) as Dictionary).duplicate()
+		inventory = {}
+		var legacy_map: Variant = data.get("inventory", {})
+		if typeof(legacy_map) == TYPE_DICTIONARY:
+			for k2 in (legacy_map as Dictionary).keys():
+				var cid: String = normalize_item_id(str(k2))
+				inventory[cid] = int(inventory.get(cid, 0)) + int((legacy_map as Dictionary)[k2])
 
 	recalculate_player_stats()
 	# 存档字段完整性：灯油葫芦上限/当前值 100% 还原（不被等级基础公式覆盖）
@@ -1502,6 +1507,15 @@ func get_execute_boss_max_pct() -> float:
 	var def: Dictionary = get_difficulty_def()
 	var floor_pct: float = get_execute_boss_pct()
 	return clampf(float(def.get("execute_boss_max_pct", EXECUTE_CONFIG_DEFAULTS["execute_boss_max_pct"])), floor_pct, 0.95)
+
+
+## V9.7 旧存档物品 ID 兼容入口（与 DataLoader/InventorySystem 共用同一张映射表）。
+func normalize_item_id(item_id: String) -> String:
+	return DataLoader.normalize_item_id(item_id)
+
+
+func get_legacy_item_id_aliases() -> Dictionary:
+	return DataLoader.get_legacy_item_id_aliases()
 
 
 ## V9 当前装备武器模板 id：从装备实例 -> items.json weapon_type -> 模板表解析；未知/缺失回退 "sword"。
@@ -2430,11 +2444,15 @@ func is_chest_opened(chest_id: String, room_id: String = "") -> bool:
 
 
 func sync_legacy_inventory_snapshot(summary: Dictionary) -> void:
-	inventory = summary.duplicate()
+	inventory = {}
+	for k in summary.keys():
+		var cid: String = normalize_item_id(str(k))
+		inventory[cid] = int(inventory.get(cid, 0)) + int(summary[k])
 	inventory_changed.emit(inventory.duplicate())
 
 
 func add_item(item_id: String, count: int = 1) -> void:
+	item_id = normalize_item_id(item_id)
 	if item_id.is_empty() or count <= 0:
 		return
 	var inv: Node = _get_inventory_system()

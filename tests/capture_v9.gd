@@ -4,7 +4,7 @@ extends SceneTree
 ## - v9-sword-slash.png：长剑·水墨剑弧
 ## - v9-spear-thrust.png：长枪·窄长枪芒突刺
 ## - v9-greatsword-armor.png：大剑·巨弧+霸体金边
-## - v9-axe-cleave.png：斧头·沉重斧弧
+## - v9-hammer-cleave.png：锤子·沉重锤弧
 ## - v9-ranged-dart-projectile.png：暗器·飞镖寒光与水墨弹道
 ## - v9-inventory-weapon-detail.png：行囊武器详情（武器种类/连击段数/攻速/范围/品质亮框）
 ## - v9-gm-test-pack.png：F1 GM「发放 5 类武器测试包」界面
@@ -200,12 +200,12 @@ func _run() -> void:
 	await _capture_weapon_attack(room, "wpn_v9_crimson_sword", "v9-sword-slash.png", 46.0, 2)
 	await _capture_weapon_attack(room, "wpn_ch1_patrol_spear", "v9-spear-thrust.png", 74.0, 1)
 	await _capture_weapon_attack(room, "wpn_ch1_xuanmo_greatsword", "v9-greatsword-armor.png", 54.0, 3)
-	await _capture_weapon_attack(room, "wpn_ch1_warhammer", "v9-axe-cleave.png", 48.0, 3)
+	await _capture_weapon_attack(room, "wpn_ch1_warhammer", "v9-hammer-cleave.png", 48.0, 3)
 	await _capture_weapon_attack(room, "wpn_v9_crimson_dart", "v9-ranged-dart-projectile.png", 118.0, 2, true)
 
 	# ---- 6. 行囊武器详情（武器种类/连击段数/攻速/范围/品质亮框） ----
 	var camp: Node = await _open_room("camp_temple")
-	for wid in ["wpn_ch1_nameless_sword", "wpn_ch1_bamboo_blade", "wpn_ch1_patrol_spear", "wpn_ch1_xuanmo_greatsword", "wpn_v9_iron_axe", "wpn_v9_frost_dart", "wpn_v9_crimson_sword", "wpn_v9_crimson_spear", "wpn_v9_crimson_axe", "wpn_v9_crimson_dart"]:
+	for wid in ["wpn_ch1_nameless_sword", "wpn_ch1_bamboo_blade", "wpn_ch1_patrol_spear", "wpn_ch1_xuanmo_greatsword", "wpn_v9_mountain_hammer", "wpn_v9_frost_dart", "wpn_v9_crimson_sword", "wpn_v9_crimson_spear", "wpn_v9_crimson_axe", "wpn_v9_crimson_dart"]:
 		inv.call("add_item", wid, 1, true)
 	var panel: Node = camp.get("inventory_panel") as Node
 	panel.call("open_panel")

@@ -1111,7 +1111,7 @@ func _test_5_weapon_mount() -> void:
 	_check(str(q_mystic.get("rarity", "")) == "mystic" and int(q_mystic.get("quality_level", 0)) >= 3
 		and bool(q_mystic.get("glow_visible", false)) and float(q_mystic.get("glow_alpha", 0.0)) > 0.2
 		and bool(q_mystic.get("embers_emitting", false)) and int(q_mystic.get("ember_count", 0)) >= 1 and int(q_mystic.get("ember_count", 0)) <= 2,
-		"极品（mystic）武器：沿刃口/锤头/枪尖克制暖琥珀微光轮廓（alpha=%.2f）+ 极少量贴刃余烬 %d 枚" % [float(q_mystic.get("glow_alpha", 0.0)), int(q_mystic.get("ember_count", 0))])
+		"极品（mystic）武器：沿刃口/锤面/枪尖克制暖琥珀微光轮廓（alpha=%.2f）+ 极少量贴刃余烬 %d 枚" % [float(q_mystic.get("glow_alpha", 0.0)), int(q_mystic.get("ember_count", 0))])
 	_equip_weapon("wpn_v9_crimson_sword")
 	await _frames(1)
 	var q_unique: Dictionary = player.call("get_weapon_mount_info") as Dictionary

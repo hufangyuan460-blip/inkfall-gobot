@@ -3,8 +3,8 @@ extends SceneTree
 ## - v9_6-zoom-back-sword.png        ：待机背负长剑（真实等待 >=1.5s 自动收刀，贴背、像素统一）
 ## - v9_6-zoom-back-greatsword.png   ：待机背负大剑（贴背不浮空、像素密度一致、柄端露右肩上方）
 ## - v9_6-zoom-greatsword-swing.png  ：手持大剑真实 active 中段（0.27s+ 物理推进：前冲/刀光墨弧同拍、亮刃朝右外、握柄锁死掌心）
-## - v9_6-zoom-hammer-axe.png        ：2×2 实机复合图（重锤/斧头 手持待机 + 挥动帧，2880×1620 无损）
-## 附加：v9_6-zoom-hammer-idle/swing.png、v9_6-zoom-axe-idle/swing.png、v9_6-zoom-back-spear/hammer/axe/dart.png、v9_6-zoom-sword-back-left.png
+## - v9_6-zoom-hammer-hammer.png     ：2×2 实机复合图（重锤/山户铁锤 手持待机 + 挥动帧，2880×1620 无损）
+## 附加：v9_6-zoom-hammer-idle/swing.png、v9_6-zoom-mountain_hammer-idle/swing.png、v9_6-zoom-back-spear/hammer/mountain_hammer/dart.png、v9_6-zoom-sword-back-left.png
 ## 运行：Godot_v4.8-stable_win64_console.exe --path . --script res://tests/capture_v9_6.gd
 
 const OUT_REL: String = "res://artifacts/screenshots/"
@@ -258,9 +258,9 @@ func _run() -> void:
 	_thaw(player)
 	await _wait_physics(2)
 
-	# 4. 重锤 / 斧头 手持待机与挥动（各 1440×810）→ 2×2 无损复合 v9_6-zoom-hammer-axe.png (2880×1620)
-	var hammer_axe_files: Array[String] = []
-	for entry in [["wpn_ch1_warhammer", "hammer"], ["wpn_v9_iron_axe", "axe"]]:
+	# 4. 重锤 / 山户铁锤 手持待机与挥动（各 1440×810）→ 2×2 无损复合 v9_6-zoom-hammer-hammer.png (2880×1620)
+	var hammer_pair_files: Array[String] = []
+	for entry in [["wpn_ch1_warhammer", "hammer"], ["wpn_v9_mountain_hammer", "mountain_hammer"]]:
 		var wid: String = str(entry[0])
 		var tag: String = str(entry[1])
 		_equip(wid)
@@ -273,7 +273,7 @@ func _run() -> void:
 		var st_hi: Dictionary = player.call("get_weapon_mount_state") as Dictionary
 		var fi: String = "v9_6-zoom-%s-idle.png" % tag
 		await _save_shot(fi, 1)
-		hammer_axe_files.append(fi)
+		hammer_pair_files.append(fi)
 		print("[V9.6 %s IDLE] socket=%s err=%.3f" % [tag.to_upper(), str(st_hi.get("socket", "")), float(st_hi.get("grip_error_px", -1.0))])
 		player.call("_finish_attack")
 		player.call("debug_hold_weapon_in_hand_ms", 9000)
@@ -287,7 +287,7 @@ func _run() -> void:
 		var st_hs: Dictionary = player.call("get_weapon_mount_state") as Dictionary
 		var fs: String = "v9_6-zoom-%s-swing.png" % tag
 		await _save_shot(fs, 1)
-		hammer_axe_files.append(fs)
+		hammer_pair_files.append(fs)
 		print("[V9.6 %s SWING] socket=%s rot=%.1f edge_out=%.3f err=%.3f" % [
 			tag.to_upper(), str(st_hs.get("socket", "")), float(st_hs.get("hand_rotation_deg", 0.0)),
 			(st_hs.get("hand_edge_normal_world", Vector2.ZERO) as Vector2).dot(Vector2(1.0, 0.0)),
@@ -295,20 +295,20 @@ func _run() -> void:
 		_thaw(player)
 		await _wait_physics(2)
 
-	# 2×2 复合（hammer idle / hammer swing / axe idle / axe swing）无损拼接 2880×1620
+	# 2×2 复合（hammer idle / hammer swing / mountain_hammer idle / mountain_hammer swing）无损拼接 2880×1620
 	var comp: Image = Image.create(2880, 1620, false, Image.FORMAT_RGBA8)
-	for idx in range(hammer_axe_files.size()):
-		var part: Image = Image.load_from_file(ProjectSettings.globalize_path(OUT_REL + hammer_axe_files[idx]))
+	for idx in range(hammer_pair_files.size()):
+		var part: Image = Image.load_from_file(ProjectSettings.globalize_path(OUT_REL + hammer_pair_files[idx]))
 		if part == null:
 			continue
 		part.convert(Image.FORMAT_RGBA8)
 		var dst: Vector2i = Vector2i((idx % 2) * 1440, (idx / 2) * 810)
 		comp.blit_rect(part, Rect2i(0, 0, 1440, 810), dst)
-	var err_c: Error = comp.save_png(ProjectSettings.globalize_path(OUT_REL + "v9_6-zoom-hammer-axe.png"))
-	print("[SHOT] v9_6-zoom-hammer-axe.png (2880x1620 err=%d)" % err_c)
+	var err_c: Error = comp.save_png(ProjectSettings.globalize_path(OUT_REL + "v9_6-zoom-hammer-hammer.png"))
+	print("[SHOT] v9_6-zoom-hammer-hammer.png (2880x1620 err=%d)" % err_c)
 
-	# 附加：背挂长枪/锤/斧/暗器 实机图（3.6×）
-	for entry2 in [["wpn_ch1_patrol_spear", "spear"], ["wpn_ch1_warhammer", "hammer"], ["wpn_v9_iron_axe", "axe"], ["wpn_v9_ink_dart", "dart"]]:
+	# 附加：背挂长枪/锤/暗器 实机图（3.6×）
+	for entry2 in [["wpn_ch1_patrol_spear", "spear"], ["wpn_ch1_warhammer", "hammer"], ["wpn_v9_mountain_hammer", "mountain_hammer"], ["wpn_v9_ink_dart", "dart"]]:
 		_equip(str(entry2[0]))
 		player = await _place_player(room, 520.0, 230.0, 1)
 		await _wait_real_ms(1650)

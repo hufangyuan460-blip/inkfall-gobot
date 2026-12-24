@@ -4,7 +4,7 @@ class_name InkSlashArc
 ## - 主体：浓墨湿笔弧面 + 破墨灰韵 + 宣纸飞白枯笔断续条纹（非细白弧线）；
 ## - 笔锋：刀锋末端甩出 3 道飞白拖尾，带速度流线；
 ## - 暴击：朱砂方印「暴」纹落款 + 朱砂锋线 + 朱砂墨点（严控 ≤10% 比例）；
-## - V9 数据驱动：支持 vfx_arc_tag 几何/配色参数（sword_arc / spear_thrust / spear_sweep / greatsword_arc / axe_arc / dart_glint），
+## - V9 数据驱动：支持 vfx_arc_tag 几何/配色参数（sword_arc / spear_thrust / spear_sweep / greatsword_arc / dart_glint），
 ##   并支持品质拖尾强度与绝世朱砂裂痕/余烬粒子（rarity_fx 表驱动，不按武器名硬编码）。
 
 var facing: int = 1

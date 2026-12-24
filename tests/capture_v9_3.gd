@@ -19,7 +19,6 @@ const SHOWCASE_SHEETS: Array[Dictionary] = [
 	{"key": "sword", "label": "长剑 sword 10F f5", "json": "sword_arc.json", "frame": 5, "pos": Vector2(8, 32)},
 	{"key": "spear", "label": "长枪 spear 10F f4", "json": "spear_thrust.json", "frame": 4, "pos": Vector2(8, 120)},
 	{"key": "greatsword", "label": "大剑 greatsword 12F f7", "json": "greatsword_arc.json", "frame": 7, "pos": Vector2(132, 32)},
-	{"key": "axe", "label": "斧头 axe 10F f5", "json": "axe_arc.json", "frame": 5, "pos": Vector2(288, 32)},
 	{"key": "dart", "label": "暗器 ranged_dart 8F f3", "json": "dart_glint.json", "frame": 3, "pos": Vector2(288, 132)},
 ]
 const TIMELINE_LINES: Array[String] = [
@@ -27,7 +26,6 @@ const TIMELINE_LINES: Array[String] = [
 	"长剑 0.080 / 0.048 / 0.133",
 	"长枪 0.070 / 0.045 / 0.113",
 	"大剑 0.180 / 0.073 / 0.240",
-	"斧头 0.130 / 0.065 / 0.210",
 	"暗器 0.057 / 0.031 / 0.097",
 ]
 
@@ -64,7 +62,7 @@ class SheetShowcase:
 			for i in range(timeline.size()):
 				draw_string(font, Vector2(150, 138 + i * 9), str(timeline[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.12, 0.14, 0.15))
 			draw_string(font, Vector2(8, 200), "统一 19 色硬边水墨色板：深墨灰 / 宣纸白 / 苍青 / 暖琥珀 / 朱砂（无霓虹、无抗锯齿）", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.10, 0.12, 0.13))
-			draw_string(font, Vector2(8, 256), "来源：pixelfx (MIT) ink/* → sword_arc / spear_thrust / greatsword_arc / axe_arc / dart_glint", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.10, 0.12, 0.13))
+			draw_string(font, Vector2(8, 256), "来源：pixelfx (MIT) ink/* → sword_arc / spear_thrust / greatsword_arc / dart_glint", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.10, 0.12, 0.13))
 		for i in range(palette.size()):
 			var c: Color = palette[i] as Color
 			var r: Rect2 = Rect2(8 + i * 24, 212, 21, 18)
@@ -337,7 +335,7 @@ func _run() -> void:
 	await _capture_weapon_attack(room, "wpn_v9_crimson_sword", "v9_3-weapon-sword.png", 88.0, 2)
 	await _capture_weapon_attack(room, "wpn_ch1_patrol_spear", "v9_3-weapon-spear.png", 78.0, 2)
 	await _capture_weapon_attack(room, "wpn_ch1_xuanmo_greatsword", "v9_3-weapon-greatsword.png", 56.0, 3)
-	await _capture_weapon_attack(room, "wpn_v9_breaker_axe", "v9_3-weapon-axe.png", 88.0, 2)
+	await _capture_weapon_attack(room, "wpn_v9_breaker_hammer", "v9_3-weapon-hammer.png", 88.0, 2)
 	await _capture_weapon_attack(room, "wpn_v9_crimson_dart", "v9_3-weapon-dart.png", 150.0, 2, true)
 
 	# ---------- 3. 帧表对比图（5 套关键帧 + 统一色板 + 时间轴） ----------

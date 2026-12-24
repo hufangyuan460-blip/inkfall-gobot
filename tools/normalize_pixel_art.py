@@ -145,20 +145,20 @@ WEAPON_PIXEL_SPECS = [
     ("wpn_ch1_bamboo_blade", "ui/icons/gear/icon_bamboo_blade.png", 38, 1, 45),
     ("wpn_ch1_xuanmo_greatsword", "ui/icons/gear/icon_heavy_sword.png", 52, 1, 45),
     ("wpn_ch1_bridge_remnant", "ui/icons/gear/icon_bridge_remnant.png", 52, 1, 45),
-    ("wpn_ch1_patrol_spear", "ui/icons/gear/weapon_sheet_r1_c3.png", 62, 1, 0),
-    ("wpn_ch1_halberd", "ui/icons/gear/weapon_sheet_r2_c1.png", 62, 1, 0),
+    ("wpn_ch1_patrol_spear", "ui/icons/gear/weapon_sheet_r1_c3.png", 62, 1, 0, 205.0),
+    ("wpn_ch1_halberd", "ui/icons/gear/weapon_sheet_r2_c1.png", 62, 1, 0, 205.0),
     ("wpn_ch1_warhammer", "ui/icons/gear/weapon_sheet_r2_c3.png", 42, 1, 0),
     ("wpn_v9_iron_greatsword", "ui/icons/gear/weapon_sheet_r1_c1.png", 52, 1, 0),
-    ("wpn_v9_iron_axe", "ui/icons/gear/icon_axe_iron.png", 44, 1, 0),
+    ("wpn_v9_mountain_hammer", "ui/icons/gear/icon_hammer_mountain.png", 44, 1, 0),
     ("wpn_v9_iron_hammer", "ui/icons/gear/weapon_sheet_r2_c3.png", 42, 1, 0),
-    ("wpn_v9_breaker_axe", "ui/icons/gear/icon_axe_breaker.png", 44, 1, 0),
-    ("wpn_v9_crimson_axe", "ui/icons/gear/icon_axe_crimson.png", 44, 1, 0),
+    ("wpn_v9_breaker_hammer", "ui/icons/gear/icon_hammer_breaker.png", 44, 1, 0),
+    ("wpn_v9_crimson_hammer", "ui/icons/gear/icon_hammer_crimson.png", 44, 1, 0),
     ("wpn_v9_bamboo_dart", "ui/icons/gear/weapon_sheet_r2_c4.png", 20, 1, 0),
     ("wpn_v9_ink_dart", "ui/icons/gear/icon_dart_ink.png", 20, 1, 0),
     ("wpn_v9_frost_dart", "ui/icons/gear/icon_dart_frost.png", 20, 1, 0),
     ("wpn_v9_crimson_dart", "ui/icons/gear/icon_dart_crimson.png", 20, 1, 0),
     ("wpn_v9_crimson_sword", "ui/icons/gear/weapon_sheet_r1_c2.png", 38, 1, 0),
-    ("wpn_v9_crimson_spear", "ui/icons/gear/weapon_sheet_r1_c4.png", 62, 1, 0),
+    ("wpn_v9_crimson_spear", "ui/icons/gear/weapon_sheet_r1_c4.png", 62, 1, 0, 205.0),
 ]
 
 # 墨蛟 4 帧横向 sheet：只读源（原 sheet 的只读副本）→ 输出新的运行期像素 sheet
@@ -349,13 +349,14 @@ def _weapon_fit_max_exact(rgba: Image.Image, target_max: int) -> Image.Image:
     return work
 
 
-def _weapon_map_color(rgb: tuple[int, int, int]) -> tuple[int, int, int]:
-    """冷灰水墨色板映射：低饱和金属/石质向冷墨灰收敛（对齐 56px 主角），保留高饱和标志色相。"""
+def _weapon_map_color(rgb: tuple[int, int, int], light_cap: float = 172.0) -> tuple[int, int, int]:
+    """冷灰水墨色板映射：低饱和金属/石质向冷墨灰收敛（对齐 56px 主角），保留高饱和标志色相。
+    light_cap 默认 172 保持既有全武器输出字节级不变；V9.7 精修长枪传入 205 让枪尖冷钢亮脊可读。"""
     r, g, b = (float(v) for v in rgb)
     h, s, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
     if s < 0.20:
         luma = 0.299 * r + 0.587 * g + 0.114 * b
-        nl = max(20.0, min(172.0, 18.0 + luma * 0.74))
+        nl = max(20.0, min(float(light_cap), 18.0 + luma * 0.74))
         rr, gg, bb = nl * 0.93, nl * 1.00, nl * 1.08
     else:
         rr, gg, bb = colorsys.hsv_to_rgb(h, min(0.82, s * 0.78), min(0.80, v * 0.84))
@@ -369,7 +370,7 @@ def _weapon_map_color(rgb: tuple[int, int, int]) -> tuple[int, int, int]:
     )
 
 
-def _weapon_quantize(rgba: Image.Image, max_colors: int) -> Image.Image:
+def _weapon_quantize(rgba: Image.Image, max_colors: int, light_cap: float = 172.0) -> Image.Image:
     """硬边 alpha + 中位切分 ≤max_colors + 冷灰水墨映射（保留标志色相），确定性无抖动。"""
     w, h = rgba.size
     src = rgba.load()
@@ -393,7 +394,7 @@ def _weapon_quantize(rgba: Image.Image, max_colors: int) -> Image.Image:
     mapped = {}
     for idx in range(max(1, len(pal) // 3)):
         c = (pal[idx * 3], pal[idx * 3 + 1], pal[idx * 3 + 2])
-        mapped[idx] = _weapon_map_color(c)
+        mapped[idx] = _weapon_map_color(c, light_cap)
     op = out.load()
     for n, (x, y) in enumerate(coords):
         pi = qpx[n, 0]
@@ -422,7 +423,7 @@ def _weapon_add_outline(rgba: Image.Image, outline_rgb: tuple[int, int, int]) ->
     return out
 
 
-def _weapon_render(src_path: Path, target: int, rotate_cw: int) -> Image.Image:
+def _weapon_render(src_path: Path, target: int, rotate_cw: int, light_cap: float = 172.0) -> Image.Image:
     """源背包图标 -> 统一水平朝向（握柄 -x / 尖端 +x）-> NEAREST 硬缩放 -> 色板量化 -> 1px 深墨描边。"""
     im = Image.open(src_path).convert("RGBA")
     im = binarize_alpha(im)
@@ -438,7 +439,7 @@ def _weapon_render(src_path: Path, target: int, rotate_cw: int) -> Image.Image:
             raise ValueError(f"empty alpha after rotate: {src_path}")
         im = im.crop(bb2)
     body = _weapon_fit_max_exact(im, max(4, int(target) - 2))
-    quant = _weapon_quantize(body, WEAPON_PIXEL_BASE_COLORS)
+    quant = _weapon_quantize(body, WEAPON_PIXEL_BASE_COLORS, light_cap)
     return _weapon_add_outline(quant, WEAPON_PIXEL_OUTLINE)
 
 
@@ -527,7 +528,7 @@ def _weapon_outline_ok(im: Image.Image, outline_rgb: tuple[int, int, int]) -> bo
     return outline_found > 0
 
 
-def process_weapon_pixel(wid: str, source_rel: str, target: int, tol: int, rotate_cw: int, write: bool) -> dict:
+def process_weapon_pixel(wid: str, source_rel: str, target: int, tol: int, rotate_cw: int, write: bool, light_cap: float = 172.0) -> dict:
     rel = f"weapons_pixel/{wid}_pixel.png"
     runtime = SPRITES / rel
     src_path = SPRITES / source_rel
@@ -541,7 +542,7 @@ def process_weapon_pixel(wid: str, source_rel: str, target: int, tol: int, rotat
         reasons.append(f"missing_source:{source_rel}")
     else:
         try:
-            rendered = _weapon_render(src_path, target, rotate_cw)
+            rendered = _weapon_render(src_path, target, rotate_cw, light_cap)
         except Exception as exc:
             reasons.append(f"render_error:{exc}")
     if write and rendered is not None:
@@ -889,8 +890,10 @@ def main() -> int:
     for rel, cfg in SINGLE_TARGETS.items():
         results.append(process_single(rel, cfg, write))
     results.append(process_mojia(write))
-    for wid, source_rel, target, tol, rotate_cw in WEAPON_PIXEL_SPECS:
-        results.append(process_weapon_pixel(wid, source_rel, target, tol, rotate_cw, write))
+    for spec in WEAPON_PIXEL_SPECS:
+        wid, source_rel, target, tol, rotate_cw = spec[:5]
+        light_cap = float(spec[5]) if len(spec) > 5 else 172.0
+        results.append(process_weapon_pixel(wid, source_rel, target, tol, rotate_cw, write, light_cap))
     # V9.7 纸娃娃同网格分层资源（由 tools/gen_paperdoll_assets.py 从主角母版确定性派生）
     try:
         sys.path.insert(0, str(ROOT / "tools"))

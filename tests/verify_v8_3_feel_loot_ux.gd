@@ -1134,7 +1134,7 @@ func _test_6_loot_layering() -> void:
 	gs.call("start_new_journey")
 	inv.call("add_item", "trk_ch1_lone_lamp_shard", 1, true)
 	# V9：先拥有其它 visible 独一武器，确保保底池只剩「断桥·残锋」
-	for v9_uid_i in ["wpn_v9_crimson_axe", "wpn_v9_crimson_dart", "wpn_v9_crimson_sword", "wpn_v9_crimson_spear"]:
+	for v9_uid_i in ["wpn_v9_crimson_hammer", "wpn_v9_crimson_dart", "wpn_v9_crimson_sword", "wpn_v9_crimson_spear"]:
 		inv.call("add_item", v9_uid_i, 1, true)
 	inv.call("add_item", "chest_vermilion", 1, true)
 	inv.call("add_item", "key_seal", 1, true)

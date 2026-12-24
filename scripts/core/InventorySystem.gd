@@ -77,6 +77,13 @@ var equipped: Dictionary = {
 }
 const VISUAL_EQUIP_SLOTS: Array[String] = ["weapon", "armor", "boots", "head", "cloak"]
 
+func normalize_item_id(item_id: String) -> String:
+	return DataLoader.normalize_item_id(item_id)
+
+
+func get_legacy_item_id_aliases() -> Dictionary:
+	return DataLoader.get_legacy_item_id_aliases()
+
 
 func reset_for_new_journey(chapter_id: String = "ch1") -> void:
 	_next_uid = 1
@@ -139,6 +146,7 @@ func get_item_category(item_id: String) -> String:
 
 func add_item(item_id: String, count: int = 1, silent: bool = false) -> Array[String]:
 	var created: Array[String] = []
+	item_id = normalize_item_id(item_id)
 	if item_id.is_empty() or count <= 0:
 		return created
 	var def: Dictionary = DataLoader.get_item(item_id)
@@ -184,6 +192,7 @@ func add_item(item_id: String, count: int = 1, silent: bool = false) -> Array[St
 func remove_stack_item(item_id: String, count: int = 1, silent: bool = false) -> bool:
 	if count <= 0:
 		return false
+	item_id = normalize_item_id(item_id)
 	var cur: int = int(stacks.get(item_id, 0))
 	if cur < count:
 		return false
@@ -202,15 +211,16 @@ func remove_stack_item(item_id: String, count: int = 1, silent: bool = false) ->
 
 
 func get_stack_count(item_id: String) -> int:
-	return int(stacks.get(item_id, 0))
+	return int(stacks.get(normalize_item_id(item_id), 0))
 
 
 func has_owned_item_id(item_id: String) -> bool:
-	if int(stacks.get(item_id, 0)) > 0:
+	var canonical_id: String = normalize_item_id(item_id)
+	if int(stacks.get(canonical_id, 0)) > 0:
 		return true
 	for uid in equipment_instances.keys():
 		var inst: Dictionary = equipment_instances[uid] as Dictionary
-		if str(inst.get("item_id", "")) == item_id:
+		if normalize_item_id(str(inst.get("item_id", ""))) == canonical_id:
 			return true
 	return false
 
@@ -759,6 +769,7 @@ func deserialize(data: Dictionary) -> void:
 				var inst_d: Dictionary = (inst as Dictionary).duplicate(true)
 				if not inst_d.has("enhance_level"):
 					inst_d["enhance_level"] = 0
+				inst_d["item_id"] = normalize_item_id(str(inst_d.get("item_id", "")))
 				equipment_instances[str(uid)] = inst_d
 
 	bag_equipment_order.clear()
@@ -772,8 +783,9 @@ func deserialize(data: Dictionary) -> void:
 	if typeof(saved_stacks) == TYPE_DICTIONARY:
 		for iid in (saved_stacks as Dictionary).keys():
 			var cnt: int = int((saved_stacks as Dictionary)[iid])
-			if cnt > 0:
-				stacks[str(iid)] = cnt
+			var canonical_iid: String = normalize_item_id(str(iid))
+			if cnt > 0 and not canonical_iid.is_empty():
+				stacks[canonical_iid] = int(stacks.get(canonical_iid, 0)) + cnt
 
 	stack_order = {
 		TAB_CHEST_KEY: [],
@@ -785,7 +797,7 @@ func deserialize(data: Dictionary) -> void:
 		for cat in stack_order.keys():
 			var arr: Array = (saved_order as Dictionary).get(cat, []) as Array
 			for iid_v in arr:
-				var iid: String = str(iid_v)
+				var iid: String = normalize_item_id(str(iid_v))
 				if int(stacks.get(iid, 0)) > 0 and not (stack_order[cat] as Array).has(iid):
 					(stack_order[cat] as Array).append(iid)
 	# 兜底确保 stacks 中所有物品都出现在对应页签顺序中

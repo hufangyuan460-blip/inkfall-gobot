@@ -891,7 +891,7 @@ func _test_3_sfx_root_cause_and_capture() -> void:
 	# 运行时逐武器逐段捕获
 	await _open_room("camp_temple")
 	var capture_ok: bool = true
-	for item_pair in [["wpn_ch1_warhammer", "hammer"], ["wpn_v9_iron_axe", "hammer"]]:
+	for item_pair in [["wpn_ch1_warhammer", "hammer"], ["wpn_v9_mountain_hammer", "hammer"]]:
 		var item_id: String = str(item_pair[0])
 		var label: String = str(item_pair[1])
 		_equip_weapon(item_id)
@@ -921,16 +921,15 @@ func _test_3_sfx_root_cause_and_capture() -> void:
 		var res_miss2: Dictionary = await _capture_attack(item_id, "%s_crit_miss" % label, 0, false, true)
 		if not _validate_weapon_capture(res_miss2, exp_swing, exp_hit, false, "%s crit-miss" % label):
 			capture_ok = false
-	_check(capture_ok, "hammer（镇阶重锤 + 兼容旧 axe ID 的山户铁锤）实测各 3 段普攻（命中/落空）+ 强制暴击命中：实际播放仅 hammer.swing + hammer.hit 槽，零 sword/blade/slash/swing-light/hit-crit-metal/额外 hit_heavy_thud 层")
+	_check(capture_ok, "hammer（镇阶重锤 + 山户铁锤）实测各 3 段普攻（命中/落空）+ 强制暴击命中：实际播放仅 hammer.swing + hammer.hit 槽，零 sword/blade/slash/swing-light/hit-crit-metal/额外 hit_heavy_thud 层")
 
-	# 旧 axe ID 兼容映射 hammer + 绝世朱砂锤共用同一模板/音效槽（旧存档不报错）
-	_equip_weapon("wpn_v9_crimson_axe")
+	# 绝世朱砂锤共用同一模板/音效槽；旧 ID/旧类型别名解析到新 ID + hammer（旧存档不报错）
+	_equip_weapon("wpn_v9_crimson_hammer")
 	await _frames(1)
 	var tpl_ax2: Dictionary = player.call("get_weapon_template") as Dictionary
-	var res_ax2: Dictionary = await _capture_attack("wpn_v9_crimson_axe", "hammer_crimson_hit", 1, true, true)
-	_check(str(player.call("get_weapon_template_type_id")) == "hammer" and str(dl.call("resolve_weapon_type_id", "axe", "weapon")) == "hammer"
-		and _validate_weapon_capture(res_ax2, str(tpl_ax2.get("sfx_swing_tag", "")), str(tpl_ax2.get("sfx_hit_tag", "")), true, "crimson_hammer step2 crit"),
-		"旧 axe ID/类型兼容映射 hammer：绝世朱砂锤 wpn_v9_crimson_axe 与锤子共用模板且仅播放 hammer.swing/hit 槽（无剑声串层）")
+	var res_ax2: Dictionary = await _capture_attack("wpn_v9_crimson_hammer", "hammer_crimson_hit", 1, true, true)
+	_check(str(player.call("get_weapon_template_type_id")) == "hammer" and str(dl.call("resolve_weapon_type_id", "axe", "weapon")) == "hammer" 		and str(dl.call("normalize_item_id", "wpn_v9_crimson_axe")) == "wpn_v9_crimson_hammer" 		and _validate_weapon_capture(res_ax2, str(tpl_ax2.get("sfx_swing_tag", "")), str(tpl_ax2.get("sfx_hit_tag", "")), true, "crimson_hammer step2 crit"),
+		"旧物品 ID/weapon_type 别名兼容映射 canonical 新 ID + hammer：绝世朱砂锤 wpn_v9_crimson_hammer 与锤子共用模板且仅播放 hammer.swing/hit 槽")
 
 	#  sword 回归：长剑仍正常播 sword 槽（swing-light + hit-flesh）
 	_equip_weapon("wpn_ch1_nameless_sword")

@@ -295,7 +295,7 @@ func _run() -> void:
 	await _frames(4)
 	var entries: Array = inv.call("get_tab_entries", "equipment") as Array
 	var hammer_idx: int = -1
-	for want_id in ["wpn_v9_iron_hammer", "wpn_v9_iron_axe", "wpn_ch1_warhammer"]:
+	for want_id in ["wpn_v9_iron_hammer", "wpn_v9_mountain_hammer", "wpn_ch1_warhammer"]:
 		for i in range(entries.size()):
 			var e: Dictionary = entries[i] as Dictionary
 			if str(e.get("item_id", "")) == want_id:
@@ -306,7 +306,7 @@ func _run() -> void:
 	if hammer_idx < 0:
 		for i in range(entries.size()):
 			var e2: Dictionary = entries[i] as Dictionary
-			if str(e2.get("item_id", "")).contains("hammer") or str(e2.get("item_id", "")).contains("axe"):
+			if str(e2.get("item_id", "")).contains("hammer"):
 				hammer_idx = i
 				break
 	if hammer_idx >= 0:

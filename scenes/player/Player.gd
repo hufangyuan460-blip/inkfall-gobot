@@ -172,14 +172,11 @@ const POSE_PROFILES: Dictionary = {
 	"slash": {"lean_windup": -2.0, "lean_active": 3.0, "rot_windup": -5.0, "rot_active": 7.0, "sx_windup": 0.96, "sx_active": 1.08, "sy_active": 0.94, "crouch": 0.0},
 	"thrust": {"lean_windup": -4.0, "lean_active": 6.0, "rot_windup": -8.0, "rot_active": 4.0, "sx_windup": 0.94, "sx_active": 1.16, "sy_active": 0.90, "crouch": 0.6},
 	"heavy_cleave": {"lean_windup": -5.0, "lean_active": 5.0, "rot_windup": -14.0, "rot_active": 11.0, "sx_windup": 0.90, "sx_active": 1.16, "sy_active": 0.90, "crouch": 2.0},
-	"axe_swing": {"lean_windup": -4.0, "lean_active": 4.0, "rot_windup": -11.0, "rot_active": 9.0, "sx_windup": 0.93, "sx_active": 1.12, "sy_active": 0.92, "crouch": 1.4},
 	"throw": {"lean_windup": -3.0, "lean_active": 2.0, "rot_windup": -6.0, "rot_active": 4.0, "sx_windup": 0.97, "sx_active": 1.06, "sy_active": 0.96, "crouch": 0.0},
 	"slash_up": {"lean_windup": 2.0, "lean_active": -2.0, "rot_windup": 9.0, "rot_active": -8.0, "sx_windup": 0.98, "sx_active": 1.05, "sy_active": 1.04, "crouch": 1.0},
 	"slash_lunge": {"lean_windup": -5.0, "lean_active": 8.0, "rot_windup": -12.0, "rot_active": 12.0, "sx_windup": 0.93, "sx_active": 1.16, "sy_active": 0.90, "crouch": 1.2},
 	"spear_sweep_pose": {"lean_windup": -4.0, "lean_active": 4.0, "rot_windup": -10.0, "rot_active": 9.0, "sx_windup": 0.95, "sx_active": 1.10, "sy_active": 0.94, "crouch": 1.5},
 	"heavy_sweep": {"lean_windup": -6.0, "lean_active": 6.0, "rot_windup": -15.0, "rot_active": 13.0, "sx_windup": 0.90, "sx_active": 1.18, "sy_active": 0.88, "crouch": 2.2},
-	"axe_rise": {"lean_windup": 2.0, "lean_active": -2.0, "rot_windup": 10.0, "rot_active": -9.0, "sx_windup": 0.94, "sx_active": 1.08, "sy_active": 1.03, "crouch": 1.2},
-	"axe_sweep": {"lean_windup": -6.0, "lean_active": 6.0, "rot_windup": -14.0, "rot_active": 12.0, "sx_windup": 0.92, "sx_active": 1.16, "sy_active": 0.90, "crouch": 1.8},
 	"hammer_swing": {"lean_windup": -6.0, "lean_active": 6.0, "rot_windup": -14.0, "rot_active": 12.0, "sx_windup": 0.91, "sx_active": 1.17, "sy_active": 0.89, "crouch": 2.0},
 	"hammer_slam": {"lean_windup": -8.0, "lean_active": 9.0, "rot_windup": -18.0, "rot_active": 16.0, "sx_windup": 0.88, "sx_active": 1.20, "sy_active": 0.86, "crouch": 3.2},
 }
@@ -3566,7 +3563,7 @@ func get_weapon_mount_state() -> Dictionary:
 	var bs_vis: bool = back_weapon_sprite != null and back_weapon_sprite.visible and _back_sprite_visible
 	var tilt_deg: float = absf(fposmod(_mount_back_angle_deg, 180.0) - 90.0)
 	var layer_name: String = "BackEquipLayer" if _weapon_socket_mode == WEAPON_SOCKET_BACK else "WeaponHandLayer"
-	# 几何探针：握柄近端/远端（尖端/锤头）世界坐标 + 身体中心，供朝向/开刃/露肩断言（不依赖视觉猜测）
+	# 几何探针：握柄近端/远端（尖端/锤面）世界坐标 + 身体中心，供朝向/开刃/露肩断言（不依赖视觉猜测）
 	var hilt_local_pt: Vector2 = Vector2(-_mount_pixel_pivot_px.x, 0.0)
 	var tip_local_pt: Vector2 = Vector2(_mount_sprite_size_px.x - 1.0 - _mount_pixel_pivot_px.x, 0.0)
 	var back_hilt_world: Vector2 = back_socket.to_global(hilt_local_pt) if back_socket != null else Vector2.ZERO
@@ -3883,7 +3880,7 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 	MasterySystem.add_mastery_to_equipped(1)
 
 	var finisher: bool = (is_heavy_atk or triggered_execute)
-	# 沉重招式（大剑/斧头等高削韧段）也走强震/低频闷响/微推镜，手感与招式重量一致
+	# 沉重招式（大剑/重锤等高削韧段）也走强震/低频闷响/微推镜，手感与招式重量一致
 	var heavy_impact: bool = finisher or is_crit or float(_attack_data.get("posture_mult", 0.0)) >= 1.6
 	var combo_pitch: float = float(COMBO_PITCH_STEPS.get(_attack_id, 1.0 + 0.04 * float(maxi(0, _attack_step_index))))
 	# V7.3 连击音高递增 + 终结/暴击分层错峰（瞬态金属 + 低频躯体闷响 + 尾音）
@@ -3891,7 +3888,7 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 	var template_hit_slot: String = _resolve_weapon_hit_slot() if is_template_step else ""
 	if not template_hit_slot.is_empty():
 		# V9.6 数据驱动命中叠层：模板 sfx_extra_hit_pool / sfx_crit_pool 为空即严禁任何额外金属/剑声层
-		# （hammer/axe 仅播放自身 hit 槽：低沉钝击/沉重劈砍，一次攻击只 1 swing + 1 hit，绝不叠剑声）
+		# （hammer 仅播放自身 hit 槽：低沉钝击/沉重劈砍，一次攻击只 1 swing + 1 hit，绝不叠剑声）
 		var extra_pool: String = str(_weapon_template.get("sfx_extra_hit_pool", "hit_heavy_thud"))
 		var crit_pool: String = str(_weapon_template.get("sfx_crit_pool", "hit_crit_metal"))
 		var hit_slot_played: bool = AudioManager.play_sfx_slot(template_hit_slot, {"pitch_mult": combo_pitch})
@@ -3923,7 +3920,7 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 			AudioManager.play_layered_sfx(last_hit_sfx_layers)
 		else:
 			AudioManager.play_sfx("hit_flesh", 0.06, 0.0, combo_pitch)
-	# 分级顿帧：模板招式读表值（大剑 65~80ms / 斧头沉重）；旧 skills.json 数据沿用旧钳制
+	# 分级顿帧：模板招式读表值（大剑 65~80ms / 锤子沉重）；旧 skills.json 数据沿用旧钳制
 	var base_hs: int = int(_attack_data.get("hitstop_ms", 44))
 	var hitstop_ms: int = base_hs
 	if is_template_step:

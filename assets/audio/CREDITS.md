@@ -72,7 +72,7 @@
 
 | 文件 | 作者 / 来源 | 许可 | 处理 |
 | --- | --- | --- | --- |
-| `hammer-whoosh-1..4.ogg` | Qvantor / 877977《Whoosh Deep Heavy》(Freesound) | CC0 1.0 | V9.7 由 V9.6 专属重型 whoosh 直接更名（原 axe-whoosh 文件，内容零变）；由 `assets/audio/boss_mojia/mojia_sweep.ogg` 截取 0.03s 起 0.66s，asetrate 0.76/0.84/0.93/1.02 变调 + 35Hz 高通 / 4.2kHz 低通 + 淡入淡出 + -15 LUFS 母带（48kHz 单声道 OGG，零合成）；专供 `sfx.weapon.hammer.swing` 回退，与 sword/greatsword/spear 槽零文件重叠。 |
+| `hammer-whoosh-1..4.ogg` | Qvantor / 877977《Whoosh Deep Heavy》(Freesound) | CC0 1.0 | V9.7 由 V9.6 专属重型 whoosh 直接更名（V9.6 专属重型 whoosh 文件更名，内容零变）；由 `assets/audio/boss_mojia/mojia_sweep.ogg` 截取 0.03s 起 0.66s，asetrate 0.76/0.84/0.93/1.02 变调 + 35Hz 高通 / 4.2kHz 低通 + 淡入淡出 + -15 LUFS 母带（48kHz 单声道 OGG，零合成）；专供 `sfx.weapon.hammer.swing` 回退，与 sword/greatsword/spear 槽零文件重叠。 |
 
 ## V9.7 新增 / 调整音效（`assets/audio/sfx/`，全部真实 CC0 派生，零合成）
 
