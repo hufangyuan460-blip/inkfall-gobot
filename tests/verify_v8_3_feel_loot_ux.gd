@@ -1043,6 +1043,7 @@ func _test_5_rarity_visuals() -> void:
 	_check(unique_sb.border_width_left >= 2 and unique_sb.border_color.is_equal_approx(Color("#ef4b3f"))
 		and breath != null and bool(breath.get_meta("breath_border", false)),
 		"unique 卡片/呼吸光边框统一为朱砂赤红 #ef4b3f")
+	breath.free()
 	# 图标统一暗底底板存在
 	var room: Node = await _open_room("camp_temple", true, "normal")
 	var panel: Node = room.get("inventory_panel") as Node

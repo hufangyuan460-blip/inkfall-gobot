@@ -436,6 +436,7 @@ func _test_3_pause_scroll_and_theme() -> void:
 		"统一按钮焦点样式为琥珀微光 NinePatch StyleBoxTexture")
 	var div: TextureRect = UiThemeFactory.make_divider()
 	_check(div.texture != null and div.name.contains("Diamond"), "菱形古铜分割线纹理生成成功")
+	div.free()
 
 	var hud: Node = (load("res://scenes/ui/GameHud.gd") as GDScript).new()
 	hud.name = "V81PauseHud"

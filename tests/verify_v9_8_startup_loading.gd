@@ -151,6 +151,11 @@ func _run_all() -> void:
 	await _test_4_new_game_flow()
 	await _test_5_reopen_new_game_and_title()
 	await _test_6_redlines_and_deliverables()
+	# Tear down the live second save and its subscriptions before engine shutdown.
+	if current_scene != null:
+		current_scene.queue_free()
+	title = null
+	await _frames(5)
 	_restore_user()
 	if _failures.is_empty():
 		print("=== VERIFY_V9_8_STARTUP_LOADING ALL CHECKS PASSED (%d checks) ===" % _checks)

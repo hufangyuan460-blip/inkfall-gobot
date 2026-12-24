@@ -584,7 +584,7 @@ def process_weapon_pixel(wid: str, source_rel: str, target: int, tol: int, rotat
         ok = False
         reasons.append("outline_invalid")
     # 确定性同源校验：_pixel.png 必须与源图标重新渲染的结果像素级一致
-    if rendered is not None and (rendered.size != im.size or list(rendered.getdata()) != list(im.getdata())):
+    if rendered is not None and (rendered.size != im.size or rendered.mode != im.mode or rendered.tobytes() != im.tobytes()):
         ok = False
         reasons.append("not_derived_from_source")
     # items.json 唯一来源字段 + 握点校验

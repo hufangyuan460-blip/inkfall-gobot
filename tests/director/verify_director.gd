@@ -83,7 +83,65 @@ func _run() -> void:
 		if code != KEY_Q:
 			_key(code,false)
 		await _frames(75)
+	await _check_inputs_and_hud()
 	room.queue_free()
 	await _frames(4)
 	print("DIRECTOR ", passes," passed, ",failures," failed")
 	quit(1 if failures else 0)
+
+
+func _check_inputs_and_hud() -> void:
+	var audio := root.get_node("AudioManager")
+	for mouse in [true,false]:
+		audio.clear_sfx_log()
+		await _place(500)
+		var event: InputEvent
+		if mouse:
+			var click := InputEventMouseButton.new()
+			click.position = Vector2(370,170)
+			click.button_index = MOUSE_BUTTON_LEFT
+			event = click
+		else:
+			var pad := InputEventJoypadButton.new()
+			pad.button_index = JOY_BUTTON_X
+			event = pad
+		for down in [true,false]:
+			var input := event.duplicate() as InputEvent
+			input.set("pressed",down)
+			Input.parse_input_event(input)
+			Input.flush_buffered_events()
+		_check(hero._is_attacking, "press/release through input map mouse=%s" % mouse)
+		for tick in 60:
+			await physics_frame
+			if not hero._is_attacking:
+				break
+		_check(hero._stow_tween_active and hero._stow_progress > 0.0, "same tick stow")
+		hero.set_facing(-hero.facing)
+		_check(hero._stow_tween_active and hero.facing == hero._stow_facing, "turn keeps moving")
+		await _frames(18)
+		_check(hero.is_weapon_stowed() and audio.get_sfx_logs_for_pool("jump_cloth").size() == 1, "one seated cloth cue")
+	var hud: Node = room.hud
+	gs.refill_ink_intent()
+	gs.set_player_hp(gs.max_hp)
+	gs.set_player_hp(gs.max_hp - 30)
+	gs.consume_ink_intent(30)
+	await _frames(4)
+	_check(hud._echoes[0].size.x > hud._hp_fill.size.x and hud._echoes[1].size.x > hud._ink_fill.size.x, "both loss echoes visible")
+	await _frames(40)
+	_check(hud._echoes[0].size.x == 0 and hud._echoes[1].size.x == 0, "both echoes clear")
+	var popup: Node = room.chest_reward_popup
+	popup.show_rewards({"title":{"name":"山匣"},"items":[{"name":{"display_name":"雨披"},"rarity":"rare"}]})
+	await _frames(2)
+	_check(popup.get_title_text() == "山匣" and str(popup.get_item_card_texts()).contains("雨披"), "structured award text")
+	popup.dismiss()
+	gs.trigger_hitstop_then_slowmo(75,0.15,0.24)
+	gs.request_input_reset("focus_out")
+	await _frames(2)
+	_check(Engine.time_scale == 1.0 and not paused and gs.get_active_time_scale_requests().is_empty(), "focus loss clears nested slowdown")
+	for equip in [["arm_ch1_stop_raincoat","armor"],["boot_ch1_iron_greaves","boots"],["head_ch1_bamboo_hat","head"],["clk_ch1_ink_cloak","cloak"]]:
+		_equip(equip[0],equip[1])
+	room.inventory_panel.open_panel()
+	await _frames(5)
+	var rect: Rect2 = room.inventory_panel.find_child("InventoryFrame",true,false).get_global_rect()
+	_check(Rect2(0,0,480,270).encloses(rect), "equipped inventory fits logical canvas %s" % rect)
+	room.inventory_panel.close_panel()
