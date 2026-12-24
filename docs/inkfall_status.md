@@ -1,18 +1,17 @@
-# 《墨劫》导演打磨专项 · inkfall
-- 独立分支 hufangyuan460-blip/inkfall-director-polish，基线为本地 main V9.8 6ac6151，未合并、未推送。
-- 收背沿用连击和伤害时序。修正双重缓出、停留在身前、同向输入中止、攻击旧锚点和背挂绝对层级，结束当帧起弧，跨肩后转至身后。
-- 5 类武器左右各段共 30 组，另测鼠标、手柄事件和攻击、格挡、技能打断。暗器沿用原腰挂规则，背挂微倾 15°。
-- 远景云气与近地雾分层，林间落叶、山阶斜雨、殿前余烬、灯碑落光。修正 palette_swap 重复采样压暗衣甲与武器。
-- 实时刃尖轨迹、锤击碎尘、针镖朝向、转身与落地缓冲。出招声保留模板，调整音效余量和收刀衣料声，处决去重，无新音乐。
-- HUD 避让、血墨损耗残影、按键焦点和开箱卡片渐显。行囊按 480×270 收紧并预览实穿层。
-- 验收为原 29 套及 tests/director/verify_director.gd，复拍用 tests/capture_director.gd，证据目录 E:/inkfall-review-9b420a。
-- V9.8 LoadingTransition 后台预热与分帧开局保留。基线截图 v9_8-loading.png、v9_8-newgame-ready.png。
-- V9.7 PaperDoll、weapons_pixel、greatsword、hammer-whoosh、execute-ink-whoosh 保留。原截图 v9_7-zoom-idle-back.png、v9_7-zoom-paperdoll-gear.png、v9_7-zoom-iron-spear.png、v9_7-zoom-hammer-bag.png。
-- V9.4 / V9.5 WeaponMount 契约保留。历史资源与命令见 .agents/skills/engine-guide、assets/vfx/weapons、tests/capture_acceptance.gd。
-- 本机未发现 G: 云盘挂载，仅更新仓库副本。
-- 无名剑单击，60 Hz 物理帧 179 为恢复末帧，180（317 ms）开始移位，192（517 ms）完成挂背。时间按物理帧换算。
-- Godot 4.8 --headless --import 与 --headless --quit 退出码均为 0，无警告。像素校验 57/57，原 3688 + 新 115 = 3803 PASS，0 FAIL，0 ERROR。
-- V9.8 启动专项两条 WARNING，90 ms 主动超时演练和退出 9 个 ObjectDB 对象；另次 verbose 为 2 个 RefCounted，根因未定。已释放 V8.1、V8.3 测试控件。
-- 本地复核包 E:/inkfall-review-9b420a/showcase/index.html，67 组对照 + 7 张补图。15.45 秒引擎录制仅音效，真峰值 −2.5 dBTP。
-- 采用隔离存档、脚本输入与固定试招敌人。未验实体手柄和长时间游玩。传送前锁后开、失焦时减速复位已通过回归。
-- 分批提交 76671c6 / 26b612c / 8cbba74 / 22f5f02 / 7c890f5 / 8a8d9e1。待主人审定雾量、刃光、收背与弹反手感。
+# 《墨劫》导演打磨 · inkfall
+- 独立分支 hufangyuan460-blip/inkfall-director-polish，基线 main V9.8 6ac6151。未合并、未推送。
+- 480×270 viewport 整数缩放，NEAREST。实测 Windows 宋体 12px 点阵，行高 13px，禁子像素定位和二次放大。
+- 行囊五槽、实穿预览、页签、属性对比重排。每页五行，可用滚轮、翻页键或右摇杆查看。修正长枪图标消失。
+- HUD 地名与血量分区，重排行囊操作、开箱、暂停、标题、按键与存档菜单。保持血墨受损残影。
+- 前景薄雾降到脚边。衣装内侧接冷灰天光和近灯暖光，命中白闪优先，保留受伤暗角与无敌闪烁。
+- 五类武器双向各段共 30 组，含缓冲及攻击、格挡、技能打断。无名剑第 179 物理帧恢复末尾，180 起弧，192 挂背。
+- V9.8 LoadingTransition 保留分帧开局。场景脚本改用独立线程编译并回收，贴图仍走线程池。未再报 ObjectDB 泄漏。
+- 预热 9.10 秒，期间最大帧 51ms。预热命中后首次反馈 28ms，可操作 668ms，二次 421ms。基线 v9_8-loading.png、v9_8-newgame-ready.png。
+- Godot 4.8 导入、空启动均退出 0，像素 57/57。原 29 套 3689 项与导演专项 137 项合计 3826 PASS，0 FAIL，0 ERROR。唯一警告为 90ms 主动超时演练。
+- 审片 E:/inkfall-review-8c7a/showcase/index.html，78 组前后对照与 5 张补图。原生图在 after，三倍图在 zoom3。
+- 附件见 E:/inkfall-review-8c7a/delivery，Inkfall-01-Review.zip 与 Inkfall-02-Keyframes.zip 解压到同一目录。
+- Inkfall-03-Playthrough.mp4 为 18.47 秒实录剪辑，仅游戏音效，真峰值 −2.9 dBTP。隔离存档、脚本输入、固定试招敌人，未验实体手柄、长玩与其他平台字体。
+- V9.7 PaperDoll、palette_swap、weapons_pixel、greatsword、hammer-whoosh、execute-ink-whoosh 保留。
+- 历史图 v9_7-zoom-idle-back.png、v9_7-zoom-paperdoll-gear.png、v9_7-zoom-iron-spear.png、v9_7-zoom-hammer-bag.png。
+- V9.4 / V9.5 WeaponMount 契约保留。历史工具见 .agents/skills/engine-guide、assets/vfx/weapons、tests/capture_acceptance.gd。
+- 本轮提交 66e661a、61aa4d1、e6d2b6b、4f99e9e。待确认雾量、刃光和手感。
