@@ -1,5 +1,5 @@
 # 《墨劫》V9.8 / T-039 新存档开局卡顿根治 + 暗墨加载过渡 交付状态
-- 提交/边界：worktree 本地分支 `feat/T-039-v9-8-startup-loading`（基线 `main @ 12385b4`）本地提交；未 push、未合 main；`G:` 云盘未挂载（仅仓库内本文件）；零 ch2/9 图/13 动作/键位红线保持；V9.7 纸娃娃/5 类模板/收背/音效/时停/门禁全部保留。
+- 提交/边界：`0fe4ed7` 已由 `feat/T-039-v9-8-startup-loading` ff 合入本地 `main`（基线 V9.7 `12385b4`）；QA独立验收 通过（29 套 3688 PASS/0 FAIL/0 SCRIPT ERROR，headless 0 ERROR，normalize 57 ALL PASS）；未 push；`G:` 云盘未挂载（仅仓库内本文件）；零 ch2/9 图/13 动作/键位红线保持；V9.7 纸娃娃/5 类模板/收背/音效/时停/门禁全部保留。
 - 根因实测（新存档点击空槽→可操作）：`change_scene_to_file(StageScene)` 同步加载 `RoomSceneBase.gd` 触发 GDScript 全依赖编译连锁（真实窗口 4.5s 单帧；headless 7.4s），叠加单帧同步建房 334~588ms（视差/玩家/纸娃娃/HUD/面板）、`start_new_save_in_slot` 重复写盘两次、纸娃娃/皮肤 SpriteFrames 重复构建。
 - 优化：`SceneRouter` 标题页就绪即后台线程 `load_threaded_request` 预载 `StageScene.tscn` 全依赖（真实窗口 ~4.3~4.8s 后台完成，主线程最大帧 27~64ms），命中后零等待；未命中由加载页动画承接线程等待；`RoomSceneBase` 路由进入走 6 阶段分帧 staged build（单帧 ≤65ms）；`SceneRouter`/`LoadingTransition` 点击当帧显示遮罩先出首帧再重活；`GameState.start_new_save_in_slot` 去除重复 `save_game`；`CharacterSkinLoader`/`PaperDollRig` SpriteFrames 静态缓存；首屏资源后台预载缓存。
 - 实测（真实窗口 1440×810）：优化前点击同步卡 4.53s 单帧 + 0.42s 建房帧，总 5.2~5.4s；优化后预热命中 点击→首绘 18~23ms / 点击→可操作 367~397ms / 最大单帧 33~40ms；冷启动快速点击 点击→首绘 26~41ms / 加载页 649~733 帧持续动画 / 最大单帧 ≤65ms / 总 4.8~5.3s（全程无冻结）；进度线/墨渍/余烬/文案持续动画。
