@@ -368,11 +368,13 @@ func _protect_silhouette(delta: float) -> void:
 		dock.modulate.a = move_toward(dock.modulate.a,0.21 if overlap else 1.0,delta * (16 if overlap else 6))
 	if _prologue_guide_panel.visible:
 		var width := _prologue_guide_panel.size.x
-		var left := 480.0 - width - 4.0
-		_prologue_guide_panel.position.x = clampf(128.0, 4.0, left)
-		if body.intersects(_prologue_guide_panel.get_global_rect()):
-			_prologue_guide_panel.position.x = 4 if feet.x > 240 else left
-		_prologue_guide_panel.position.y = 218 if body.intersects(_prologue_guide_panel.get_global_rect()) else 199
+		var left := maxf(4.0,480.0 - width - 4.0)
+		var guide := Rect2(Vector2(clampf(128,4,left),199),_prologue_guide_panel.size)
+		if body.intersects(guide):
+			guide.position.x = 4 if feet.x > 240 else left
+		if body.intersects(guide):
+			guide.position = Vector2(128,235)
+		_prologue_guide_panel.position = guide.position
 
 func _process(_delta: float) -> void:
 	if not get_tree().paused:

@@ -66,6 +66,7 @@ var _last_loading_stats: Dictionary = {}
 ## 测试可通过置 true 强制同步加载路径（默认 headless 自动走同步以保证旧套件确定性；真实窗口走向线程预载）
 var force_sync_scene_load: bool = false
 
+var _rain: CPUParticles2D
 var _atmosphere_layer: CanvasLayer
 var _grade_layer: CanvasLayer
 var _grade_rect: ColorRect
@@ -87,8 +88,22 @@ func _ready() -> void:
 	# GDScript 全局编译锁会让标题页等待后台编译，反而延迟标题出现。
 
 
+func _exit_tree() -> void:
+	# Balance each outstanding threaded request before the loader shuts down.
+	for path in _preload_status:
+		if _preload_status[path] == "loading" and ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			ResourceLoader.load_threaded_get(path)
+	_preloaded.clear()
+	_preload_status.clear()
+
+
 func _process(_delta: float) -> void:
 	_poll_preloads()
+	if _rain != null:
+		var rainy := GameState.current_room_id not in ["pro_03","pro_04","ch1_02","ch1_04"]
+		if _rain.visible != rainy:
+			_rain.visible = rainy
+			_rain.emitting = rainy
 
 
 func _build_loading_overlay() -> void:
@@ -312,6 +327,7 @@ func _build_atmosphere_layer() -> void:
 
 	# 1. 斜落微雨丝
 	var rain: CPUParticles2D = CPUParticles2D.new()
+	_rain = rain
 	rain.name = "DuskRainParticles"
 	rain.position = Vector2(260.0, -10.0)
 	rain.amount = 42

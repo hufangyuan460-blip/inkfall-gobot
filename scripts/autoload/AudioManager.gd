@@ -712,7 +712,8 @@ func _apply_bus_volumes() -> void:
 		# BGM 默认再压低 -8dB 做阴暮氛围垫底，突出冷兵器 SFX 打击感；叠加动态 ducking 偏移（不改用户设定）
 		AudioServer.set_bus_volume_db(bgm_idx, linear_to_db(maxf(0.0001, bgm_volume)) - 8.0 + bgm_duck_current_db + _bgm_time_stop_gain_db)
 	if sfx_idx >= 0:
-		AudioServer.set_bus_volume_db(sfx_idx, linear_to_db(maxf(0.0001, sfx_volume)))
+		# Leave headroom for coincident parry transients and codec interpolation.
+		AudioServer.set_bus_volume_db(sfx_idx, linear_to_db(maxf(0.0001, sfx_volume)) - 3.0)
 	if ui_idx >= 0:
 		AudioServer.set_bus_volume_db(ui_idx, linear_to_db(maxf(0.0001, sfx_volume)) - 2.0)
 	if amb_idx >= 0:

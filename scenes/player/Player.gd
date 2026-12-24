@@ -89,6 +89,7 @@ var _kick := 0.0
 var _hurt_side := 0
 var _stow_sound := false
 var _slam_drawn := false
+var _thrust_arc: InkSlashArc
 var _step_timer: float = 0.0
 var _air_jumps_left: int = 0
 var _air_dash_used: bool = false
@@ -466,6 +467,8 @@ func _process(delta: float) -> void:
 			# V9.7：process_priority=10 晚于 AnimatedSprite2D 帧推进后重算当前帧手锚点，实机出招全程握点误差 0.00px
 			_update_weapon_pose(_attack_elapsed)
 			if _attack_phase == ATTACK_PHASE_ACTIVE and weapon_sprite.visible and _mount_texture != null:
+				if is_instance_valid(_thrust_arc):
+					_thrust_arc.global_position = weapon_mount.global_position.round()
 				var pose := str(_attack_data.get("pose_style", ""))
 				if str(_attack_data.get("projectile_id", "")).is_empty():
 					var tip := weapon_sprite.to_global(Vector2(_mount_sprite_size_px.x - _mount_pixel_pivot_px.x - 1.0, 0.0))
@@ -1301,6 +1304,7 @@ func _begin_attack_from_step(step_dict: Dictionary, step_index: int, is_air: boo
 	# V9.7 按下攻击瞬间打断收背 Tween 并切回 HandSocket（零延迟）
 	_ensure_hand_for_action()
 	_wake.reset()
+	_thrust_arc = null
 	_is_attacking = true
 	_attack_step_index = step_index
 	_attack_is_air = is_air
@@ -3573,6 +3577,16 @@ func _update_weapon_mount_attack(elapsed: float, w: float, a: float, r: float) -
 	# 长兵轴向突刺沿杆身在掌心内滑移，严禁滑出杆尾导致悬浮
 	var max_forward_slide: float = maxf(0.0, _mount_grip_pivot_local_px.x * _mount_effective_scale - 2.5)
 	var clamped_thrust: float = clampf(raw_thrust, -10.0, max_forward_slide) if not is_zero_approx(raw_thrust) else 0.0
+	# Keep a grounded downswing above the floor plane while preserving the
+	# exact hand socket, native texel size and the original hitbox/timing.
+	if is_on_floor() and ang > 0 and ang < 130 and _mount_texture != null:
+		var length := _mount_sprite_size_px.x - _mount_pixel_pivot_px.x + clamped_thrust
+		var half_width := _mount_sprite_size_px.y * 0.5
+		var reach := Vector2(length, half_width)
+		var clearance := -get_current_hand_socket_local().y + 1.0
+		if reach.length() > clearance:
+			var contact := asin(clampf(clearance/reach.length(),0.0,1.0)) - reach.angle()
+			ang = minf(ang,rad_to_deg(maxf(0.0,contact)))
 	var logical_off: Vector2 = Vector2(raw_thrust, 0.0)
 	_mount_attack_angle_deg = ang
 	_mount_attack_offset = logical_off
@@ -3868,7 +3882,14 @@ func _spawn_slash_arc(is_crit: bool) -> void:
 	else:
 		arc.setup(facing, tag, is_finisher_arc, is_crit, def, _weapon_rarity)
 	# Keep the authored sheet as a light underpainting behind the measured edge.
-	arc.modulate.a = 0.63 if not is_crit else 0.82
+	var grounded_slam := is_on_floor() and float(_attack_data.get("shock_radius",0.0)) > 0.0
+	arc.modulate.a = 0.41 if grounded_slam else (0.63 if not is_crit else 0.82)
+	if str(_attack_data.get("pose_style","")) == "thrust":
+		_thrust_arc = arc
+		arc.modulate.a = 0.40
+	elif is_on_floor() and is_finisher_arc:
+		arc.position.y -= 8.0
+		arc.scale = Vector2(0.83,0.70)
 	arc.z_index = z_index + 2
 	parent_node.add_child(arc)
 

@@ -309,7 +309,9 @@ func _hit_enemy(body: Node) -> void:
 			body.call("take_poise_damage", _poise_damage * (1.35 if is_crit else 1.0))
 		MasterySystem.add_mastery_to_equipped(1)
 		# V9.2 优先按模板/custom 投射物配置槽播放命中音（独立 sfx_hit_tag）；缺失槽再回退旧真实池
-		if not _hit_sfx_slot.is_empty() and not AudioManager.get_sfx_slot_def(_hit_sfx_slot).is_empty():
+		if triggered_exec:
+			AudioManager.play_sfx("execute_ink",0.04,1.0)
+		elif not _hit_sfx_slot.is_empty() and not AudioManager.get_sfx_slot_def(_hit_sfx_slot).is_empty():
 			AudioManager.play_sfx_slot(_hit_sfx_slot, {"pitch_mult": 1.0})
 		elif AudioManager.SFX_POOLS.has(_hit_sfx_tag):
 			AudioManager.play_sfx(_hit_sfx_tag, 0.07, 0.0, 1.18)

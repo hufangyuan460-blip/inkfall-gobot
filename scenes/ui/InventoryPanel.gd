@@ -64,27 +64,34 @@ class EquipSlotWidget extends PanelContainer:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		set_process(true)
 
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_theme_constant_override("separation", 2)
+		add_child(row)
 		var vbox: VBoxContainer = VBoxContainer.new()
+		vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vbox.add_theme_constant_override("separation", 0)
-		add_child(vbox)
+		row.add_child(vbox)
 
 		_badge = Label.new()
 		_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_badge.add_theme_font_size_override("font_size", 6)
 		_badge.add_theme_color_override("font_color", Color(0.62, 0.72, 0.75, 0.90))
+		_badge.clip_text = true
 		_badge.text = slot_title
 		vbox.add_child(_badge)
 
 		_icon = TextureRect.new()
 		_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_icon.custom_minimum_size = Vector2(16.0, 16.0)
+		_icon.custom_minimum_size = Vector2(13.0, 13.0)
 		_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		_icon.visible = false
-		vbox.add_child(_icon)
+		row.add_child(_icon)
+		row.move_child(_icon,0)
 
 		_label = Label.new()
 		_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -154,6 +161,11 @@ class EquipSlotWidget extends PanelContainer:
 			_label.add_theme_color_override("font_color", rcol)
 			if _unique_overlay != null:
 				_unique_overlay.visible = rarity == "unique"
+		if sb is StyleBoxFlat:
+			sb.content_margin_top = 1
+			sb.content_margin_bottom = 1
+			sb.content_margin_left = 2
+			sb.content_margin_right = 2
 		add_theme_stylebox_override("panel", sb)
 
 	func _process(delta: float) -> void:
@@ -669,14 +681,14 @@ func _build_ui() -> void:
 
 	var frame: PanelContainer = PanelContainer.new()
 	frame.name = "InventoryFrame"
-	frame.position = Vector2(10.0, 8.0)
-	frame.size = Vector2(460.0, 254.0)
+	frame.position = Vector2(10.0, 4.0)
+	frame.size = Vector2(460.0, 262.0)
 	frame.add_theme_stylebox_override("panel", _make_box_style(COLOR_INK_BASE, COLOR_BORDER_COOL, 6.0))
 	UiThemeFactory.apply_panel(frame, "panel")
 	_backdrop.add_child(frame)
 
 	var root_vbox: VBoxContainer = VBoxContainer.new()
-	root_vbox.add_theme_constant_override("separation", 4)
+	root_vbox.add_theme_constant_override("separation", 2)
 	frame.add_child(root_vbox)
 
 	# 顶部标题栏
@@ -739,7 +751,7 @@ func _build_ui() -> void:
 	body.add_child(left_panel)
 
 	var lvbox: VBoxContainer = VBoxContainer.new()
-	lvbox.add_theme_constant_override("separation", 4)
+	lvbox.add_theme_constant_override("separation", 2)
 	left_panel.add_child(lvbox)
 
 	# 纸娃娃 + 兵刃/法袍
@@ -748,17 +760,17 @@ func _build_ui() -> void:
 	lvbox.add_child(doll_row)
 
 	var left_slots_v: VBoxContainer = VBoxContainer.new()
-	left_slots_v.add_theme_constant_override("separation", 4)
+	left_slots_v.add_theme_constant_override("separation", 1)
 	doll_row.add_child(left_slots_v)
 
 	var wpn_slot: EquipSlotWidget = EquipSlotWidget.new()
-	wpn_slot.custom_minimum_size = Vector2(58.0, 32.0)
+	wpn_slot.custom_minimum_size = Vector2(64.0, 20.0)
 	wpn_slot.setup("weapon", "兵刃", _on_equip_slot_clicked, _on_equip_slot_hovered, _on_equip_slot_dropped)
 	left_slots_v.add_child(wpn_slot)
 	_equip_slots["weapon"] = wpn_slot
 
 	var arm_slot: EquipSlotWidget = EquipSlotWidget.new()
-	arm_slot.custom_minimum_size = Vector2(58.0, 32.0)
+	arm_slot.custom_minimum_size = Vector2(64.0, 20.0)
 	arm_slot.setup("armor", "法袍", _on_equip_slot_clicked, _on_equip_slot_hovered, _on_equip_slot_dropped)
 	left_slots_v.add_child(arm_slot)
 	_equip_slots["armor"] = arm_slot
@@ -766,40 +778,36 @@ func _build_ui() -> void:
 	# V9.7 纸娃娃分层槽：靴子 / 头饰 / 披风
 	for extra_info in [["boots", "靴履"], ["head", "头饰"], ["cloak", "披风"]]:
 		var ex_slot: EquipSlotWidget = EquipSlotWidget.new()
-		ex_slot.custom_minimum_size = Vector2(58.0, 24.0)
+		ex_slot.custom_minimum_size = Vector2(64.0, 20.0)
 		ex_slot.setup(str(extra_info[0]), str(extra_info[1]), _on_equip_slot_clicked, _on_equip_slot_hovered, _on_equip_slot_dropped)
 		left_slots_v.add_child(ex_slot)
 		_equip_slots[str(extra_info[0])] = ex_slot
 
 	var doll_frame: PanelContainer = PanelContainer.new()
 	doll_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	doll_frame.custom_minimum_size = Vector2(82.0, 68.0)
+	doll_frame.custom_minimum_size = Vector2(74.0, 68.0)
 	UiThemeFactory.apply_panel(doll_frame, "inset")
 	doll_row.add_child(doll_frame)
 
 	_doll_tex = TextureRect.new()
 	_doll_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_doll_tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_doll_tex.texture = _load_hero_preview_texture()
+	_doll_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_doll_tex.draw.connect(_draw_equipped_preview)
 	doll_frame.add_child(_doll_tex)
 
 	# 6 个饰品槽（2 基础 + 4 灵盘扩展）
-	var trk_title: Label = Label.new()
-	trk_title.text = "饰品槽（可由五墨灵盘拓至 6 槽）"
-	trk_title.add_theme_font_size_override("font_size", 7)
-	trk_title.add_theme_color_override("font_color", COLOR_AMBER)
-	lvbox.add_child(trk_title)
-
 	var trk_grid: GridContainer = GridContainer.new()
-	trk_grid.columns = 2
+	trk_grid.columns = 3
 	trk_grid.add_theme_constant_override("h_separation", 4)
-	trk_grid.add_theme_constant_override("v_separation", 3)
+	trk_grid.add_theme_constant_override("v_separation", 1)
 	lvbox.add_child(trk_grid)
 
 	for i in range(6):
 		var sk: String = "trinket_%d" % i
 		var slot_w: EquipSlotWidget = EquipSlotWidget.new()
-		slot_w.custom_minimum_size = Vector2(72.0, 26.0)
+		slot_w.custom_minimum_size = Vector2(46.0, 20.0)
+		slot_w.tooltip_text = "饰品槽 · 可由五墨灵盘拓至 6 槽"
 		slot_w.setup(sk, "饰品 %d" % (i + 1), _on_equip_slot_clicked, _on_equip_slot_hovered, _on_equip_slot_dropped)
 		trk_grid.add_child(slot_w)
 		_equip_slots[sk] = slot_w
@@ -811,12 +819,13 @@ func _build_ui() -> void:
 	lvbox.add_child(stat_box)
 
 	var stat_v: VBoxContainer = VBoxContainer.new()
-	stat_v.add_theme_constant_override("separation", 2)
+	stat_v.add_theme_constant_override("separation", 0)
 	stat_box.add_child(stat_v)
 
 	_stats_label = Label.new()
 	_stats_label.add_theme_font_size_override("font_size", 7)
 	_stats_label.add_theme_color_override("font_color", COLOR_PAPER_WHITE)
+	_stats_label.add_theme_constant_override("line_spacing", -1)
 	stat_v.add_child(_stats_label)
 
 	_potential_row = HBoxContainer.new()
@@ -842,7 +851,7 @@ func _build_ui() -> void:
 	# ---- 右栏：4 页签 + 6×5 网格 + 红绿对比详情 + 操作栏 ----
 	var right_v: VBoxContainer = VBoxContainer.new()
 	right_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_v.add_theme_constant_override("separation", 3)
+	right_v.add_theme_constant_override("separation", 2)
 	body.add_child(right_v)
 
 	var tab_row: HBoxContainer = HBoxContainer.new()
@@ -878,7 +887,7 @@ func _build_ui() -> void:
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = InventorySystem.GRID_COLS
 	grid.add_theme_constant_override("h_separation", 3)
-	grid.add_theme_constant_override("v_separation", 3)
+	grid.add_theme_constant_override("v_separation", 2)
 	grid_panel.add_child(grid)
 
 	_grid_cells.clear()
@@ -899,7 +908,7 @@ func _build_ui() -> void:
 	_inspector_rtl = RichTextLabel.new()
 	_inspector_rtl.bbcode_enabled = true
 	_inspector_rtl.fit_content = false
-	_inspector_rtl.scroll_active = false
+	_inspector_rtl.scroll_active = true
 	_inspector_rtl.add_theme_font_size_override("normal_font_size", 7)
 	_inspector_rtl.add_theme_color_override("default_color", COLOR_PAPER_WHITE)
 	insp_panel.add_child(_inspector_rtl)
@@ -947,25 +956,27 @@ func _build_ui() -> void:
 	UiThemeFactory.apply_buttons_recursive(_backdrop, "tab")
 
 
-func _load_hero_preview_texture() -> Texture2D:
-	var skin: Dictionary = DataLoader.get_skin(DataLoader.get_active_hero_skin_id())
-	var anims: Dictionary = skin.get("animations", {}) as Dictionary
-	var idle_cfg: Dictionary = anims.get("idle", {}) as Dictionary
-	var path: String = str(idle_cfg.get("path", ""))
-	if path.is_empty() or not ResourceLoader.exists(path):
-		return null
-	var sheet: Texture2D = load(path) as Texture2D
-	if sheet == null:
-		return null
-	var fw: int = int(skin.get("frame_width", 128))
-	var fh: int = int(skin.get("frame_height", 128))
-	var atlas: AtlasTexture = AtlasTexture.new()
-	atlas.atlas = sheet
-	if fw >= 128 and fh >= 128:
-		atlas.region = Rect2(26, 20, 76, 94)
-	else:
-		atlas.region = Rect2(0, 0, mini(fw, sheet.get_width()), mini(fh, sheet.get_height()))
-	return atlas
+func _draw_equipped_preview() -> void:
+	var actor := get_tree().get_first_node_in_group("player")
+	if actor == null or not actor.has_method("refresh_paperdoll_layers"):
+		return
+	var doll: Node = actor.get_node("PaperDoll")
+	var feet := (_doll_tex.size * 0.5 + Vector2(0,28)).round()
+	_doll_tex.draw_line(feet-Vector2(21,0),feet+Vector2(21,0),Color("635541"))
+	var back := doll.get_node("BackEquipLayer/BackSocket/BackWeaponSprite") as Sprite2D
+	if back.texture != null:
+		var mount: Dictionary = actor.get_weapon_mount_state()
+		var orient: Dictionary = actor.get_weapon_template().get("orientation",{})
+		var offset: Array = orient.get("back_anchor_offset",[0,0])
+		var anchor := feet + Vector2(float(offset[0]), -45.0 + float(offset[1]))
+		_doll_tex.draw_set_transform(anchor.round(),deg_to_rad(float(mount.back_angle_deg)))
+		_doll_tex.draw_texture(back.texture,back.offset)
+		_doll_tex.draw_set_transform(Vector2.ZERO)
+	for path in ["BackEquipLayer/CloakSprite","BaseBodyLayer","BootsLayer","ArmorLayer","HeadAccLayer"]:
+		var layer := doll.get_node(path) as AnimatedSprite2D
+		if layer.visible and layer.sprite_frames != null and layer.sprite_frames.has_animation("idle"):
+			var frame := layer.sprite_frames.get_frame_texture("idle",0)
+			_doll_tex.draw_texture(frame,(feet + layer.offset - frame.get_size()*0.5).round())
 
 
 func _switch_tab(tab_id: String) -> void:
@@ -988,6 +999,7 @@ func _on_mastery_changed(_item_id: String, _cur: int, _mx: int) -> void:
 func _refresh_all() -> void:
 	if _backdrop == null:
 		return
+	_doll_tex.queue_redraw()
 	var lore_btn_ref: Button = find_child("BtnLoreReview", true, false) as Button
 	if lore_btn_ref != null:
 		lore_btn_ref.text = "残卷 %d/%d" % [GameState.get_collected_lore_count(), GameState.get_lore_total()]
