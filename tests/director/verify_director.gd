@@ -144,4 +144,44 @@ func _check_inputs_and_hud() -> void:
 	await _frames(5)
 	var rect: Rect2 = room.inventory_panel.find_child("InventoryFrame",true,false).get_global_rect()
 	_check(Rect2(0,0,480,270).encloses(rect), "equipped inventory fits logical canvas %s" % rect)
+	var panel: Node = room.inventory_panel
+	var inspector: RichTextLabel = panel._inspector_rtl
+	_check(inspector.get_theme_font_size("normal_font_size") == 12 and inspector.size.y >= 75, "five 15px detail lines")
+	var labels_fit := true
+	for label: Label in panel.find_children("*", "Label", true, false):
+		if label.is_visible_in_tree() and not label.text.is_empty() and not label.clip_text:
+			labels_fit = labels_fit and label.get_theme_font_size("font_size") >= 12 and rect.encloses(label.get_global_rect())
+	_check(labels_fit, "inventory labels inside frame at native size")
+	for tab: Button in panel._tab_buttons.values():
+		_check(tab.get_theme_font_size("font_size") == 12 and tab.size.x >= tab.text.length() * 12 + 6, "tab padding " + tab.text)
+	var scroll := inspector.get_v_scroll_bar()
+	_tap(KEY_PAGEDOWN)
+	await _frames(2)
+	_check(scroll.value > 0.0 and fmod(scroll.value, 15.0) == 0.0, "keyboard pages by whole lines")
+	var stick := InputEventJoypadMotion.new()
+	stick.axis = JOY_AXIS_RIGHT_Y
+	stick.axis_value = -1
+	root.push_input(stick)
+	await _frames(2)
+	_check(scroll.value == 0.0, "right stick returns to detail heading")
 	room.inventory_panel.close_panel()
+	var area: Label = hud._room_label
+	var hp: Label = hud._hp_label
+	var font := area.label_settings.font
+	var size := area.label_settings.font_size
+	_check(size == 12 and font.get_height(size) <= area.size.y and not area.get_rect().intersects(hp.get_rect()), "actual room label strike and HP separation")
+	for room_name in ["序章二 · 雨中石阶与外院门楼", "序章三 · 断墙竹廊与耳房", "荒灯亭 · 外山安全区", "第一章一 · 绝迹石阶·下山驿道"]:
+		hud.set_room_info(room_name, false)
+		_check(font.get_string_size(area.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= area.size.x, "room fits " + area.text)
+	_check(hp.get_theme_font_size("font_size") == 12 and font.get_string_size("9999/9999", HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x <= hp.size.x, "four-digit meters fit")
+	hud.toggle_pause()
+	await _frames(5)
+	for button in hud.get_pause_bottom_buttons():
+		_check(hud.get_pause_scroll().get_global_rect().encloses(button.get_global_rect()), "pause action visible " + button.text)
+	hud.toggle_pause()
+	var mist: CPUParticles2D = root.get_node("SceneRouter/DuskRainMistLayer/LowDuskMistParticles")
+	_check(mist.position.y - mist.emission_rect_extents.y - 12 * mist.scale_amount_max > 210, "foreground mist starts below chest")
+	hero._trigger_white_flash(0.065)
+	_check(hero._flash_mat.get_shader_parameter("flash_amount") == 1.0 and hero.armor_layer.material.get_shader_parameter("flash_amount") == 1.0, "hit overrides lighting on body and armor")
+	await _frames(9)
+	_check(hero.armor_layer.material.get_shader_parameter("flash_amount") == 0.0, "hit flash clears")
