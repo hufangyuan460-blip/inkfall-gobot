@@ -327,7 +327,9 @@ func play_execution_cinematic(p_facing: int = 1, p_focus_screen: Vector2 = Vecto
 	burst_fired = false
 	_seal_panel.visible = false
 	_seal_label.visible = false
-	AudioManager.play_sfx("execute_ink", 0.04, 1.5)
+	# A live player execution already fired the layered ink cue.
+	if not GameState.execution_active:
+		AudioManager.play_sfx("execute_ink", 0.04, 1.5)
 	GameState.trigger_screen_shake(8.5, Vector2(float(facing), -0.25))
 	execution_started.emit()
 

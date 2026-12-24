@@ -173,6 +173,10 @@ const SFX_POOLS: Dictionary = {
 ## 部分提示类音效冷却（毫秒），避免敌人连续前摇刷屏
 const POOL_COOLDOWNS: Dictionary = {
 	"red_glint_warn": 520,
+	"ui_click": 42,
+	"ui_equip": 55,
+	"step_stone": 95,
+	"execute_ink": 70,
 }
 const SFX_LOG_MAX: int = 128
 const BGM_DUCK_DEFAULT_DB: float = -5.5
@@ -434,6 +438,8 @@ func _get_cached_stream(res_path: String) -> AudioStream:
 
 
 func play_bgm(bgm_key: String) -> void:
+	if "--sfx-only" in OS.get_cmdline_user_args():
+		return
 	# Headless 无音频输出环境直接跳过播放，避免退出时残留音频流播放实例
 	if DisplayServer.get_name() == "headless":
 		_current_bgm_key = bgm_key

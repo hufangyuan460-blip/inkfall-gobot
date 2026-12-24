@@ -81,6 +81,14 @@ var _move_stack: Array[int] = []
 var _coyote_timer: float = 0.0
 var _jump_buffer_timer: float = 0.0
 var _was_on_floor: bool = true
+var _wake := preload("res://scripts/vfx/BladeWake.gd").new()
+var _turn_lag := 0.0
+var _landing := 0.0
+var _airtime := 0.0
+var _kick := 0.0
+var _hurt_side := 0
+var _stow_sound := false
+var _slam_drawn := false
 var _step_timer: float = 0.0
 var _air_jumps_left: int = 0
 var _air_dash_used: bool = false
@@ -298,6 +306,9 @@ func _ready() -> void:
 	# V8.4 真时停：Player 需在 SceneTree.paused 下继续接收轮盘输入；物理帧中对暂停自行收口
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("player")
+	_wake.name = "BladeWake"
+	_wake.z_index = 3
+	add_child(_wake)
 	_rng.randomize()
 	var active_skin_id: String = DataLoader.get_active_hero_skin_id()
 	_flash_mat = CharacterSkinLoader.apply_skin(sprite, active_skin_id)
@@ -454,6 +465,11 @@ func _process(delta: float) -> void:
 		if _is_attacking:
 			# V9.7：process_priority=10 晚于 AnimatedSprite2D 帧推进后重算当前帧手锚点，实机出招全程握点误差 0.00px
 			_update_weapon_pose(_attack_elapsed)
+			if _attack_phase == ATTACK_PHASE_ACTIVE and weapon_sprite.visible and _mount_texture != null:
+				var pose := str(_attack_data.get("pose_style", ""))
+				if str(_attack_data.get("projectile_id", "")).is_empty():
+					var tip := weapon_sprite.to_global(Vector2(_mount_sprite_size_px.x - _mount_pixel_pivot_px.x - 1.0, 0.0))
+					_wake.sample(weapon_mount.global_position, tip, pose)
 		else:
 			_update_weapon_mount_passive()
 	_update_weapon_layer_z()
@@ -565,6 +581,11 @@ func _on_input_reset_requested(_reason: String) -> void:
 
 
 func clear_all_inputs() -> void:
+	_turn_lag = 0.0
+	_landing = 0.0
+	_kick = 0.0
+	_wake.reset()
+	_wake.ground_age = 1.0
 	if _skill_wheel_open or GameState.skill_wheel_active:
 		_skill_wheel_open = false
 		GameState.set_skill_wheel_active(false)
@@ -624,6 +645,8 @@ func _set_sprite_frame_hold(anim_name: String, frame_idx: int) -> void:
 
 
 func set_facing(dir: int) -> void:
+	if dir * facing < 0:
+		_wake.reset()
 	facing = 1 if dir >= 0 else -1
 	sprite.flip_h = (facing < 0)
 	_sync_hitbox_transform()
@@ -1277,6 +1300,7 @@ func _begin_attack_from_step(step_dict: Dictionary, step_index: int, is_air: boo
 	last_attack_denied_reason = ""
 	# V9.7 按下攻击瞬间打断收背 Tween 并切回 HandSocket（零延迟）
 	_ensure_hand_for_action()
+	_wake.reset()
 	_is_attacking = true
 	_attack_step_index = step_index
 	_attack_is_air = is_air
@@ -1288,6 +1312,7 @@ func _begin_attack_from_step(step_dict: Dictionary, step_index: int, is_air: boo
 	_attack_hit_active = false
 	_attack_vfx_spawned = false
 	_attack_shock_fired = false
+	_slam_drawn = false
 	last_shock_radius = 0.0
 	last_shock_hits.clear()
 	last_projectile_volley.clear()
@@ -1647,10 +1672,13 @@ func _spawn_dash_ghost() -> void:
 	ghost.global_position = sprite.global_position
 	ghost.offset = sprite.offset
 	ghost.flip_h = sprite.flip_h
-	ghost.modulate = Color(0.45, 0.68, 0.74, 0.58)
+	ghost.modulate = Color(0.48, 0.64, 0.66, 0.42)
+	ghost.z_index = z_index - 1
+	ghost.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	parent_node.add_child(ghost)
 	var tw: Tween = ghost.create_tween()
-	tw.tween_property(ghost, "modulate:a", 0.0, 0.18)
+	tw.tween_property(ghost, "modulate:a", 0.0, 0.16)
+	tw.parallel().tween_property(ghost, "position:x", ghost.position.x - 5.0 * facing, 0.16)
 	tw.tween_callback(ghost.queue_free)
 
 
@@ -1659,6 +1687,9 @@ func _physics_process(delta: float) -> void:
 	if get_tree() != null and get_tree().paused and not (_skill_wheel_open and GameState.skill_wheel_active):
 		velocity = Vector2.ZERO
 		return
+	_turn_lag = move_toward(_turn_lag,0.0,delta * 9.0)
+	_landing = move_toward(_landing,0.0,delta * 7.5)
+	_kick = move_toward(_kick,0.0,delta * 9.0)
 	_tick_weapon_socket_auto()
 	if not _is_attacking:
 		_update_weapon_mount_passive()
@@ -1733,7 +1764,9 @@ func _physics_process(delta: float) -> void:
 
 	if is_on_floor():
 		if not _was_on_floor:
-			AudioManager.play_sfx("land_stone", 0.06, -2.5)
+			if _airtime >= 0.075:
+				_landing = 1.0
+				AudioManager.play_sfx("land_stone", 0.06, -5.0)
 			if _is_plunging:
 				_is_plunging = false
 				_spawn_skill_vfx("shockwave_slam", {"color_hex": "#7f8f96", "accent_hex": "#e8c47a"}, global_position)
@@ -1745,8 +1778,11 @@ func _physics_process(delta: float) -> void:
 	else:
 		_coyote_timer = maxf(0.0, _coyote_timer - delta)
 	_was_on_floor = is_on_floor()
+	_airtime = 0.0 if _was_on_floor else _airtime + delta
 
 	if _hurt_timer > 0.0:
+		var recoil := clampf(_hurt_timer / HURT_STAGGER_TIME, 0.0, 1.0)
+		sprite.position.x = _sprite_base_pos.x + _hurt_side * roundf(3.0 * recoil * cos((1.0-recoil)*TAU*1.6))
 		_hurt_timer = maxf(0.0, _hurt_timer - delta)
 		velocity.x = move_toward(velocity.x, 0.0, 320.0 * delta)
 		velocity.y += GRAVITY * delta
@@ -1790,13 +1826,15 @@ func _physics_process(delta: float) -> void:
 	elif _parry_recover_timer > 0.0:
 		effective_move_speed *= 0.55
 	if axis != 0:
+		if axis != facing:
+			_turn_lag = 1.0
 		set_facing(axis)
 		velocity.x = move_toward(velocity.x, float(axis) * effective_move_speed, 1100.0 * delta)
 		if is_on_floor():
 			_step_timer -= delta
 			if _step_timer <= 0.0:
 				_step_timer = 0.27
-				AudioManager.play_sfx("step_stone", 0.08, -4.0)
+				AudioManager.play_sfx("step_stone", 0.06, -8.0)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, 1200.0 * delta)
 		_step_timer = 0.06
@@ -1807,6 +1845,7 @@ func _physics_process(delta: float) -> void:
 			_jump_buffer_timer = 0.0
 			_coyote_timer = 0.0
 		else:
+			_kick = 1.0
 			velocity.y = JUMP_VELOCITY
 			_jump_buffer_timer = 0.0
 			_coyote_timer = 0.0
@@ -1821,6 +1860,13 @@ func _physics_process(delta: float) -> void:
 	velocity.y += GRAVITY * delta
 	move_and_slide()
 	_update_locomotion_animation()
+	if parry_phase == "none" and _parry_bounce_timer <= 0.0:
+		# Compress about the feet on landing and stretch on takeoff. The rig
+		# copies this pose, while the collision shape stays at native size.
+		var spring := sin(_landing * PI) * 0.065 - _kick * 0.036
+		sprite.scale = _sprite_base_scale * Vector2(1.0 + spring * 0.6 - _turn_lag * 0.040, 1.0 - spring)
+		sprite.position = _sprite_base_pos + Vector2(-facing * _turn_lag * 1.7, 0)
+		sprite.rotation = deg_to_rad(-facing * (_turn_lag * 3.0 + _kick * 1.6))
 	if not _is_attacking and weapon_mount != null:
 		_update_weapon_mount_passive()
 	queue_redraw()
@@ -2473,6 +2519,10 @@ func _step_attack(delta: float) -> void:
 		attack_hitbox.monitoring = false
 
 	_update_weapon_pose(_attack_elapsed)
+	if _attack_shock_fired and not _slam_drawn and is_on_floor() and _attack_elapsed >= w + a * 0.66:
+		_slam_drawn = true
+		var impact := weapon_sprite.to_global(Vector2(_mount_sprite_size_px.x - _mount_pixel_pivot_px.x - 5.0, 0))
+		_wake.slam(Vector2(impact.x, global_position.y), last_shock_radius)
 
 	if not _buffered_attack.is_empty() and _attack_elapsed >= active_end + minf(cw, r):
 		_finish_attack(true)
@@ -2487,6 +2537,7 @@ func _step_attack(delta: float) -> void:
 
 
 func _finish_attack(chain: bool = false) -> void:
+	var natural_end := _is_attacking and _attack_elapsed >= _attack_duration - 0.0001
 	_is_attacking = false
 	_attack_hit_active = false
 	_is_plunging = false
@@ -2502,6 +2553,7 @@ func _finish_attack(chain: bool = false) -> void:
 		return
 	if _buffered_attack.is_empty() and not _is_weapon_hand_required() and not _is_debug_hand_held():
 		_start_stow_tween()
+		_stow_sound = natural_end and _stow_tween_active
 	else:
 		_update_weapon_mount_passive()
 
@@ -3160,6 +3212,9 @@ func _apply_stow_progress(v: float) -> void:
 
 
 func _finish_stow_tween() -> void:
+	if _stow_sound and not _is_dead and not _is_weapon_hand_required():
+		AudioManager.play_sfx("jump_cloth", 0.035, -11.5, 1.28)
+	_stow_sound = false
 	_stow_tween_active = false
 	_stow_tween = null
 	_stow_tween_elapsed = _stow_tween_duration
@@ -3170,6 +3225,7 @@ func _finish_stow_tween() -> void:
 
 
 func _cancel_stow_tween() -> void:
+	_stow_sound = false
 	if _stow_tween != null and _stow_tween.is_valid():
 		_stow_tween.kill()
 	_stow_tween = null
@@ -3811,6 +3867,9 @@ func _spawn_slash_arc(is_crit: bool) -> void:
 		arc.setup(facing, tag, is_finisher_arc, is_crit)
 	else:
 		arc.setup(facing, tag, is_finisher_arc, is_crit, def, _weapon_rarity)
+	# Keep the authored sheet as a light underpainting behind the measured edge.
+	arc.modulate.a = 0.63 if not is_crit else 0.82
+	arc.z_index = z_index + 2
 	parent_node.add_child(arc)
 
 
@@ -3904,17 +3963,14 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 	# V7.3 连击音高递增 + 终结/暴击分层错峰（瞬态金属 + 低频躯体闷响 + 尾音）
 	# V9.2 模板招式主命中走每类武器独立 sfx_hit_tag 配置槽（保留 combo_pitch 与终结/暴击额外打击层）
 	var template_hit_slot: String = _resolve_weapon_hit_slot() if is_template_step else ""
-	if not template_hit_slot.is_empty():
+	if not template_hit_slot.is_empty() and not triggered_execute:
 		# V9.6 数据驱动命中叠层：模板 sfx_extra_hit_pool / sfx_crit_pool 为空即严禁任何额外金属/剑声层
 		# （hammer 仅播放自身 hit 槽：低沉钝击/沉重劈砍，一次攻击只 1 swing + 1 hit，绝不叠剑声）
 		var extra_pool: String = str(_weapon_template.get("sfx_extra_hit_pool", "hit_heavy_thud"))
 		var crit_pool: String = str(_weapon_template.get("sfx_crit_pool", "hit_crit_metal"))
 		var hit_slot_played: bool = AudioManager.play_sfx_slot(template_hit_slot, {"pitch_mult": combo_pitch})
 		last_hit_sfx_layers = [{"slot": template_hit_slot, "pitch_mult": combo_pitch, "played": hit_slot_played}]
-		if hit_slot_played and triggered_execute:
-			# V9.7 一笔绝墨：统一 clean ink whoosh，绝不叠金属剑鸣/刀锋层
-			AudioManager.play_sfx("execute_ink", 0.06, 1.0)
-		elif hit_slot_played and heavy_impact:
+		if hit_slot_played and heavy_impact:
 			if not extra_pool.is_empty() and AudioManager.SFX_POOLS.has(extra_pool):
 				AudioManager.play_sfx(extra_pool, 0.06, -2.5 if finisher else -5.5)
 			if is_crit and not crit_pool.is_empty() and AudioManager.SFX_POOLS.has(crit_pool):
@@ -3963,7 +4019,7 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 	GameState.trigger_hitstop(hitstop_ms)
 	# 微推镜：终结 / 暴击 / 沉重招式 / 处决；普通轻击不推镜
 	if triggered_execute or heavy_impact:
-		GameState.trigger_micro_zoom(1.06 if is_crit else 1.05)
+		GameState.trigger_micro_zoom(1.05 if is_crit else 1.04)
 	# 双马达震动：轻击微震、终结/暴击/沉重招式强震（带冷却防刷屏）
 	if heavy_impact:
 		InputConfigSystem.vibrate(0.45, 0.9, 0.14, "hit_heavy", 55)
@@ -4077,6 +4133,7 @@ func take_hit(damage: int, from_x: float, attacker: Node = null, is_red_glint: b
 			_finish_attack()
 		var knock_dir: int = 1 if global_position.x >= from_x else -1
 		velocity = Vector2(knock_dir * 135.0, -85.0)
+		_hurt_side = knock_dir
 		_hurt_timer = HURT_STAGGER_TIME
 		_ensure_hand_for_action()
 		_invuln_timer = INVULN_DURATION

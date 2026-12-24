@@ -234,6 +234,7 @@ func _physics_process(delta: float) -> void:
 	var ang_rad: float = deg_to_rad(_angle_deg) * float(_dir)
 	var vx: float = float(_dir) * cos(ang_rad) * _speed
 	var vy: float = sin(ang_rad) * _speed
+	rotation = atan2((vy + _vy) * _dir, absf(vx))
 	global_position.x += vx * delta
 	if not is_zero_approx(_gravity):
 		_vy += _gravity * delta
@@ -332,8 +333,12 @@ func _draw() -> void:
 	if using_sheet and sheet_texture != null:
 		_draw_sheet_trail()
 	var half_l: float = maxf(5.0, _size.x * 0.5)
-	var half_w: float = maxf(1.6, _size.y * 0.5)
+	var half_w: float = clampf(_size.y * 0.33, 1.0, 2.0)
 	# 1. 墨气拖尾（渐淡笔触，非霓虹光）
+	for i in 5:
+		var lag := float(i + 1) * 8.0
+		var dot_pos := Vector2(-d * (half_l + lag), sin(i * 3.8 + _elapsed * 24.0) * (i + 1) * 0.55)
+		draw_rect(Rect2(dot_pos.round(),Vector2(3 if i < 2 else 1,1)), Color(0.06,0.1,0.12,(0.9-i*0.14)*fade))
 	for i in range(4):
 		var back: float = 8.0 + float(i) * 11.0
 		var tw: float = maxf(1.0, half_w * (1.05 - 0.20 * float(i)))
