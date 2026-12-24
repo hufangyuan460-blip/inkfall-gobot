@@ -456,7 +456,7 @@
         ],
         "back_angle": 105.0,
         "back_anchor_offset": [
-          5.5,
+          9.5,
           2.0
         ],
         "stow_mode": "back",
@@ -823,8 +823,8 @@
         ],
         "back_angle": 105.0,
         "back_anchor_offset": [
-          4.5,
-          2.5
+          -7.0,
+          -3.5
         ],
         "stow_mode": "back",
         "carry": "vertical_back"
@@ -1178,7 +1178,7 @@
         ],
         "back_angle": 105.0,
         "back_anchor_offset": [
-          5.5,
+          10.0,
           4.3
         ],
         "stow_mode": "back",
@@ -1927,7 +1927,7 @@
         ],
         "back_angle": 105.0,
         "back_anchor_offset": [
-          4.0,
+          -6.0,
           5.0
         ],
         "stow_mode": "back",

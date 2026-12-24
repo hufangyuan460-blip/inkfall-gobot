@@ -135,10 +135,11 @@ func _build_visuals() -> void:
 	# 2. 真实 PointLight2D 暖琥珀呼吸光（仅已连通点亮态开启）
 	_point_light = WarmPointLight.new()
 	_point_light.name = "WarpPointLight"
-	_point_light.configure_light(0.92, VfxTextures.get_radial_glow(), 1.48, Color(1.0, 0.74, 0.36, 1.0), 2.4, 0.16)
+	_point_light.configure_light(0.55, VfxTextures.get_radial_glow(), 1.33, Color(1.0, 0.74, 0.36, 1.0), 2.4, 0.16)
 	_point_light.position = Vector2(0.0, -stele_h * 0.5)
 	_point_light.visible = false
 	add_child(_point_light)
+	_point_light.add_floor_reflection(82.0)
 
 	# 3. 像素石碑实体（脚底精确落于 y=0；真实切图派生，非占位色块）
 	_sprite = Sprite2D.new()
@@ -220,7 +221,7 @@ func _sync_visual() -> void:
 		_sprite.set_meta("warp_visual_state", "lit" if unlocked else "locked")
 	if _glow != null:
 		_glow.visible = true
-		_glow.base_alpha = 0.36 if unlocked else 0.18
+		_glow.base_alpha = 0.22 if unlocked else 0.11
 		var gc: Color = Color(1.0, 0.74, 0.36, 1.0) if unlocked else Color(0.56, 0.64, 0.72, 1.0)
 		_glow.modulate = Color(gc.r, gc.g, gc.b, _glow.base_alpha)
 		_glow.scale = Vector2(1.20, 1.36) if unlocked else Vector2(0.92, 1.16)

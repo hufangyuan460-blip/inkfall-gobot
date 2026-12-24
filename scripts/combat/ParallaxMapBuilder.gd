@@ -28,6 +28,9 @@ static func build_room_environment(host: Node2D, room_data: Dictionary) -> void:
 	var is_large: bool = room_width > 520.0
 	var parallax_cfg: Dictionary = room_data.get("parallax", {}) as Dictionary
 	var gaps: Array = room_data.get("floor_gaps", []) as Array
+	var air := preload("res://scripts/vfx/MountainAir.gd").new()
+	air.setup(str(room_data.get("id", "")), ground_y)
+	host.add_child(air)
 
 	var bridge_cliff_x: float = float(room_data.get("bridge_cliff_x", 0.0))
 	if is_large:

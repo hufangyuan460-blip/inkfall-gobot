@@ -9,6 +9,8 @@ class_name ShrineLamp
 const INTERACT_RADIUS: float = 42.0
 
 var _lamp_sprite: Sprite2D
+var _light_pulse: Tween
+var _rest: Tween
 var _glow_sprite: Sprite2D
 var _point_light: WarmPointLight
 var _motes: CPUParticles2D
@@ -56,9 +58,10 @@ func _build_visuals() -> void:
 	_point_light = WarmPointLight.new()
 	_point_light.name = "ShrineLampPointLight"
 	_point_light.position = Vector2(0.0, -lamp_h * 0.52)
-	_point_light.configure_light(1.18, VfxTextures.get_radial_glow(), 1.72, Color(1.0, 0.74, 0.36, 1.0), 2.35, 0.16)
+	_point_light.configure_light(0.68, VfxTextures.get_radial_glow(), 1.58, Color(1.0, 0.74, 0.36, 1.0), 2.35, 0.16)
 	_point_light.visible = true
 	add_child(_point_light)
+	_point_light.add_floor_reflection(112.0)
 
 	# 3. 飘升暖金余烬粒子（真实启用可见）
 	_motes = CPUParticles2D.new()
@@ -145,14 +148,20 @@ func is_player_near() -> bool:
 
 
 func pulse_rest_glow() -> void:
+	if _rest != null and _rest.is_valid():
+		_rest.kill()
 	if _glow_sprite != null:
-		var tw: Tween = create_tween()
+		_rest = create_tween()
+		var tw := _rest
 		tw.tween_property(_glow_sprite, "scale", Vector2(1.90, 1.90), 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		tw.tween_property(_glow_sprite, "scale", Vector2(1.36, 1.36), 0.42).set_trans(Tween.TRANS_SINE)
 	if _point_light != null:
-		var pl_tw: Tween = create_tween()
-		pl_tw.tween_property(_point_light, "base_energy", 1.65, 0.16)
-		pl_tw.tween_property(_point_light, "base_energy", 1.18, 0.44)
+		if _light_pulse != null and _light_pulse.is_valid():
+			_light_pulse.kill()
+		_light_pulse = create_tween()
+		var pl_tw := _light_pulse
+		pl_tw.tween_property(_point_light, "base_energy", 1.08, 0.16)
+		pl_tw.tween_property(_point_light, "base_energy", 0.68, 0.44)
 
 
 func get_point_light() -> PointLight2D:
@@ -177,7 +186,8 @@ func _process(delta: float) -> void:
 	_time += delta
 	var breath: float = 0.5 + 0.5 * sin(_time * 2.4)
 	if _glow_sprite != null:
-		_glow_sprite.modulate.a = lerpf(0.46, 0.70, breath)
-		_glow_sprite.scale = Vector2.ONE * lerpf(1.28, 1.46, breath)
+		_glow_sprite.modulate.a = lerpf(0.20, 0.36, breath)
+		if _rest == null or not _rest.is_running():
+			_glow_sprite.scale = Vector2.ONE * lerpf(1.28, 1.46, breath)
 	if _hint_panel != null and _hint_panel.visible:
 		_clamp_hint()
