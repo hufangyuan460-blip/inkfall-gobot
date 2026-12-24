@@ -156,6 +156,12 @@ func _run_all() -> void:
 		current_scene.queue_free()
 	title = null
 	await _frames(5)
+	var finish_deadline := Time.get_ticks_msec() + 3000
+	while sr._preload_status.values().has("loading") and Time.get_ticks_msec() < finish_deadline:
+		await process_frame
+	_check(sr._scene_threads.is_empty() and not sr._preload_status.values().has("loading")
+		and sr._preloaded.get(sr.STAGE_SCENE) is PackedScene, "场景线程已回收，贴图队列清空，关卡缓存可复用")
+	ov.disconnect("hidden", Callable(self, "_on_overlay_hidden"))
 	_restore_user()
 	if _failures.is_empty():
 		print("=== VERIFY_V9_8_STARTUP_LOADING ALL CHECKS PASSED (%d checks) ===" % _checks)

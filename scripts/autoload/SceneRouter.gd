@@ -51,6 +51,7 @@ var is_transitioning: bool = false
 var _loading_overlay: LoadingTransition = null
 var _preload_status: Dictionary = {} # path -> "loading" | "ready" | "failed"
 var _preloaded: Dictionary = {}      # path -> PackedScene
+var _scene_threads: Dictionary[String, Thread] = {}
 var _prewarm_requested: bool = false
 var _prewarm_include_camp: bool = true
 var _camp_prewarm_requested: bool = false
@@ -89,6 +90,11 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	# Join script-compiling threads before clearing any shared resources.
+	for path in _scene_threads:
+		_scene_threads[path].wait_to_finish()
+		_preload_status.erase(path)
+	_scene_threads.clear()
 	# Balance each outstanding threaded request before the loader shuts down.
 	for path in _preload_status:
 		if _preload_status[path] == "loading" and ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
@@ -169,7 +175,16 @@ func _request_preload(path: String) -> void:
 			_preloaded[path] = cached
 			_preload_status[path] = "ready"
 			return
-	_loading_progress_reset(path)
+	# Godot 4.8 leaves zero-ref objects behind when pool workers compile
+	# the stage scripts. Own the lifetime of that thread. Textures stay pooled.
+	if path.ends_with(".tscn"):
+		var worker := Thread.new()
+		if worker.start(_load_scene.bind(path)) == OK:
+			_scene_threads[path] = worker
+			_preload_status[path] = "loading"
+		else:
+			_preload_status[path] = "failed"
+		return
 	var err: int = ResourceLoader.load_threaded_request(path, "", true)
 	if err == OK:
 		_preload_status[path] = "loading"
@@ -192,8 +207,21 @@ func _maybe_request_camp_prewarm() -> void:
 		_request_preload(CAMP_SCENE)
 
 
-func _loading_progress_reset(_path: String) -> void:
-	pass
+static func _load_scene(path: String) -> Resource:
+	return ResourceLoader.load(path)
+
+
+func _poll_scene(path: String) -> void:
+	var worker: Thread = _scene_threads.get(path)
+	if worker == null or worker.is_alive():
+		return
+	var scene := worker.wait_to_finish() as PackedScene
+	_scene_threads.erase(path)
+	if scene != null:
+		_preloaded[path] = scene
+		_preload_status[path] = "ready"
+	else:
+		_preload_status[path] = "failed"
 
 
 func _poll_preloads() -> void:
@@ -202,6 +230,9 @@ func _poll_preloads() -> void:
 	for path_v in _preload_status.keys():
 		var path: String = str(path_v)
 		if str(_preload_status.get(path, "")) != "loading":
+			continue
+		if _scene_threads.has(path):
+			_poll_scene(path)
 			continue
 		var st: int = ResourceLoader.load_threaded_get_status(path)
 		if st == ResourceLoader.THREAD_LOAD_LOADED:
@@ -212,6 +243,8 @@ func _poll_preloads() -> void:
 			else:
 				_preload_status[path] = "failed"
 		elif st == ResourceLoader.THREAD_LOAD_FAILED or st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			if st == ResourceLoader.THREAD_LOAD_FAILED:
+				ResourceLoader.load_threaded_get(path)
 			_preload_status[path] = "failed"
 	if _preload_status.get(STAGE_SCENE, "") == "ready":
 		_maybe_request_camp_prewarm()
@@ -221,6 +254,9 @@ func _is_prewarm_ready(path: String) -> bool:
 	if _preloaded.has(path):
 		return true
 	if str(_preload_status.get(path, "")) == "loading":
+		if _scene_threads.has(path):
+			_poll_scene(path)
+			return _preloaded.has(path)
 		var st: int = ResourceLoader.load_threaded_get_status(path)
 		if st == ResourceLoader.THREAD_LOAD_LOADED:
 			var res: Resource = ResourceLoader.load_threaded_get(path)
@@ -522,43 +558,24 @@ func _acquire_scene_packed(scene_path: String) -> PackedScene:
 		return null
 	if _loading_overlay != null and _loading_overlay.active:
 		_loading_overlay.set_progress(maxf(_loading_overlay.get_progress(), 0.20))
-	var err: int = ResourceLoader.load_threaded_request(scene_path, "", true)
-	if err != OK:
-		var r2: Resource = load(scene_path) if ResourceLoader.exists(scene_path) else null
-		if r2 is PackedScene:
-			_preloaded[scene_path] = r2
-			return r2 as PackedScene
-		return null
-	_preload_status[scene_path] = "loading"
+	_request_preload(scene_path)
+	if _preload_status.get(scene_path) == "failed":
+		return ResourceLoader.load(scene_path) as PackedScene
 	return await _wait_threaded_scene(scene_path)
 
 
 func _wait_threaded_scene(scene_path: String) -> PackedScene:
-	var t0: int = Time.get_ticks_msec()
-	var prog: Array = [0.0]
-	while true:
-		prog = [0.0]
-		var st: int = ResourceLoader.load_threaded_get_status(scene_path, prog)
-		if _loading_overlay != null and _loading_overlay.active and not _loading_overlay.is_fading_out():
-			var p: float = float(prog[0]) if prog.size() > 0 else 0.0
-			_loading_overlay.set_progress(clampf(0.20 + p * 0.56, 0.0, 0.84))
-		if st == ResourceLoader.THREAD_LOAD_LOADED:
-			var res: Resource = ResourceLoader.load_threaded_get(scene_path)
-			_preload_status[scene_path] = "ready"
-			if res is PackedScene:
-				_preloaded[scene_path] = res
-				return res as PackedScene
-			_preload_status[scene_path] = "failed"
-			return null
-		if st == ResourceLoader.THREAD_LOAD_FAILED or st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-			_preload_status[scene_path] = "failed"
-			return null
+	var t0 := Time.get_ticks_msec()
+	while _preload_status.get(scene_path) == "loading":
+		_poll_scene(scene_path)
+		if _preload_status.get(scene_path) != "loading":
+			break
 		if Time.get_ticks_msec() - t0 > LOAD_TIMEOUT_MS:
+			# Let _process reap the outstanding request even after the UI times out.
 			push_warning("SceneRouter: threaded load timeout for %s" % scene_path)
-			_preload_status[scene_path] = "failed"
 			return null
 		await get_tree().process_frame
-	return null
+	return _preloaded.get(scene_path) as PackedScene
 
 
 func _transition_to_scene(scene_path: String, ctx: Dictionary = {}) -> void:
