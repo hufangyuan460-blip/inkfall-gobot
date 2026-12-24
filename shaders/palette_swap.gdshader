@@ -12,7 +12,8 @@ uniform float glow_strength = 0.0;
 uniform float flash_amount = 0.0;
 
 void fragment() {
-	vec4 src = texture(TEXTURE, UV) * COLOR;
+	// CanvasItem COLOR already includes the texture at fragment entry.
+	vec4 src = COLOR;
 	if (src.a <= 0.001) {
 		COLOR = src;
 	} else {

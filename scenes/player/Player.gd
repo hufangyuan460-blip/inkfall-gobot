@@ -326,6 +326,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_cancel_stow_tween()
 	GameState.reset_all_time_scale_and_pause("player_exit")
 	if _skill_wheel_open or GameState.skill_wheel_active:
 		_skill_wheel_open = false
@@ -626,14 +627,12 @@ func set_facing(dir: int) -> void:
 	facing = 1 if dir >= 0 else -1
 	sprite.flip_h = (facing < 0)
 	_sync_hitbox_transform()
-	if _stow_tween_active:
-		# 收背过渡中翻转朝向：直接落定 BackSocket 并镜像（避免 tween 沿用旧朝向）
-		_cancel_stow_tween()
-		_weapon_socket_mode = WEAPON_SOCKET_BACK
-		_update_weapon_mount_passive()
-		if paper_doll_rig != null:
-			paper_doll_rig.sync_to_base()
-		return
+	if _stow_tween_active and facing != _stow_facing:
+		_stow_facing = facing
+		_stow_from_pos.x *= -1.0
+		_stow_from_rot *= -1.0
+		_stow_to_rot *= -1.0
+		_apply_stow_progress(_stow_progress)
 	if weapon_mount != null:
 		if _is_attacking:
 			# 朝向翻转瞬间同步左右镜像手/背挂点（误差 0.00px）
@@ -2303,6 +2302,8 @@ func _begin_skill_cast(skill_def: Dictionary, slot_index: int) -> void:
 	var dur: float = clampf(float(skill_def.get("cast_duration", 0.42)), 0.24, 0.85)
 	_ensure_hand_for_action()
 	_is_casting_skill = true
+	_update_weapon_layer_z()
+	_update_weapon_mount_passive()
 	_skill_cast_timer = dur
 	_skill_cast_total = dur
 	_skill_cast_id = str(skill_def.get("id", ""))
@@ -2473,16 +2474,19 @@ func _step_attack(delta: float) -> void:
 
 	_update_weapon_pose(_attack_elapsed)
 
-	if _attack_elapsed >= active_end + cw and not _buffered_attack.is_empty():
-		_finish_attack()
+	if not _buffered_attack.is_empty() and _attack_elapsed >= active_end + minf(cw, r):
+		_finish_attack(true)
 		_consume_buffered_attack()
+		# A rejected follow-up (e.g. insufficient ink) is still the end of the chain.
+		if not _is_attacking and not _is_weapon_hand_required() and not _is_debug_hand_held():
+			_start_stow_tween()
 		return
 
 	if _attack_elapsed >= w + a + r:
 		_finish_attack()
 
 
-func _finish_attack() -> void:
+func _finish_attack(chain: bool = false) -> void:
 	_is_attacking = false
 	_attack_hit_active = false
 	_is_plunging = false
@@ -2494,6 +2498,8 @@ func _finish_attack() -> void:
 		sprite.rotation = 0.0
 		sprite.scale = _sprite_base_scale
 	# V9.7 平 A/连招尾段结束且无续招缓存：立刻启动 0.16~0.24s 丝滑收背 Tween；有 buffered 则不收背直接续招
+	if chain:
+		return
 	if _buffered_attack.is_empty() and not _is_weapon_hand_required() and not _is_debug_hand_held():
 		_start_stow_tween()
 	else:
@@ -2737,7 +2743,7 @@ func _build_weapon_mount_fx() -> void:
 		back_weapon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		back_weapon_sprite.centered = false
 		back_weapon_sprite.region_enabled = false
-		back_weapon_sprite.z_as_relative = false
+		back_weapon_sprite.z_as_relative = true
 		back_weapon_sprite.z_index = -1
 		back_weapon_sprite.visible = false
 	if hand_grip_overlay != null:
@@ -3079,6 +3085,7 @@ func _weapon_hand_active() -> bool:
 
 func _ensure_hand_for_action() -> void:
 	_cancel_stow_tween()
+	_update_weapon_layer_z()
 	_weapon_socket_mode = WEAPON_SOCKET_HAND
 	_stow_tween_active = false
 	_stow_tween_elapsed = 0.0
@@ -3091,7 +3098,7 @@ func _start_stow_tween() -> void:
 		return
 	_cancel_stow_tween()
 	_stow_facing = facing
-	_stow_from_pos = get_current_hand_socket_local()
+	_stow_from_pos = weapon_mount.position
 	_stow_from_rot = deg_to_rad(_mount_current_angle_deg * float(facing))
 	_stow_to_pos = get_current_back_socket_local()
 	_stow_to_rot = deg_to_rad(_mount_back_angle_deg * float(facing))
@@ -3118,9 +3125,13 @@ func _start_stow_tween() -> void:
 	if _stow_tween != null and _stow_tween.is_valid():
 		_stow_tween.kill()
 	_stow_tween = create_tween()
-	_stow_tween.set_ease(Tween.EASE_OUT)
-	_stow_tween.set_trans(Tween.TRANS_CUBIC)
-	_stow_tween.tween_method(_apply_stow_progress, 0.0, 1.0, _stow_tween_duration)
+	# Begin on the finishing physics tick. Keep progress linear so elapsed is real
+	# animation time, and apply one ease to the pose, never two nested eases.
+	_stow_tween.set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+	var lead := minf(get_physics_process_delta_time(), _stow_tween_duration * 0.1)
+	var start := lead / _stow_tween_duration
+	_apply_stow_progress(start)
+	_stow_tween.tween_method(_apply_stow_progress, start, 1.0, _stow_tween_duration - lead)
 	_stow_tween.tween_callback(_finish_stow_tween)
 
 
@@ -3129,9 +3140,13 @@ func _apply_stow_progress(v: float) -> void:
 	_stow_tween_elapsed = _stow_progress * _stow_tween_duration
 	if not _stow_tween_active or weapon_mount == null:
 		return
-	var p: float = 1.0 - pow(1.0 - _stow_progress, 2.0)
-	weapon_mount.position = _stow_from_pos.lerp(_stow_to_pos, p)
+	_stow_to_pos = get_current_back_socket_local()
+	var p := 1.0 - (1.0 - _stow_progress) * (1.0 - _stow_progress)
+	var lift := sin(PI * p)
+	weapon_mount.position = _stow_from_pos.lerp(_stow_to_pos, p) + Vector2(-2.0 * facing, -5.0) * lift
 	weapon_mount.rotation = lerp_angle(_stow_from_rot, _stow_to_rot, p)
+	# Once the hilt clears the shoulder, the blade passes behind the body.
+	_update_weapon_layer_z()
 	weapon_mount.scale = Vector2(float(_stow_facing), 1.0)
 	if weapon_sprite != null:
 		weapon_sprite.position = Vector2.ZERO
@@ -3149,6 +3164,7 @@ func _finish_stow_tween() -> void:
 	_stow_tween = null
 	_stow_tween_elapsed = _stow_tween_duration
 	_stow_progress = 1.0
+	_update_weapon_layer_z()
 	_weapon_socket_mode = WEAPON_SOCKET_BACK
 	_update_weapon_mount_passive()
 
@@ -3311,7 +3327,9 @@ func _update_weapon_layer_z() -> void:
 	if typeof(arr_v) == TYPE_ARRAY and not (arr_v as Array).is_empty():
 		var arr: Array = arr_v as Array
 		z = int(arr[clampi(sprite.frame, 0, arr.size() - 1)])
-	weapon_hand_layer.z_index = z
+	if parry_phase != "none" or _is_casting_skill:
+		z = 4
+	weapon_hand_layer.z_index = -1 if _stow_tween_active and _stow_progress >= 0.38 else z
 
 
 func get_weapon_hand_z_schedule() -> Dictionary:
@@ -3492,7 +3510,7 @@ func _update_weapon_mount_attack(elapsed: float, w: float, a: float, r: float) -
 		ph = ATTACK_PHASE_ACTIVE
 	else:
 		var u3: float = clampf((elapsed - w - a) / maxf(0.001, r), 0.0, 1.0)
-		var e3: float = 1.0 - pow(1.0 - u3, 2.0)
+		var e3: float = u3 * (1.32 - 0.32 * u3)
 		ang = lerpf(a_ang, r_ang, e3)
 		raw_thrust = lerpf(t_end, 0.0, e3)
 		ph = ATTACK_PHASE_RECOVERY
@@ -4235,4 +4253,6 @@ func _play_anim(anim_name: String, restart: bool = false) -> void:
 	if sprite.sprite_frames == null or not sprite.sprite_frames.has_animation(anim_name):
 		return
 	if restart or sprite.animation != anim_name:
+		if restart and sprite.animation == anim_name:
+			sprite.set_frame_and_progress(0, 0.0)
 		sprite.play(anim_name)
