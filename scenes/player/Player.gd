@@ -165,6 +165,7 @@ var _hurt_timer: float = 0.0
 var _invuln_timer: float = 0.0
 var _is_dead: bool = false
 var _flash_mat: ShaderMaterial = null
+var _cloth_light := Vector2(1.0, 0.0)
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 var _micro_hint_panel: PanelContainer = null
@@ -313,6 +314,8 @@ func _ready() -> void:
 	_rng.randomize()
 	var active_skin_id: String = DataLoader.get_active_hero_skin_id()
 	_flash_mat = CharacterSkinLoader.apply_skin(sprite, active_skin_id)
+	if _flash_mat != null:
+		_flash_mat.set_shader_parameter("cloth_light", _cloth_light)
 	_load_skin_hand_sockets(active_skin_id)
 	_setup_paper_doll_rig()
 	_sprite_base_pos = sprite.position
@@ -573,6 +576,8 @@ func _on_leveled_up(new_level: int, _pts: int) -> void:
 
 func apply_skin_by_id(skin_id: String) -> void:
 	_flash_mat = CharacterSkinLoader.apply_skin(sprite, skin_id)
+	if _flash_mat != null:
+		_flash_mat.set_shader_parameter("cloth_light", _cloth_light)
 	_load_skin_hand_sockets(skin_id)
 	_play_anim("idle", true)
 	if weapon_mount != null and not _is_attacking:
@@ -1762,7 +1767,7 @@ func _physics_process(delta: float) -> void:
 			_combo_step = 0
 	if _invuln_timer > 0.0:
 		_invuln_timer = maxf(0.0, _invuln_timer - delta)
-		sprite.modulate.a = 0.45 if (int(_invuln_timer * 22.0) % 2 == 0) else 1.0
+		sprite.modulate.a = 0.72 if (int(_invuln_timer * 22.0) % 2 == 0) else 1.0
 	else:
 		sprite.modulate.a = 1.0
 
@@ -3276,6 +3281,20 @@ func is_stow_tween_active() -> bool:
 
 
 ## ---- V9.7 纸娃娃分层驱动 ----
+func set_lamp_exposure(side: float) -> void:
+	var lighting := Vector2(1.0, snappedf(side, 0.025))
+	if lighting == _cloth_light:
+		return
+	_cloth_light = lighting
+	_set_body_shader_value("cloth_light", lighting)
+
+
+func _set_body_shader_value(key: StringName, value: Variant) -> void:
+	for part: AnimatedSprite2D in [sprite, boots_layer, armor_layer, head_acc_layer, cloak_sprite]:
+		if part.material is ShaderMaterial:
+			part.material.set_shader_parameter(key, value)
+
+
 func _setup_paper_doll_rig() -> void:
 	var layers: Dictionary = {
 		"boots": boots_layer,
@@ -3322,7 +3341,7 @@ func refresh_paperdoll_layer(slot_key: String) -> void:
 		if node != null:
 			var pal: String = str(vis.get("palette_id", "common"))
 			if node.visible:
-				PaletteUtil.apply_to_canvas_item(node, pal)
+				PaletteUtil.apply_to_canvas_item(node, pal).set_shader_parameter("cloth_light", _cloth_light)
 			elif node.material is ShaderMaterial:
 				PaletteUtil.apply_to_canvas_item(node, "common")
 
@@ -4280,12 +4299,12 @@ func _spawn_parry_deflect_vfx(kind: String) -> void:
 func _trigger_white_flash(duration: float) -> void:
 	if _flash_mat == null:
 		return
-	_flash_mat.set_shader_parameter("flash_amount", 1.0)
+	_set_body_shader_value("flash_amount", 1.0)
 	var tw: Tween = create_tween()
 	tw.tween_interval(duration)
 	tw.tween_callback(func() -> void:
 		if _flash_mat != null:
-			_flash_mat.set_shader_parameter("flash_amount", 0.0)
+			_set_body_shader_value("flash_amount", 0.0)
 	)
 
 

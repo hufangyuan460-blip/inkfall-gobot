@@ -1,4 +1,5 @@
 shader_type canvas_item;
+#include "res://shaders/cloth_light.gdshaderinc"
 
 // 《墨劫》角色与墨妖统一水墨色阶/轮廓适配 + 受击纯白闪帧着色器：
 // 1. 压低外来素材高饱和杂色，拉入阴暮冷青灰墨调；
@@ -20,6 +21,8 @@ uniform float outline_strength : hint_range(0.0, 1.0) = 0.78;
 uniform vec3 outline_color : source_color = vec3(0.04, 0.055, 0.07);
 
 void fragment() {
+	vec2 dx = dFdx(UV);
+	vec2 dy = dFdy(UV);
 	vec4 tex = texture(TEXTURE, UV);
 	float a = tex.a;
 
@@ -73,6 +76,10 @@ void fragment() {
 			graded = mix(graded, demon_col, demon_mode);
 		}
 
+		if (cloth_light.x > 0.5) {
+			graded = light_cloth(1.0 - texture(TEXTURE, UV - dy).a,
+				1.0 - texture(TEXTURE, UV - dx).a, 1.0 - texture(TEXTURE, UV + dx).a, graded);
+		}
 		// 受击纯白剪影闪帧
 		vec3 final_rgb = mix(graded, flash_color.rgb, flash_amount);
 		COLOR = vec4(final_rgb, a * COLOR.a);

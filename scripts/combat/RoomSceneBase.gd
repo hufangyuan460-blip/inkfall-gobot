@@ -1709,6 +1709,13 @@ func _update_camera_juice(delta: float) -> void:
 	_update_micro_zoom(rdt)
 
 
+func _lamp_exposure(source: Node2D) -> float:
+	if not is_instance_valid(source) or not source.is_visible_in_tree():
+		return 0.0
+	var offset := source.global_position - player.global_position
+	return clampf(offset.x / 20.0, -1.0, 1.0) * (1.0 - smoothstep(32.0, 133.0, offset.length()))
+
+
 func _process(delta: float) -> void:
 	if not _room_build_complete:
 		return
@@ -1719,6 +1726,12 @@ func _process(delta: float) -> void:
 
 	if player == null:
 		return
+
+	var exposure := _lamp_exposure(shrine_lamp) + _lamp_exposure(boss_checkpoint_lamp)
+	for point in paired_warp_points:
+		if is_instance_valid(point) and point.unlocked:
+			exposure += _lamp_exposure(point)
+	player.set_lamp_exposure(clampf(exposure, -1.0, 1.0))
 
 	var modal_open: bool = is_any_modal_open()
 	# Boss 战接战：踏入战区或 Boss 被唤醒后进入严格禁存状态

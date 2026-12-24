@@ -383,21 +383,21 @@ func _build_atmosphere_layer() -> void:
 	# 2. 低空缓流薄雾团
 	var mist: CPUParticles2D = CPUParticles2D.new()
 	mist.name = "LowDuskMistParticles"
-	mist.position = Vector2(520.0, 224.0)
+	mist.position = Vector2(520.0, 237.0)
 	mist.amount = 10
 	mist.lifetime = 14.0
 	mist.preprocess = 8.0
 	mist.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	mist.emission_rect_extents = Vector2(24.0, 38.0)
+	mist.emission_rect_extents = Vector2(24.0, 7.0)
 	mist.direction = Vector2(-1.0, 0.0)
-	mist.spread = 6.0
+	mist.spread = 0.7
 	mist.gravity = Vector2.ZERO
 	mist.initial_velocity_min = 24.0
 	mist.initial_velocity_max = 42.0
 	mist.texture = _create_soft_mist_texture(64, 24)
-	mist.scale_amount_min = 1.6
-	mist.scale_amount_max = 2.6
-	mist.color = Color(0.68, 0.76, 0.78, 0.13)
+	mist.scale_amount_min = 1.0
+	mist.scale_amount_max = 1.4
+	mist.color = Color(0.68, 0.76, 0.78, 0.075)
 	_atmosphere_layer.add_child(mist)
 
 

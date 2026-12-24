@@ -35,8 +35,8 @@ func _draw() -> void:
 	var haze := VfxTextures.get_radial_glow()
 	for i in 6:
 		var x := wrapf(i * 123.0 + elapsed * (4.0 + i) - scroll * 0.7, -125.0, 613.0)
-		var y := floor_y - 12.0 - (i % 3) * 9.0 + sin(elapsed * 0.44 + i) * 4.0
-		draw_texture_rect(haze, Rect2(roundf(x) - 128, roundf(y) - 15, 256, 30), false, Color(0.64,0.73,0.76,0.23))
+		var y := floor_y - 4.0 - (i % 3) * 4.0 + sin(elapsed * 0.44 + i) * 4.0
+		draw_texture_rect(haze, Rect2(roundf(x) - 128, roundf(y) - 10, 256, 20), false, Color(0.64,0.73,0.76,0.16))
 	for i in (70 if mode == "rain" else 23):
 		var depth := float(i % 5) * 0.2
 		var t := elapsed * (0.6 + depth)
