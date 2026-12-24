@@ -1,10 +1,18 @@
-# 《墨劫》V9.8 / T-039 新存档开局卡顿根治 + 暗墨加载过渡 交付状态
-- 提交/边界：`0fe4ed7` 已由 `feat/T-039-v9-8-startup-loading` ff 合入本地 `main`（基线 V9.7 `12385b4`）；QA独立验收 通过（29 套 3688 PASS/0 FAIL/0 SCRIPT ERROR，headless 0 ERROR，normalize 57 ALL PASS）；未 push；`G:` 云盘未挂载（仅仓库内本文件）；零 ch2/9 图/13 动作/键位红线保持；V9.7 纸娃娃/5 类模板/收背/音效/时停/门禁全部保留。
-- 根因实测（新存档点击空槽→可操作）：`change_scene_to_file(StageScene)` 同步加载 `RoomSceneBase.gd` 触发 GDScript 全依赖编译连锁（真实窗口 4.5s 单帧；headless 7.4s），叠加单帧同步建房 334~588ms（视差/玩家/纸娃娃/HUD/面板）、`start_new_save_in_slot` 重复写盘两次、纸娃娃/皮肤 SpriteFrames 重复构建。
-- 优化：`SceneRouter` 标题页就绪即后台线程 `load_threaded_request` 预载 `StageScene.tscn` 全依赖（真实窗口 ~4.3~4.8s 后台完成，主线程最大帧 27~64ms），命中后零等待；未命中由加载页动画承接线程等待；`RoomSceneBase` 路由进入走 6 阶段分帧 staged build（单帧 ≤65ms）；`SceneRouter`/`LoadingTransition` 点击当帧显示遮罩先出首帧再重活；`GameState.start_new_save_in_slot` 去除重复 `save_game`；`CharacterSkinLoader`/`PaperDollRig` SpriteFrames 静态缓存；首屏资源后台预载缓存。
-- 实测（真实窗口 1440×810）：优化前点击同步卡 4.53s 单帧 + 0.42s 建房帧，总 5.2~5.4s；优化后预热命中 点击→首绘 18~23ms / 点击→可操作 367~397ms / 最大单帧 33~40ms；冷启动快速点击 点击→首绘 26~41ms / 加载页 649~733 帧持续动画 / 最大单帧 ≤65ms / 总 4.8~5.3s（全程无冻结）；进度线/墨渍/余烬/文案持续动画。
-- 加载页（`scenes/ui/LoadingTransition.tscn` + `LoadingTransition.gd`，CanvasLayer 120，`process_mode=ALWAYS`，真实 `Time.get_ticks_msec()`）：480×270 逻辑像素程序化暗墨水墨（冷灰宣纸暗底+墨渍晕染+一笔枯笔横锋+提灯余烬+朱砂「墨」印+细古铜进度线+「墨迹渐干」/「序章·荒山古楼」/小贴士轮播），NEAREST、零新增大图、全屏输入拦截、点击当帧显示（≤1ms）、180ms 淡出后隐藏并释放输入；支持 `force_hide`/`cancel_loading_transition`/超时兜底/失败回退，重复 show 不叠节点；paused+time_scale=0 实测仍推进动画/进度。
-- 自动化：新增 `tests/verify_v9_8_startup_loading.gd`（静态/实机截图/后台预载/安全收口/新档链路/冻结动画/输入锁/状态干净/二次开档/红线 共 99 checks）；全套 `verify_*.gd` 29 套全绿；`--headless --import` 与 `--quit` 0 ERROR；`normalize_pixel_art.py --check` 57 项 ALL PASS。
-- 截图（1440×810 实机，逐张目视）：`artifacts/screenshots/v9_8-loading.png`（暗墨加载页：墨迹渐干+枯笔横锋+余烬+朱砂印，冷暗底暖点克制）、`v9_8-newgame-ready.png`（淡出后序章 pro_01 起始房：主角提灯可操作 + HUD/小地图/提示完整）；V9.7 四张 `v9_7-zoom-idle-back.png`/`v9_7-zoom-paperdoll-gear.png`/`v9_7-zoom-iron-spear.png`/`v9_7-zoom-hammer-bag.png` 未受影响仍有效。
-- V9.7 契约保留：PaperDoll 六层 `paperdoll_sheet`/`palette_swap`/`PaletteUtil`、`weapons_pixel`、5 类模板 sword/spear/greatsword/hammer/ranged_dart、`hammer-whoosh`、`execute-ink-whoosh`、28 槽配置音频、收背 Tween、GameState 唯一时停/门禁/存档契约。
-- 已知项/历史兼容：G 盘未挂载未同步（恢复后覆写同内容副本）；冷启动首次点击若预载未完成仍约 4~5s（加载页动画承接不再冻屏），预热命中 ~0.37s；headless 自动化默认同步加载以保持旧套件确定性（预载路径由 v9.8 测试显式验证）；新截图未提交 `.import`（`--import` 重建）；历史 V9.4/V9.5 兼容语义保留（WeaponMount、`.agents/skills/engine-guide`、`assets/vfx/weapons` 帧表、`capture_acceptance.gd`）。
+# 《墨劫》导演打磨专项 · inkfall
+- 独立分支 hufangyuan460-blip/inkfall-director-polish，基线为本地 main V9.8 6ac6151，未合并、未推送。
+- 收背沿用连击和伤害时序。修正双重缓出、停留在身前、同向输入中止、攻击旧锚点和背挂绝对层级，结束当帧起弧，跨肩后转至身后。
+- 5 类武器左右各段共 30 组，另测鼠标、手柄事件和攻击、格挡、技能打断。暗器沿用原腰挂规则，背挂微倾 15°。
+- 远景云气与近地雾分层，林间落叶、山阶斜雨、殿前余烬、灯碑落光。修正 palette_swap 重复采样压暗衣甲与武器。
+- 实时刃尖轨迹、锤击碎尘、针镖朝向、转身与落地缓冲。出招声保留模板，调整音效余量和收刀衣料声，处决去重，无新音乐。
+- HUD 避让、血墨损耗残影、按键焦点和开箱卡片渐显。行囊按 480×270 收紧并预览实穿层。
+- 验收为原 29 套及 tests/director/verify_director.gd，复拍用 tests/capture_director.gd，证据目录 E:/inkfall-review-9b420a。
+- V9.8 LoadingTransition 后台预热与分帧开局保留。基线截图 v9_8-loading.png、v9_8-newgame-ready.png。
+- V9.7 PaperDoll、weapons_pixel、greatsword、hammer-whoosh、execute-ink-whoosh 保留。原截图 v9_7-zoom-idle-back.png、v9_7-zoom-paperdoll-gear.png、v9_7-zoom-iron-spear.png、v9_7-zoom-hammer-bag.png。
+- V9.4 / V9.5 WeaponMount 契约保留。历史资源与命令见 .agents/skills/engine-guide、assets/vfx/weapons、tests/capture_acceptance.gd。
+- 本机未发现 G: 云盘挂载，仅更新仓库副本。
+- 无名剑单击，60 Hz 物理帧 179 为恢复末帧，180（317 ms）开始移位，192（517 ms）完成挂背。时间按物理帧换算。
+- Godot 4.8 --headless --import 与 --headless --quit 退出码均为 0，无警告。像素校验 57/57，原 3688 + 新 115 = 3803 PASS，0 FAIL，0 ERROR。
+- V9.8 启动专项两条 WARNING，90 ms 主动超时演练和退出 9 个 ObjectDB 对象；另次 verbose 为 2 个 RefCounted，根因未定。已释放 V8.1、V8.3 测试控件。
+- 本地复核包 E:/inkfall-review-9b420a/showcase/index.html，67 组对照 + 7 张补图。15.45 秒引擎录制仅音效，真峰值 −2.5 dBTP。
+- 采用隔离存档、脚本输入与固定试招敌人。未验实体手柄和长时间游玩。传送前锁后开、失焦时减速复位已通过回归。
+- 分批提交 76671c6 / 26b612c / 8cbba74 / 22f5f02 / 7c890f5 / 8a8d9e1。待主人审定雾量、刃光、收背与弹反手感。
