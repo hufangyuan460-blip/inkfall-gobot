@@ -1335,7 +1335,7 @@ func _test_6_deliverables() -> void:
 				vcount += 1
 			fn = da.get_next()
 		da.list_dir_end()
-	_check(vcount == 28, "全套回归测试 28 套（旧 27 套适配 + 新增 verify_v9_7_paperdoll_arch.gd，实测 %d）" % vcount)
+	_check(vcount == 29, "全套回归测试 29 套（V9.7 28 套 + 新增 verify_v9_8_startup_loading.gd，实测 %d）" % vcount)
 	var synth_bad: bool = false
 	for fp in ["res://scripts/autoload/AudioManager.gd", "res://scenes/player/Player.gd", "res://scenes/enemies/BossMojia.gd", "res://scenes/enemies/BossGatekeeper.gd"]:
 		var st2: String = FileAccess.get_file_as_string(fp)

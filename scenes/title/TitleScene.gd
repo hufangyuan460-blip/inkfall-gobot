@@ -44,6 +44,10 @@ var _pending_delete_slot: int = 0
 var _focused_slot: int = 1
 var _anim_time: float = 0.0
 var auto_navigate_on_slot_press: bool = true
+# V9.8 开局入口锁 + 即时加载过渡（点击当帧即显示，防连点重复启动）
+var _startup_in_progress: bool = false
+var _startup_click_ticks_msec: int = 0
+var _startup_entry_count: int = 0
 
 
 class TitleAtmosphere extends Control:
@@ -144,6 +148,8 @@ func _ready() -> void:
 	_refresh_difficulty_selector(GameState.difficulty_id)
 	btn_start.grab_focus()
 	set_process(true)
+	# V9.8 标题页就绪即后台线程预载关卡场景与脚本（用户读标题/选槽位期间完成，点击开局零卡顿）
+	SceneRouter.prewarm_gameplay_scenes()
 
 
 func _style_title() -> void:
@@ -654,24 +660,70 @@ func _on_slot_card_focused(slot: int) -> void:
 	AudioManager.play_sfx("ui_click", 0.04, -6.0)
 
 
+func is_startup_in_progress() -> bool:
+	return _startup_in_progress
+
+
+func get_startup_click_ticks_msec() -> int:
+	return _startup_click_ticks_msec
+
+
+func get_startup_entry_count() -> int:
+	return _startup_entry_count
+
+
+func _finish_startup_entry() -> void:
+	_startup_in_progress = false
+
+
 func _on_slot_card_pressed(slot: int) -> void:
+	if _startup_in_progress or SceneRouter.is_transitioning or SceneRouter.is_loading_active():
+		return
 	if _confirm_overlay != null and _confirm_overlay.visible:
 		return
+	# 1) 点击当帧立刻显示暗墨加载过渡页（早于任何状态初始化/读盘/场景重活）
+	_startup_in_progress = true
+	_startup_entry_count += 1
+	_startup_click_ticks_msec = Time.get_ticks_msec()
 	var info: Dictionary = GameState.get_save_slot_summary(slot)
-	if bool(info.get("exists", false)):
-		if GameState.load_save_slot(slot):
-			AudioManager.play_sfx("ui_equip", 0.04)
-			if auto_navigate_on_slot_press:
-				SceneRouter.go_to_room(GameState.current_room_id, "default")
-		else:
+	var is_load: bool = bool(info.get("exists", false))
+	var entry_ctx: Dictionary = {
+		"title": "墨 迹 渐 干",
+		"subtitle": ("续 灯 · 存 档 %d" % slot) if is_load else "序 章 · 荒 山 古 楼",
+		"tip": "提灯照夜 · 灯录重燃" if is_load else "提灯照夜 · 石中残剑待启",
+		"source": "title_slot_load" if is_load else "title_slot_new",
+	}
+	SceneRouter.begin_loading_entry(entry_ctx, _startup_click_ticks_msec)
+	AudioManager.play_sfx("ui_equip", 0.04)
+
+	# 2) 状态初始化（新档/读档）；一切状态就绪后才切场景，完整初始化完成前不开放输入
+	var ok: bool = false
+	if is_load:
+		ok = GameState.load_save_slot(slot)
+		if not ok and _slots_status != null:
 			_slots_status.text = "读取存档 %d 失败" % slot
 	else:
-		if GameState.start_new_save_in_slot(slot):
-			AudioManager.play_sfx("ui_equip", 0.04)
-			if auto_navigate_on_slot_press:
-				SceneRouter.go_to_room(GameState.current_room_id, "default")
-		else:
+		ok = GameState.start_new_save_in_slot(slot)
+		if not ok and _slots_status != null:
 			_slots_status.text = "新建存档 %d 失败" % slot
+	if not ok:
+		SceneRouter.hide_loading_overlay_immediate()
+		_finish_startup_entry()
+		return
+	if not auto_navigate_on_slot_press:
+		SceneRouter.hide_loading_overlay_immediate()
+		_finish_startup_entry()
+		return
+	# 3) 路由器接续同一张加载页：预载命中立即切房 -> 分帧构建 -> 淡出后才放开输入
+	var started: bool = SceneRouter.go_to_room(GameState.current_room_id, "default")
+	if not started:
+		SceneRouter.hide_loading_overlay_immediate()
+		_finish_startup_entry()
+		if _slots_status != null:
+			_slots_status.text = "无法进入目标区域"
+		return
+	# 4) 加载完成/取消后释放入口锁（重复开新档时标题页为全新实例；若被退回标题也可恢复）
+	SceneRouter.transition_finished.connect(_finish_startup_entry, CONNECT_ONE_SHOT)
 
 
 func open_save_slots() -> void:
@@ -854,6 +906,10 @@ func has_continue_button() -> bool:
 func _input(event: InputEvent) -> void:
 	if InputConfigSystem.is_listening():
 		return
+	# V9.8 加载过渡/开局切换期间：消费全部输入，防连点重复启动或误触槽位删除/返回
+	if _startup_in_progress or SceneRouter.is_transitioning or SceneRouter.is_loading_active():
+		get_viewport().set_input_as_handled()
+		return
 	# 删除二次确认弹窗：手柄 A 确认 / B 取消，阻断父级槽位卡片吞输入
 	if is_delete_confirm_open():
 		var is_cancel: bool = event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and int((event as InputEventJoypadButton).button_index) == JOY_BUTTON_B)
@@ -929,6 +985,8 @@ func get_difficulty_buttons() -> Dictionary:
 
 
 func _on_start_pressed() -> void:
+	if _startup_in_progress or SceneRouter.is_transitioning or SceneRouter.is_loading_active():
+		return
 	AudioManager.play_sfx("ui_equip", 0.04)
 	open_save_slots()
 

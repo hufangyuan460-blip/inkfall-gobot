@@ -820,9 +820,10 @@ func start_new_save_in_slot(slot: int) -> bool:
 	var pro_start: String = DataLoader.get_prologue_start_id()
 	if pro_start.is_empty() or DataLoader.get_room(pro_start).is_empty():
 		pro_start = "pro_01"
+	# V9.8：active_save_slot 已先设为目标槽位，start_new_journey 末尾的 save_game() 已写入该槽位；
+	# 删除此处重复的整份 JSON 序列化 + 写盘（原实现连续写盘两次）。
 	start_new_journey(pro_start)
 	active_save_slot = slot
-	save_game(get_save_slot_path(slot))
 	save_slots_changed.emit()
 	return true
 

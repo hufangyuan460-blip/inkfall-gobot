@@ -109,8 +109,31 @@ class ModalHotkeyBridge extends Node:
 			owner_room.handle_modal_input(event)
 
 
+var _room_build_complete: bool = false
+
+
 func _ready() -> void:
 	_rng.randomize()
+	_setup_room_static()
+	if SceneRouter.consume_staged_room_build():
+		# V9.8 路由进入：分帧构建（加载页覆盖期间逐帧推进，避免单帧长阻塞）
+		_run_staged_room_build()
+		return
+	# 直接实例化（旧 28 套测试 / 独立场景）：保持同步一次性构建契约不变
+	_build_room_actors_first()
+	_build_room_actors_second()
+	_build_hud_and_menus()
+	_build_save_menu()
+	_build_skill_wheel_overlay()
+	_finalize_room_setup()
+	_room_build_complete = true
+
+
+func is_room_build_complete() -> bool:
+	return _room_build_complete
+
+
+func _setup_room_static() -> void:
 	var rid: String = GameState.current_room_id
 	room_data = DataLoader.get_room(rid)
 	if room_data.is_empty():
@@ -131,19 +154,62 @@ func _ready() -> void:
 	_build_shrine_lamp_if_needed()
 	_build_notice_boards()
 	_build_chests()
+
+
+func _build_room_actors_first() -> void:
 	_spawn_player()
 	_build_prologue_elements()
 	_build_v7_room_elements()
 	_build_paired_warp_points()
 	_build_boss_checkpoint_if_needed()
 	_snap_camera_to_player()
+
+
+func _build_room_actors_second() -> void:
 	_spawn_enemies()
 	_spawn_boss_if_needed()
 	_build_mist_gates()
-	_build_hud_and_menus()
+
+
+func _run_staged_room_build() -> void:
+	SceneRouter.set_room_build_progress(0.08)
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	SceneRouter.set_room_build_progress(0.20)
+	_build_room_actors_first()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	SceneRouter.set_room_build_progress(0.38)
+	_build_room_actors_second()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	SceneRouter.set_room_build_progress(0.55)
+	_build_hud_core()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	SceneRouter.set_room_build_progress(0.70)
+	_build_menu_panels_a()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	SceneRouter.set_room_build_progress(0.84)
+	_build_menu_panels_b()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	SceneRouter.set_room_build_progress(0.94)
 	_build_save_menu()
 	_build_skill_wheel_overlay()
+	_finalize_room_setup()
+	_room_build_complete = true
+	SceneRouter.notify_room_ready()
 
+
+func _finalize_room_setup() -> void:
 	var bridge: ModalHotkeyBridge = ModalHotkeyBridge.new()
 	bridge.name = "ModalHotkeyBridge"
 	bridge.owner_room = self
@@ -1217,12 +1283,20 @@ func _refresh_gate_locks() -> void:
 
 
 func _build_hud_and_menus() -> void:
+	_build_hud_core()
+	_build_menu_panels_a()
+	_build_menu_panels_b()
+
+
+func _build_hud_core() -> void:
 	hud = GameHud.new()
 	hud.name = "GameHud"
 	add_child(hud)
 	hud.set_room_info(str(room_data.get("name", "荒灯亭")), bool(room_data.get("is_hub", false)))
 	hud.set_minimap_blocker(Callable(self, "is_minimap_blocked"))
 
+
+func _build_menu_panels_a() -> void:
 	inventory_panel = INVENTORY_PANEL_SCENE.instantiate() as InventoryPanel
 	inventory_panel.name = "InventoryPanel"
 	inventory_panel.lore_review_requested.connect(_on_inventory_lore_review)
@@ -1247,6 +1321,8 @@ func _build_hud_and_menus() -> void:
 		)
 		add_child(shrine_menu)
 
+
+func _build_menu_panels_b() -> void:
 	lore_panel = LorePanel.new()
 	lore_panel.name = "LorePanel"
 	add_child(lore_panel)
@@ -1634,6 +1710,8 @@ func _update_camera_juice(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if not _room_build_complete:
+		return
 	if is_large_map and player != null and _camera != null:
 		_camera.position = _compute_camera_target()
 

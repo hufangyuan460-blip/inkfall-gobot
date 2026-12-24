@@ -5,6 +5,13 @@ class_name CharacterSkinLoader
 
 const INK_CHAR_SHADER_PATH: String = "res://shaders/ink_character.gdshader"
 
+## V9.8：同一 skin 的 SpriteFrames（8 动画 × 多 AtlasTexture）只构建一次并在多次进房/重生间复用
+static var _frames_cache: Dictionary = {}
+
+
+static func clear_cache() -> void:
+	_frames_cache.clear()
+
 
 static func _get_skin_def(skin_id: String) -> Dictionary:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
@@ -22,37 +29,42 @@ static func apply_skin(sprite: AnimatedSprite2D, skin_id: String) -> ShaderMater
 		push_warning("CharacterSkinLoader: skin '%s' not found in data/skins.json" % skin_id)
 		return null
 
-	var sf: SpriteFrames = SpriteFrames.new()
-	if sf.has_animation("default"):
-		sf.remove_animation("default")
+	var sf: SpriteFrames = null
+	if _frames_cache.has(skin_id):
+		sf = _frames_cache[skin_id] as SpriteFrames
+	if sf == null:
+		sf = SpriteFrames.new()
+		if sf.has_animation("default"):
+			sf.remove_animation("default")
 
-	var default_fw: int = int(skin.get("frame_width", 200))
-	var default_fh: int = int(skin.get("frame_height", 200))
-	var anims: Dictionary = skin.get("animations", {}) as Dictionary
+		var default_fw: int = int(skin.get("frame_width", 200))
+		var default_fh: int = int(skin.get("frame_height", 200))
+		var anims: Dictionary = skin.get("animations", {}) as Dictionary
 
-	for anim_name in anims.keys():
-		var spec: Dictionary = anims[anim_name] as Dictionary
-		var tex_path: String = str(spec.get("path", ""))
-		if tex_path.is_empty() or not ResourceLoader.exists(tex_path):
-			continue
-		var tex: Texture2D = load(tex_path)
-		if tex == null:
-			continue
-		sf.add_animation(str(anim_name))
-		sf.set_animation_speed(str(anim_name), float(spec.get("fps", 10.0)))
-		sf.set_animation_loop(str(anim_name), bool(spec.get("loop", false)))
-		var count: int = maxi(1, int(spec.get("frames", 1)))
-		var fw: int = int(spec.get("frame_width", int(tex.get_width() / count)))
-		var fh: int = int(spec.get("frame_height", tex.get_height()))
-		if fw <= 0:
-			fw = default_fw
-		if fh <= 0:
-			fh = default_fh
-		for i in range(count):
-			var atlas: AtlasTexture = AtlasTexture.new()
-			atlas.atlas = tex
-			atlas.region = Rect2(i * fw, 0, fw, fh)
-			sf.add_frame(str(anim_name), atlas)
+		for anim_name in anims.keys():
+			var spec: Dictionary = anims[anim_name] as Dictionary
+			var tex_path: String = str(spec.get("path", ""))
+			if tex_path.is_empty() or not ResourceLoader.exists(tex_path):
+				continue
+			var tex: Texture2D = load(tex_path)
+			if tex == null:
+				continue
+			sf.add_animation(str(anim_name))
+			sf.set_animation_speed(str(anim_name), float(spec.get("fps", 10.0)))
+			sf.set_animation_loop(str(anim_name), bool(spec.get("loop", false)))
+			var count: int = maxi(1, int(spec.get("frames", 1)))
+			var fw: int = int(spec.get("frame_width", int(tex.get_width() / count)))
+			var fh: int = int(spec.get("frame_height", tex.get_height()))
+			if fw <= 0:
+				fw = default_fw
+			if fh <= 0:
+				fh = default_fh
+			for i in range(count):
+				var atlas: AtlasTexture = AtlasTexture.new()
+				atlas.atlas = tex
+				atlas.region = Rect2(i * fw, 0, fw, fh)
+				sf.add_frame(str(anim_name), atlas)
+		_frames_cache[skin_id] = sf
 
 	sprite.sprite_frames = sf
 	sprite.centered = true

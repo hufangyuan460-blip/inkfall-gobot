@@ -28,6 +28,14 @@ const SLOT_FOR_LAYER: Dictionary = {
 }
 const FOOT_BASELINE_CELL_Y: int = 111
 
+## V9.8：同网格纸娃娃层 SpriteFrames 按贴图路径全局缓存（跨进房/跨换装复用，避免反复重建 14 组 AtlasTexture）
+static var _frames_cache: Dictionary = {}
+
+
+static func clear_frames_cache() -> void:
+	_frames_cache.clear()
+
+
 var base_sprite: AnimatedSprite2D = null
 var layer_nodes: Dictionary = {}  # layer_key -> AnimatedSprite2D (armor/boots/head/cloak)
 var _skin: Dictionary = {}
@@ -75,6 +83,10 @@ func _anim_spec(anim_name: String) -> Dictionary:
 
 
 func _build_packed_frames(sheet_path: String) -> SpriteFrames:
+	if _frames_cache.has(sheet_path):
+		var cached_sf: SpriteFrames = _frames_cache[sheet_path] as SpriteFrames
+		if cached_sf != null:
+			return cached_sf
 	var sf: SpriteFrames = SpriteFrames.new()
 	if sf.has_animation("default"):
 		sf.remove_animation("default")
@@ -97,6 +109,7 @@ func _build_packed_frames(sheet_path: String) -> SpriteFrames:
 				empty_img.fill(Color(0, 0, 0, 0))
 				var empty_tex: ImageTexture = ImageTexture.create_from_image(empty_img)
 				sf.add_frame(anim_name, empty_tex)
+	_frames_cache[sheet_path] = sf
 	return sf
 
 
