@@ -93,20 +93,20 @@ func _style_button(btn: Button, accent: bool = false) -> void:
 	btn.add_theme_stylebox_override("pressed", _compact_style("pressed", accent))
 	btn.add_theme_stylebox_override("focus", _compact_style("focus", accent))
 	btn.add_theme_stylebox_override("disabled", _compact_style("disabled", accent))
-	btn.add_theme_font_size_override("font_size", 7)
+	btn.add_theme_font_size_override("font_size", 12)
 	btn.add_theme_color_override("font_color", Color(0.92, 0.89, 0.83, 1.0))
 	btn.add_theme_color_override("font_focus_color", Color(1.0, 0.95, 0.80, 1.0))
 	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.95, 0.84, 1.0))
 	btn.focus_mode = Control.FOCUS_ALL
 	btn.clip_text = true
-	btn.custom_minimum_size = Vector2(38.0, 11.0)
+	btn.custom_minimum_size = Vector2(38.0, 17.0)
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
 func _make_label(text: String, font_size: int, color: Color) -> Label:
 	var lbl: Label = Label.new()
 	lbl.text = text
-	lbl.add_theme_font_size_override("font_size", font_size)
+	lbl.add_theme_font_size_override("font_size", maxi(font_size, 12))
 	lbl.add_theme_color_override("font_color", color)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.clip_text = true
@@ -135,7 +135,7 @@ func _build() -> void:
 		header.add_theme_constant_override("separation", 2)
 		col_v.add_child(header)
 		var h_name: Label = _make_label("动作", 6, Color(0.84, 0.63, 0.30, 0.95))
-		h_name.custom_minimum_size = Vector2(54.0, 9.0)
+		h_name.custom_minimum_size = Vector2(74.0, 9.0)
 		h_name.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		header.add_child(h_name)
 		var h_kb: Label = _make_label("键鼠", 6, Color(0.84, 0.63, 0.30, 0.95))
@@ -155,7 +155,7 @@ func _build() -> void:
 			row.add_theme_constant_override("separation", 2)
 			col_v.add_child(row)
 			var name_lbl: Label = _make_label(InputConfigSystem.get_action_name(aid), 7, Color(0.90, 0.88, 0.82, 0.96))
-			name_lbl.custom_minimum_size = Vector2(54.0, 10.0)
+			name_lbl.custom_minimum_size = Vector2(74.0, 10.0)
 			name_lbl.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			name_lbl.tooltip_text = InputConfigSystem.get_action_name(aid)
 			row.add_child(name_lbl)
@@ -195,7 +195,7 @@ func _build() -> void:
 	_btn_reset.text = "恢复默认按键"
 	_btn_reset.tooltip_text = "重置 13 项操作 × 键鼠/手柄 双列绑定为默认并立即生效"
 	_style_button(_btn_reset)
-	_btn_reset.custom_minimum_size = Vector2(78.0, 14.0)
+	_btn_reset.custom_minimum_size = Vector2(84.0, 17.0)
 	_btn_reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_btn_reset.pressed.connect(_on_reset_pressed)
 	footer.add_child(_btn_reset)
@@ -204,11 +204,11 @@ func _build() -> void:
 	_btn_vibrate.text = "手柄震动：开"
 	_btn_vibrate.tooltip_text = "开关手柄双马达震动（持久化）"
 	_style_button(_btn_vibrate)
-	_btn_vibrate.custom_minimum_size = Vector2(74.0, 14.0)
+	_btn_vibrate.custom_minimum_size = Vector2(84.0, 17.0)
 	_btn_vibrate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_btn_vibrate.pressed.connect(_on_vibration_pressed)
 	footer.add_child(_btn_vibrate)
-	_hint_label = _make_label("方向键/摇杆 移动焦点 · A 确认 · B 返回 · LB/RB 切页签", 6, Color(0.66, 0.74, 0.77, 0.92))
+	_hint_label = _make_label("方向键 / 摇杆移动 · LB/RB 切页", 6, Color(0.66, 0.74, 0.77, 0.92))
 	_hint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	footer.add_child(_hint_label)
@@ -216,7 +216,7 @@ func _build() -> void:
 	_btn_close.name = "BtnKeybindBack"
 	_btn_close.text = "返回"
 	_style_button(_btn_close)
-	_btn_close.custom_minimum_size = Vector2(34.0, 14.0)
+	_btn_close.custom_minimum_size = Vector2(40.0, 17.0)
 	_btn_close.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_btn_close.pressed.connect(func() -> void:
 		if InputConfigSystem.is_listening():

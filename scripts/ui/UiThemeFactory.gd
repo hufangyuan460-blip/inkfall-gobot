@@ -356,7 +356,7 @@ static func button_style(state: String, variant: String = "normal") -> StyleBox:
 			key = "button_pressed"
 		"disabled":
 			key = "button_disabled"
-	var pad_h: float = 10.0 if variant == "title" else (8.0 if variant == "tab" else 8.0)
+	var pad_h: float = 10.0 if variant == "title" else (4.0 if variant == "tab" else 8.0)
 	var pad_v: float = 4.0 if variant == "title" else (2.0 if variant == "tab" else 3.0)
 	return _texture_style(key, variant + ":" + state, Vector4(pad_h, pad_v, pad_h, pad_v))
 
@@ -380,6 +380,18 @@ static func _focus_wash(btn: Button) -> void:
 	for x in [2.0,w-3.0]:
 		btn.draw_rect(Rect2(x,roundf(h/2)-2,1,5),Color(1.0,0.84,0.51,0.92))
 	btn.draw_line(Vector2(4,h-2),Vector2(w-4,h-2),Color(0.98,0.73,0.38,0.52))
+
+# A 120 x 6 spear would collapse to a subpixel strip in the grid.
+static func fit_item_icon(icon: TextureRect, box: Rect2) -> void:
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.position = box.position
+	icon.size = box.size
+	if icon.texture != null and icon.texture.get_width() > 8 * icon.texture.get_height():
+		icon.stretch_mode = TextureRect.STRETCH_SCALE
+		icon.size.y = 4
+		icon.position.y = roundf(box.get_center().y - 2)
+
 
 static func display_name(value: Variant, fallback: String) -> String:
 	if value is Dictionary:

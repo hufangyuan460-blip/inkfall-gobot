@@ -109,7 +109,7 @@ func _ready() -> void:
 		hdr.text = "设 置 · 难度 / 音 量 / 按 键"
 	var panel_node: Control = settings_backdrop.get_node("Center/Panel") as Control
 	if panel_node != null:
-		panel_node.custom_minimum_size = Vector2(228.0, 186.0)
+		panel_node.custom_minimum_size = Vector2(346, 218)
 		UiThemeFactory.apply_panel(panel_node as Control, "panel")
 
 	var atmo: TitleAtmosphere = TitleAtmosphere.new()
@@ -180,7 +180,7 @@ func _style_ink_button(btn: Button) -> void:
 	if btn == null:
 		return
 	UiThemeFactory.apply_button(btn, "title")
-	btn.add_theme_font_size_override("font_size", 11)
+	btn.add_theme_font_size_override("font_size", 12)
 	# 选中时两侧细小飞白金边 / 暖琥珀微光
 	var left_edge: ColorRect = ColorRect.new()
 	left_edge.name = "FocusEdgeLeft"
@@ -214,16 +214,13 @@ func _style_ink_button(btn: Button) -> void:
 		left_edge.visible = true
 		right_edge.visible = true
 		btn.pivot_offset = btn.size * 0.5
-		var tw: Tween = btn.create_tween()
-		tw.set_parallel(true)
-		tw.tween_property(btn, "scale", Vector2(1.06, 1.06), 0.10).set_trans(Tween.TRANS_SINE)
+		btn.modulate = Color(1.12, 1.08, 1.0)
 		AudioManager.play_sfx("ui_click", 0.04, -8.0)
 	)
 	btn.focus_exited.connect(func() -> void:
 		left_edge.visible = false
 		right_edge.visible = false
-		var tw2: Tween = btn.create_tween()
-		tw2.tween_property(btn, "scale", Vector2(1.0, 1.0), 0.10).set_trans(Tween.TRANS_SINE)
+		btn.modulate = Color.WHITE
 	)
 
 
@@ -248,7 +245,7 @@ func _build_settings_tabs() -> void:
 		tbtn.text = str(pair[1])
 		tbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tbtn.custom_minimum_size = Vector2(0.0, 18.0)
-		tbtn.add_theme_font_size_override("font_size", 8)
+		tbtn.add_theme_font_size_override("font_size", 12)
 		tbtn.focus_mode = Control.FOCUS_ALL
 		var captured: String = tid
 		tbtn.pressed.connect(func() -> void:
@@ -308,7 +305,7 @@ func _apply_settings_tab() -> void:
 	if _keybind_panel != null and is_instance_valid(_keybind_panel):
 		_keybind_panel.visible = not show_basic
 	if _settings_panel_node != null:
-		_settings_panel_node.custom_minimum_size = Vector2(228.0, 186.0) if show_basic else Vector2(466.0, 250.0)
+		_settings_panel_node.custom_minimum_size = Vector2(346, 218) if show_basic else Vector2(466.0, 250.0)
 	for tid in _settings_tab_buttons.keys():
 		var btn: Button = _settings_tab_buttons[tid] as Button
 		if btn == null:
@@ -341,8 +338,8 @@ func _build_difficulty_selector() -> void:
 	vb.add_theme_constant_override("separation", 3)
 	panel.add_child(vb)
 	var lbl: Label = Label.new()
-	lbl.text = "难度 · 四档（战斗中锁定，非战斗可切）"
-	lbl.add_theme_font_size_override("font_size", 7)
+	lbl.text = "难度 · 战斗中锁定"
+	lbl.add_theme_font_size_override("font_size", 12)
 	lbl.add_theme_color_override("font_color", Color(0.84, 0.63, 0.30, 1.0))
 	vb.add_child(lbl)
 	var row: HBoxContainer = HBoxContainer.new()
@@ -356,7 +353,7 @@ func _build_difficulty_selector() -> void:
 		btn.text = str(def.get("name", did))
 		btn.custom_minimum_size = Vector2(50.0, 18.0)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.add_theme_font_size_override("font_size", 8)
+		btn.add_theme_font_size_override("font_size", 12)
 		btn.focus_mode = Control.FOCUS_ALL
 		btn.tooltip_text = str(def.get("subtitle", ""))
 		btn.pressed.connect(func() -> void:
@@ -370,7 +367,7 @@ func _build_difficulty_selector() -> void:
 		_difficulty_btns[did] = btn
 	_difficulty_desc = Label.new()
 	_difficulty_desc.name = "DifficultyDesc"
-	_difficulty_desc.add_theme_font_size_override("font_size", 7)
+	_difficulty_desc.add_theme_font_size_override("font_size", 12)
 	_difficulty_desc.add_theme_color_override("font_color", Color(0.78, 0.84, 0.84, 0.92))
 	_difficulty_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_difficulty_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -422,7 +419,7 @@ func _build_save_slots_page() -> void:
 	sub_lbl.position = Vector2(40.0, 36.0)
 	sub_lbl.size = Vector2(400.0, 12.0)
 	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub_lbl.add_theme_font_size_override("font_size", 7)
+	sub_lbl.add_theme_font_size_override("font_size", 12)
 	sub_lbl.add_theme_color_override("font_color", Color(0.74, 0.80, 0.78, 0.92))
 	_slots_page.add_child(sub_lbl)
 
@@ -462,7 +459,7 @@ func _build_save_slots_page() -> void:
 		var tl: Label = Label.new()
 		tl.name = "SlotTitle"
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tl.add_theme_font_size_override("font_size", 9)
+		tl.add_theme_font_size_override("font_size", 12)
 		tl.add_theme_color_override("font_color", Color(0.92, 0.84, 0.62, 1.0))
 		tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(tl)
@@ -472,7 +469,7 @@ func _build_save_slots_page() -> void:
 		body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		body.add_theme_font_size_override("font_size", 7)
+		body.add_theme_font_size_override("font_size", 12)
 		body.add_theme_color_override("font_color", Color(0.90, 0.88, 0.82, 0.94))
 		body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(body)
@@ -480,7 +477,7 @@ func _build_save_slots_page() -> void:
 		var hint: Label = Label.new()
 		hint.name = "SlotHint"
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		hint.add_theme_font_size_override("font_size", 6)
+		hint.add_theme_font_size_override("font_size", 12)
 		hint.add_theme_color_override("font_color", Color(0.86, 0.72, 0.44, 0.92))
 		hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(hint)
@@ -491,7 +488,7 @@ func _build_save_slots_page() -> void:
 	_slots_status.position = Vector2(30.0, 234.0)
 	_slots_status.size = Vector2(420.0, 12.0)
 	_slots_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_slots_status.add_theme_font_size_override("font_size", 7)
+	_slots_status.add_theme_font_size_override("font_size", 12)
 	_slots_status.add_theme_color_override("font_color", Color(0.88, 0.82, 0.62, 0.96))
 	_slots_page.add_child(_slots_status)
 
@@ -501,7 +498,7 @@ func _build_save_slots_page() -> void:
 	foot.position = Vector2(30.0, 249.0)
 	foot.size = Vector2(420.0, 12.0)
 	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	foot.add_theme_font_size_override("font_size", 6)
+	foot.add_theme_font_size_override("font_size", 12)
 	foot.add_theme_color_override("font_color", Color(0.64, 0.72, 0.74, 0.90))
 	_slots_page.add_child(foot)
 
@@ -530,7 +527,7 @@ func _build_save_slots_page() -> void:
 	_confirm_label.text = "确认删除此存档？"
 	_confirm_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_confirm_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_confirm_label.add_theme_font_size_override("font_size", 8)
+	_confirm_label.add_theme_font_size_override("font_size", 12)
 	_confirm_label.add_theme_color_override("font_color", Color(0.95, 0.90, 0.80, 1.0))
 	cv.add_child(_confirm_label)
 	var ch: HBoxContainer = HBoxContainer.new()
@@ -541,7 +538,7 @@ func _build_save_slots_page() -> void:
 	_btn_confirm_no.name = "BtnCancelDelete"
 	_btn_confirm_no.text = "取消 (B)"
 	_btn_confirm_no.custom_minimum_size = Vector2(86.0, 20.0)
-	_btn_confirm_no.add_theme_font_size_override("font_size", 8)
+	_btn_confirm_no.add_theme_font_size_override("font_size", 12)
 	_btn_confirm_no.focus_mode = Control.FOCUS_ALL
 	_btn_confirm_no.pressed.connect(_cancel_delete)
 	ch.add_child(_btn_confirm_no)
@@ -549,7 +546,7 @@ func _build_save_slots_page() -> void:
 	_btn_confirm_yes.name = "BtnConfirmDelete"
 	_btn_confirm_yes.text = "确认删除 (A)"
 	_btn_confirm_yes.custom_minimum_size = Vector2(86.0, 20.0)
-	_btn_confirm_yes.add_theme_font_size_override("font_size", 8)
+	_btn_confirm_yes.add_theme_font_size_override("font_size", 12)
 	_btn_confirm_yes.focus_mode = Control.FOCUS_ALL
 	_btn_confirm_yes.pressed.connect(_execute_delete)
 	ch.add_child(_btn_confirm_yes)
@@ -609,13 +606,13 @@ func _refresh_save_slots() -> void:
 			var ch_name: String = str(info.get("chapter_name", ""))
 			var ch_short: String = ch_name.split(" · ")[-1] if not ch_name.is_empty() else str(info.get("chapter_id", ""))
 			var room_name: String = str(info.get("room_name", ""))
-			var room_short: String = room_name.split(" · ")[-1] if not room_name.is_empty() else str(info.get("room_id", ""))
 			var saved_txt: String = str(info.get("last_saved_text", ""))
 			if saved_txt.length() > 16:
 				saved_txt = saved_txt.substr(0, 16)
 			if saved_txt.is_empty():
 				saved_txt = "—"
 			if tl != null:
+				tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				tl.text = "%s · %s" % [slot_name, ch_short]
 				tl.add_theme_color_override("font_color", Color(0.94, 0.82, 0.56, 1.0))
 			if body != null:
@@ -635,7 +632,7 @@ func _refresh_save_slots() -> void:
 				tl.text = slot_name
 				tl.add_theme_color_override("font_color", Color(0.74, 0.78, 0.76, 0.90))
 			if body != null:
-				body.text = "\n空 灯\n\n点击 / A 启程\n新档自序章 pro_01 开局"
+				body.text = "\n空 灯\n\n点击 / A 启程\n新档从序章开始"
 				body.add_theme_color_override("font_color", Color(0.64, 0.72, 0.72, 0.86))
 			if hint != null:
 				hint.text = "A 新建"
@@ -643,7 +640,7 @@ func _refresh_save_slots() -> void:
 		if card != null:
 			_style_slot_card(card, exists, slot == _focused_slot)
 	if _slots_status != null and _pending_delete_slot == 0:
-		_slots_status.text = "当前激活槽位：存档 %d · 空槽进入将自序章 pro_01 新建" % GameState.active_save_slot
+		_slots_status.text = "当前激活槽位：存档 %d · 空槽进入将从序章新建" % GameState.active_save_slot
 
 
 func _on_slot_card_focused(slot: int) -> void:
@@ -656,7 +653,7 @@ func _on_slot_card_focused(slot: int) -> void:
 		if bool(info.get("exists", false)):
 			_slots_status.text = "存档 %d：A 读取进入 · X/Y 删除（需二次确认）" % slot
 		else:
-			_slots_status.text = "存档 %d 空灯：A 点击启程（自序章 pro_01 新建，仅 1 个基础技能）" % slot
+			_slots_status.text = "存档 %d 空灯：A 点击启程（从序章新建，仅 1 个基础技能）" % slot
 	AudioManager.play_sfx("ui_click", 0.04, -6.0)
 
 

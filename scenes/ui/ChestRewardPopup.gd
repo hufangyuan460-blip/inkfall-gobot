@@ -9,8 +9,8 @@ class_name ChestRewardPopup
 signal reward_shown(payload: Dictionary)
 signal reward_dismissed()
 
-const BASE_PANEL_POS: Vector2 = Vector2(4.0, 54.0)
-const BASE_PANEL_SIZE: Vector2 = Vector2(124.0, 84.0)
+const BASE_PANEL_POS: Vector2 = Vector2(4.0, 56.0)
+const BASE_PANEL_SIZE: Vector2 = Vector2(134, 92)
 const DEFAULT_AUTO_DISMISS_SEC: float = 1.8
 const FADE_OUT_SEC: float = 0.22
 
@@ -18,7 +18,7 @@ var _root: Control = null
 var _panel: PanelContainer = null
 var _title_label: Label = null
 var _sub_label: Label = null
-var _items_row: HBoxContainer = null
+var _items_row: GridContainer = null
 var _footer_label: Label = null
 var _hint_label: Label = null
 var _unique_overlays: Array[Panel] = []
@@ -64,10 +64,11 @@ func _build_ui() -> void:
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_apply_panel_style("common")
 	_root.add_child(_panel)
+	_panel.minimum_size_changed.connect(_panel.reset_size, CONNECT_DEFERRED)
 
 	var vb: VBoxContainer = VBoxContainer.new()
 	vb.name = "ChestRewardBody"
-	vb.add_theme_constant_override("separation", 1)
+	vb.add_theme_constant_override("separation", 3)
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(vb)
 
@@ -80,8 +81,8 @@ func _build_ui() -> void:
 	_title_label.name = "ChestRewardTitle"
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_label.custom_minimum_size = Vector2(0.0, 0.0)
-	_title_label.add_theme_font_size_override("font_size", 8)
-	_title_label.clip_text = true
+	_title_label.add_theme_font_size_override("font_size", 12)
+	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title_label.add_theme_color_override("font_color", Color(0.98, 0.92, 0.78, 1.0))
 	_title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.add_child(_title_label)
@@ -89,16 +90,17 @@ func _build_ui() -> void:
 	_sub_label = Label.new()
 	_sub_label.name = "ChestRewardSubtitle"
 	_sub_label.visible = false
-	_sub_label.add_theme_font_size_override("font_size", 6)
+	_sub_label.add_theme_font_size_override("font_size", 12)
 	_sub_label.clip_text = true
 	_sub_label.add_theme_color_override("font_color", Color(0.78, 0.86, 0.86, 0.92))
 	_sub_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.add_child(_sub_label)
 
-	_items_row = HBoxContainer.new()
+	_items_row = GridContainer.new()
 	_items_row.name = "ChestRewardItems"
-	_items_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_items_row.add_theme_constant_override("separation", 2)
+	_items_row.columns = 2
+	_items_row.add_theme_constant_override("h_separation", 2)
+	_items_row.add_theme_constant_override("v_separation", 1)
 	_items_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_items_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(_items_row)
@@ -108,8 +110,8 @@ func _build_ui() -> void:
 	_footer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_footer_label.custom_minimum_size = Vector2(0.0, 0.0)
 	_footer_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_footer_label.add_theme_font_size_override("font_size", 6)
-	_footer_label.clip_text = true
+	_footer_label.add_theme_font_size_override("font_size", 12)
+	_footer_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_footer_label.add_theme_color_override("font_color", Color(0.72, 0.90, 0.84, 0.95))
 	_footer_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(_footer_label)
@@ -117,8 +119,8 @@ func _build_ui() -> void:
 	_hint_label = Label.new()
 	_hint_label.name = "ChestRewardHint"
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint_label.text = "[A/空格] 收起 · 自动淡出"
-	_hint_label.add_theme_font_size_override("font_size", 5)
+	_hint_label.text = "A / 空格收起"
+	_hint_label.add_theme_font_size_override("font_size", 12)
 	_hint_label.add_theme_color_override("font_color", Color(0.62, 0.68, 0.70, 0.86))
 	_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(_hint_label)
@@ -167,7 +169,7 @@ func show_rewards(payload: Dictionary) -> void:
 	_rebuild_item_cards(payload.get("items", []) as Array)
 	var bonus_energy: int = int(payload.get("bonus_energy", 0))
 	if bonus_energy > 0:
-		_footer_label.text = "附赠墨能 · %s ×%d" % [UiThemeFactory.display_name(payload.get("bonus_branch_name"), "墨能"), bonus_energy]
+		_footer_label.text = "墨能 %s ×%d" % [UiThemeFactory.display_name(payload.get("bonus_branch_name"), "墨能"), bonus_energy]
 	else:
 		_footer_label.text = ""
 	_footer_label.visible = bonus_energy > 0
@@ -194,13 +196,16 @@ func _start_lifecycle_tween() -> void:
 
 func _rebuild_item_cards(items: Array) -> void:
 	for c in _items_row.get_children():
+		_items_row.remove_child(c)
 		c.queue_free()
+	_items_row.columns = mini(2, maxi(1, items.size()))
+	_panel.size = BASE_PANEL_SIZE
 	_unique_overlays.clear()
 	if items.is_empty():
 		var empty_lbl: Label = Label.new()
 		empty_lbl.name = "ChestRewardEmpty"
 		empty_lbl.text = "空匣 · 唯余墨息"
-		empty_lbl.add_theme_font_size_override("font_size", 8)
+		empty_lbl.add_theme_font_size_override("font_size", 12)
 		empty_lbl.add_theme_color_override("font_color", Color(0.74, 0.80, 0.82, 0.92))
 		_items_row.add_child(empty_lbl)
 		return
@@ -220,7 +225,8 @@ func _make_item_card(it: Dictionary) -> PanelContainer:
 	var rcol: Color = UiThemeFactory.rarity_color(rarity)
 	var card: PanelContainer = PanelContainer.new()
 	card.name = "RewardItem_%s" % str(it.get("item_id", "item"))
-	card.custom_minimum_size = Vector2(36.0, 44.0)
+	card.custom_minimum_size = Vector2(60, 40)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_theme_stylebox_override("panel", UiThemeFactory.make_rarity_card_style(rarity, false))
 	card.set_meta("rarity", rarity)
@@ -228,7 +234,7 @@ func _make_item_card(it: Dictionary) -> PanelContainer:
 	card.set_meta("icon_border_px", UiThemeFactory.RARITY_BORDER_PX)
 
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 0)
+	vb.add_theme_constant_override("separation", 1)
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(vb)
 
@@ -244,7 +250,7 @@ func _make_item_card(it: Dictionary) -> PanelContainer:
 
 	var icon: TextureRect = TextureRect.new()
 	icon.name = "RewardIcon"
-	icon.position = Vector2(1.5, 1.0)
+	icon.position = Vector2(2, 1)
 	icon.size = Vector2(13.0, 13.0)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -254,15 +260,16 @@ func _make_item_card(it: Dictionary) -> PanelContainer:
 		icon.texture = load(icon_path) as Texture2D
 	if icon.texture == null:
 		icon.texture = IconLibrary.get_item_icon(str(it.get("item_id", "")))
+	UiThemeFactory.fit_item_icon(icon, Rect2(2, 1, 13, 13))
 	icon_holder.add_child(icon)
 
 	var name_lbl: Label = Label.new()
 	name_lbl.name = "RewardItemName"
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_lbl.clip_text = true
+	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_lbl.text = UiThemeFactory.display_name(it.get("name"), "未知物")
-	name_lbl.add_theme_font_size_override("font_size", 6)
-	name_lbl.add_theme_color_override("font_color", rcol)
+	name_lbl.add_theme_font_size_override("font_size", 12)
+	name_lbl.add_theme_color_override("font_color", rcol.lerp(Color.WHITE, 0.42))
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(name_lbl)
 
@@ -270,7 +277,7 @@ func _make_item_card(it: Dictionary) -> PanelContainer:
 	qty_lbl.name = "RewardItemQty"
 	qty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	qty_lbl.text = "×%d" % maxi(1, int(it.get("quantity", 1)))
-	qty_lbl.add_theme_font_size_override("font_size", 6)
+	qty_lbl.add_theme_font_size_override("font_size", 12)
 	qty_lbl.add_theme_color_override("font_color", Color(0.96, 0.94, 0.86, 0.98))
 	qty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(qty_lbl)
@@ -278,6 +285,7 @@ func _make_item_card(it: Dictionary) -> PanelContainer:
 	if rarity == "unique":
 		var breath: Panel = UiThemeFactory.make_unique_breath_overlay()
 		card.add_child(breath)
+		card.move_child(breath, 0)
 		_unique_overlays.append(breath)
 	return card
 

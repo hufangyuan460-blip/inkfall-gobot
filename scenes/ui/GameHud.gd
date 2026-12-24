@@ -9,9 +9,9 @@ class_name GameHud
 
 const HUD_VIEW_SIZE: Vector2 = Vector2(480.0, 270.0)
 const STATUS_DOCK_POS: Vector2 = Vector2(4.0, 4.0)
-const STATUS_DOCK_SIZE: Vector2 = Vector2(136.0, 46.0)
+const STATUS_DOCK_SIZE: Vector2 = Vector2(136.0, 49.0)
 const RESOURCE_STRIP_POS: Vector2 = Vector2(372.0, 60.0)
-const RESOURCE_STRIP_SIZE: Vector2 = Vector2(104.0, 14.0)
+const RESOURCE_STRIP_SIZE: Vector2 = Vector2(104.0, 19.0)
 const GOURD_SLOT_POS: Vector2 = Vector2(4.0, 236.0)
 const GOURD_SLOT_SIZE: Vector2 = Vector2(30.0, 30.0)
 const SKILL_SLOT_SIZE: float = 28.0
@@ -211,7 +211,8 @@ func set_room_info(room_name: String, is_hub: bool) -> void:
 	_room_full_name = room_name
 	if _room_label != null:
 		# V9.2 紧凑地区副字：仅显示厅/景短名（如 绝迹石阶 / 外山牌楼），禁止大号浮空字
-		_room_label.text = _short_region_name(room_name)
+		_room_label.tooltip_text = room_name
+		_room_label.text = MiniMapWidget.compact_room_name(room_name)
 	if not DataLoader.is_prologue_room(GameState.current_room_id):
 		_hide_prologue_guide()
 
@@ -456,7 +457,7 @@ func _build_hud() -> void:
 	_level_label.size = Vector2(24.0, 24.0)
 	_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_level_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_level_label.add_theme_font_size_override("font_size", 9)
+	_level_label.add_theme_font_size_override("font_size", 12)
 	_level_label.add_theme_color_override("font_color", Color(0.98, 0.94, 0.82, 1.0))
 	_level_label.add_theme_color_override("font_outline_color", Color(0.04, 0.05, 0.06, 0.96))
 	_level_label.add_theme_constant_override("outline_size", 1)
@@ -492,15 +493,15 @@ func _build_hud() -> void:
 
 	_hp_label = Label.new()
 	_hp_label.name = "HpLabel"
-	_hp_label.position = Vector2(56.0, 7.0)
-	_hp_label.size = Vector2(72.0, 8.0)
+	_hp_label.position = Vector2(66.0, 32.0)
+	_hp_label.size = Vector2(64.0, 13.0)
 	_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_hp_label.clip_text = true
-	_hp_label.add_theme_font_size_override("font_size", 7)
+	_hp_label.add_theme_font_size_override("font_size", 12)
 	_hp_label.add_theme_color_override("font_color", Color(0.98, 0.94, 0.86, 0.98))
 	_hp_label.add_theme_color_override("font_outline_color", Color(0.04, 0.05, 0.06, 0.96))
-	_hp_label.add_theme_constant_override("outline_size", 1)
+	_hp_label.add_theme_constant_override("outline_size", 0)
 	_hp_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_dock.add_child(_hp_label)
 
@@ -542,7 +543,7 @@ func _build_hud() -> void:
 	# 最底边纤细经验线
 	var xp_bg: ColorRect = ColorRect.new()
 	xp_bg.name = "XpBack"
-	xp_bg.position = Vector2(32.0, 29.5)
+	xp_bg.position = Vector2(32, 29)
 	xp_bg.size = Vector2(HP_BAR_W, 1.6)
 	xp_bg.color = Color(0.040, 0.050, 0.062, 0.82)
 	xp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -550,7 +551,7 @@ func _build_hud() -> void:
 
 	_xp_fill = ColorRect.new()
 	_xp_fill.name = "XpFill"
-	_xp_fill.position = Vector2(32.5, 29.8)
+	_xp_fill.position = Vector2(32, 29)
 	_xp_fill.size = Vector2(0.0, 1.0)
 	_xp_fill.color = Color(0.95, 0.78, 0.38, 0.98)
 	_xp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -559,13 +560,18 @@ func _build_hud() -> void:
 	# 地区名淡墨副字贴框底左下（禁止大号浮空字）
 	_room_label = Label.new()
 	_room_label.name = "RoomSubLabel"
-	_room_label.position = Vector2(5.0, 33.0)
-	_room_label.size = Vector2(126.0, 9.0)
+	_room_label.position = Vector2(5.0, 32.0)
+	_room_label.size = Vector2(60.0, 13.0)
 	_room_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_room_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_room_label.clip_text = true
 	_room_label.add_theme_font_size_override("font_size", 7)
-	_room_label.add_theme_color_override("font_color", Color(0.83, 0.78, 0.66, 0.94))
+	# The legacy compact theme has a seven-point subtitle. Use a native
+	# bitmap strike here, and measure its rendered bounds independently.
+	_room_label.label_settings = LabelSettings.new()
+	_room_label.label_settings.font = _status_dock.get_theme_default_font()
+	_room_label.label_settings.font_size = 12
+	_room_label.label_settings.font_color = Color("e1c997")
 	_room_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_dock.add_child(_room_label)
 
@@ -587,7 +593,7 @@ func _build_hud() -> void:
 
 	_lore_icon = TextureRect.new()
 	_lore_icon.name = "LoreIcon"
-	_lore_icon.position = Vector2(3.0, 2.0)
+	_lore_icon.position = Vector2(2, 4)
 	_lore_icon.size = Vector2(10.0, 10.0)
 	_lore_icon.texture = IconLibrary.get_scroll_icon()
 	_lore_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -599,17 +605,17 @@ func _build_hud() -> void:
 
 	_lore_label = Label.new()
 	_lore_label.name = "LoreCount"
-	_lore_label.position = Vector2(13.0, 2.0)
-	_lore_label.size = Vector2(21.0, 10.0)
+	_lore_label.position = Vector2(12, 3)
+	_lore_label.size = Vector2(20, 13)
 	_lore_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_lore_label.clip_text = true
-	_lore_label.add_theme_font_size_override("font_size", 6)
+	_lore_label.add_theme_font_size_override("font_size", 12)
 	_lore_label.add_theme_color_override("font_color", Color(0.92, 0.84, 0.66, 0.96))
 	_lore_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_resource_strip.add_child(_lore_label)
 
 	var sep1: ColorRect = ColorRect.new()
-	sep1.position = Vector2(35.0, 3.0)
+	sep1.position = Vector2(31, 5)
 	sep1.size = Vector2(1.0, 8.0)
 	sep1.color = Color(0.62, 0.50, 0.30, 0.40)
 	sep1.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -617,7 +623,7 @@ func _build_hud() -> void:
 
 	_loot_icon = TextureRect.new()
 	_loot_icon.name = "LootIcon"
-	_loot_icon.position = Vector2(38.0, 2.0)
+	_loot_icon.position = Vector2(32, 4)
 	_loot_icon.size = Vector2(10.0, 10.0)
 	_loot_icon.texture = IconLibrary.get_gear_icon("icon_waist_tag")
 	_loot_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -629,17 +635,17 @@ func _build_hud() -> void:
 
 	_loot_label = Label.new()
 	_loot_label.name = "LootCount"
-	_loot_label.position = Vector2(48.0, 2.0)
-	_loot_label.size = Vector2(20.0, 10.0)
+	_loot_label.position = Vector2(43, 3)
+	_loot_label.size = Vector2(21, 13)
 	_loot_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_loot_label.clip_text = true
-	_loot_label.add_theme_font_size_override("font_size", 6)
+	_loot_label.add_theme_font_size_override("font_size", 12)
 	_loot_label.add_theme_color_override("font_color", Color(0.88, 0.86, 0.78, 0.95))
 	_loot_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_resource_strip.add_child(_loot_label)
 
 	var sep2: ColorRect = ColorRect.new()
-	sep2.position = Vector2(69.0, 3.0)
+	sep2.position = Vector2(61, 5)
 	sep2.size = Vector2(1.0, 8.0)
 	sep2.color = Color(0.62, 0.50, 0.30, 0.40)
 	sep2.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -647,31 +653,31 @@ func _build_hud() -> void:
 
 	_mute_icon = SpeakerGlyph.new()
 	_mute_icon.name = "MuteIcon"
-	_mute_icon.position = Vector2(71.0, 2.0)
+	_mute_icon.position = Vector2(62, 4)
 	_mute_icon.size = Vector2(10.0, 10.0)
 	_mute_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_resource_strip.add_child(_mute_icon)
 
 	_mute_label = Label.new()
 	_mute_label.name = "MuteCount"
-	_mute_label.position = Vector2(80.0, 2.0)
-	_mute_label.size = Vector2(9.0, 10.0)
+	_mute_label.position = Vector2(70, 3)
+	_mute_label.size = Vector2(9, 13)
 	_mute_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_mute_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_mute_label.text = "M"
-	_mute_label.add_theme_font_size_override("font_size", 5)
+	_mute_label.add_theme_font_size_override("font_size", 10)
 	_mute_label.add_theme_color_override("font_color", Color(0.70, 0.68, 0.60, 0.85))
 	_mute_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_resource_strip.add_child(_mute_label)
 
 	_difficulty_label = Label.new()
 	_difficulty_label.name = "DifficultyBadge"
-	_difficulty_label.position = Vector2(89.0, 2.0)
-	_difficulty_label.size = Vector2(13.0, 10.0)
+	_difficulty_label.position = Vector2(77, 3)
+	_difficulty_label.size = Vector2(24, 13)
 	_difficulty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_difficulty_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_difficulty_label.clip_text = true
-	_difficulty_label.add_theme_font_size_override("font_size", 5)
+	_difficulty_label.add_theme_font_size_override("font_size", 12)
 	_resource_strip.add_child(_difficulty_label)
 
 	# ==================== 3. 左下单个紧凑古铜方槽：灯油葫芦（图标 + 左上小键帽 + 右下大号余量） ====================
@@ -699,11 +705,11 @@ func _build_hud() -> void:
 	_gourd_keycap_label = Label.new()
 	_gourd_keycap_label.name = "GourdKeycap"
 	_gourd_keycap_label.position = Vector2(1.0, 1.0)
-	_gourd_keycap_label.size = Vector2(12.0, 8.0)
+	_gourd_keycap_label.size = Vector2(12, 11)
 	_gourd_keycap_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_gourd_keycap_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_gourd_keycap_label.clip_text = true
-	_gourd_keycap_label.add_theme_font_size_override("font_size", 5)
+	_gourd_keycap_label.add_theme_font_size_override("font_size", 10)
 	_gourd_keycap_label.add_theme_color_override("font_color", Color(0.96, 0.84, 0.56, 0.98))
 	var ksb: StyleBoxFlat = StyleBoxFlat.new()
 	ksb.bg_color = Color(0.030, 0.040, 0.050, 0.86)
@@ -777,15 +783,19 @@ func _build_hud() -> void:
 
 		var slbl: Label = Label.new()
 		slbl.name = "SkillKeycap"
-		slbl.position = Vector2(0.0, 17.0)
-		slbl.size = Vector2(SKILL_SLOT_SIZE - 1.0, 10.0)
+		slbl.position = Vector2(0, 13)
+		slbl.size = Vector2(SKILL_SLOT_SIZE - 2, 13)
 		slbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		slbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		slbl.clip_text = true
 		slbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slbl.add_theme_font_size_override("font_size", 5)
 		slbl.add_theme_color_override("font_outline_color", Color(0.025, 0.032, 0.040, 0.98))
-		slbl.add_theme_constant_override("outline_size", 2)
+		slbl.label_settings = LabelSettings.new()
+		slbl.label_settings.font = badge.get_theme_default_font()
+		slbl.label_settings.font_size = 12
+		slbl.label_settings.outline_size = 2
+		slbl.label_settings.outline_color = Color("0d1016")
 		badge.add_child(slbl)
 		_skill_badges.append(badge)
 		_skill_labels.append(slbl)
@@ -803,7 +813,8 @@ func _build_hud() -> void:
 	_toast_label = Label.new()
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_toast_label.add_theme_font_size_override("font_size", 8)
+	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_toast_label.add_theme_font_size_override("font_size", 12)
 	_toast_label.add_theme_color_override("font_color", Color(0.95, 0.91, 0.82, 1.0))
 	_toast_panel.add_child(_toast_label)
 	root.add_child(_toast_panel)
@@ -820,7 +831,8 @@ func _build_hud() -> void:
 	_prologue_guide_label.name = "PrologueGuideLabel"
 	_prologue_guide_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_prologue_guide_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_prologue_guide_label.add_theme_font_size_override("font_size", 8)
+	_prologue_guide_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_prologue_guide_label.add_theme_font_size_override("font_size", 12)
 	_prologue_guide_label.add_theme_color_override("font_color", Color(1.0, 0.90, 0.66, 1.0))
 	_prologue_guide_panel.add_child(_prologue_guide_label)
 	root.add_child(_prologue_guide_panel)
@@ -857,17 +869,6 @@ func _set_skill_slot_state(index: int, state: String) -> void:
 		var badge: Control = _skill_badges[index]
 		if badge != null and is_instance_valid(badge):
 			badge.set_meta("slot_state", state)
-
-
-func _short_region_name(full: String) -> String:
-	var s: String = full.strip_edges()
-	if s.contains(" · "):
-		var parts: PackedStringArray = s.split(" · ")
-		s = parts[parts.size() - 1]
-	if s.contains("·"):
-		var sub: PackedStringArray = s.split("·")
-		s = sub[0]
-	return s.strip_edges()
 
 
 func set_minimap_blocker(provider: Callable) -> void:
@@ -912,7 +913,7 @@ func _build_pause_overlay() -> void:
 	var vbox: VBoxContainer = VBoxContainer.new()
 	vbox.name = "PauseVBox"
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vbox.add_theme_constant_override("separation", 3)
+	vbox.add_theme_constant_override("separation", 2)
 	_pause_scroll.add_child(vbox)
 	_pause_vbox = vbox
 	_pause_basic_controls.clear()
@@ -920,7 +921,7 @@ func _build_pause_overlay() -> void:
 	var title: Label = Label.new()
 	title.text = "暂 停 · 设 置"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 11)
+	title.add_theme_font_size_override("font_size", 12)
 	vbox.add_child(title)
 
 	# V7.3 设置页签：基础设置 | 按键设置（LB/RB 切页签）
@@ -936,7 +937,7 @@ func _build_pause_overlay() -> void:
 		tbtn.text = str(pair[1])
 		tbtn.custom_minimum_size = Vector2(0.0, 16.0)
 		tbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tbtn.add_theme_font_size_override("font_size", 8)
+		tbtn.add_theme_font_size_override("font_size", 12)
 		tbtn.focus_mode = Control.FOCUS_ALL
 		var captured_tid: String = tid
 		tbtn.pressed.connect(func() -> void: _on_settings_tab_pressed(captured_tid))
@@ -954,7 +955,7 @@ func _build_pause_overlay() -> void:
 	diff_box.add_child(dvc)
 	var dlbl: Label = Label.new()
 	dlbl.text = "难度（四档 · 战斗中锁定）"
-	dlbl.add_theme_font_size_override("font_size", 7)
+	dlbl.add_theme_font_size_override("font_size", 12)
 	dlbl.add_theme_color_override("font_color", Color(0.84, 0.63, 0.30, 1.0))
 	dvc.add_child(dlbl)
 	var drow: HBoxContainer = HBoxContainer.new()
@@ -969,7 +970,7 @@ func _build_pause_overlay() -> void:
 		dbtn.text = str(def.get("name", did))
 		dbtn.custom_minimum_size = Vector2(46.0, 17.0)
 		dbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		dbtn.add_theme_font_size_override("font_size", 7)
+		dbtn.add_theme_font_size_override("font_size", 12)
 		dbtn.focus_mode = Control.FOCUS_ALL
 		dbtn.tooltip_text = str(def.get("subtitle", ""))
 		dbtn.pressed.connect(func() -> void:
@@ -979,14 +980,15 @@ func _build_pause_overlay() -> void:
 		_pause_diff_buttons[did] = dbtn
 	_pause_diff_desc = Label.new()
 	_pause_diff_desc.name = "PauseDifficultyDesc"
-	_pause_diff_desc.add_theme_font_size_override("font_size", 7)
+	_pause_diff_desc.add_theme_font_size_override("font_size", 12)
 	_pause_diff_desc.add_theme_color_override("font_color", Color(0.78, 0.84, 0.84, 0.92))
 	_pause_diff_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pause_diff_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dvc.add_child(_pause_diff_desc)
 	_pause_diff_hint = Label.new()
 	_pause_diff_hint.name = "PauseDifficultyHint"
-	_pause_diff_hint.add_theme_font_size_override("font_size", 7)
+	_pause_diff_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_pause_diff_hint.add_theme_font_size_override("font_size", 12)
 	_pause_diff_hint.add_theme_color_override("font_color", Color(0.92, 0.42, 0.30, 0.96))
 	_pause_diff_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pause_diff_hint.text = ""
@@ -1003,38 +1005,49 @@ func _build_pause_overlay() -> void:
 
 	_pause_boss_save_hint = Label.new()
 	_pause_boss_save_hint.name = "PauseBossSaveHint"
-	_pause_boss_save_hint.add_theme_font_size_override("font_size", 7)
+	_pause_boss_save_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_pause_boss_save_hint.add_theme_font_size_override("font_size", 12)
 	_pause_boss_save_hint.add_theme_color_override("font_color", Color(0.92, 0.42, 0.30, 0.98))
 	_pause_boss_save_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_pause_boss_save_hint.visible = false
 	vbox.add_child(_pause_boss_save_hint)
 	_pause_basic_controls.append(_pause_boss_save_hint)
 
+	var save_row := HBoxContainer.new()
+	var travel_row := HBoxContainer.new()
+	_pause_basic_controls.append(save_row)
+	_pause_basic_controls.append(travel_row)
+	vbox.add_child(save_row)
 	_btn_pause_save = Button.new()
+	_btn_pause_save.add_theme_font_size_override("font_size", 12)
 	_btn_pause_save.name = "BtnSaveMenu"
 	_btn_pause_save.text = "存档 / 读档"
 	_btn_pause_save.focus_mode = Control.FOCUS_ALL
 	_btn_pause_save.pressed.connect(_on_pause_save_menu_pressed)
-	vbox.add_child(_btn_pause_save)
-	_pause_basic_controls.append(_btn_pause_save)
+	_btn_pause_save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	save_row.add_child(_btn_pause_save)
 
 	_btn_pause_quick_save = Button.new()
+	_btn_pause_quick_save.add_theme_font_size_override("font_size", 12)
 	_btn_pause_quick_save.name = "BtnQuickSave"
 	_btn_pause_quick_save.text = "落灯存档（当前槽位）"
 	_btn_pause_quick_save.focus_mode = Control.FOCUS_ALL
 	_btn_pause_quick_save.pressed.connect(_on_pause_quick_save_pressed)
-	vbox.add_child(_btn_pause_quick_save)
-	_pause_basic_controls.append(_btn_pause_quick_save)
+	_btn_pause_quick_save.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	save_row.add_child(_btn_pause_quick_save)
 
+	vbox.add_child(travel_row)
 	var btn_resume: Button = Button.new()
+	btn_resume.add_theme_font_size_override("font_size", 12)
 	btn_resume.name = "BtnResume"
 	btn_resume.text = "继续修行"
 	btn_resume.focus_mode = Control.FOCUS_ALL
 	btn_resume.pressed.connect(toggle_pause)
-	vbox.add_child(btn_resume)
-	_pause_basic_controls.append(btn_resume)
+	btn_resume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	travel_row.add_child(btn_resume)
 
 	var btn_hub: Button = Button.new()
+	btn_hub.add_theme_font_size_override("font_size", 12)
 	btn_hub.text = "归返栖云观"
 	btn_hub.focus_mode = Control.FOCUS_ALL
 	btn_hub.pressed.connect(func() -> void:
@@ -1043,10 +1056,11 @@ func _build_pause_overlay() -> void:
 		if not _is_hub:
 			SceneRouter.go_to_hub("default")
 	)
-	vbox.add_child(btn_hub)
-	_pause_basic_controls.append(btn_hub)
+	btn_hub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	travel_row.add_child(btn_hub)
 
 	var btn_title: Button = Button.new()
+	btn_title.add_theme_font_size_override("font_size", 12)
 	btn_title.text = "返回标题"
 	btn_title.focus_mode = Control.FOCUS_ALL
 	btn_title.pressed.connect(func() -> void:
@@ -1054,8 +1068,8 @@ func _build_pause_overlay() -> void:
 			toggle_pause()
 		SceneRouter.go_to_title()
 	)
-	vbox.add_child(btn_title)
-	_pause_basic_controls.append(btn_title)
+	btn_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	travel_row.add_child(btn_title)
 
 	# 按键设置页签（与标题页设置共用同一组件）
 	_keybind_panel = KeybindSettingsPanel.new()
@@ -1080,8 +1094,8 @@ func _fit_pause_panel_to_viewport() -> void:
 	var show_basic: bool = (_settings_tab != "keybind")
 	var max_h: float = maxf(120.0, vp_size.y - 12.0)
 	var max_w: float = maxf(200.0, vp_size.x - 16.0)
-	var want_w: float = 228.0 if show_basic else 460.0
-	var want_h: float = 242.0 if show_basic else 248.0
+	var want_w: float = 346.0 if show_basic else 460.0
+	var want_h: float = 230.0 if show_basic else 248.0
 	var w: float = minf(want_w, max_w)
 	var h: float = minf(want_h, max_h)
 	_pause_panel.custom_minimum_size = Vector2(w, h)
@@ -1118,7 +1132,9 @@ func get_pause_bottom_buttons() -> Array[Button]:
 		if n is Button:
 			out.append(n as Button)
 	if _pause_vbox != null:
-		for c in _pause_vbox.get_children():
+		for c in _pause_vbox.find_children("*", "Button", true, false):
+			if c.name != "BtnResume" and c.text not in ["归返栖云观", "返回标题"]:
+				continue
 			if c is Button and not out.has(c as Button):
 				out.append(c as Button)
 	return out
@@ -1216,7 +1232,7 @@ func _add_slider_row(parent: VBoxContainer, label_text: String, initial_val: flo
 	var lbl: Label = Label.new()
 	lbl.text = label_text
 	lbl.custom_minimum_size = Vector2(36, 0)
-	lbl.add_theme_font_size_override("font_size", 8)
+	lbl.add_theme_font_size_override("font_size", 12)
 	row.add_child(lbl)
 
 	var slider: HSlider = HSlider.new()
@@ -1239,7 +1255,7 @@ func _on_hp_changed(cur: int, mx: int) -> void:
 		return
 	var ratio: float = clampf(float(cur) / float(maxi(1, mx)), 0.0, 1.0)
 	_set_meter(0, _hp_fill, roundf(BAR_FILL_W * ratio))
-	var shield_txt: String = (" +%d盾" % GameState.shield_hp) if GameState.shield_hp > 0 else ""
+	var shield_txt: String = ("+%d" % GameState.shield_hp) if GameState.shield_hp > 0 else ""
 	_hp_label.text = "%d/%d%s" % [cur, mx, shield_txt]
 
 
@@ -1296,7 +1312,7 @@ func _refresh_skill_badges() -> void:
 		if sid.is_empty():
 			_skill_badges[i].visible = true
 			_skill_labels[i].text = keycap
-			_skill_labels[i].add_theme_color_override("font_color", Color(0.46, 0.52, 0.56, 0.72))
+			_skill_labels[i].label_settings.font_color = Color(0.64, 0.70, 0.74, 0.92)
 			_skill_icons[i].visible = false
 			_set_skill_slot_state(i, "empty")
 			continue
@@ -1313,18 +1329,18 @@ func _refresh_skill_badges() -> void:
 		var no_ink: bool = ink_cost > 0.0 and GameState.ink_intent < ink_cost
 		if rem > 0.0:
 			_skill_labels[i].text = "%.1fs" % rem
-			_skill_labels[i].add_theme_color_override("font_color", Color(0.62, 0.72, 0.78, 0.92))
+			_skill_labels[i].label_settings.font_color = Color(0.62, 0.72, 0.78, 0.92)
 			_skill_icons[i].modulate = Color(0.34, 0.38, 0.42, 0.80)
 			_set_skill_slot_state(i, "cooldown")
 		elif no_ink:
 			_skill_labels[i].text = keycap
-			_skill_labels[i].add_theme_color_override("font_color", Color(0.72, 0.50, 0.44, 0.86))
+			_skill_labels[i].label_settings.font_color = Color(0.72, 0.50, 0.44, 0.86)
 			_skill_icons[i].modulate = Color(0.42, 0.46, 0.50, 0.78)
 			_set_skill_slot_state(i, "no_ink")
 		else:
 			_skill_labels[i].text = keycap
 			var col: Color = Color.from_string(str(sk.get("accent_hex", "#eae4d6")), Color(0.92, 0.89, 0.83))
-			_skill_labels[i].add_theme_color_override("font_color", col)
+			_skill_labels[i].label_settings.font_color = col
 			_skill_icons[i].modulate = Color(1.0, 1.0, 1.0, 1.0)
 			_set_skill_slot_state(i, "ready")
 

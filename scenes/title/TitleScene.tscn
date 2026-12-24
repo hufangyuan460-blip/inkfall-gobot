@@ -63,7 +63,7 @@ horizontal_alignment = 1
 [node name="SubLabel" type="Label" parent="TitleBlock"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.79, 0.84, 0.84, 0.92)
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 12
 text = "一剑入墨渊 · 残灯照归途"
 horizontal_alignment = 1
 
@@ -122,11 +122,11 @@ layout_mode = 2
 
 [node name="VBox" type="VBoxContainer" parent="SettingsBackdrop/Center/Panel"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="Header" type="Label" parent="SettingsBackdrop/Center/Panel/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 12
 text = "音 量 设 置"
 horizontal_alignment = 1
 
@@ -134,8 +134,9 @@ horizontal_alignment = 1
 layout_mode = 2
 
 [node name="Lbl" type="Label" parent="SettingsBackdrop/Center/Panel/VBox/RowMaster"]
-custom_minimum_size = Vector2(36, 0)
+custom_minimum_size = Vector2(42, 0)
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
 text = "总音量"
 
 [node name="SliderMaster" type="HSlider" parent="SettingsBackdrop/Center/Panel/VBox/RowMaster"]
@@ -149,8 +150,9 @@ value = 0.9
 layout_mode = 2
 
 [node name="Lbl" type="Label" parent="SettingsBackdrop/Center/Panel/VBox/RowBgm"]
-custom_minimum_size = Vector2(36, 0)
+custom_minimum_size = Vector2(42, 0)
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
 text = "音 乐"
 
 [node name="SliderBgm" type="HSlider" parent="SettingsBackdrop/Center/Panel/VBox/RowBgm"]
@@ -164,8 +166,9 @@ value = 0.42
 layout_mode = 2
 
 [node name="Lbl" type="Label" parent="SettingsBackdrop/Center/Panel/VBox/RowSfx"]
-custom_minimum_size = Vector2(36, 0)
+custom_minimum_size = Vector2(42, 0)
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
 text = "音 效"
 
 [node name="SliderSfx" type="HSlider" parent="SettingsBackdrop/Center/Panel/VBox/RowSfx"]
@@ -177,4 +180,5 @@ value = 0.92
 
 [node name="BtnClose" type="Button" parent="SettingsBackdrop/Center/Panel/VBox"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 12
 text = "确 定"

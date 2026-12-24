@@ -3,7 +3,7 @@ class_name InventoryPanel
 ## 《墨劫》行囊与装备面板（Tab / I / B 打开，打开时自动暂停游戏）：
 ## - 70/20/10 暗黑水墨配色（深墨灰底、宣纸白字、冷青灰边、琥珀/朱砂金点缀）；
 ## - 左侧：纸娃娃预览 + 兵刃/法袍/2~6饰品槽（支持点击卸下与拖拽穿戴）+ 4项核心属性；
-## - 右侧：4分类页签（装备/匣钥·消耗/素材·墨晶/图纸·遗物）+ 6×5 网格（稀有度边框/精通朱砂印/锁定图标）
+## - 右侧：4分类页签（装备/匣钥消耗/素材墨晶/图纸遗物）+ 6×5 网格（稀有度边框/精通朱砂印/锁定图标）
 ##   + 悬停红绿属性对比 + 右键装备或开箱 + 整理/一键分解凡品/锁定。
 
 signal panel_opened()
@@ -66,22 +66,20 @@ class EquipSlotWidget extends PanelContainer:
 
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_theme_constant_override("separation", 2)
+		row.add_theme_constant_override("separation", 6)
 		add_child(row)
-		var vbox: VBoxContainer = VBoxContainer.new()
-		vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vbox.add_theme_constant_override("separation", 0)
-		row.add_child(vbox)
-
+		# One line per slot. Mastery and upgrade values live with the full
+		# comparison in the inspector, so the name never competes for space.
+		var accessory := slot_key.begins_with("trinket_")
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		_badge = Label.new()
 		_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_badge.add_theme_font_size_override("font_size", 6)
+		_badge.add_theme_font_size_override("font_size", 12)
 		_badge.add_theme_color_override("font_color", Color(0.62, 0.72, 0.75, 0.90))
-		_badge.clip_text = true
-		_badge.text = slot_title
-		vbox.add_child(_badge)
+		_badge.clip_text = false
+		_badge.text = str(int(slot_key.trim_prefix("trinket_")) + 1) if accessory else slot_title
+		row.add_child(_badge)
 
 		_icon = TextureRect.new()
 		_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -91,18 +89,19 @@ class EquipSlotWidget extends PanelContainer:
 		_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		_icon.visible = false
 		row.add_child(_icon)
-		row.move_child(_icon,0)
+		_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 		_label = Label.new()
 		_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_label.clip_text = true
-		_label.add_theme_font_size_override("font_size", 7)
-		vbox.add_child(_label)
+		_label.clip_text = false
+		_label.add_theme_font_size_override("font_size", 12)
+		row.add_child(_label)
 
 		_unique_overlay = UiThemeFactory.make_unique_breath_overlay()
 		_unique_overlay.visible = false
 		add_child(_unique_overlay)
+		move_child(_unique_overlay, 0)
 
 		mouse_entered.connect(func() -> void:
 			if on_hovered.is_valid():
@@ -123,9 +122,13 @@ class EquipSlotWidget extends PanelContainer:
 		_last_unlocked = is_unlocked
 		set_meta("ink_ui_skin", UiThemeFactory.SKIN_ID)
 		var sb: StyleBox = UiThemeFactory.make_cell_style(has_focus(), unlocked and not inst.is_empty())
+		var accessory := slot_key.begins_with("trinket_")
+		_label.visible = true
+		tooltip_text = slot_title
 		if not unlocked:
-			_label.text = "灵盘解锁"
-			_label.add_theme_color_override("font_color", Color(0.42, 0.48, 0.52, 0.80))
+			_label.text = "锁"
+			tooltip_text += " · 灵盘解锁"
+			_label.add_theme_color_override("font_color", Color(0.65, 0.70, 0.72, 0.95))
 			if _icon != null: _icon.visible = false
 			if _unique_overlay != null: _unique_overlay.visible = false
 			set_meta("rarity", "common")
@@ -144,21 +147,19 @@ class EquipSlotWidget extends PanelContainer:
 			set_meta("rarity", rarity)
 			set_meta("border_px", UiThemeFactory.FOCUS_BORDER_PX if has_focus() else UiThemeFactory.RARITY_BORDER_PX)
 			var mastered: bool = MasterySystem.is_item_mastered(iid)
-			var short_name: String = UiThemeFactory.display_name(def.get("name"), "无名物").left(4)
+			var short_name: String = UiThemeFactory.display_name(def.get("name"), "无名物")
 			var enh_lvl: int = int(inst.get("enhance_level", 0))
 			if _icon != null:
 				var ic: Texture2D = IconLibrary.get_item_icon(iid)
 				_icon.texture = ic
-				_icon.visible = ic != null
+				_icon.visible = accessory and ic != null
 				_icon.modulate = Color(1.0, 1.0, 1.0, 1.0)
-			_label.text = ("%s +%d" % [short_name, enh_lvl]) if enh_lvl > 0 else short_name
-			if mastered:
-				_badge.text = "%s [精]" % slot_title
-				_badge.add_theme_color_override("font_color", Color(0.90, 0.36, 0.28, 1.0))
-			else:
-				_badge.text = "%s %d%%" % [slot_title, int(round(MasterySystem.get_mastery_ratio(iid) * 100.0))]
-				_badge.add_theme_color_override("font_color", Color(0.68, 0.76, 0.78, 0.90))
-			_label.add_theme_color_override("font_color", rcol)
+			_label.text = short_name if not accessory else "饰"
+			_label.visible = not _icon.visible
+			var mastery := "已精通" if mastered else "精通 %d%%" % int(round(MasterySystem.get_mastery_ratio(iid) * 100.0))
+			tooltip_text = "%s · %s +%d · %s" % [slot_title, short_name, enh_lvl, mastery]
+			_badge.add_theme_color_override("font_color", Color("ec916d") if mastered else Color("bccbd2"))
+			_label.add_theme_color_override("font_color", rcol.lerp(Color.WHITE, 0.24))
 			if _unique_overlay != null:
 				_unique_overlay.visible = rarity == "unique"
 		if sb is StyleBoxFlat:
@@ -256,7 +257,7 @@ class BagGridCell extends PanelContainer:
 		on_hover = p_hover
 		on_accept = p_accept
 		on_focus = p_focus
-		custom_minimum_size = Vector2(42.0, 22.0)
+		custom_minimum_size = Vector2(41.0, 18.0)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		focus_mode = Control.FOCUS_ALL
 		set_process(true)
@@ -267,14 +268,14 @@ class BagGridCell extends PanelContainer:
 		add_child(overlay)
 
 		# 统一暗底图标板：压暗不同来源图标的背景方块感，真实像素图标叠在上层
-		_icon_plate = UiThemeFactory.make_icon_plate(Vector2(22.0, 20.0))
+		_icon_plate = UiThemeFactory.make_icon_plate(Vector2(20.0, 16.0))
 		_icon_plate.position = Vector2(9.0, 0.0)
 		overlay.add_child(_icon_plate)
 
 		_icon = TextureRect.new()
 		_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_icon.position = Vector2(10.0, 1.0)
-		_icon.size = Vector2(20.0, 18.0)
+		_icon.size = Vector2(18.0, 14.0)
 		_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		_icon.visible = false
@@ -286,15 +287,16 @@ class BagGridCell extends PanelContainer:
 		_main_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_main_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_main_label.clip_text = true
-		_main_label.add_theme_font_size_override("font_size", 7)
+		_main_label.add_theme_font_size_override("font_size", 12)
 		overlay.add_child(_main_label)
 
 		_corner_label = Label.new()
 		_corner_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_corner_label.position = Vector2(6.0, -1.0)
-		_corner_label.size = Vector2(25.0, 10.0)
+		_corner_label.position = Vector2(0.0, 1.0)
+		_corner_label.size = Vector2(31.0, 13.0)
+		_corner_label.add_theme_constant_override("outline_size", 1)
 		_corner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		_corner_label.add_theme_font_size_override("font_size", 6)
+		_corner_label.add_theme_font_size_override("font_size", 12)
 		overlay.add_child(_corner_label)
 
 		_lock_badge = LockBadge.new()
@@ -307,10 +309,11 @@ class BagGridCell extends PanelContainer:
 		_unique_overlay = UiThemeFactory.make_unique_breath_overlay()
 		_unique_overlay.visible = false
 		add_child(_unique_overlay)
+		move_child(_unique_overlay, 0)
 
 		_mastery_bar = ColorRect.new()
 		_mastery_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_mastery_bar.position = Vector2(1.0, 18.0)
+		_mastery_bar.position = Vector2(1.0, 16.0)
 		_mastery_bar.size = Vector2(0.0, 2.0)
 		_mastery_bar.visible = false
 		overlay.add_child(_mastery_bar)
@@ -367,6 +370,7 @@ class BagGridCell extends PanelContainer:
 			_icon_plate.visible = true
 		if item_icon != null:
 			_icon.texture = item_icon
+			UiThemeFactory.fit_item_icon(_icon, Rect2(10, 1, 18, 14))
 			_icon.visible = true
 			_icon.modulate = Color(1.0, 1.0, 1.0, 1.0)
 			_main_label.text = ""
@@ -441,7 +445,7 @@ class BagGridCell extends PanelContainer:
 		var preview: Label = Label.new()
 		var def: Dictionary = entry.get("def", {}) as Dictionary
 		preview.text = "◈ %s" % str(def.get("name", ""))
-		preview.add_theme_font_size_override("font_size", 8)
+		preview.add_theme_font_size_override("font_size", 12)
 		preview.add_theme_color_override("font_color", Color(0.95, 0.88, 0.68, 1.0))
 		set_drag_preview(preview)
 		return {"kind": "equipment", "uid": str(entry.get("uid", "")), "item_id": str(entry.get("item_id", ""))}
@@ -457,6 +461,7 @@ var _stats_label: Label
 var _potential_row: HBoxContainer
 var _potential_buttons: Dictionary = {}
 var _inspector_rtl: RichTextLabel
+var _detail_stick_held := false
 var _doll_tex: TextureRect
 var _seal_icon: TextureRect
 var _btn_lock: Button
@@ -484,6 +489,20 @@ func _ready() -> void:
 
 func _input(event: InputEvent) -> void:
 	if not is_open():
+		return
+	var page := 0
+	if event is InputEventKey and event.pressed and event.keycode in [KEY_PAGEUP, KEY_PAGEDOWN]:
+		page = 1 if event.keycode == KEY_PAGEDOWN else -1
+	elif event is InputEventJoypadMotion and event.axis == JOY_AXIS_RIGHT_Y:
+		if absf(event.axis_value) < 0.35:
+			_detail_stick_held = false
+		elif not _detail_stick_held and absf(event.axis_value) > 0.65:
+			_detail_stick_held = true
+			page = 1 if event.axis_value > 0 else -1
+	if page != 0 and not _action_menu_open:
+		var scroll := _inspector_rtl.get_v_scroll_bar()
+		scroll.value += page * maxf(15, scroll.page - 15)
+		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_cancel"):
 		if _action_menu_open:
@@ -581,6 +600,7 @@ func is_open() -> bool:
 
 
 func open_panel() -> void:
+	_detail_stick_held = false
 	if is_open():
 		return
 	_backdrop.visible = true
@@ -681,8 +701,8 @@ func _build_ui() -> void:
 
 	var frame: PanelContainer = PanelContainer.new()
 	frame.name = "InventoryFrame"
-	frame.position = Vector2(10.0, 4.0)
-	frame.size = Vector2(460.0, 262.0)
+	frame.position = Vector2(4.0, 3.0)
+	frame.size = Vector2(472.0, 264.0)
 	frame.add_theme_stylebox_override("panel", _make_box_style(COLOR_INK_BASE, COLOR_BORDER_COOL, 6.0))
 	UiThemeFactory.apply_panel(frame, "panel")
 	_backdrop.add_child(frame)
@@ -697,8 +717,8 @@ func _build_ui() -> void:
 	root_vbox.add_child(header)
 
 	var title: Label = Label.new()
-	title.text = "行 囊 · 器 匣"
-	title.add_theme_font_size_override("font_size", 10)
+	title.text = "行 囊"
+	title.add_theme_font_size_override("font_size", 12)
 	title.add_theme_color_override("font_color", COLOR_PAPER_WHITE)
 	header.add_child(title)
 
@@ -712,9 +732,9 @@ func _build_ui() -> void:
 	header.add_child(_seal_icon)
 
 	var sub: Label = Label.new()
-	sub.text = "左键选中 · 右键穿戴/开匣 · 拖拽入槽"
+	sub.text = "右键使用 · 拖拽穿戴 · 滚轮或右摇杆翻页"
 	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sub.add_theme_font_size_override("font_size", 7)
+	sub.add_theme_font_size_override("font_size", 12)
 	sub.add_theme_color_override("font_color", Color(0.64, 0.72, 0.75, 0.88))
 	header.add_child(sub)
 
@@ -722,7 +742,7 @@ func _build_ui() -> void:
 	btn_lore.name = "BtnLoreReview"
 	btn_lore.text = "残卷 %d/%d" % [GameState.get_collected_lore_count(), GameState.get_lore_total()]
 	btn_lore.custom_minimum_size = Vector2(64.0, 16.0)
-	btn_lore.add_theme_font_size_override("font_size", 7)
+	btn_lore.add_theme_font_size_override("font_size", 12)
 	btn_lore.focus_mode = Control.FOCUS_ALL
 	btn_lore.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", 0.04)
@@ -733,7 +753,7 @@ func _build_ui() -> void:
 	var btn_close: Button = Button.new()
 	btn_close.text = "关闭 [Tab]"
 	btn_close.custom_minimum_size = Vector2(54.0, 16.0)
-	btn_close.add_theme_font_size_override("font_size", 7)
+	btn_close.add_theme_font_size_override("font_size", 12)
 	btn_close.focus_mode = Control.FOCUS_ALL
 	btn_close.pressed.connect(close_panel)
 	header.add_child(btn_close)
@@ -746,7 +766,7 @@ func _build_ui() -> void:
 
 	# ---- 左栏：纸娃娃 + 装备槽 + 核心 4 属性 ----
 	var left_panel: PanelContainer = PanelContainer.new()
-	left_panel.custom_minimum_size = Vector2(158.0, 0.0)
+	left_panel.custom_minimum_size = Vector2(170.0, 0.0)
 	UiThemeFactory.apply_panel(left_panel, "inset")
 	body.add_child(left_panel)
 
@@ -764,13 +784,13 @@ func _build_ui() -> void:
 	doll_row.add_child(left_slots_v)
 
 	var wpn_slot: EquipSlotWidget = EquipSlotWidget.new()
-	wpn_slot.custom_minimum_size = Vector2(64.0, 20.0)
+	wpn_slot.custom_minimum_size = Vector2(102.0, 20.0)
 	wpn_slot.setup("weapon", "兵刃", _on_equip_slot_clicked, _on_equip_slot_hovered, _on_equip_slot_dropped)
 	left_slots_v.add_child(wpn_slot)
 	_equip_slots["weapon"] = wpn_slot
 
 	var arm_slot: EquipSlotWidget = EquipSlotWidget.new()
-	arm_slot.custom_minimum_size = Vector2(64.0, 20.0)
+	arm_slot.custom_minimum_size = Vector2(102.0, 20.0)
 	arm_slot.setup("armor", "法袍", _on_equip_slot_clicked, _on_equip_slot_hovered, _on_equip_slot_dropped)
 	left_slots_v.add_child(arm_slot)
 	_equip_slots["armor"] = arm_slot
@@ -778,14 +798,14 @@ func _build_ui() -> void:
 	# V9.7 纸娃娃分层槽：靴子 / 头饰 / 披风
 	for extra_info in [["boots", "靴履"], ["head", "头饰"], ["cloak", "披风"]]:
 		var ex_slot: EquipSlotWidget = EquipSlotWidget.new()
-		ex_slot.custom_minimum_size = Vector2(64.0, 20.0)
+		ex_slot.custom_minimum_size = Vector2(102.0, 20.0)
 		ex_slot.setup(str(extra_info[0]), str(extra_info[1]), _on_equip_slot_clicked, _on_equip_slot_hovered, _on_equip_slot_dropped)
 		left_slots_v.add_child(ex_slot)
 		_equip_slots[str(extra_info[0])] = ex_slot
 
 	var doll_frame: PanelContainer = PanelContainer.new()
 	doll_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	doll_frame.custom_minimum_size = Vector2(74.0, 68.0)
+	doll_frame.custom_minimum_size = Vector2(52.0, 68.0)
 	UiThemeFactory.apply_panel(doll_frame, "inset")
 	doll_row.add_child(doll_frame)
 
@@ -806,7 +826,7 @@ func _build_ui() -> void:
 	for i in range(6):
 		var sk: String = "trinket_%d" % i
 		var slot_w: EquipSlotWidget = EquipSlotWidget.new()
-		slot_w.custom_minimum_size = Vector2(46.0, 20.0)
+		slot_w.custom_minimum_size = Vector2(50.0, 19.0)
 		slot_w.tooltip_text = "饰品槽 · 可由五墨灵盘拓至 6 槽"
 		slot_w.setup(sk, "饰品 %d" % (i + 1), _on_equip_slot_clicked, _on_equip_slot_hovered, _on_equip_slot_dropped)
 		trk_grid.add_child(slot_w)
@@ -819,13 +839,13 @@ func _build_ui() -> void:
 	lvbox.add_child(stat_box)
 
 	var stat_v: VBoxContainer = VBoxContainer.new()
-	stat_v.add_theme_constant_override("separation", 0)
+	stat_v.add_theme_constant_override("separation", 3)
 	stat_box.add_child(stat_v)
 
 	_stats_label = Label.new()
-	_stats_label.add_theme_font_size_override("font_size", 7)
+	_stats_label.add_theme_font_size_override("font_size", 12)
 	_stats_label.add_theme_color_override("font_color", COLOR_PAPER_WHITE)
-	_stats_label.add_theme_constant_override("line_spacing", -1)
+	_stats_label.add_theme_constant_override("line_spacing", 1)
 	stat_v.add_child(_stats_label)
 
 	_potential_row = HBoxContainer.new()
@@ -837,8 +857,8 @@ func _build_ui() -> void:
 		var pbtn: Button = Button.new()
 		pbtn.text = str(pair[1])
 		pbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pbtn.custom_minimum_size = Vector2(0.0, 14.0)
-		pbtn.add_theme_font_size_override("font_size", 6)
+		pbtn.custom_minimum_size = Vector2(0.0, 17.0)
+		pbtn.add_theme_font_size_override("font_size", 12)
 		pbtn.focus_mode = Control.FOCUS_ALL
 		pbtn.pressed.connect(func() -> void:
 			if GameState.allocate_potential(pk):
@@ -860,9 +880,9 @@ func _build_ui() -> void:
 
 	var tabs_meta: Array = [
 		[InventorySystem.TAB_EQUIPMENT, "装 备"],
-		[InventorySystem.TAB_CHEST_KEY, "匣钥·消耗"],
-		[InventorySystem.TAB_MATERIAL, "素材·墨晶"],
-		[InventorySystem.TAB_BLUEPRINT, "图纸·遗物"],
+		[InventorySystem.TAB_CHEST_KEY, "匣钥消耗"],
+		[InventorySystem.TAB_MATERIAL, "素材墨晶"],
+		[InventorySystem.TAB_BLUEPRINT, "图纸遗物"],
 	]
 	for t in tabs_meta:
 		var tid: String = str(t[0])
@@ -871,7 +891,7 @@ func _build_ui() -> void:
 		btn.text = str(t[1])
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(0.0, 17.0)
-		btn.add_theme_font_size_override("font_size", 7)
+		btn.add_theme_font_size_override("font_size", 12)
 		btn.focus_mode = Control.FOCUS_ALL
 		btn.pressed.connect(func() -> void:
 			_switch_tab(tid)
@@ -907,9 +927,11 @@ func _build_ui() -> void:
 
 	_inspector_rtl = RichTextLabel.new()
 	_inspector_rtl.bbcode_enabled = true
+	_inspector_rtl.add_theme_constant_override("line_separation", 2)
+	_inspector_rtl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_inspector_rtl.fit_content = false
 	_inspector_rtl.scroll_active = true
-	_inspector_rtl.add_theme_font_size_override("normal_font_size", 7)
+	_inspector_rtl.add_theme_font_size_override("normal_font_size", 12)
 	_inspector_rtl.add_theme_color_override("default_color", COLOR_PAPER_WHITE)
 	insp_panel.add_child(_inspector_rtl)
 
@@ -921,7 +943,7 @@ func _build_ui() -> void:
 	var btn_sort: Button = Button.new()
 	btn_sort.text = "整理"
 	btn_sort.custom_minimum_size = Vector2(44.0, 17.0)
-	btn_sort.add_theme_font_size_override("font_size", 7)
+	btn_sort.add_theme_font_size_override("font_size", 12)
 	btn_sort.focus_mode = Control.FOCUS_ALL
 	btn_sort.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", 0.04)
@@ -931,8 +953,8 @@ func _build_ui() -> void:
 
 	var btn_dismantle: Button = Button.new()
 	btn_dismantle.text = "一键分解凡品"
-	btn_dismantle.custom_minimum_size = Vector2(78.0, 17.0)
-	btn_dismantle.add_theme_font_size_override("font_size", 7)
+	btn_dismantle.custom_minimum_size = Vector2(84.0, 17.0)
+	btn_dismantle.add_theme_font_size_override("font_size", 12)
 	btn_dismantle.focus_mode = Control.FOCUS_ALL
 	btn_dismantle.pressed.connect(_on_dismantle_common_pressed)
 	actions.add_child(btn_dismantle)
@@ -940,7 +962,7 @@ func _build_ui() -> void:
 	_btn_lock = Button.new()
 	_btn_lock.text = "锁定"
 	_btn_lock.custom_minimum_size = Vector2(44.0, 17.0)
-	_btn_lock.add_theme_font_size_override("font_size", 7)
+	_btn_lock.add_theme_font_size_override("font_size", 12)
 	_btn_lock.focus_mode = Control.FOCUS_ALL
 	_btn_lock.pressed.connect(_on_toggle_lock_pressed)
 	actions.add_child(_btn_lock)
@@ -949,7 +971,7 @@ func _build_ui() -> void:
 	_btn_primary.text = "穿戴 / 开匣"
 	_btn_primary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_primary.custom_minimum_size = Vector2(72.0, 17.0)
-	_btn_primary.add_theme_font_size_override("font_size", 7)
+	_btn_primary.add_theme_font_size_override("font_size", 12)
 	_btn_primary.focus_mode = Control.FOCUS_ALL
 	_btn_primary.pressed.connect(_on_primary_action_pressed)
 	actions.add_child(_btn_primary)
@@ -1025,21 +1047,10 @@ func _refresh_all() -> void:
 	var st: Dictionary = GameState.computed_stats
 	var crit_pct: int = int(round((0.20 + float(st.get("crit_chance", 0.0))) * 100.0))
 	var crit_dmg_pct: int = int(round((1.65 + float(st.get("crit_damage", 0.0))) * 100.0))
-	_stats_label.text = "等级%d (潜能:%d)  攻+%d 防%d
-血%d/%d  暴%d%%/%d%%
-葫芦 %d/%d  残卷 %d/%d" % [
-		GameState.level,
-		GameState.potential_points,
-		int(st.get("attack", 0)),
-		int(st.get("defense", 0)),
-		GameState.current_hp,
-		GameState.max_hp,
-		crit_pct,
-		crit_dmg_pct,
-		GameState.gourd_charges,
-		GameState.gourd_max_charges,
-		GameState.get_collected_lore_count(),
-		GameState.get_lore_total(),
+	_stats_label.text = "等级%d  潜能%d  葫芦%d/%d\n攻+%d 防%d 血%d/%d\n暴击率%d%% 暴伤%d%%" % [
+		GameState.level, GameState.potential_points, GameState.gourd_charges, GameState.gourd_max_charges,
+		int(st.get("attack", 0)), int(st.get("defense", 0)), GameState.current_hp, GameState.max_hp,
+		crit_pct, crit_dmg_pct,
 	]
 	if _potential_row != null:
 		var has_pts: bool = GameState.potential_points > 0
@@ -1103,7 +1114,7 @@ func _update_action_buttons() -> void:
 		_btn_lock.disabled = true
 		var check: Dictionary = LootChestSystem.can_open_chest(iid)
 		_btn_primary.disabled = not bool(check.get("ok", false))
-		_btn_primary.text = "开启宝匣" if bool(check.get("ok", false)) else str(check.get("reason", "缺钥"))
+		_btn_primary.text = "开启宝匣" if bool(check.get("ok", false)) else "无法开启"
 	else:
 		_btn_lock.disabled = true
 		_btn_primary.disabled = true
@@ -1125,7 +1136,7 @@ func _get_weapon_detail_text(def: Dictionary) -> String:
 	if tpl.is_empty():
 		return ""
 	var steps: Array = tpl.get("combo_steps", []) as Array
-	return "武器种类：%s · 连击段数：%d 段 · 攻速：%s · 范围：%s" % [
+	return "武器种类：%s  连击段数：%d 段\n攻速：%s  范围：%s" % [
 		str(tpl.get("display_name", wt)), steps.size(), str(tpl.get("speed_tag", "")), str(tpl.get("range_tag", ""))]
 
 
@@ -1140,6 +1151,7 @@ func _rarity_badge_text(rarity: String) -> String:
 
 
 func _render_inspector(entry: Dictionary, from_equipped_slot: String = "") -> void:
+	_inspector_rtl.get_v_scroll_bar().value = 0
 	if entry.is_empty():
 		_inspector_rtl.text = "[color=#9ab0b6]此页签暂无物品。击杀墨妖或开启宝匣以获取战利品。[/color]"
 		return
@@ -1147,11 +1159,10 @@ func _render_inspector(entry: Dictionary, from_equipped_slot: String = "") -> vo
 	var iid: String = str(entry.get("item_id", ""))
 	var rarity: String = str(def.get("rarity", "common"))
 	var rcol: Color = InventorySystem.RARITY_COLORS.get(rarity, COLOR_PAPER_WHITE) as Color
-	var rhex: String = rcol.to_html(false)
-	var rlabel: String = str(InventorySystem.RARITY_LABELS.get(rarity, ""))
-	var line1: String = "[color=#%s]%s[/color] [color=#8ca2a8](%s)[/color]" % [rhex, UiThemeFactory.display_name(def.get("name"), "无名物"), rlabel]
+	var rhex: String = rcol.lerp(Color.WHITE, 0.30).to_html(false)
+	var line1: String = "[color=#%s]%s[/color]" % [rhex, UiThemeFactory.display_name(def.get("name"), "无名物")]
 	# V9 清晰品质亮框（5 阶精确色）+ 武器种类/连击段数/攻速/范围标签
-	line1 = "[color=#%s]【%s】[/color] " % [rhex, _rarity_badge_text(rarity)] + line1
+	line1 = "[color=#%s]【%s】[/color] " % [rcol.to_html(false), _rarity_badge_text(rarity)] + line1
 
 	if str(entry.get("kind", "")) == "equipment":
 		var uid: String = str(entry.get("uid", ""))
@@ -1162,7 +1173,7 @@ func _render_inspector(entry: Dictionary, from_equipped_slot: String = "") -> vo
 			var eq_inst: Dictionary = InventorySystem.get_equipped_instance(target_slot)
 			if not eq_inst.is_empty() and str(eq_inst.get("uid", "")) != uid:
 				var eq_def: Dictionary = DataLoader.get_item(str(eq_inst.get("item_id", "")))
-				line1 += "  [color=#9fb2b8]对比已穿戴「%s」[/color]" % str(eq_def.get("name", ""))
+				line1 += "\n[color=#b0c6cd]对比已穿戴「%s」[/color]" % UiThemeFactory.display_name(eq_def.get("name"), "无名物")
 		var mastered: bool = MasterySystem.is_item_mastered(iid)
 		var m_cur: int = MasterySystem.get_mastery_progress(iid)
 		var m_max: int = MasterySystem.get_mastery_max(iid)
@@ -1212,9 +1223,9 @@ func _render_inspector(entry: Dictionary, from_equipped_slot: String = "") -> vo
 			line1,
 			affix_tag,
 			weapon_line,
-			" · ".join(stat_parts),
+			"\n".join(stat_parts),
 			pas_txt,
-			epi.left(24),
+			epi,
 		]
 	else:
 		var desc: String = str(def.get("description", ""))
@@ -1301,8 +1312,8 @@ func _open_action_menu(entry: Dictionary, index: int) -> void:
 
 	_action_menu_panel = PanelContainer.new()
 	_action_menu_panel.name = "InventoryActionMenu"
-	_action_menu_panel.position = Vector2(318.0, 84.0)
-	_action_menu_panel.custom_minimum_size = Vector2(132.0, 0.0)
+	_action_menu_panel.position = Vector2(230.0, 54.0)
+	_action_menu_panel.custom_minimum_size = Vector2(226.0, 0.0)
 	_action_menu_panel.focus_mode = Control.FOCUS_NONE
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = Color(0.035, 0.050, 0.064, 0.98)
@@ -1336,9 +1347,9 @@ func _open_action_menu(entry: Dictionary, index: int) -> void:
 		info_lbl.text = weapon_info_line
 		info_lbl.custom_minimum_size = Vector2(122.0, 0.0)
 		info_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		info_lbl.add_theme_font_size_override("font_size", 6)
+		info_lbl.add_theme_font_size_override("font_size", 12)
 		var wrcol: Color = InventorySystem.RARITY_COLORS.get(str((entry.get("def", {}) as Dictionary).get("rarity", "common")), COLOR_PAPER_WHITE) as Color
-		info_lbl.add_theme_color_override("font_color", wrcol)
+		info_lbl.add_theme_color_override("font_color", wrcol.lerp(Color.WHITE, 0.3))
 		vb.add_child(info_lbl)
 		menu_extra_h = 22.0
 	var specs: Array = []
@@ -1371,7 +1382,7 @@ func _open_action_menu(entry: Dictionary, index: int) -> void:
 		btn.text = str(sp[1])
 		btn.disabled = not bool(sp[2])
 		btn.custom_minimum_size = Vector2(122.0, 14.0)
-		btn.add_theme_font_size_override("font_size", 7)
+		btn.add_theme_font_size_override("font_size", 12)
 		btn.focus_mode = Control.FOCUS_ALL
 		UiThemeFactory.apply_button(btn, "tab")
 		var focus_sb: StyleBoxFlat = StyleBoxFlat.new()
@@ -1389,8 +1400,8 @@ func _open_action_menu(entry: Dictionary, index: int) -> void:
 		_action_menu_order.append(key)
 		if first_enabled == null and not btn.disabled:
 			first_enabled = btn
-	_action_menu_panel.size = Vector2(132.0, float(specs.size()) * 16.0 + 8.0 + menu_extra_h)
-	_action_menu_panel.position = Vector2(320.0, clampf(84.0, 12.0, 152.0 - _action_menu_panel.size.y))
+	_action_menu_panel.size = Vector2(226.0, float(specs.size()) * 16.0 + 8.0 + menu_extra_h)
+	_action_menu_panel.position = Vector2(230, 54)
 	if first_enabled != null:
 		first_enabled.grab_focus()
 

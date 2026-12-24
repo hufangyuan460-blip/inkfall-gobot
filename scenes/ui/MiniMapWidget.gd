@@ -10,12 +10,12 @@ class_name MiniMapWidget
 ## V9.2 贴边右上角（x=480-4-104=372, y=4），其正下方 y=60 紧贴紧凑资源小条
 const PANEL_POS: Vector2 = Vector2(372.0, 4.0)
 const PANEL_SIZE: Vector2 = Vector2(104.0, 54.0)
-const HEADER_H: float = 11.0
-const LAMP_ROW_Y: float = 16.0
-const NODE_TOP_Y: float = 22.0
+const HEADER_H: float = 16.0
+const LAMP_ROW_Y: float = 21.0
+const NODE_TOP_Y: float = 26.0
 const NODE_W: float = 16.0
-const NODE_H: float = 12.0
-const WARP_ROW_Y: float = 41.0
+const NODE_H: float = 10.0
+const WARP_ROW_Y: float = 42.0
 const LINK_Y: float = 46.5
 
 const COL_WASH: Color = Color(0.030, 0.040, 0.050, 0.34)
@@ -246,9 +246,9 @@ func _draw_map() -> void:
 	if font != null:
 		var ch_short: String = _chapter_short_name(GameState.current_chapter_id)
 		var room_short: String = _room_short_name(GameState.current_room_id)
-		c.draw_string(font, Vector2(5.0, 9.5), ch_short, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 6, COL_TEXT_BRONZE)
-		var rw: float = font.get_string_size(room_short, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 6).x
-		c.draw_string(font, Vector2(PANEL_SIZE.x - 5.0 - rw, 9.5), room_short, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 6, COL_TEXT_PAPER)
+		c.draw_string(font, Vector2(5.0, 13), ch_short, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, COL_TEXT_BRONZE)
+		var rw: float = font.get_string_size(room_short, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12).x
+		c.draw_string(font, Vector2(PANEL_SIZE.x - 5.0 - rw, 13), room_short, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, COL_TEXT_PAPER)
 	c.draw_line(Vector2(4.0, HEADER_H), Vector2(PANEL_SIZE.x - 4.0, HEADER_H), COL_DIVIDER, 0.6)
 
 	# 房间连线（数据驱动：仅相邻且互为左右通路的房间才连线）
@@ -408,10 +408,14 @@ static func _chapter_short_name(chapter_id: String) -> String:
 static func _room_short_name(room_id: String) -> String:
 	var r: Dictionary = DataLoader.get_room(room_id)
 	var nm: String = str(r.get("name", room_id))
+	return compact_room_name(nm)
+
+
+static func compact_room_name(nm: String) -> String:
 	var parts: PackedStringArray = nm.split(" · ")
 	var tail: String = parts[1] if parts.size() >= 2 else parts[0]
 	var sub: PackedStringArray = tail.split("·")
-	return sub[0]
+	return sub[0].split("与")[0].strip_edges()
 
 
 # ---- 测试/外部只读查询 API ----
