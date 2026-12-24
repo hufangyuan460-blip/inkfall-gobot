@@ -156,17 +156,18 @@ func show_rewards(payload: Dictionary) -> void:
 	_show_count += 1
 	_shown_at_ms = Time.get_ticks_msec()
 	_visible = true
+	_time_sec = 0.0
 	_panel.visible = true
 	_root.visible = true
 	_root.modulate.a = 1.0
 	_apply_panel_style(str(payload.get("chest_rarity", "common")))
-	_title_label.text = str(payload.get("title", "宝匣 · 战利品"))
+	_title_label.text = UiThemeFactory.display_name(payload.get("title"), "宝匣 · 战利品")
 	var chest_rarity: String = str(payload.get("chest_rarity", "common"))
 	_sub_label.text = "%s · %s" % [UiThemeFactory.rarity_label(chest_rarity), "获得物品清单"]
 	_rebuild_item_cards(payload.get("items", []) as Array)
 	var bonus_energy: int = int(payload.get("bonus_energy", 0))
 	if bonus_energy > 0:
-		_footer_label.text = "附赠墨能 · %s ×%d" % [str(payload.get("bonus_branch_name", "墨能")), bonus_energy]
+		_footer_label.text = "附赠墨能 · %s ×%d" % [UiThemeFactory.display_name(payload.get("bonus_branch_name"), "墨能"), bonus_energy]
 	else:
 		_footer_label.text = ""
 	_footer_label.visible = bonus_energy > 0
@@ -207,7 +208,11 @@ func _rebuild_item_cards(items: Array) -> void:
 		if typeof(it_v) != TYPE_DICTIONARY:
 			continue
 		var it: Dictionary = it_v as Dictionary
-		_items_row.add_child(_make_item_card(it))
+		var card := _make_item_card(it)
+		_items_row.add_child(card)
+		card.modulate.a = 0.25
+		var reveal := card.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		reveal.tween_property(card,"modulate:a",1.0,0.12).set_delay(minf(0.12,0.025 * (_items_row.get_child_count()-1)))
 
 
 func _make_item_card(it: Dictionary) -> PanelContainer:
@@ -255,7 +260,7 @@ func _make_item_card(it: Dictionary) -> PanelContainer:
 	name_lbl.name = "RewardItemName"
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_lbl.clip_text = true
-	name_lbl.text = str(it.get("name", "未知物"))
+	name_lbl.text = UiThemeFactory.display_name(it.get("name"), "未知物")
 	name_lbl.add_theme_font_size_override("font_size", 6)
 	name_lbl.add_theme_color_override("font_color", rcol)
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -317,6 +322,14 @@ func _process(delta: float) -> void:
 	if not _visible:
 		return
 	_time_sec += delta
+	for card in _items_row.get_children():
+		if card is PanelContainer and card.get_meta("rarity","") in ["rare","mystic","unique"]:
+			var panel := card.get_theme_stylebox("panel") as StyleBoxFlat
+			if panel != null:
+				var glow := UiThemeFactory.rarity_color(str(card.get_meta("rarity")))
+				glow.a = 0.24 + 0.15 * sin(_time_sec * 3.5 + card.get_index())
+				panel.shadow_color = glow
+				panel.shadow_size = 3
 	# unique 赤红呼吸光边
 	for i in range(_unique_overlays.size()):
 		var ov: Panel = _unique_overlays[i]

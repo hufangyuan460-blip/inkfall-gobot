@@ -137,7 +137,7 @@ class EquipSlotWidget extends PanelContainer:
 			set_meta("rarity", rarity)
 			set_meta("border_px", UiThemeFactory.FOCUS_BORDER_PX if has_focus() else UiThemeFactory.RARITY_BORDER_PX)
 			var mastered: bool = MasterySystem.is_item_mastered(iid)
-			var short_name: String = str(def.get("name", iid)).left(4)
+			var short_name: String = UiThemeFactory.display_name(def.get("name"), "无名物").left(4)
 			var enh_lvl: int = int(inst.get("enhance_level", 0))
 			if _icon != null:
 				var ic: Texture2D = IconLibrary.get_item_icon(iid)
@@ -349,7 +349,7 @@ class BagGridCell extends PanelContainer:
 		set_meta("has_lock_icon_badge", bool(entry.get("locked", false)))
 		add_theme_stylebox_override("panel", sb)
 
-		var glyph: String = str(def.get("icon_glyph", str(def.get("name", iid)).left(2)))
+		var glyph: String = str(def.get("icon_glyph", UiThemeFactory.display_name(def.get("name"), "无名物").left(2)))
 		var item_icon: Texture2D = IconLibrary.get_item_icon(iid)
 		if _icon_plate != null:
 			_icon_plate.visible = true
@@ -1013,7 +1013,7 @@ func _refresh_all() -> void:
 	var st: Dictionary = GameState.computed_stats
 	var crit_pct: int = int(round((0.20 + float(st.get("crit_chance", 0.0))) * 100.0))
 	var crit_dmg_pct: int = int(round((1.65 + float(st.get("crit_damage", 0.0))) * 100.0))
-	_stats_label.text = "Lv.%d (潜能:%d)  攻+%d 防%d
+	_stats_label.text = "等级%d (潜能:%d)  攻+%d 防%d
 血%d/%d  暴%d%%/%d%%
 葫芦 %d/%d  残卷 %d/%d" % [
 		GameState.level,
@@ -1124,7 +1124,7 @@ func _rarity_badge_text(rarity: String) -> String:
 		"rare": return "稀有"
 		"mystic": return "极品"
 		"unique": return "绝世朱砂"
-	return rarity
+	return UiThemeFactory.rarity_label(rarity)
 
 
 func _render_inspector(entry: Dictionary, from_equipped_slot: String = "") -> void:
@@ -1137,7 +1137,7 @@ func _render_inspector(entry: Dictionary, from_equipped_slot: String = "") -> vo
 	var rcol: Color = InventorySystem.RARITY_COLORS.get(rarity, COLOR_PAPER_WHITE) as Color
 	var rhex: String = rcol.to_html(false)
 	var rlabel: String = str(InventorySystem.RARITY_LABELS.get(rarity, ""))
-	var line1: String = "[color=#%s]%s[/color] [color=#8ca2a8](%s)[/color]" % [rhex, str(def.get("name", iid)), rlabel]
+	var line1: String = "[color=#%s]%s[/color] [color=#8ca2a8](%s)[/color]" % [rhex, UiThemeFactory.display_name(def.get("name"), "无名物"), rlabel]
 	# V9 清晰品质亮框（5 阶精确色）+ 武器种类/连击段数/攻速/范围标签
 	line1 = "[color=#%s]【%s】[/color] " % [rhex, _rarity_badge_text(rarity)] + line1
 
@@ -1167,7 +1167,7 @@ func _render_inspector(entry: Dictionary, from_equipped_slot: String = "") -> vo
 				var row: Dictionary = diff[sk] as Dictionary
 				var cand: float = float(row.get("candidate", 0.0))
 				var delta: float = float(row.get("delta", 0.0))
-				var sname: String = str(STAT_LABELS.get(str(sk), str(sk)))
+				var sname: String = str(STAT_LABELS.get(str(sk), "加成"))
 				var base_txt: String = "%s %s" % [sname, _format_stat_value(str(sk), cand)]
 				if delta > 0.0001:
 					stat_parts.append("%s [color=#6fd18c](+%s)[/color]" % [base_txt, _format_stat_value(str(sk), delta)])
@@ -1178,7 +1178,7 @@ func _render_inspector(entry: Dictionary, from_equipped_slot: String = "") -> vo
 		else:
 			var st: Dictionary = InventorySystem.get_instance_total_stats(uid)
 			for sk in st.keys():
-				stat_parts.append("%s +%s" % [str(STAT_LABELS.get(str(sk), str(sk))), _format_stat_value(str(sk), float(st[sk]))])
+				stat_parts.append("%s +%s" % [str(STAT_LABELS.get(str(sk), "加成")), _format_stat_value(str(sk), float(st[sk]))])
 
 		var inst_data: Dictionary = InventorySystem.get_equipment_instance(uid)
 		var af_names: Array[String] = []
@@ -1189,7 +1189,7 @@ func _render_inspector(entry: Dictionary, from_equipped_slot: String = "") -> vo
 
 		var pas_id: String = str(def.get("mastery_passive_id", ""))
 		var pas_def: Dictionary = DataLoader.get_passive(pas_id)
-		var pas_txt: String = "精通被动：%s（神识 %d）" % [str(pas_def.get("name", pas_id)), int(def.get("mind_cost", 1))]
+		var pas_txt: String = "精通被动：%s（神识 %d）" % [UiThemeFactory.display_name(pas_def.get("name"), "未领悟"), int(def.get("mind_cost", 1))]
 		var epi: String = str(def.get("epitaph", ""))
 		var weapon_line: String = ""
 		if str(def.get("slot", "")) == "weapon":

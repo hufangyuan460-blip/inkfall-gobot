@@ -72,6 +72,9 @@ var _resource_strip: Panel = null
 var _gourd_slot: Panel = null
 var _skill_row: HBoxContainer = null
 var _level_badge: Control = null
+var _echoes: Array[ColorRect] = []
+var _docks: Array[Control] = []
+var _hero: Node2D
 var _hp_fill: ColorRect
 var _shield_fill: ColorRect
 var _stamina_fill: ColorRect
@@ -138,6 +141,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_hud()
 	_build_pause_overlay()
+	_docks = [_status_dock, _minimap, _resource_strip, _gourd_slot, _skill_row]
+	_status_dock.draw.connect(_draw_brass)
 	GameState.hp_changed.connect(_on_hp_changed)
 	GameState.shield_changed.connect(_on_shield_changed)
 	GameState.stamina_changed.connect(_on_stamina_changed)
@@ -311,7 +316,68 @@ func _on_settings_tab_pressed(tab: String) -> void:
 	set_settings_tab(tab)
 
 
+func _draw_brass() -> void:
+	for y in [6,16,22]:
+		_status_dock.draw_line(Vector2(31,y),Vector2(130,y),Color(0.70,0.53,0.31,0.44))
+		_status_dock.draw_rect(Rect2(30,y,1,3),Color(0.93,0.74,0.44,0.75))
+	_status_dock.draw_line(Vector2(5,32),Vector2(129,32),Color(0.64,0.49,0.29,0.42))
+
+func _add_echo(fill: ColorRect) -> void:
+	var echo := ColorRect.new()
+	echo.name = str(fill.name) + "Echo"
+	echo.position = fill.position
+	echo.size = Vector2(0,fill.size.y)
+	echo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_dock.add_child(echo)
+	_echoes.append(echo)
+
+func _set_meter(index: int, fill: ColorRect, width: float) -> void:
+	var echo := _echoes[index]
+	if fill.has_meta("primed") and width < fill.size.x:
+		echo.size.x = maxf(echo.size.x,fill.size.x)
+		echo.set_meta("hold",0.145)
+	elif width > fill.size.x:
+		echo.size.x = 0
+	fill.size.x = width
+	fill.set_meta("primed",true)
+
+func _tick_echoes(delta: float) -> void:
+	for i in _echoes.size():
+		var echo := _echoes[i]
+		if echo.size.x <= 0:
+			continue
+		var target := _hp_fill.size.x if i == 0 else _ink_fill.size.x
+		var hold := maxf(0, float(echo.get_meta("hold",0.0)) - delta)
+		echo.set_meta("hold",hold)
+		var low := Color("813536") if i == 0 else Color("365969")
+		echo.color = low.lerp(Color("f8e4c4"),smoothstep(0.02,0.13,hold))
+		if hold <= 0:
+			echo.size.x = move_toward(echo.size.x,target,delta * 155)
+			if echo.size.x <= target:
+				echo.size.x = 0
+
+func _protect_silhouette(delta: float) -> void:
+	if not is_instance_valid(_hero):
+		_hero = get_tree().get_first_node_in_group("player") as Node2D
+	if _hero == null:
+		return
+	var feet := _hero.get_global_transform_with_canvas().origin
+	var body := Rect2(feet - Vector2(20,62),Vector2(40,65))
+	for dock in _docks:
+		var overlap := body.intersects(dock.get_global_rect())
+		dock.modulate.a = move_toward(dock.modulate.a,0.21 if overlap else 1.0,delta * (16 if overlap else 6))
+	if _prologue_guide_panel.visible:
+		var width := _prologue_guide_panel.size.x
+		var left := 480.0 - width - 4.0
+		_prologue_guide_panel.position.x = clampf(128.0, 4.0, left)
+		if body.intersects(_prologue_guide_panel.get_global_rect()):
+			_prologue_guide_panel.position.x = 4 if feet.x > 240 else left
+		_prologue_guide_panel.position.y = 218 if body.intersects(_prologue_guide_panel.get_global_rect()) else 199
+
 func _process(_delta: float) -> void:
+	if not get_tree().paused:
+		_tick_echoes(_delta)
+		_protect_silhouette(_delta)
 	if _mute_label != null:
 		_mute_label.text = "M"
 		_mute_label.add_theme_color_override("font_color", Color(0.94, 0.42, 0.32, 0.96) if AudioManager.muted else Color(0.70, 0.68, 0.60, 0.85))
@@ -410,6 +476,7 @@ func _build_hud() -> void:
 	_hp_fill.size = Vector2(BAR_FILL_W, 6.0)
 	_hp_fill.color = Color(0.72, 0.20, 0.18, 0.97)
 	_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_echo(_hp_fill)
 	_status_dock.add_child(_hp_fill)
 
 	_shield_fill = ColorRect.new()
@@ -428,7 +495,7 @@ func _build_hud() -> void:
 	_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_hp_label.clip_text = true
-	_hp_label.add_theme_font_size_override("font_size", 6)
+	_hp_label.add_theme_font_size_override("font_size", 7)
 	_hp_label.add_theme_color_override("font_color", Color(0.98, 0.94, 0.86, 0.98))
 	_hp_label.add_theme_color_override("font_outline_color", Color(0.04, 0.05, 0.06, 0.96))
 	_hp_label.add_theme_constant_override("outline_size", 1)
@@ -450,6 +517,7 @@ func _build_hud() -> void:
 	_ink_fill.size = Vector2(BAR_FILL_W * 0.5, 3.0)
 	_ink_fill.color = Color(0.34, 0.74, 0.70, 0.98)
 	_ink_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_add_echo(_ink_fill)
 	_status_dock.add_child(_ink_fill)
 
 	# 琥珀耐力条
@@ -494,8 +562,8 @@ func _build_hud() -> void:
 	_room_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_room_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_room_label.clip_text = true
-	_room_label.add_theme_font_size_override("font_size", 6)
-	_room_label.add_theme_color_override("font_color", Color(0.66, 0.68, 0.64, 0.80))
+	_room_label.add_theme_font_size_override("font_size", 7)
+	_room_label.add_theme_color_override("font_color", Color(0.83, 0.78, 0.66, 0.94))
 	_room_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_dock.add_child(_room_label)
 
@@ -1168,7 +1236,7 @@ func _on_hp_changed(cur: int, mx: int) -> void:
 	if _hp_fill == null:
 		return
 	var ratio: float = clampf(float(cur) / float(maxi(1, mx)), 0.0, 1.0)
-	_hp_fill.size.x = round(BAR_FILL_W * ratio)
+	_set_meter(0, _hp_fill, roundf(BAR_FILL_W * ratio))
 	var shield_txt: String = (" +%d盾" % GameState.shield_hp) if GameState.shield_hp > 0 else ""
 	_hp_label.text = "%d/%d%s" % [cur, mx, shield_txt]
 
@@ -1197,7 +1265,7 @@ func _on_ink_intent_changed(cur: float, mx: float) -> void:
 	if _ink_fill == null:
 		return
 	var ratio: float = clampf(cur / maxf(1.0, mx), 0.0, 1.0)
-	_ink_fill.size.x = round(BAR_FILL_W * ratio)
+	_set_meter(1, _ink_fill, roundf(BAR_FILL_W * ratio))
 
 
 func _on_xp_changed(lv: int, cur_xp: int, next_xp: int, pts: int) -> void:

@@ -369,9 +369,35 @@ static func apply_panel(panel: Control, variant: String = "panel") -> void:
 	panel.set_meta("ink_ui_variant", variant)
 
 
+static func _focus_wash(btn: Button) -> void:
+	if btn.disabled or not (btn.has_focus() or btn.is_hovered()):
+		return
+	var w := btn.size.x
+	var h := btn.size.y
+	if w < 8 or h < 7:
+		return
+	btn.draw_rect(Rect2(2,2,w-4,h-4),Color(1.0,0.70,0.31,0.09))
+	for x in [2.0,w-3.0]:
+		btn.draw_rect(Rect2(x,roundf(h/2)-2,1,5),Color(1.0,0.84,0.51,0.92))
+	btn.draw_line(Vector2(4,h-2),Vector2(w-4,h-2),Color(0.98,0.73,0.38,0.52))
+
+static func display_name(value: Variant, fallback: String) -> String:
+	if value is Dictionary:
+		var data := value as Dictionary
+		value = data.get("name",data.get("display_name",data.get("title",fallback)))
+	if not (value is String or value is StringName):
+		return fallback
+	var label := str(value).strip_edges()
+	if label.is_empty() or label.begins_with("{") or label.contains("_"):
+		return fallback
+	return label
+
 static func apply_button(btn: Button, variant: String = "normal") -> void:
 	if btn == null:
 		return
+	var wash := _focus_wash.bind(btn)
+	if not btn.draw.is_connected(wash):
+		btn.draw.connect(wash)
 	btn.focus_mode = Control.FOCUS_ALL
 	btn.add_theme_stylebox_override("normal", button_style("normal", variant))
 	btn.add_theme_stylebox_override("hover", button_style("hover", variant))
