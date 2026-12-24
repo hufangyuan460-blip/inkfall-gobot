@@ -173,6 +173,12 @@ func go_to_hub(spawn_key: String = "default") -> void:
 
 
 func go_to_room(room_id: String, spawn_key: String = "default") -> void:
+	# V9.7 门禁：未击败序章 Boss 前，序章内任何出口/切房不得直达 camp_temple / ch1_*（仅允许序章内部房间）
+	var target_rid: String = DataLoader.resolve_room_id(room_id)
+	if not GameState.is_prologue_boss_defeated() and not DataLoader.is_prologue_room(target_rid):
+		GameState.last_warp_blocked_reason = GameState.WARP_GATE_BLOCKED_REASON
+		GameState.toast_requested.emit("山门未开 · 需先击败序章焚门守卫")
+		return
 	var room: Dictionary = DataLoader.get_room(room_id)
 	if room.is_empty():
 		room_id = DataLoader.get_default_hub_id()

@@ -845,7 +845,8 @@ func _test_7_teleport_unlock_and_lamp() -> void:
 	await _frames(2)
 	menu0.queue_free()
 	await _frames(2)
-	# 未解锁传送 API 拒绝 + 提示
+	# 未解锁传送 API 拒绝 + 提示（V9.7 门禁：此处验证序章通关后的既有引魂灯规则）
+	gs.set("prologue_cleared", true)
 	_toasts.clear()
 	var req0: bool = bool(gs.call("request_teleport", "ch1_01"))
 	_check(not req0 and str(gs.get("last_teleport_blocked_reason")) == "灯未点亮" and _toasts.has("灯未点亮 · 尚不可传送"),
@@ -866,7 +867,8 @@ func _test_7_teleport_unlock_and_lamp() -> void:
 		"引魂灯传送页仅显示已点亮节点（当前 %s）" % str(found_ids))
 	smenu.call("close_menu")
 	await _frames(2)
-	# 解锁 ch1_02 → 可传送 → 存档读档保持解锁集合
+	# 解锁 ch1_02 → 可传送 → 存档读档保持解锁集合（V9.7 序章 Boss 已通关门禁）
+	gs.set("prologue_cleared", true)
 	_check(bool(gs.call("unlock_teleport", "ch1_02")) and bool(gs.call("is_teleport_unlocked", "ch1_02")), "点亮/解锁 ch1_02 后 is_teleport_unlocked=true")
 	_check(not bool(gs.call("unlock_teleport", "ch1_02")), "重复解锁同一灯幂等返回 false")
 	_check(bool(gs.call("request_teleport", "ch1_02")) and str(gs.get("current_room_id")) == "ch1_02", "已解锁节点 request_teleport 成功到达目标灯")
@@ -937,8 +939,8 @@ func _test_7_teleport_unlock_and_lamp() -> void:
 	var out_txt: String = ""
 	for s_v in out_arr:
 		out_txt += str(s_v)
-	_check(rc == 0 and out_txt.contains("SUMMARY: 43 items, ALL PASS") and out_txt.contains("shrine-lamp-fallback-lit.png") and out_txt.contains("shrine-lamp-v2.png") and out_txt.contains("warp_stele_locked.png") and out_txt.contains("warp_stele_lit.png"),
-		"normalize_pixel_art.py --check 43 项 ALL PASS（含 V8.1 引魂灯 + V9.2 双态传送石碑配置）")
+	_check(rc == 0 and out_txt.contains("SUMMARY: 57 items, ALL PASS") and out_txt.contains("shrine-lamp-fallback-lit.png") and out_txt.contains("shrine-lamp-v2.png") and out_txt.contains("warp_stele_locked.png") and out_txt.contains("warp_stele_lit.png"),
+		"normalize_pixel_art.py --check 57 项 ALL PASS（含 V8.1 引魂灯 + V9.2 双态传送石碑配置）")
 	var imp_src: String = FileAccess.get_file_as_string("res://tools/import_v81_ui_assets.py")
 	_check(imp_src.contains("ui-indie-kit-sheet.png") and imp_src.contains("shrine-lamp-v2.png") and imp_src.contains("--source-dir") and imp_src.contains("--project-root"),
 		"tools/import_v81_ui_assets.py 提供云盘素材检测、--source-dir 与 --project-root 热替换导入")

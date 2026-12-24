@@ -763,6 +763,14 @@ func _build_ui() -> void:
 	left_slots_v.add_child(arm_slot)
 	_equip_slots["armor"] = arm_slot
 
+	# V9.7 纸娃娃分层槽：靴子 / 头饰 / 披风
+	for extra_info in [["boots", "靴履"], ["head", "头饰"], ["cloak", "披风"]]:
+		var ex_slot: EquipSlotWidget = EquipSlotWidget.new()
+		ex_slot.custom_minimum_size = Vector2(58.0, 24.0)
+		ex_slot.setup(str(extra_info[0]), str(extra_info[1]), _on_equip_slot_clicked, _on_equip_slot_hovered, _on_equip_slot_dropped)
+		left_slots_v.add_child(ex_slot)
+		_equip_slots[str(extra_info[0])] = ex_slot
+
 	var doll_frame: PanelContainer = PanelContainer.new()
 	doll_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	doll_frame.custom_minimum_size = Vector2(82.0, 68.0)

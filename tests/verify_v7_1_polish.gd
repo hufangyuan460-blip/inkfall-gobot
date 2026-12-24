@@ -421,7 +421,7 @@ func _test_pixel_standard() -> void:
 	gs.call("start_new_journey")
 	var camp: Node = await _open_scene("camp_temple")
 	var player: Node = camp.get("player")
-	var p_sprite: AnimatedSprite2D = player.get_node("AnimatedSprite2D") as AnimatedSprite2D
+	var p_sprite: AnimatedSprite2D = player.get_node("PaperDoll/BaseBodyLayer") as AnimatedSprite2D
 	_check(is_equal_approx(p_sprite.scale.y, 1.0) and is_equal_approx(p_sprite.offset.y, -48.0), "主角运行期 scale=1.0、脚底基准 -48（站立显示高度=56px）")
 	var npcs: Array = camp.get("npcs") as Array
 	var npc_ok: bool = npcs.size() == 2
@@ -675,7 +675,7 @@ func _test_parry_state_machine() -> void:
 	gs.call("set_difficulty", "normal", "title")
 	var stage: Node = await _open_scene("camp_temple")
 	var player: Node = stage.get("player") as Node
-	var sprite: AnimatedSprite2D = player.get_node("AnimatedSprite2D") as AnimatedSprite2D
+	var sprite: AnimatedSprite2D = player.get_node("PaperDoll/BaseBodyLayer") as AnimatedSprite2D
 	player.set("combat_enabled", true)
 	player.set("controls_enabled", true)
 	player.call("set_facing", 1)
@@ -902,7 +902,7 @@ func _test_execution_three_beats() -> void:
 	_check(int(player.get("execution_afterimages_spawned")) == 3 and get_nodes_in_group("execution_afterimages").size() >= 1, "瞬步留下 3 帧黑墨残影（spawned=%d，当前存活 %d）" % [int(player.get("execution_afterimages_spawned")), get_nodes_in_group("execution_afterimages").size()])
 	await _frames(1)
 	_check(int(ov.call("get_current_beat")) == 2, "Overlay 同步进入 Beat2 居合定格")
-	var p_sprite: AnimatedSprite2D = player.get_node("AnimatedSprite2D") as AnimatedSprite2D
+	var p_sprite: AnimatedSprite2D = player.get_node("PaperDoll/BaseBodyLayer") as AnimatedSprite2D
 	_check(p_sprite.animation == "attack2" and p_sprite.frame == 0 and absf(p_sprite.scale.y) < 0.96, "Beat2 反手居合定格使用主角真实 attack2 帧 + 压低重心挤压（scale.y=%.2f）" % p_sprite.scale.y)
 	# 居中计时 0.18s 定格（约 11 物理帧）
 	while int(player.get("execution_beat")) == 2 and beat2_frames < 40:

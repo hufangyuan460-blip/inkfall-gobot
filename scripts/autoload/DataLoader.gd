@@ -314,8 +314,9 @@ func get_weapon_template_revision() -> int:
 
 ## 读取武器种类模板；未知/缺失 type_id 回退到默认 "sword" 模板（保证旧档/旧测零崩溃）。
 func get_weapon_template(type_id: String) -> Dictionary:
-	if _weapon_templates_by_id.has(type_id):
-		return (_weapon_templates_by_id[type_id] as Dictionary).duplicate(true)
+	var tid: String = normalize_weapon_type_alias(type_id)
+	if _weapon_templates_by_id.has(tid):
+		return (_weapon_templates_by_id[tid] as Dictionary).duplicate(true)
 	if _weapon_templates_by_id.has("sword"):
 		return (_weapon_templates_by_id["sword"] as Dictionary).duplicate(true)
 	return {}
@@ -453,19 +454,73 @@ func get_rarity_fx(rarity: String) -> Dictionary:
 	return {"trail_mult": 1.0, "glow": 0.0, "crimson_cracks": false, "embers": false}
 
 
-## 物品武器种类解析：优先 items.json 的 weapon_type；缺失/非法自动回退 "sword"（旧档兼容）。
+## V9.7 旧存档/旧数据兼容：已并入 hammer 的旧类型别名（只在解析入口映射，不再注册独立模板）。
+const LEGACY_WEAPON_TYPE_ALIASES: Dictionary = {"axe": "hammer"}
+const PAPERDOLL_SLOT_LAYERS: Dictionary = {"weapon": "weapon", "armor": "armor", "boots": "boots", "head": "head", "cloak": "cloak"}
+const PALETTE_BY_RARITY: Dictionary = {"common": "common", "spirit": "fine", "fine": "fine", "rare": "rare", "mystic": "mystic", "unique": "unique"}
+
+func normalize_weapon_type_alias(raw_type: String) -> String:
+	var t: String = raw_type.strip_edges().to_lower()
+	if LEGACY_WEAPON_TYPE_ALIASES.has(t):
+		return str(LEGACY_WEAPON_TYPE_ALIASES[t])
+	return t
+
+
+## 物品武器种类解析：优先 items.json 的 weapon_type；旧 axe 映射 hammer；缺失/非法回退 "sword"（旧档兼容）。
 func get_item_weapon_type(item_id: String) -> String:
 	var def: Dictionary = get_item(item_id)
 	return resolve_weapon_type_id(str(def.get("weapon_type", "")), str(def.get("slot", "")))
 
 
 func resolve_weapon_type_id(raw_type: String, slot: String = "weapon") -> String:
-	var t: String = raw_type.strip_edges()
+	var t: String = normalize_weapon_type_alias(raw_type)
 	if not t.is_empty() and _weapon_templates_by_id.has(t):
 		return t
 	if slot == "weapon" or slot.is_empty():
 		return "sword"
 	return t
+
+
+## V9.7 统一装备视觉解析契约：visual_layer / paperdoll_sheet / palette_id / weapon_type / grip_pivot_px。
+## 新增任何装备只需在 items.json 填字段 + 同网格贴图，零改代码。
+func get_equipment_visual(item_id: String) -> Dictionary:
+	var def: Dictionary = get_item(item_id)
+	if def.is_empty():
+		return {}
+	var slot: String = str(def.get("slot", ""))
+	var layer: String = str(def.get("visual_layer", ""))
+	if layer.is_empty():
+		layer = str(PAPERDOLL_SLOT_LAYERS.get(slot, ""))
+	var sheet: String = str(def.get("paperdoll_sheet", ""))
+	if sheet.is_empty() and slot == "weapon":
+		sheet = str(def.get("pixel_sprite_path", def.get("mount_sprite_path", "")))
+	var pal: String = str(def.get("palette_id", ""))
+	if pal.is_empty():
+		pal = str(PALETTE_BY_RARITY.get(str(def.get("rarity", "common")).to_lower(), "common"))
+	if pal == "spirit":
+		pal = "fine"
+	var pivot_v: Variant = def.get("grip_pivot_px", [0, 0])
+	if slot == "weapon" and def.has("pixel_grip_pivot_px"):
+		pivot_v = def.get("pixel_grip_pivot_px")
+	var pivot: Array = []
+	if typeof(pivot_v) == TYPE_ARRAY and (pivot_v as Array).size() >= 2:
+		pivot = [float((pivot_v as Array)[0]), float((pivot_v as Array)[1])]
+	else:
+		pivot = [0.0, 0.0]
+	var wt: String = ""
+	if slot == "weapon":
+		wt = resolve_weapon_type_id(str(def.get("weapon_type", "")), slot)
+	return {
+		"item_id": item_id,
+		"slot": slot,
+		"visual_layer": layer,
+		"paperdoll_sheet": sheet,
+		"palette_id": pal,
+		"weapon_type": wt,
+		"grip_pivot_px": pivot,
+		"rarity": str(def.get("rarity", "common")),
+		"name": str(def.get("name", "")),
+	}
 
 
 ## 动态注册具体武器/物品实例（供扩展与测试注入第 6 种武器实例；reload_all() 会恢复磁盘数据）。

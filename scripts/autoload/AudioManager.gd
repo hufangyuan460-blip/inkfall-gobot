@@ -78,10 +78,10 @@ const SFX_POOLS: Dictionary = {
 		"res://assets/audio/sfx/hit-poise-break-4.ogg",
 	],
 	"execute_ink": [
-		"res://assets/audio/sfx/execute-ink-1.ogg",
-		"res://assets/audio/sfx/execute-ink-2.ogg",
-		"res://assets/audio/sfx/execute-ink-3.ogg",
-		"res://assets/audio/sfx/execute-ink-4.ogg",
+		"res://assets/audio/sfx/execute-ink-whoosh-1.ogg",
+		"res://assets/audio/sfx/execute-ink-whoosh-2.ogg",
+		"res://assets/audio/sfx/execute-ink-whoosh-3.ogg",
+		"res://assets/audio/sfx/execute-ink-whoosh-4.ogg",
 	],
 	"dash_whoosh": [
 		"res://assets/audio/sfx/dash-whoosh-1.ogg",
@@ -238,12 +238,15 @@ func _ready() -> void:
 	_apply_bus_volumes()
 
 
-func _process(delta: float) -> void:
-	# 动态 BGM Ducking：按真实时间（除以 time_scale）推进，顿帧/慢动作期间也保持 0.18s 回弹节奏
-	var rdt: float = delta
-	var ts: float = Engine.time_scale
-	if ts > 0.001 and ts < 0.95:
-		rdt = delta / maxf(0.05, ts)
+var _audio_real_last_ms: int = 0
+
+func _process(_delta: float) -> void:
+	# V9.7 动态混音按真实单调时钟推进（time_scale=0.0 时停/顿帧期间仍保持 BGM 低通/压低与回弹节奏）
+	var now_ms: int = Time.get_ticks_msec()
+	if _audio_real_last_ms <= 0:
+		_audio_real_last_ms = now_ms
+	var rdt: float = clampf(float(now_ms - _audio_real_last_ms) / 1000.0, 0.0, 0.05)
+	_audio_real_last_ms = now_ms
 	_process_time_stop_fx(rdt)
 	if bgm_duck_hold_timer <= 0.0 and is_equal_approx(bgm_duck_current_db, 0.0) and is_equal_approx(bgm_duck_target_db, 0.0):
 		return

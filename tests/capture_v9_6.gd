@@ -148,7 +148,7 @@ func _set_hud_visible(room_node: Node, vis: bool) -> void:
 
 func _freeze_and_pose(player_node: Node, frac: float) -> void:
 	player_node.set_physics_process(false)
-	var spr: AnimatedSprite2D = player_node.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+	var spr: AnimatedSprite2D = player_node.get_node_or_null("PaperDoll/BaseBodyLayer") as AnimatedSprite2D
 	if spr != null:
 		spr.pause()
 	var tm: Dictionary = player_node.call("get_attack_timing") as Dictionary
@@ -242,7 +242,7 @@ func _run() -> void:
 			actual_elapsed = float(tm_gs.get("elapsed", 0.0))
 			break
 	player.set_physics_process(false)
-	var spr_gs: AnimatedSprite2D = player.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+	var spr_gs: AnimatedSprite2D = player.get_node_or_null("PaperDoll/BaseBodyLayer") as AnimatedSprite2D
 	if spr_gs != null:
 		spr_gs.pause()
 	if actual_elapsed > 0.0:

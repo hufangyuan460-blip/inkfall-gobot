@@ -779,6 +779,62 @@ def process_single(rel: str, cfg: dict, write: bool) -> dict:
     }
 
 
+# ---- V9.7 纸娃娃同网格层贴图（8 行动画 × 4 列 128×128 → 512×1024；硬边 alpha ≤28 色） ----
+PAPERDOLL_ANIMS = [("idle", 4), ("run", 4), ("jump", 1), ("fall", 1), ("attack1", 4), ("attack2", 4), ("hurt", 1), ("death", 1)]
+PAPERDOLL_CELL = 128
+PAPERDOLL_COLS = 4
+PAPERDOLL_ROWS = 8
+
+
+def process_paperdoll_asset(name: str, expected: Image.Image | None, write: bool) -> dict:
+    rel = f"paperdoll/{name}.png"
+    runtime = SPRITES / rel
+    reasons = []
+    if write and expected is not None:
+        runtime.parent.mkdir(parents=True, exist_ok=True)
+        expected.save(runtime, format="PNG", optimize=False)
+    if not runtime.exists():
+        return {"path": rel, "size": "-", "actual": "missing", "target": "512x1024", "tol": 0,
+                "ok": False, "colors": 0, "reason": "missing_runtime"}
+    im = Image.open(runtime).convert("RGBA")
+    ok = True
+    if im.size != (PAPERDOLL_CELL * PAPERDOLL_COLS, PAPERDOLL_CELL * PAPERDOLL_ROWS):
+        ok = False
+        reasons.append(f"size:{im.size}")
+    px = im.load()
+    hard_alpha = True
+    colors = set()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a not in (0, 255):
+                hard_alpha = False
+            if a == 255:
+                colors.add((r, g, b))
+    if not hard_alpha:
+        ok = False
+        reasons.append("non_hard_alpha")
+    if len(colors) > PALETTE_COLORS:
+        ok = False
+        reasons.append(f"colors>{PALETTE_COLORS}:{len(colors)}")
+    # 8 行动画 × 帧占用须与主角帧表一致（非空格数 > 0）
+    for row, (anim, count) in enumerate(PAPERDOLL_ANIMS):
+        for col in range(PAPERDOLL_COLS):
+            cell = im.crop((col * PAPERDOLL_CELL, row * PAPERDOLL_CELL, (col + 1) * PAPERDOLL_CELL, (row + 1) * PAPERDOLL_CELL))
+            has_px = cell.getchannel("A").getbbox() is not None
+            if col < count and not has_px:
+                ok = False
+                reasons.append(f"empty_frame:{anim}:{col}")
+            if col >= count and has_px:
+                ok = False
+                reasons.append(f"unexpected_frame:{anim}:{col}")
+    if expected is not None and (expected.size != im.size or expected.tobytes() != im.tobytes()):
+        ok = False
+        reasons.append("not_derived_from_source")
+    return {"path": rel, "size": im.size, "actual": im.size, "target": "512x1024", "tol": 0,
+            "ok": ok, "colors": len(colors), "reason": ",".join(reasons)}
+
+
 def process_mojia(write: bool) -> dict:
     if write:
         src_path = ensure_mojia_source()
@@ -835,6 +891,17 @@ def main() -> int:
     results.append(process_mojia(write))
     for wid, source_rel, target, tol, rotate_cw in WEAPON_PIXEL_SPECS:
         results.append(process_weapon_pixel(wid, source_rel, target, tol, rotate_cw, write))
+    # V9.7 纸娃娃同网格分层资源（由 tools/gen_paperdoll_assets.py 从主角母版确定性派生）
+    try:
+        sys.path.insert(0, str(ROOT / "tools"))
+        import gen_paperdoll_assets as pd_gen
+        pd_frames = pd_gen.load_frames()
+        results.append(process_paperdoll_asset("base_body", pd_gen.build_base_sheet(pd_frames), write))
+        for item_id in pd_gen.PALETTES.keys():
+            results.append(process_paperdoll_asset(item_id, pd_gen.build_for_item(item_id, pd_frames), write))
+    except Exception as exc:
+        results.append({"path": "paperdoll/*", "size": "-", "actual": "error", "target": "512x1024", "tol": 0,
+                        "ok": False, "colors": 0, "reason": f"paperdoll_error:{exc}"})
 
     print("== Inkfall V7.1 pixel normalize %s ==" % ("CHECK" if args.check else "RUN"))
     all_ok = True

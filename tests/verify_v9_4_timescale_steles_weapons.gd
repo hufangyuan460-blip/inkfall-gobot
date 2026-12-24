@@ -26,7 +26,6 @@ const MOUNT_TYPES: Array = [
 	["sword", "wpn_ch1_nameless_sword", "res://assets/sprites/weapons_pixel/wpn_ch1_nameless_sword_pixel.png"],
 	["spear", "wpn_ch1_patrol_spear", "res://assets/sprites/weapons_pixel/wpn_ch1_patrol_spear_pixel.png"],
 	["greatsword", "wpn_ch1_xuanmo_greatsword", "res://assets/sprites/weapons_pixel/wpn_ch1_xuanmo_greatsword_pixel.png"],
-	["axe", "wpn_v9_iron_axe", "res://assets/sprites/weapons_pixel/wpn_v9_iron_axe_pixel.png"],
 	["hammer", "wpn_ch1_warhammer", "res://assets/sprites/weapons_pixel/wpn_ch1_warhammer_pixel.png"],
 	["ranged_dart", "wpn_v9_bamboo_dart", "res://assets/sprites/weapons_pixel/wpn_v9_bamboo_dart_pixel.png"],
 ]
@@ -116,6 +115,8 @@ func _open_room(room_id: String, reset: bool = true) -> Node:
 		gs.call("set_difficulty", "normal", "title")
 		gs.set("difficulty_id", "normal")
 	gs.call("set_current_room", room_id)
+	if not str(room_id).begins_with("pro_"):
+		gs.set("prologue_cleared", true)
 	gs.set("pending_spawn_key", "default")
 	var r: Dictionary = dl.call("get_room", room_id) as Dictionary
 	var scene_path: String = "res://scenes/camp/CampScene.tscn" if bool(r.get("is_hub", false)) else "res://scenes/stages/StageScene.tscn"
@@ -377,12 +378,12 @@ func _test_1_timescale_manager() -> void:
 		"关闭模态菜单保底清理缩放请求、复位 time_scale=1.0 且 paused=false")
 
 	gs.call("set_skill_wheel_active", true)
-	_check(paused and bool(gs.get("skill_wheel_active")) and is_equal_approx(Engine.time_scale, 1.0), "V8.4 真·时停技能轮盘：paused=true、time_scale 恒 1.0")
+	_check(paused and bool(gs.get("skill_wheel_active")) and is_equal_approx(Engine.time_scale, 0.0), "V9.7 真·时停技能轮盘：paused=true、freeze 管理器写 time_scale=0.0")
 	gs.call("request_time_scale", "v94_paused_req", 0.10, 70, "generic")
-	_check(is_equal_approx(Engine.time_scale, 1.0), "轮盘暂停期间 time_scale 保持 1.0")
+	_check(is_equal_approx(Engine.time_scale, 0.0), "轮盘时停 freeze 期间 time_scale 保持 0.0")
 	await _wait_real(0.12)
-	_check(paused and not bool(gs.call("has_time_scale_request", "v94_paused_req")) and is_equal_approx(Engine.time_scale, 1.0),
-		"SceneTree.paused 期间 GameState(PROCESS_MODE_ALWAYS) 仍按真实时钟到期清理请求且不挂死")
+	_check(paused and not bool(gs.call("has_time_scale_request", "v94_paused_req")) and is_equal_approx(Engine.time_scale, 0.0),
+		"SceneTree.paused 期间 GameState(PROCESS_MODE_ALWAYS) 仍按真实时钟到期清理请求且 freeze=0.0 不挂死")
 	gs.call("set_skill_wheel_active", false)
 	_check(not paused and is_equal_approx(Engine.time_scale, 1.0) and (gs.call("get_active_time_scale_requests") as Array).is_empty(),
 		"退出技能轮盘强制保底复位：time_scale=1.0、paused=false、无请求残留")
@@ -404,6 +405,7 @@ func _test_1_timescale_manager() -> void:
 
 	# 切房（SceneRouter）真实过渡保底
 	gs.call("start_new_journey")
+	gs.set("prologue_cleared", true)
 	gs.call("trigger_hitstop", 180)
 	gs.call("set_modal_pause", true)
 	router.call("go_to_room", "ch1_01", "default")
@@ -567,10 +569,11 @@ func _test_3_hammer_and_sfx() -> void:
 
 	var sfx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/sfx_config.json")) as Dictionary
 	var slots: Dictionary = sfx.get("slots", {}) as Dictionary
-	_check(sfx.get("schema", "") == "sfx_config_v1" and slots.size() == 30 and int(sfx.get("weapon_slot_count", 0)) == 12
+	_check(sfx.get("schema", "") == "sfx_config_v1" and slots.size() == 28 and int(sfx.get("weapon_slot_count", 0)) == 10
 		and (sfx.get("weapon_slots", []) as Array).has("sfx.weapon.hammer.swing") and (sfx.get("weapon_slots", []) as Array).has("sfx.weapon.hammer.hit")
+		and not slots.has("sfx.weapon.axe.swing") and not slots.has("sfx.weapon.axe.hit")
 		and (sfx.get("locked_slots", []) as Array).size() == 11 and (sfx.get("reserved_slots", []) as Array).size() == 7,
-		"sfx_config.json 共 30 槽（11 锁定 + 7 预留 + 12 武器槽，含 hammer.swing/hit 独立槽）")
+		"sfx_config.json 清理 axe 后 28 槽（11 锁定 + 7 预留 + 10 武器槽，含 hammer.swing/hit 独立槽）")
 	var hs: Dictionary = slots.get("sfx.weapon.hammer.swing", {}) as Dictionary
 	var hh: Dictionary = slots.get("sfx.weapon.hammer.hit", {}) as Dictionary
 	var sw_s: Dictionary = slots.get("sfx.weapon.sword.swing", {}) as Dictionary
@@ -579,15 +582,15 @@ func _test_3_hammer_and_sfx() -> void:
 		"hammer.swing/hit 槽与 sword 槽完全独立（非同一文件/槽）")
 	_check(float(hs.get("pitch_min", 1.0)) >= 0.60 and float(hs.get("pitch_max", 1.0)) <= 0.66
 		and float(hh.get("pitch_min", 1.0)) >= 0.62 and float(hh.get("pitch_max", 1.0)) <= 0.68
-		and float(hs.get("pitch_max", 9.0)) < float(slots.get("sfx.weapon.axe.swing", {}).get("pitch_min", 0.0))
-		and float(hh.get("pitch_max", 9.0)) < float(slots.get("sfx.weapon.axe.hit", {}).get("pitch_min", 0.0)),
-		"hammer 音高区间显著偏低且与斧头/长剑零重叠（swing %.2f~%.2f / hit %.2f~%.2f）" % [float(hs.get("pitch_min", 0.0)), float(hs.get("pitch_max", 0.0)), float(hh.get("pitch_min", 0.0)), float(hh.get("pitch_max", 0.0))])
+		and float(hs.get("pitch_max", 9.0)) < float(sw_s.get("pitch_min", 0.9))
+		and float(hh.get("pitch_max", 9.0)) < float(sw_h.get("pitch_min", 0.9)),
+		"hammer 音高区间显著偏低且与长剑零重叠（swing %.2f~%.2f / hit %.2f~%.2f）" % [float(hs.get("pitch_min", 0.0)), float(hs.get("pitch_max", 0.0)), float(hh.get("pitch_min", 0.0)), float(hh.get("pitch_max", 0.0))])
 	var hs_fb: Array = hs.get("fallback_paths", []) as Array
 	var hh_fb: Array = hh.get("fallback_paths", []) as Array
 	var swing_src_ok: bool = not hs_fb.is_empty()
 	for fp_v in hs_fb:
 		var fp: String = str(fp_v)
-		if not (fp.contains("swing-heavy") or fp.contains("swing-charge")) or fp.contains("swing-light") or fp.contains("sword") or fp.contains("metal"):
+		if not (fp.contains("hammer-whoosh") or fp.contains("swing-heavy") or fp.contains("swing-charge")) or fp.contains("swing-light") or fp.contains("sword") or fp.contains("metal"):
 			swing_src_ok = false
 		if not FileAccess.file_exists(fp) or not (ResourceLoader.load(fp) is AudioStreamOggVorbis):
 			swing_src_ok = false
@@ -598,7 +601,7 @@ func _test_3_hammer_and_sfx() -> void:
 			hit_src_ok = false
 		if not FileAccess.file_exists(fp2) or not (ResourceLoader.load(fp2) is AudioStreamOggVorbis):
 			hit_src_ok = false
-	_check(swing_src_ok and hit_src_ok, "hammer.swing 回退真实重物破风（swing-charge-*）/ hit 回退真实沉重钝击（hit-heavy-thud-*），零剑声/零 swing-light/零金属斩击/零缺失")
+	_check(swing_src_ok and hit_src_ok, "hammer.swing 回退真实重物破风（hammer-whoosh-*）/ hit 回退真实沉重钝击（hit-heavy-thud-*），零剑声/零 swing-light/零金属斩击/零缺失")
 	_check(str(hs.get("status", "")) == "pending_custom_fallback_cc0" and str(hs.get("pending_file", "")).ends_with("sfx_weapon_hammer_swing.ogg")
 		and str(hh.get("pending_file", "")).ends_with("sfx_weapon_hammer_hit.ogg") and (hs.get("paths", []) as Array).has(str(hs.get("pending_file", "")))
 		and (hh.get("paths", []) as Array).has(str(hh.get("pending_file", ""))) and str(hs.get("source", {}).get("license", "")).contains("CC0")
@@ -645,7 +648,7 @@ func _test_3_hammer_and_sfx() -> void:
 		"实测重锤普攻挥动/命中分别走 sfx.weapon.hammer.swing / hammer.hit（零剑声串槽）")
 	var swing_log: Dictionary = log_swing[0] as Dictionary if not log_swing.is_empty() else {}
 	var hit_log: Dictionary = log_hit[0] as Dictionary if not log_hit.is_empty() else {}
-	var swing_path_ok: bool = str(swing_log.get("path", "")).ends_with("swing-charge-1.ogg") or str(swing_log.get("path", "")).ends_with("swing-heavy-1.ogg")
+	var swing_path_ok: bool = str(swing_log.get("path", "")).ends_with("hammer-whoosh-1.ogg") or str(swing_log.get("path", "")).ends_with("swing-charge-1.ogg") or str(swing_log.get("path", "")).ends_with("swing-heavy-1.ogg")
 	var hit_path_ok: bool = str(hit_log.get("path", "")).ends_with("hit-heavy-thud-1.ogg")
 	_check(swing_path_ok and hit_path_ok and bool(swing_log.get("played", false)) and bool(hit_log.get("played", false)),
 		"重锤实测回退重物破风/钝击真实 OGG（swing=%s hit=%s）" % [str(swing_log.get("path", "")), str(hit_log.get("path", ""))])
@@ -709,12 +712,12 @@ func _run_hammer_shock_case(step_idx: int, extra_dx: float, far_dx: float, expec
 
 # ==================== 4. 六类连招 ≥3 段差异化 + 数据驱动散射/穿透 ====================
 func _test_4_combo_diversity() -> void:
-	print("--- 4. 全部 6 类武器 combo_steps ≥3 段明显差异化 + 纯数据驱动（散射/穿透/震荡实测） ---")
+	print("--- 4. 全部 5 类武器 combo_steps ≥3 段明显差异化 + 纯数据驱动（散射/穿透/震荡实测） ---")
 	var tdoc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/weapon_templates.json")) as Dictionary
 	var tpl_by: Dictionary = {}
 	for t_v in (tdoc.get("templates", []) as Array):
 		tpl_by[str((t_v as Dictionary).get("type_id", ""))] = t_v as Dictionary
-	var ids: Array[String] = ["sword", "spear", "greatsword", "axe", "hammer", "ranged_dart"]
+	var ids: Array[String] = ["sword", "spear", "greatsword", "hammer", "ranged_dart"]
 	var all_ge3: bool = true
 	for tid in ids:
 		var tpl: Dictionary = tpl_by.get(tid, {}) as Dictionary
@@ -730,7 +733,7 @@ func _test_4_combo_diversity() -> void:
 			for k in ["windup_angle", "active_angle", "recovery_angle", "windup_offset", "active_offset", "recovery_offset"]:
 				if not (mk as Dictionary).has(k):
 					all_ge3 = false
-	_check(all_ge3, "6 类模板全部 combo_steps >= 3 且每段含完整 mount_keys 挥舞关键帧（windup/active/recovery 角度与偏移）")
+	_check(all_ge3, "5 类模板全部 combo_steps >= 3 且每段含完整 mount_keys 挥舞关键帧（windup/active/recovery 角度与偏移）")
 
 	# 每类内部段间明显差异量化（判定/节奏/方向/位移/姿态/刀光至少多维不同）
 	for tid2 in ids:
@@ -748,7 +751,6 @@ func _test_4_combo_diversity() -> void:
 	var sw: Array = tpl_by["sword"].get("combo_steps", []) as Array
 	var sp: Array = tpl_by["spear"].get("combo_steps", []) as Array
 	var gsw: Array = tpl_by["greatsword"].get("combo_steps", []) as Array
-	var ax: Array = tpl_by["axe"].get("combo_steps", []) as Array
 	var hm: Array = tpl_by["hammer"].get("combo_steps", []) as Array
 	var rd: Array = tpl_by["ranged_dart"].get("combo_steps", []) as Array
 	_check(str(sw[0].get("step_id", "")) == "light_1" and str(sw[1].get("step_id", "")) == "light_2" and str(sw[2].get("step_id", "")) == "light_3"
@@ -770,14 +772,6 @@ func _test_4_combo_diversity() -> void:
 	_check(gs_ok and float(gsw[0].get("lunge_vx", 0.0)) < float(gsw[1].get("lunge_vx", 0.0)) and float(gsw[1].get("lunge_vx", 0.0)) < float(gsw[2].get("lunge_vx", 0.0))
 		and str(gsw[1].get("pose_style", "")) == "heavy_sweep" and float(gsw[2].get("dmg_mult", 0.0)) > float(gsw[0].get("dmg_mult", 0.0)),
 		"greatsword 3 段：重竖劈 → 回旋横斩 → 跳砸重劈（前冲/倍率递增、65~90ms 顿帧、全程霸体）")
-	var ax_ok: bool = true
-	for a_v in ax:
-		var ast: Dictionary = a_v as Dictionary
-		if not bool(ast.get("breaks_shield", false)) or float(ast.get("posture_mult", 0.0)) <= 1.5:
-			ax_ok = false
-	_check(ax_ok and str(ax[0].get("pose_style", "")) == "axe_swing" and str(ax[1].get("pose_style", "")) == "axe_rise" and str(ax[2].get("pose_style", "")) == "axe_sweep"
-		and float(ax[2].get("hitbox_size", [0, 0])[0]) > float(ax[0].get("hitbox_size", [0, 0])[0]) and float(ax[2].get("lunge_vx", 0.0)) > float(ax[0].get("lunge_vx", 0.0)),
-		"axe 3 段：顺劈 → 上撩钩斧 → 抡圆重斩（全段破盾/沉重削韧/判定与位移递增）")
 	_check(float(hm[1].get("shock_radius", 0.0)) > 0.0 and float(hm[2].get("shock_radius", 0.0)) > float(hm[1].get("shock_radius", 0.0))
 		and int(hm[0].get("hitstop_ms", 0)) < int(hm[1].get("hitstop_ms", 0)) and int(hm[1].get("hitstop_ms", 0)) < int(hm[2].get("hitstop_ms", 0))
 		and bool(hm[2].get("breaks_shield", false)),
@@ -797,7 +791,7 @@ func _test_4_combo_diversity() -> void:
 			no_lits = false
 	_check(no_wt and no_lits and not wp_src.contains("weapon_type") and p_src.contains("projectile_count") and p_src.contains("spread_deg")
 		and p_src.contains("pierce_count") and p_src.contains("shock_radius"),
-		"Player/WeaponProjectile 零 weapon_type 分支/零六类字面量，散射/穿透/震荡全部按 combo_steps[] 数据字段通用读取")
+		"Player/WeaponProjectile 零 weapon_type 分支/零五类字面量，散射/穿透/震荡全部按 combo_steps[] 数据字段通用读取")
 
 	# 同模板不同品质共享同一套新 combo_steps（hammer 两档）
 	await _open_room("camp_temple", true)
@@ -895,9 +889,9 @@ func _test_4_combo_diversity() -> void:
 
 # ==================== 5. 手持武器实时可视化挂载 ====================
 func _test_5_weapon_mount() -> void:
-	print("--- 5. 手持武器实时可视化挂载：WeaponMount/WeaponSprite(NEAREST)/品质特效 + 6 类热切换 + 挥舞关键帧/朝向/格挡/品质联动 ---")
+	print("--- 5. 纸娃娃手持挂载：HandSocket/WeaponSprite(NEAREST)/品质特效 + 5 类热切换 + 挥舞关键帧/朝向/格挡/品质联动 ---")
 	var tscn_src: String = FileAccess.get_file_as_string("res://scenes/player/Player.tscn")
-	_check(tscn_src.contains("HandSocket") and tscn_src.contains("BackSocket") and tscn_src.contains("WeaponSprite")
+	_check(tscn_src.contains("PaperDoll/WeaponHandLayer/HandSocket") and tscn_src.contains("PaperDoll/BackEquipLayer/BackSocket") and tscn_src.contains("WeaponSprite")
 		and tscn_src.contains("BackWeaponSprite") and tscn_src.contains("WeaponQualityFx"),
 		"Player.tscn 声明独立双挂点 HandSocket/BackSocket + WeaponSprite/BackWeaponSprite/WeaponQualityFx 节点")
 	var tdoc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/weapon_templates.json")) as Dictionary
@@ -905,32 +899,30 @@ func _test_5_weapon_mount() -> void:
 	for t_v in (tdoc.get("templates", []) as Array):
 		tpl_by[str((t_v as Dictionary).get("type_id", ""))] = t_v as Dictionary
 	var mount_fields_ok: bool = true
-	for tid in ["sword", "spear", "greatsword", "axe", "hammer", "ranged_dart"]:
+	for tid in ["sword", "spear", "greatsword", "hammer", "ranged_dart"]:
 		var mt: Dictionary = (tpl_by[tid] as Dictionary).get("mount", {}) as Dictionary
 		for k in ["grip_pivot", "hand_offset", "mount_scale", "idle_angle", "guard_angle", "guard_offset"]:
 			if not mt.has(k):
 				mount_fields_ok = false
 		if typeof(mt.get("grip_pivot", null)) != TYPE_ARRAY or (mt.get("grip_pivot", []) as Array).size() < 2:
 			mount_fields_ok = false
-	_check(mount_fields_ok, "6 类模板 mount 块完整（grip_pivot/hand_offset/mount_scale/idle_angle/guard_angle/guard_offset）")
+	_check(mount_fields_ok, "5 类模板 mount 块完整（grip_pivot/hand_offset/mount_scale/idle_angle/guard_angle/guard_offset）")
 	var sc_hm: float = float((tpl_by["hammer"] as Dictionary).get("mount", {}).get("mount_scale", 0.0))
 	var sc_gs: float = float((tpl_by["greatsword"] as Dictionary).get("mount", {}).get("mount_scale", 0.0))
 	var sc_sp: float = float((tpl_by["spear"] as Dictionary).get("mount", {}).get("mount_scale", 0.0))
-	var sc_ax: float = float((tpl_by["axe"] as Dictionary).get("mount", {}).get("mount_scale", 0.0))
 	var sc_sw: float = float((tpl_by["sword"] as Dictionary).get("mount", {}).get("mount_scale", 0.0))
 	var sc_rd: float = float((tpl_by["ranged_dart"] as Dictionary).get("mount", {}).get("mount_scale", 0.0))
 	var v_hm: float = float((tpl_by["hammer"] as Dictionary).get("mount", {}).get("target_length_px", 50.0)) * sc_hm
 	var v_gs: float = float((tpl_by["greatsword"] as Dictionary).get("mount", {}).get("target_length_px", 56.0)) * sc_gs
 	var v_sp: float = float((tpl_by["spear"] as Dictionary).get("mount", {}).get("target_length_px", 68.0)) * sc_sp
-	var v_ax: float = float((tpl_by["axe"] as Dictionary).get("mount", {}).get("target_length_px", 44.0)) * sc_ax
 	var v_sw: float = float((tpl_by["sword"] as Dictionary).get("mount", {}).get("target_length_px", 36.0)) * sc_sw
 	var v_rd: float = float((tpl_by["ranged_dart"] as Dictionary).get("mount", {}).get("target_length_px", 20.0)) * sc_rd
-	_check(v_sw >= 34.0 and v_sw <= 42.0 and v_ax >= 40.0 and v_ax <= 48.0 and v_gs >= 54.0 and v_gs <= 64.0
+	_check(v_sw >= 34.0 and v_sw <= 42.0 and v_gs >= 54.0 and v_gs <= 64.0
 		and v_hm >= 48.0 and v_hm <= 60.0 and v_sp >= 62.0 and v_sp <= 76.0 and v_rd >= 16.0 and v_rd <= 22.0
-		and v_sp > v_gs and v_gs > v_hm and v_hm > v_ax and v_ax > v_sw and v_sw > v_rd,
-		"手持视觉总长匹配 56px 主角比例区间：长枪 %.0f > 大剑 %.0f > 重锤 %.0f > 斧 %.0f > 剑 %.0f > 暗器 %.0f px（重武器明显大于短刃/暗器且不过度遮身）" % [v_sp, v_gs, v_hm, v_ax, v_sw, v_rd])
+		and v_sp > v_gs and v_gs > v_hm and v_hm > v_sw and v_sw > v_rd,
+		"手持视觉总长匹配 56px 主角比例区间：长枪 %.0f > 大剑 %.0f > 锤子 %.0f > 剑 %.0f > 暗器 %.0f px（重武器明显大于短刃/暗器且不过度遮身）" % [v_sp, v_gs, v_hm, v_sw, v_rd])
 	_check(sc_sp > 0.5 and sc_sp <= 1.4 and sc_gs > 0.5 and sc_gs <= 1.4 and sc_hm > 0.5 and sc_hm <= 1.4 and sc_rd > 0.5 and sc_rd <= 1.4,
-		"mount_scale 数据字段齐备且保持克制比例（枪 %.2f / 大剑 %.2f / 锤 %.2f / 斧 %.2f / 剑 %.2f / 暗器 %.2f）" % [sc_sp, sc_gs, sc_hm, sc_ax, sc_sw, sc_rd])
+		"mount_scale 数据字段齐备且保持克制比例（枪 %.2f / 大剑 %.2f / 锤 %.2f / 剑 %.2f / 暗器 %.2f）" % [sc_sp, sc_gs, sc_hm, sc_sw, sc_rd])
 
 	# 所有 18 把武器均有可加载且与背包 icon_path 严格同源的贴图
 	var items_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json")) as Dictionary
@@ -974,16 +966,16 @@ func _test_5_weapon_mount() -> void:
 		if not corners_trans or used.size.x <= 0 or used.size.y <= 0:
 			all_tex_ok = false
 			_failures.append("%s 贴图约束不符（corners_trans=%s used=%s）" % [path, str(corners_trans), str(used)])
-	_check(all_tex_ok, "6 类同源武器贴图四角透明、无方框背景、有效裁剪框非空")
+	_check(all_tex_ok, "5 类同源武器贴图四角透明、无方框背景、有效裁剪框非空")
 
 	await _open_room("camp_temple", true)
 	var pid_instance: int = player.get_instance_id()
 	var rid_instance: int = room.get_instance_id()
-	var mount_node: Node = player.get_node_or_null("HandSocket") as Node
-	var sprite_node: Sprite2D = player.get_node_or_null("HandSocket/WeaponSprite") as Sprite2D
-	var fx_node: Node = player.get_node_or_null("HandSocket/WeaponQualityFx") as Node
-	var back_socket_node: Node = player.get_node_or_null("BackSocket") as Node
-	var back_sprite_node: Sprite2D = player.get_node_or_null("BackSocket/BackWeaponSprite") as Sprite2D
+	var mount_node: Node = player.get_node_or_null("PaperDoll/WeaponHandLayer/HandSocket") as Node
+	var sprite_node: Sprite2D = player.get_node_or_null("PaperDoll/WeaponHandLayer/HandSocket/WeaponSprite") as Sprite2D
+	var fx_node: Node = player.get_node_or_null("PaperDoll/WeaponHandLayer/HandSocket/WeaponQualityFx") as Node
+	var back_socket_node: Node = player.get_node_or_null("PaperDoll/BackEquipLayer/BackSocket") as Node
+	var back_sprite_node: Sprite2D = player.get_node_or_null("PaperDoll/BackEquipLayer/BackSocket/BackWeaponSprite") as Sprite2D
 	_check(mount_node is Node2D and sprite_node is Sprite2D and fx_node != null and sprite_node.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST
 		and not sprite_node.centered and back_socket_node is Node2D and back_sprite_node is Sprite2D
 		and back_sprite_node.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST and not back_sprite_node.centered,
@@ -1022,8 +1014,8 @@ func _test_5_weapon_mount() -> void:
 			switch_ok = false
 			_failures.append("%s 挂载即时刷新不符：%s" % [item_id, str(info)])
 	_check(switch_ok and player.get_instance_id() == pid_instance and room.get_instance_id() == rid_instance
-		and int(player.call("get_weapon_mount_info").get("refresh_count", 0)) >= refresh_before + 6,
-		"背包切换 6 类武器即时刷新同源 WeaponSprite 贴图/尺寸/握持参数且零悬浮（无需重载场景，Player/房间实例不变）")
+		and int(player.call("get_weapon_mount_info").get("refresh_count", 0)) >= refresh_before + 5,
+		"背包切换 5 类武器即时刷新同源 WeaponSprite 贴图/尺寸/握持参数且零悬浮（无需重载场景，Player/房间实例不变）")
 
 	# 攻击挥舞关键帧插值：windup → active → recovery 角度变化且握点始终锁死手锚点（零悬浮），收招回 idle
 	_equip_weapon("wpn_ch1_nameless_sword")
@@ -1065,9 +1057,13 @@ func _test_5_weapon_mount() -> void:
 		"1 段攻击挥舞关键帧实时插值：idle %.1f° → windup %.1f° → active %.1f° → recovery %.1f° 且全程锁死手锚点（误差 %.2f/%.2f/%.2fpx）" % [cur_ang0, wind_ang, act_ang, rec_ang, wind_err, act_err, rec_err])
 	player.call("_finish_attack")
 	await _physics(1)
+	var stow_state: Dictionary = player.call("get_weapon_mount_info") as Dictionary
+	_check(bool(stow_state.get("stow_tween_active", false)) and float(stow_state.get("stow_tween_duration", 0.0)) >= 0.16 and float(stow_state.get("stow_tween_duration", 0.0)) <= 0.24,
+		"收招后立即启动 0.16~0.24s 收背 Tween（无 1.5s 滞留，stow_duration=%.2fs）" % float(stow_state.get("stow_tween_duration", 0.0)))
+	await _wait_real(0.35)
 	var idle_back: Dictionary = player.call("get_weapon_mount_info") as Dictionary
-	_check(str((idle_back.get("attack_state", {}) as Dictionary).get("phase", "")) == "idle" and absf(float(idle_back.get("rotation_deg", 0.0)) - idle_ang) <= 0.1,
-		"收招后 WeaponMount 平滑回到 idle_angle（%.1f°）" % float(idle_back.get("rotation_deg", 0.0)))
+	_check(str(idle_back.get("socket", "")) == "back" and str((idle_back.get("attack_state", {}) as Dictionary).get("phase", "")) == "idle" and absf(float(idle_back.get("rotation_deg", 0.0)) - idle_ang) <= 0.1,
+		"收背完成回 BackSocket/idle 姿态（rotation %.1f° = idle_angle）" % float(idle_back.get("rotation_deg", 0.0)))
 
 	# 朝向翻转
 	player.call("set_facing", -1)
@@ -1158,8 +1154,8 @@ func _test_6_static_and_delivery() -> void:
 			no_lits = false
 	_check(no_wt and no_lits, "静态守卫：Player.gd 零 weapon_type 分支/零六种武器名字面量（新 hammer 逻辑同样数据驱动）")
 	var norm_txt: String = _run_normalize_check()
-	_check(norm_txt.contains("SUMMARY: 43 items, ALL PASS") and norm_txt.contains("weapons_pixel/wpn_ch1_warhammer_pixel.png") and norm_txt.contains("weapons_pixel/wpn_ch1_patrol_spear_pixel.png"),
-		"normalize_pixel_art.py --check 43 项 ALL PASS（新增 6 类手持武器像素化 _pixel.png）")
+	_check(norm_txt.contains("SUMMARY: 57 items, ALL PASS") and norm_txt.contains("weapons_pixel/wpn_ch1_warhammer_pixel.png") and norm_txt.contains("weapons_pixel/wpn_ch1_patrol_spear_pixel.png"),
+		"normalize_pixel_art.py --check 57 项 ALL PASS（含 5 类手持武器像素化 _pixel.png 与纸娃娃分层资源）")
 	var rooms_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms.json")) as Dictionary
 	var rooms_arr: Array = rooms_doc.get("rooms", []) as Array
 	var ch2: int = 0

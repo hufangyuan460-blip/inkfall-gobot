@@ -65,6 +65,9 @@ var stack_order: Dictionary = {
 var equipped: Dictionary = {
 	"weapon": "",
 	"armor": "",
+	"boots": "",
+	"head": "",
+	"cloak": "",
 	"trinket_0": "",
 	"trinket_1": "",
 	"trinket_2": "",
@@ -72,6 +75,7 @@ var equipped: Dictionary = {
 	"trinket_4": "",
 	"trinket_5": "",
 }
+const VISUAL_EQUIP_SLOTS: Array[String] = ["weapon", "armor", "boots", "head", "cloak"]
 
 
 func reset_for_new_journey(chapter_id: String = "ch1") -> void:
@@ -288,7 +292,7 @@ func can_equip_to_slot(uid: String, slot_key: String) -> bool:
 		return false
 	var def: Dictionary = DataLoader.get_item(str(inst.get("item_id", "")))
 	var item_slot: String = str(def.get("slot", ""))
-	if slot_key == "weapon" or slot_key == "armor":
+	if slot_key in VISUAL_EQUIP_SLOTS:
 		return item_slot == slot_key
 	if slot_key.begins_with("trinket_"):
 		if item_slot != "trinket":
@@ -306,7 +310,7 @@ func resolve_target_slot_for(uid: String, preferred_slot: String = "") -> String
 		return ""
 	var def: Dictionary = DataLoader.get_item(str(inst.get("item_id", "")))
 	var item_slot: String = str(def.get("slot", ""))
-	if item_slot == "weapon" or item_slot == "armor":
+	if item_slot in VISUAL_EQUIP_SLOTS:
 		return item_slot
 	if item_slot == "trinket":
 		var max_trinkets: int = get_trinket_slot_count()
@@ -702,6 +706,35 @@ func _sync_to_game_state() -> void:
 		if not iid.is_empty():
 			summary[iid] = int(summary.get(iid, 0)) + 1
 	GameState.sync_legacy_inventory_snapshot(summary)
+
+
+## V9.7 按槽位解析当前装备视觉契约（DataLoader.get_equipment_visual 统一入口）。
+func get_slot_visual(slot_key: String) -> Dictionary:
+	var inst: Dictionary = get_equipped_instance(slot_key)
+	if inst.is_empty():
+		return {"slot": slot_key, "item_id": "", "visual_layer": str(slot_key), "paperdoll_sheet": "", "palette_id": "common", "grip_pivot_px": [0.0, 0.0]}
+	var iid: String = str(inst.get("item_id", ""))
+	var vis: Dictionary = DataLoader.get_equipment_visual(iid)
+	if vis.is_empty():
+		return {"slot": slot_key, "item_id": iid, "visual_layer": "", "paperdoll_sheet": "", "palette_id": "common", "grip_pivot_px": [0.0, 0.0]}
+	return vis
+
+
+func get_paperdoll_visual_state() -> Dictionary:
+	var out: Dictionary = {}
+	for sk in VISUAL_EQUIP_SLOTS:
+		out[sk] = get_slot_visual(sk)
+	return out
+
+
+func get_equipped_visual_layer_sheet(layer: String) -> Dictionary:
+	var slot_key: String = layer
+	if layer == "cloak":
+		slot_key = "cloak"
+	var vis: Dictionary = get_slot_visual(slot_key)
+	if str(vis.get("visual_layer", "")) == layer:
+		return vis
+	return {}
 
 
 func serialize() -> Dictionary:

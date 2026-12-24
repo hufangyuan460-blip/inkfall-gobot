@@ -187,10 +187,13 @@ func _run_all() -> void:
 
 	# ==================== 3. 装备 / 遗言 / 图标 / 强化 +1~+5 / +12% / 存档 ====================
 	var eq: Array = dl.call("get_equipment_items", "ch1") as Array
-	_check(eq.size() == 29, "items.json 共 29 件装备（含 V9/V9.4 多品质武器，实际 %d）" % eq.size())
+	_check(eq.size() == 37, "items.json 共 37 件装备（含旧装备/武器 + V9.7 靴子/头饰/披风纸娃娃分层装备，实际 %d）" % eq.size())
 	var w_cnt: int = 0
 	var a_cnt: int = 0
 	var t_cnt: int = 0
+	var b_cnt: int = 0
+	var h_cnt: int = 0
+	var c_cnt: int = 0
 	var uniq_cnt: int = 0
 	var eq_fields_ok: bool = true
 	var eq_icons_ok: bool = true
@@ -201,6 +204,9 @@ func _run_all() -> void:
 		match str(it.get("slot", "")):
 			"weapon": w_cnt += 1
 			"armor": a_cnt += 1
+			"boots": b_cnt += 1
+			"head": h_cnt += 1
+			"cloak": c_cnt += 1
 			"trinket": t_cnt += 1
 		if bool(it.get("is_unique", false)):
 			uniq_cnt += 1
@@ -211,7 +217,7 @@ func _run_all() -> void:
 		var tex: Texture2D = IconLibrary.get_item_icon(str(it.get("id", "")))
 		if tex == null or not str(tex.resource_path).begins_with("res://assets/sprites/ui/icons/"):
 			eq_icons_ok = false
-	_check(w_cnt == 18 and a_cnt == 5 and t_cnt == 6, "29 件装备分布：武器 18 / 防具 5 / 饰品 6（%d/%d/%d）" % [w_cnt, a_cnt, t_cnt])
+	_check(w_cnt == 18 and a_cnt == 5 and b_cnt == 3 and h_cnt == 3 and c_cnt == 2 and t_cnt == 6, "37 件装备分布：武器 18 / 护甲 5 / 靴子 3 / 头饰 3 / 披风 2 / 饰品 6（%d/%d/%d/%d/%d/%d）" % [w_cnt, a_cnt, b_cnt, h_cnt, c_cnt, t_cnt])
 	_check(uniq_cnt >= 3, "含多件独一装备（%d 件）" % uniq_cnt)
 	_check(eq_fields_ok, "18 件装备全携带 chapter_id / 遗言 / 精通 / 神识 / 独一 / icon_path 且图标存在")
 	_check(eq_icons_ok, "18 件装备图标全部接入新切图库")

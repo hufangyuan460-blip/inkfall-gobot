@@ -143,6 +143,8 @@ var chapter2_seal_opened: bool = false
 
 # V8 一次性地图物件永久消耗状态（房间+物件类型+配置 id，切图/读档/休整永不重生）
 var consumed_world_ids: Dictionary = {}
+## V9.7 门禁真理源：Boss 击杀永久标记（与 consumable/teleport 状态清晰隔离；pro_boss_gatekeeper 控制序章→第一章）
+var boss_defeated_ids: Dictionary = {}
 # V8 Boss 战状态（进行中禁止存档；Boss 门前存档点仅可在开战前使用）
 var boss_fight_active: bool = false
 var last_save_blocked_reason: String = ""
@@ -152,6 +154,9 @@ var playtime_seconds: float = 0.0
 var last_saved_at: int = 0
 # V8.4 多源暂停栈：区分模态菜单暂停与技能轮盘时停，恢复时仅当无其它暂停源才解除 SceneTree 暂停
 var _pause_sources: Dictionary = {}
+## V9.7 时停 freeze 源栈（技能轮盘时通过唯一 TimeScale 管理器写 time_scale=0.0 + paused=true）
+var _freeze_sources: Dictionary = {}
+var _freeze_active: bool = false
 # V8.4 Boss 战前自动存档 / 门前附近复活点
 var boss_checkpoint_room_id: String = ""
 var boss_checkpoint_pos: Vector2 = Vector2.ZERO
@@ -380,6 +385,7 @@ func start_new_journey(start_room_id: String = "") -> void:
 	last_teleport_blocked_reason = ""
 	unlocked_warp_pairs.clear()
 	last_warp_blocked_reason = ""
+	boss_defeated_ids.clear()
 	has_pending_warp_landing = false
 	pending_warp_landing = Vector2.ZERO
 	execution_active = false
@@ -543,6 +549,7 @@ func save_game(path: String = "", ignore_combat_guard: bool = false, pos_overrid
 		"ink_intent": ink_intent,
 		"prologue_sword_drawn": prologue_sword_drawn,
 		"prologue_cleared": prologue_cleared,
+		"boss_defeated_ids": boss_defeated_ids,
 		"seen_micro_hints": seen_micro_hints,
 		"prologue_guides_seen": prologue_guides_seen,
 		"unlocked_teleport_ids": unlocked_teleport_ids,
@@ -696,6 +703,17 @@ func load_game(path: String = "") -> bool:
 	ink_intent = clampf(float(data.get("ink_intent", 40.0)), 0.0, max_ink_intent)
 	prologue_sword_drawn = bool(data.get("prologue_sword_drawn", false))
 	prologue_cleared = bool(data.get("prologue_cleared", false))
+	boss_defeated_ids.clear()
+	var saved_boss_ids: Variant = data.get("boss_defeated_ids", {})
+	if typeof(saved_boss_ids) == TYPE_DICTIONARY:
+		for bid in (saved_boss_ids as Dictionary).keys():
+			if bool((saved_boss_ids as Dictionary)[bid]):
+				boss_defeated_ids[str(bid)] = true
+	elif typeof(saved_boss_ids) == TYPE_ARRAY:
+		for bid2 in (saved_boss_ids as Array):
+			boss_defeated_ids[str(bid2)] = true
+	if prologue_cleared and not boss_defeated_ids.has("pro_boss_gatekeeper"):
+		boss_defeated_ids["pro_boss_gatekeeper"] = true
 	seen_micro_hints = (data.get("seen_micro_hints", {}) as Dictionary).duplicate()
 	var saved_diff: String = str(data.get("difficulty_id", DataLoader.get_default_difficulty()))
 	if DataLoader.get_difficulty(saved_diff).is_empty() or str(DataLoader.get_difficulty(saved_diff).get("id", "")) != saved_diff:
@@ -924,7 +942,7 @@ func set_boss_fight_active(active: bool) -> void:
 # ---- V9.4 单一真相源时间缩放管理器（全工程唯一允许写 Engine.time_scale 的位置） ----
 ## 所有短时顿帧/慢动作带真实单调时钟硬截止；无活跃请求无条件恢复 1.0；禁止各脚本裸写 Engine.time_scale。
 func _apply_time_scale(scale_val: float) -> void:
-	var clamped: float = clampf(scale_val, TIME_SCALE_MIN, 1.0)
+	var clamped: float = 0.0 if _freeze_active else clampf(scale_val, TIME_SCALE_MIN, 1.0)
 	_time_stop_scale_current = clamped
 	Engine.time_scale = clamped
 
@@ -977,6 +995,8 @@ func reset_all_time_scale_and_pause(reason: String = "") -> void:
 	if skill_wheel_active:
 		skill_wheel_active = false
 		skill_wheel_changed.emit(false)
+	_freeze_sources.clear()
+	_freeze_active = false
 	_pause_sources.clear()
 	var tree: SceneTree = get_tree()
 	if tree != null:
@@ -1005,9 +1025,10 @@ func _tick_time_scale_requests() -> void:
 	_slowmo_active = _time_scale_requests.has(TIME_SCALE_TAG_SLOWMO)
 	if _slowmo_active:
 		_slowmo_active_scale = float((_time_scale_requests[TIME_SCALE_TAG_SLOWMO] as Dictionary).get("scale", 1.0))
-	if skill_wheel_active:
-		# 真时停轮盘由 SceneTree.paused 冻结世界，time_scale 恒保持 1.0
-		_apply_time_scale(1.0)
+	if _freeze_active or not _freeze_sources.is_empty():
+		# V9.7 技能轮盘真时停：经唯一 TimeScale 管理器 freeze 通道写 time_scale=0.0 且 paused=true
+		_freeze_active = not _freeze_sources.is_empty()
+		_apply_time_scale(0.0)
 		return
 	if _time_scale_requests.is_empty():
 		_apply_time_scale(1.0)
@@ -1100,11 +1121,14 @@ func _sync_tree_paused() -> void:
 
 func clear_pause_sources() -> void:
 	_pause_sources.clear()
+	_freeze_sources.clear()
+	_freeze_active = false
 	var tree: SceneTree = get_tree()
 	if tree != null:
 		tree.paused = false
 	# V9.4 清暂停源同时清时间缩放请求并复位 1.0
 	clear_time_scale_requests("clear_pause_sources")
+	_apply_time_scale(1.0)
 
 
 func is_boss_fight_active() -> bool:
@@ -1205,6 +1229,11 @@ func request_teleport(room_id: String) -> bool:
 	if boss_fight_active:
 		last_teleport_blocked_reason = SAVE_BLOCKED_BOSS_REASON
 		toast_requested.emit(SAVE_BLOCKED_BOSS_REASON)
+		return false
+	# V9.7 门禁真理源：未击败序章 Boss「焚门守卫」前，传送菜单绝不可跳往 camp_temple / ch1_*
+	if not is_prologue_boss_defeated() and not DataLoader.is_prologue_room(rid):
+		last_teleport_blocked_reason = WARP_GATE_BLOCKED_REASON
+		toast_requested.emit("山门未开 · 需先击败序章焚门守卫")
 		return false
 	if not is_teleport_unlocked(rid):
 		last_teleport_blocked_reason = "灯未点亮"
@@ -1364,15 +1393,18 @@ func request_warp_pair(pair_id: String, from_end: String) -> bool:
 	if DataLoader.resolve_room_id(current_room_id) != from_room:
 		last_warp_blocked_reason = "位置不符"
 		return false
-	# 红线门禁：严禁跨越序章↔第一章；未击败焚门守卫前绝无提前进入第一章通道
+	# 红线门禁：严禁跨越序章↔第一章；未击败焚门守卫前绝无提前进入 camp_temple/第一章通道
 	if not is_warp_passage_allowed(from_room, to_room):
 		last_warp_blocked_reason = WARP_GATE_BLOCKED_REASON
 		return false
-	if not prologue_cleared and (DataLoader.is_prologue_room(from_room) and not DataLoader.is_prologue_room(to_room)):
+	if not is_prologue_boss_defeated() and not DataLoader.is_prologue_room(to_room):
 		last_warp_blocked_reason = WARP_GATE_BLOCKED_REASON
 		return false
-	# 未通关序章：仅允许两端均属序章的序章内部配对；绝不落 camp_temple/ch1_*
-	if not prologue_cleared and (not DataLoader.is_prologue_room(from_room) or not DataLoader.is_prologue_room(to_room)):
+	if not is_prologue_boss_defeated() and (DataLoader.is_prologue_room(from_room) and not DataLoader.is_prologue_room(to_room)):
+		last_warp_blocked_reason = WARP_GATE_BLOCKED_REASON
+		return false
+	# 未击败序章 Boss 焚门守卫：仅允许两端均属序章的序章内部配对；绝不落 camp_temple/ch1_*
+	if not is_prologue_boss_defeated() and (not DataLoader.is_prologue_room(from_room) or not DataLoader.is_prologue_room(to_room)):
 		if DataLoader.is_prologue_room(from_room) or DataLoader.is_prologue_room(to_room):
 			last_warp_blocked_reason = WARP_GATE_BLOCKED_REASON
 			return false
@@ -1581,31 +1613,79 @@ func set_skill_wheel_active(active: bool) -> void:
 		var router: Node = get_node_or_null("/root/SceneRouter")
 		if router != null and bool(router.get("is_transitioning")):
 			return
-		# 真·全时停：清空任何顿帧/慢动作请求后由 SceneTree.paused 冻结世界（time_scale 恒 1.0）
+		# V9.7 真·全时停：清空顿帧/慢动作请求后经唯一 freeze API 写 time_scale=0.0 + paused=true
 		clear_time_scale_requests("skill_wheel_open")
 		_time_stop_restoring = false
-		_apply_time_scale(1.0)
 		skill_wheel_active = true
+		acquire_time_freeze("skill_wheel")
 		push_pause_source("skill_wheel")
 		_set_time_stop_audio(true)
 		skill_wheel_changed.emit(true)
 		return
 	var was: bool = skill_wheel_active
 	skill_wheel_active = false
+	release_time_freeze("skill_wheel")
 	pop_pause_source("skill_wheel")
 	if was:
 		_time_stop_restoring = false
 		_set_time_stop_audio(false)
 		# 退出轮盘强制保底复位：清理所有时间缩放残留并确保 1.0
 		clear_time_scale_requests("skill_wheel_close")
+		_freeze_active = false
 		_apply_time_scale(1.0)
 		skill_wheel_changed.emit(false)
 
 
 func _process_time_stop_blend(_real_dt: float) -> void:
-	# V8.4 不再使用慢动作缩放；时停由 SceneTree.paused + 暂停源栈实现，time_scale 恒保持 1.0
-	if skill_wheel_active and not _is_hitstop_active and not _slowmo_active:
+	# V9.7 真时停由 freeze 通道统一写 0.0；非时停自动复位 1.0
+	if _freeze_active or not _freeze_sources.is_empty():
+		_freeze_active = not _freeze_sources.is_empty()
+		_apply_time_scale(0.0)
+
+
+## V9.7 唯一 TimeScale 管理器 freeze API：技能轮盘时停（time_scale=0.0 + paused=true），退出/打断即释放复位 1.0。
+func acquire_time_freeze(source: String = "skill_wheel") -> bool:
+	if source.is_empty():
+		return false
+	_freeze_sources[source] = true
+	_freeze_active = true
+	_apply_time_scale(0.0)
+	return true
+
+
+func release_time_freeze(source: String = "skill_wheel") -> void:
+	if source.is_empty():
+		return
+	_freeze_sources.erase(source)
+	if _freeze_sources.is_empty():
+		_freeze_active = false
 		_apply_time_scale(1.0)
+
+
+func is_time_frozen() -> bool:
+	return not _freeze_sources.is_empty()
+
+
+func get_time_freeze_sources() -> Array[String]:
+	var out: Array[String] = []
+	for k in _freeze_sources.keys():
+		if bool(_freeze_sources[k]):
+			out.append(str(k))
+	return out
+
+
+func mark_boss_defeated(boss_id: String) -> void:
+	if boss_id.is_empty():
+		return
+	boss_defeated_ids[boss_id] = true
+
+
+func is_boss_defeated(boss_id: String) -> bool:
+	return bool(boss_defeated_ids.get(boss_id, false))
+
+
+func is_prologue_boss_defeated() -> bool:
+	return prologue_cleared or bool(boss_defeated_ids.get("pro_boss_gatekeeper", false))
 
 
 func _set_time_stop_audio(active: bool) -> void:

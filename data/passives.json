@@ -10,7 +10,9 @@
       "name": "稳握",
       "description": "攻击 +8%，手稳剑不偏。",
       "mind_cost": 1,
-      "effects": { "attack_pct": 0.08 }
+      "effects": {
+        "attack_pct": 0.08
+      }
     },
     {
       "id": "pas_ch1_sweep_dust",
@@ -19,7 +21,9 @@
       "name": "扫尘",
       "description": "三段连击攻速 +15%。",
       "mind_cost": 2,
-      "effects": { "attack_speed": 0.15 }
+      "effects": {
+        "attack_speed": 0.15
+      }
     },
     {
       "id": "pas_ch1_cleave_ferry",
@@ -28,7 +32,9 @@
       "name": "斩渡",
       "description": "普攻第 4 段 / 空中下劈破韧与处决伤害 +25%。",
       "mind_cost": 3,
-      "effects": { "heavy_bonus_dmg": 0.25 }
+      "effects": {
+        "heavy_bonus_dmg": 0.25
+      }
     },
     {
       "id": "pas_ch1_ward_miasma",
@@ -37,7 +43,9 @@
       "name": "避瘴",
       "description": "气血上限 +10%。",
       "mind_cost": 1,
-      "effects": { "max_hp_pct": 0.10 }
+      "effects": {
+        "max_hp_pct": 0.1
+      }
     },
     {
       "id": "pas_ch1_stealth_stride",
@@ -46,7 +54,9 @@
       "name": "潜行",
       "description": "闪避冲刺后 2 秒内暴击率 +15%。",
       "mind_cost": 2,
-      "effects": { "dash_crit_bonus": 0.15 }
+      "effects": {
+        "dash_crit_bonus": 0.15
+      }
     },
     {
       "id": "pas_ch1_seek_ink",
@@ -55,7 +65,9 @@
       "name": "寻墨",
       "description": "全掉落概率 +15%。",
       "mind_cost": 1,
-      "effects": { "drop_rate": 0.15 }
+      "effects": {
+        "drop_rate": 0.15
+      }
     },
     {
       "id": "pas_ch1_unsigned",
@@ -64,7 +76,9 @@
       "name": "未署",
       "description": "一笔绝墨处决阈值 +8%。",
       "mind_cost": 3,
-      "effects": { "execute_threshold": 0.08 }
+      "effects": {
+        "execute_threshold": 0.08
+      }
     },
     {
       "id": "pas_ch1_xuanmo_weight",
@@ -73,7 +87,10 @@
       "name": "断岳沉势",
       "description": "攻击 +9，防御 +4。",
       "mind_cost": 2,
-      "effects": { "attack": 9, "defense": 4 }
+      "effects": {
+        "attack": 9,
+        "defense": 4
+      }
     },
     {
       "id": "pas_ch1_cangqing_flow",
@@ -82,7 +99,98 @@
       "name": "青岚调息",
       "description": "招式冷却缩减 +10%，暴击率 +4%。",
       "mind_cost": 2,
-      "effects": { "cooldown_reduction": 0.10, "crit_chance": 0.04 }
+      "effects": {
+        "cooldown_reduction": 0.1,
+        "crit_chance": 0.04
+      }
+    },
+    {
+      "id": "pas_ch1_light_step",
+      "chapter_id": "ch1",
+      "source_item_id": "boot_ch1_cloth_wraps",
+      "name": "轻步",
+      "description": "移动速度 +3%。",
+      "mind_cost": 1,
+      "effects": {
+        "move_speed": 0.03
+      }
+    },
+    {
+      "id": "pas_ch1_ink_stride",
+      "chapter_id": "ch1",
+      "source_item_id": "boot_ch1_ink_treads",
+      "name": "踏墨",
+      "description": "冲刺暴击 +6%。",
+      "mind_cost": 1,
+      "effects": {
+        "dash_crit_bonus": 0.06
+      }
+    },
+    {
+      "id": "pas_ch1_iron_stance",
+      "chapter_id": "ch1",
+      "source_item_id": "boot_ch1_iron_greaves",
+      "name": "铁立",
+      "description": "防御 +6。",
+      "mind_cost": 1,
+      "effects": {
+        "defense": 6
+      }
+    },
+    {
+      "id": "pas_ch1_calm_mind",
+      "chapter_id": "ch1",
+      "source_item_id": "head_ch1_cloth_band",
+      "name": "定神",
+      "description": "暴击率 +2%。",
+      "mind_cost": 1,
+      "effects": {
+        "crit_chance": 0.02
+      }
+    },
+    {
+      "id": "pas_ch1_rain_veil",
+      "chapter_id": "ch1",
+      "source_item_id": "head_ch1_bamboo_hat",
+      "name": "遮雨",
+      "description": "掉落率 +8%。",
+      "mind_cost": 1,
+      "effects": {
+        "drop_rate": 0.08
+      }
+    },
+    {
+      "id": "pas_ch1_crown_focus",
+      "chapter_id": "ch1",
+      "source_item_id": "head_ch1_ink_crown",
+      "name": "凝冠",
+      "description": "攻击 +4。",
+      "mind_cost": 1,
+      "effects": {
+        "attack": 4
+      }
+    },
+    {
+      "id": "pas_ch1_dust_veil",
+      "chapter_id": "ch1",
+      "source_item_id": "clk_ch1_tattered_cloak",
+      "name": "避尘",
+      "description": "移动速度 +2%。",
+      "mind_cost": 1,
+      "effects": {
+        "move_speed": 0.02
+      }
+    },
+    {
+      "id": "pas_ch1_ink_mantle",
+      "chapter_id": "ch1",
+      "source_item_id": "clk_ch1_ink_cloak",
+      "name": "玄氅",
+      "description": "气血上限 +8%。",
+      "mind_cost": 1,
+      "effects": {
+        "max_hp_pct": 0.08
+      }
     }
   ]
 }

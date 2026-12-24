@@ -119,6 +119,9 @@ func _open_room(room_id: String, reset: bool = true) -> Node:
 		gs.call("set_difficulty", "normal", "title")
 		gs.set("difficulty_id", "normal")
 	gs.call("set_current_room", room_id)
+	# V9.7 门禁真理源：自动化测试直接打开第一章房间时视为序章已通关（序章房间保持未通关）
+	if not str(room_id).begins_with("pro_"):
+		gs.set("prologue_cleared", true)
 	gs.set("pending_spawn_key", "default")
 	var r: Dictionary = dl.call("get_room", room_id) as Dictionary
 	var scene_path: String = "res://scenes/camp/CampScene.tscn" if bool(r.get("is_hub", false)) else "res://scenes/stages/StageScene.tscn"
@@ -887,8 +890,8 @@ func _test_9_prologue_gate_and_lamp_rules() -> void:
 		"序章开局 unlocked_teleport_ids / unlocked_warp_pairs 均为空")
 	_check(not bool(gs.call("is_teleport_unlocked", "camp_temple")) and not bool(gs.call("is_teleport_unlocked", "ch1_01")) and not bool(gs.call("is_teleport_unlocked", "ch1_02")),
 		"未击败焚门守卫前第一章引魂灯/前哨灯均未点亮")
-	_check(not bool(gs.call("request_teleport", "camp_temple")) and not bool(gs.call("request_teleport", "ch1_01")) and str(gs.get("last_teleport_blocked_reason")) == "灯未点亮",
-		"序章中 request_teleport 去第一章被拒（灯未点亮），unlocked_teleport_ids 规则不变")
+	_check(not bool(gs.call("request_teleport", "camp_temple")) and not bool(gs.call("request_teleport", "ch1_01")) and str(gs.get("last_teleport_blocked_reason")) == "山门未开，此途不通",
+		"序章未杀焚门守卫：request_teleport 去 camp_temple/第一章被门禁硬拒（山门未开，此途不通），unlocked_teleport_ids 不变")
 	_check(not bool(gs.call("request_teleport", "pro_04")) and str(gs.get("current_room_id")) == "pro_01", "未到达序章后段时亦不可借引魂灯跳到 pro_04")
 	_check(not bool(gs.call("request_warp_pair", pid, "a")) and not bool(gs.call("request_warp_pair", pid, "b")) and str(gs.get("current_room_id")) == "pro_01",
 		"序章中请求配对传送（a/b）一律被拒，房间不变")
@@ -918,6 +921,7 @@ func _test_9_prologue_gate_and_lamp_rules() -> void:
 	gs.call("start_new_journey")
 	gs.call("set_difficulty", "normal", "title")
 	gs.set("difficulty_id", "normal")
+	gs.set("prologue_cleared", true)
 	_check(str(gs.get("current_room_id")) == "camp_temple" and (gs.get("unlocked_warp_pairs") as Dictionary).is_empty() and (gs.call("get_unlocked_teleport_ids") as Array).is_empty(),
 		"第一章新旅程仍从 camp_temple 开始；新档配对传送与引魂灯均不预解锁")
 	gs.call("set_current_room", "camp_temple")

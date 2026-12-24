@@ -311,8 +311,8 @@ func _test_1_time_stop() -> void:
 	player.call("_unhandled_input", _key_event(KEY_Q, true))
 	_check(bool(player.call("is_skill_wheel_open")) and bool(gs.call("is_time_stop_active")) and bool(gs.call("has_pause_source", "skill_wheel")),
 		"按住 Q 进入轮盘时停并压入 skill_wheel 暂停源")
-	_check(paused and absf(Engine.time_scale - 1.0) <= 0.02 and absf(Engine.time_scale - 0.04) > 0.5,
-		"时停为真暂停 SceneTree.paused=true，Engine.time_scale 保持 1.0 无 0.04 残留（%.3f）" % Engine.time_scale)
+	_check(paused and absf(Engine.time_scale - 0.0) <= 0.001 and bool(gs.call("is_time_frozen")),
+		"V9.7 轮盘时停：SceneTree.paused=true 且经唯一 TimeScale 管理器 freeze 写 Engine.time_scale=0.0（%.3f）" % Engine.time_scale)
 	_check(not (mob as Node).can_process() and not proj.can_process() and player.can_process(),
 		"暂停期间敌人/弹道不可处理（can_process=false），主角/轮盘输入层可处理（ALWAYS）")
 	_check(bool(overlay.call("is_wheel_visible")) and bool(overlay.call("has_cold_ink_vignette")) and bool(overlay.call("has_desaturate_shader")),
@@ -336,8 +336,8 @@ func _test_1_time_stop() -> void:
 		and is_equal_approx(float((mob as Node).get("_anim_clock")), mob_anim0)
 		and is_equal_approx(float(proj.get("_elapsed")), proj_elapsed0),
 		"受击白闪/硬直/霸体/弹道计时器在轮盘期间 100% 静止")
-	_check((player as Node2D).global_position.is_equal_approx(player_pos0) and paused and absf(Engine.time_scale - 1.0) <= 0.02,
-		"主角位置静止且暂停/时停状态持续稳定")
+	_check((player as Node2D).global_position.is_equal_approx(player_pos0) and paused and absf(Engine.time_scale - 0.0) <= 0.001,
+		"主角位置静止且暂停/时停状态（paused=true / time_scale=0.0）持续稳定")
 
 	# 时停期间喝葫芦（真实扣次 + 回血 + UI 反馈；normal 难度回满）
 	_reset_gourd_state_for_test()
@@ -568,6 +568,7 @@ func _test_3_bidirectional_teleport() -> void:
 	print("--- 3. 已点亮引魂灯 A↔B 双向互传 + 当前房禁用自传 + 未点亮拒传 + 持久化 ---")
 	_clean_user_saves()
 	gs.call("start_new_journey")
+	gs.set("prologue_cleared", true)
 	gs.call("set_current_room", "camp_temple")
 	_check(bool(gs.call("is_teleport_unlocked", "camp_temple")) and not bool(gs.call("is_teleport_unlocked", "ch1_02")),
 		"新旅程营地引魂灯已点亮，未到达 ch1_02 保持未解锁")

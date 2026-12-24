@@ -454,17 +454,17 @@
           0.0,
           1.0
         ],
-        "back_angle": 145.0,
+        "back_angle": 105.0,
         "back_anchor_offset": [
-          2.0,
-          -1.0
+          5.5,
+          2.0
         ],
         "stow_mode": "back",
         "hilt_protrude_px": [
           6.0,
           10.0
         ],
-        "carry": "diagonal_back"
+        "carry": "vertical_back"
       }
     },
     {
@@ -821,13 +821,13 @@
           1.0,
           0.0
         ],
-        "back_angle": -45.0,
+        "back_angle": 105.0,
         "back_anchor_offset": [
-          -4.0,
-          16.0
+          4.5,
+          2.5
         ],
         "stow_mode": "back",
-        "carry": "diagonal_back_head_up"
+        "carry": "vertical_back"
       }
     },
     {
@@ -1176,372 +1176,17 @@
           0.0,
           1.0
         ],
-        "back_angle": 135.0,
+        "back_angle": 105.0,
         "back_anchor_offset": [
-          4.0,
-          1.0
+          5.5,
+          4.3
         ],
         "stow_mode": "back",
         "hilt_protrude_px": [
           6.0,
           10.0
         ],
-        "carry": "diagonal_back"
-      }
-    },
-    {
-      "type_id": "axe",
-      "display_name": "斧头",
-      "category": "melee",
-      "speed_tag": "中慢",
-      "range_tag": "近身",
-      "resource_type": "none",
-      "resource_cost": 0.0,
-      "sfx_swing_tag": "sfx.weapon.axe.swing",
-      "sfx_hit_tag": "sfx.weapon.axe.hit",
-      "combo_reset_time": 0.64,
-      "combo_steps": [
-        {
-          "step_id": "axe_1",
-          "windup": 0.17,
-          "active": 0.11,
-          "recovery": 0.24,
-          "cancel_window": 0.06,
-          "lunge_vx": 75.0,
-          "hitbox_size": [
-            58.0,
-            44.0
-          ],
-          "hitbox_offset": [
-            30.0,
-            -20.0
-          ],
-          "dmg_mult": 1.35,
-          "flat_damage": 20.0,
-          "posture_mult": 1.85,
-          "hitstop_ms": 62,
-          "shake": 4.6,
-          "knockback": [
-            180.0,
-            -55.0
-          ],
-          "hyper_armor": false,
-          "breaks_shield": true,
-          "projectile_id": "",
-          "animation": "attack1",
-          "pose_style": "axe_swing",
-          "sfx_tag": "swing_heavy",
-          "sfx_pitch": 0.95,
-          "vfx_arc_tag": "axe_arc",
-          "crit_chance": 0.22,
-          "crit_mult": 1.75,
-          "mount_keys": {
-            "windup_angle": -105.0,
-            "active_angle": 110.0,
-            "recovery_angle": -34.0,
-            "windup_offset": [
-              0.0,
-              0.0
-            ],
-            "active_offset": [
-              0.0,
-              0.0
-            ],
-            "recovery_offset": [
-              0.0,
-              0.0
-            ]
-          },
-          "swing_deg": [
-            -105.0,
-            110.0
-          ]
-        },
-        {
-          "step_id": "axe_2",
-          "windup": 0.16,
-          "active": 0.1,
-          "recovery": 0.22,
-          "cancel_window": 0.06,
-          "lunge_vx": 80.0,
-          "hitbox_size": [
-            54.0,
-            46.0
-          ],
-          "hitbox_offset": [
-            28.0,
-            -24.0
-          ],
-          "dmg_mult": 1.3,
-          "flat_damage": 23.0,
-          "posture_mult": 1.75,
-          "hitstop_ms": 58,
-          "shake": 5.2,
-          "knockback": [
-            200.0,
-            -60.0
-          ],
-          "hyper_armor": false,
-          "breaks_shield": true,
-          "projectile_id": "",
-          "animation": "attack2",
-          "pose_style": "axe_rise",
-          "sfx_tag": "swing_heavy",
-          "sfx_pitch": 0.9,
-          "vfx_arc_tag": "axe_rise",
-          "crit_chance": 0.25,
-          "crit_mult": 1.75,
-          "mount_keys": {
-            "windup_angle": 110.0,
-            "active_angle": -85.0,
-            "recovery_angle": -34.0,
-            "windup_offset": [
-              0.0,
-              0.0
-            ],
-            "active_offset": [
-              0.0,
-              0.0
-            ],
-            "recovery_offset": [
-              0.0,
-              0.0
-            ]
-          },
-          "swing_deg": [
-            110.0,
-            -85.0
-          ]
-        },
-        {
-          "step_id": "axe_3",
-          "windup": 0.24,
-          "active": 0.14,
-          "recovery": 0.32,
-          "cancel_window": 0.07,
-          "lunge_vx": 115.0,
-          "hitbox_size": [
-            70.0,
-            46.0
-          ],
-          "hitbox_offset": [
-            36.0,
-            -20.0
-          ],
-          "dmg_mult": 1.85,
-          "flat_damage": 27.0,
-          "posture_mult": 2.4,
-          "hitstop_ms": 78,
-          "shake": 5.8,
-          "knockback": [
-            250.0,
-            -70.0
-          ],
-          "hyper_armor": true,
-          "breaks_shield": true,
-          "projectile_id": "",
-          "animation": "attack1",
-          "pose_style": "axe_sweep",
-          "sfx_tag": "swing_heavy",
-          "sfx_pitch": 0.86,
-          "vfx_arc_tag": "axe_sweep",
-          "crit_chance": 0.32,
-          "crit_mult": 1.85,
-          "mount_keys": {
-            "windup_angle": -140.0,
-            "active_angle": 130.0,
-            "recovery_angle": -34.0,
-            "windup_offset": [
-              0.0,
-              0.0
-            ],
-            "active_offset": [
-              0.0,
-              0.0
-            ],
-            "recovery_offset": [
-              0.0,
-              0.0
-            ]
-          },
-          "swing_deg": [
-            -140.0,
-            130.0
-          ]
-        }
-      ],
-      "air_attack_step": {
-        "step_id": "air_1",
-        "windup": 0.11,
-        "active": 0.1,
-        "recovery": 0.16,
-        "cancel_window": 0.05,
-        "lunge_vx": 50.0,
-        "hitbox_size": [
-          52.0,
-          50.0
-        ],
-        "hitbox_offset": [
-          26.0,
-          -18.0
-        ],
-        "dmg_mult": 1.25,
-        "flat_damage": 16.0,
-        "posture_mult": 1.5,
-        "hitstop_ms": 54,
-        "shake": 4.0,
-        "knockback": [
-          130.0,
-          -65.0
-        ],
-        "hyper_armor": false,
-        "breaks_shield": true,
-        "projectile_id": "",
-        "animation": "attack2",
-        "pose_style": "axe_swing",
-        "sfx_tag": "swing_heavy",
-        "sfx_pitch": 0.95,
-        "vfx_arc_tag": "axe_arc",
-        "crit_chance": 0.22,
-        "crit_mult": 1.75,
-        "mount_keys": {
-          "windup_angle": 55,
-          "active_angle": -38,
-          "recovery_angle": 16,
-          "windup_offset": [
-            1,
-            1
-          ],
-          "active_offset": [
-            2,
-            -3
-          ],
-          "recovery_offset": [
-            0,
-            0
-          ]
-        }
-      },
-      "plunge_step": {
-        "step_id": "plunge",
-        "windup": 0.12,
-        "active": 0.12,
-        "recovery": 0.18,
-        "cancel_window": 0.05,
-        "lunge_vx": 0.0,
-        "hitbox_size": [
-          64.0,
-          54.0
-        ],
-        "hitbox_offset": [
-          12.0,
-          -6.0
-        ],
-        "dmg_mult": 1.5,
-        "flat_damage": 28.0,
-        "posture_mult": 2.1,
-        "hitstop_ms": 70,
-        "shake": 6.0,
-        "knockback": [
-          180.0,
-          -90.0
-        ],
-        "hyper_armor": false,
-        "breaks_shield": true,
-        "projectile_id": "",
-        "animation": "attack2",
-        "pose_style": "axe_swing",
-        "sfx_tag": "swing_heavy",
-        "sfx_pitch": 0.9,
-        "vfx_arc_tag": "axe_arc",
-        "crit_chance": 0.34,
-        "crit_mult": 1.8,
-        "mount_keys": {
-          "windup_angle": -65,
-          "active_angle": 80,
-          "recovery_angle": 18,
-          "windup_offset": [
-            -4,
-            -4
-          ],
-          "active_offset": [
-            6,
-            3
-          ],
-          "recovery_offset": [
-            1,
-            0
-          ]
-        }
-      },
-      "vfx_arc_tag": "axe_arc",
-      "vfx_arc_tags": [
-        "axe_arc",
-        "axe_rise",
-        "axe_sweep"
-      ],
-      "sheet_path": "res://assets/vfx/weapons/axe_arc_sheet.png",
-      "meta_path": "res://assets/vfx/weapons/axe_arc.json",
-      "frame_count": 10,
-      "fps": 20,
-      "windup": 0.19,
-      "freeze": 0.066,
-      "recovery": 0.26,
-      "active": 0.1167,
-      "mount": {
-        "target_length_px": 44.0,
-        "mount_scale": 1.0,
-        "idle_angle": -34.0,
-        "guard_angle": -76.0,
-        "guard_offset": [
-          0.0,
-          0.0
-        ],
-        "hand_offset": [
-          9.5,
-          -26.5
-        ],
-        "grip_pivot": [
-          0.26,
-          0.5
-        ],
-        "fx_anchors": [
-          [
-            0.64,
-            -0.14
-          ],
-          [
-            0.78,
-            0.0
-          ],
-          [
-            0.84,
-            0.12
-          ],
-          [
-            0.7,
-            0.16
-          ]
-        ]
-      },
-      "sfx_guard_tag": "sfx.weapon.axe.swing",
-      "sfx_fallback_pool": "swing_charge",
-      "sfx_extra_hit_pool": "",
-      "sfx_crit_pool": "",
-      "orientation": {
-        "grip_end": "-x",
-        "tip_end": "+x",
-        "edge_normal_local": [
-          1.0,
-          0.0
-        ],
-        "back_angle": -45.0,
-        "back_anchor_offset": [
-          -3.0,
-          20.0
-        ],
-        "stow_mode": "back",
-        "carry": "diagonal_back_head_up"
+        "carry": "vertical_back"
       }
     },
     {
@@ -1919,9 +1564,9 @@
           1.0,
           0.0
         ],
-        "back_angle": -25.0,
+        "back_angle": 105.0,
         "back_anchor_offset": [
-          -14.0,
+          -8.0,
           20.0
         ],
         "stow_mode": "waist",
@@ -1930,7 +1575,7 @@
     },
     {
       "type_id": "hammer",
-      "display_name": "重锤",
+      "display_name": "锤子",
       "category": "melee",
       "speed_tag": "迟缓",
       "range_tag": "近身重砸",
@@ -2280,13 +1925,13 @@
           1.0,
           0.0
         ],
-        "back_angle": -45.0,
+        "back_angle": 105.0,
         "back_anchor_offset": [
-          -3.0,
-          20.0
+          4.0,
+          5.0
         ],
         "stow_mode": "back",
-        "carry": "diagonal_back_head_up"
+        "carry": "vertical_back"
       }
     }
   ],
@@ -2345,20 +1990,6 @@
       "edge_hex": "#9aa9ad",
       "dry_hex": "#f4ecda",
       "duration": 0.26
-    },
-    "axe_arc": {
-      "shape": "arc",
-      "radius_x": 52.0,
-      "radius_y": 36.0,
-      "thickness": 17.0,
-      "start_deg": -122.0,
-      "end_deg": 88.0,
-      "origin_x": 13.0,
-      "heavy": true,
-      "ink_hex": "#0a0d10",
-      "edge_hex": "#8a9498",
-      "dry_hex": "#efe6d2",
-      "duration": 0.22
     },
     "dart_glint": {
       "shape": "glint",
@@ -2455,34 +2086,6 @@
       "edge_hex": "#9aa9ad",
       "dry_hex": "#f4ecda",
       "duration": 0.26
-    },
-    "axe_rise": {
-      "shape": "arc",
-      "radius_x": 50.0,
-      "radius_y": 40.0,
-      "thickness": 17.0,
-      "start_deg": -150.0,
-      "end_deg": 30.0,
-      "origin_x": 12.0,
-      "heavy": true,
-      "ink_hex": "#0a0d10",
-      "edge_hex": "#8a9498",
-      "dry_hex": "#efe6d2",
-      "duration": 0.22
-    },
-    "axe_sweep": {
-      "shape": "arc",
-      "radius_x": 62.0,
-      "radius_y": 34.0,
-      "thickness": 18.0,
-      "start_deg": -132.0,
-      "end_deg": 104.0,
-      "origin_x": 14.0,
-      "heavy": true,
-      "ink_hex": "#0a0d10",
-      "edge_hex": "#8a9498",
-      "dry_hex": "#efe6d2",
-      "duration": 0.22
     },
     "hammer_arc": {
       "shape": "arc",
@@ -2643,22 +2246,6 @@
       "recovery": 0.3133,
       "active": 0.14
     },
-    "axe_arc": {
-      "weapon_type": "axe",
-      "vfx_arc_tag": "axe_arc",
-      "sheet_tag": "axe_arc",
-      "tags": [
-        "axe_arc"
-      ],
-      "sheet_path": "res://assets/vfx/weapons/axe_arc_sheet.png",
-      "meta_path": "res://assets/vfx/weapons/axe_arc.json",
-      "frame_count": 10,
-      "fps": 20,
-      "windup": 0.19,
-      "freeze": 0.066,
-      "recovery": 0.26,
-      "active": 0.1167
-    },
     "dart_glint": {
       "weapon_type": "ranged_dart",
       "vfx_arc_tag": "dart_glint",
@@ -2754,38 +2341,6 @@
       "freeze": 0.0757,
       "recovery": 0.3133,
       "active": 0.14
-    },
-    "axe_rise": {
-      "weapon_type": "axe",
-      "vfx_arc_tag": "axe_rise",
-      "sheet_tag": "axe_arc",
-      "tags": [
-        "axe_arc"
-      ],
-      "sheet_path": "res://assets/vfx/weapons/axe_arc_sheet.png",
-      "meta_path": "res://assets/vfx/weapons/axe_arc.json",
-      "frame_count": 10,
-      "fps": 20,
-      "windup": 0.19,
-      "freeze": 0.066,
-      "recovery": 0.26,
-      "active": 0.1167
-    },
-    "axe_sweep": {
-      "weapon_type": "axe",
-      "vfx_arc_tag": "axe_sweep",
-      "sheet_tag": "axe_arc",
-      "tags": [
-        "axe_arc"
-      ],
-      "sheet_path": "res://assets/vfx/weapons/axe_arc_sheet.png",
-      "meta_path": "res://assets/vfx/weapons/axe_arc.json",
-      "frame_count": 10,
-      "fps": 20,
-      "windup": 0.19,
-      "freeze": 0.066,
-      "recovery": 0.26,
-      "active": 0.1167
     },
     "dart_spread": {
       "weapon_type": "ranged_dart",

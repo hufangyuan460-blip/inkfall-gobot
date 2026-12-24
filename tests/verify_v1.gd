@@ -76,7 +76,7 @@ func _run_checks() -> void:
 	_check(lamp != null, "CampScene spawns sole ShrineLamp")
 	_check(player != null, "CampScene spawns Player")
 	if player != null:
-		var p_sprite: AnimatedSprite2D = player.get_node("AnimatedSprite2D") as AnimatedSprite2D
+		var p_sprite: AnimatedSprite2D = player.get_node("PaperDoll/BaseBodyLayer") as AnimatedSprite2D
 		_check(p_sprite.sprite_frames != null and p_sprite.sprite_frames.get_animation_names().size() >= 8, "Player loads all 8 Chinese Wuxia hero animations")
 		_check(is_equal_approx(p_sprite.offset.y, -48.0), "Chinese hero foot baseline offset.y == -48.0")
 		player.call("clear_all_inputs")

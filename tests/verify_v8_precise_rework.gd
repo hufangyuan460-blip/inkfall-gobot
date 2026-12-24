@@ -1303,6 +1303,8 @@ func _test_7_shortcut_bidirectional() -> void:
 		gs.call("start_new_journey")
 		gs.call("set_difficulty", "normal", "title")
 		gs.set("difficulty_id", "normal")
+		if not a_room.begins_with("pro_"):
+			gs.set("prologue_cleared", true)
 		var room: Node = await _open_room(a_room, false)
 		_check((room.find_children("ShortcutGate*", "", true, false) as Array).is_empty() and (room.get("shortcut_gates") as Array).is_empty(),
 			"%s 不再生成 ShortcutGate 旧捷径铁门" % rid)
@@ -1472,7 +1474,7 @@ func _test_8_keys_skill_wheel_iframes_categories() -> void:
 	_check(bool(player.call("is_skill_wheel_open")) and bool(gs.call("is_skill_wheel_active")) and bool(gs.call("is_time_stop_active")),
 		"按住 Q 进入时停技能轮盘（time stop active，平滑缓动开始）")
 	await _wait_real(0.22)
-	_check(paused and absf(Engine.time_scale - 1.0) <= 0.02, "V8.4 时停轮盘真暂停 SceneTree.paused=true 且 time_scale=1.0（实际 %.3f）" % Engine.time_scale)
+	_check(paused and absf(Engine.time_scale - 0.0) <= 0.001, "V9.7 时停轮盘真暂停 SceneTree.paused=true 且 freeze 管理器写 time_scale=0.0（实际 %.3f）" % Engine.time_scale)
 	await _frames(2)
 	var overlay: Node = room.get("skill_wheel_overlay") as Node
 	_check(overlay != null and bool(overlay.call("is_wheel_visible")) and bool(overlay.call("has_cold_ink_vignette")) and bool(overlay.call("has_desaturate_shader")) and float(overlay.call("get_vignette_strength")) > 0.0,
@@ -1533,7 +1535,7 @@ func _test_8_keys_skill_wheel_iframes_categories() -> void:
 	# Q 打开/松开取消 + 平滑恢复
 	player.call("_unhandled_input", _key_event(KEY_Q, true))
 	await _wait_real(0.2)
-	_check(bool(player.call("is_skill_wheel_open")) and paused and absf(Engine.time_scale - 1.0) <= 0.02, "再次按住 Q 打开轮盘并真暂停（%.3f）" % Engine.time_scale)
+	_check(bool(player.call("is_skill_wheel_open")) and paused and absf(Engine.time_scale - 0.0) <= 0.001, "再次按住 Q 打开轮盘并真暂停（time_scale=%.3f）" % Engine.time_scale)
 	player.call("_unhandled_input", _key_event(KEY_Q, false))
 	await _wait_real(0.26)
 	_check(not bool(player.call("is_skill_wheel_open")) and not paused and absf(Engine.time_scale - 1.0) <= 0.02, "松开 Q 关闭轮盘并干净恢复 time_scale≈1.0（%.3f）" % Engine.time_scale)
@@ -1546,7 +1548,7 @@ func _test_8_keys_skill_wheel_iframes_categories() -> void:
 	player.call("_unhandled_input", _joy_motion_event(JOY_AXIS_TRIGGER_RIGHT, 1.0))
 	_check(bool(player.call("is_skill_wheel_open")) and bool(gs.call("is_time_stop_active")), "按住手柄 RT 打开时停轮盘")
 	await _wait_real(0.22)
-	_check(paused and absf(Engine.time_scale - 1.0) <= 0.02, "手柄 RT 时停真暂停（%.3f）" % Engine.time_scale)
+	_check(paused and absf(Engine.time_scale - 0.0) <= 0.001, "手柄 RT 时停真暂停（time_scale=%.3f）" % Engine.time_scale)
 	await _frames(2)
 	var slot_data_gp: Array = overlay.call("get_slot_data") as Array
 	_check(str((slot_data_gp[0] as Dictionary).get("keystroke", "")) == "RT+Y" and str((slot_data_gp[1] as Dictionary).get("keystroke", "")) == "RT+B"
@@ -1704,7 +1706,7 @@ func _test_9_npc_contrast() -> void:
 	var out_txt: String = ""
 	for s_v in out_arr:
 		out_txt += str(s_v)
-	_check(rc == 0 and out_txt.contains("SUMMARY: 43 items, ALL PASS"), "normalize_pixel_art.py --check 幂等校验全部 43 项 PASS（含 V8.1 引魂灯 + V9.2 双态石碑，rc=%d）" % rc)
+	_check(rc == 0 and out_txt.contains("SUMMARY: 57 items, ALL PASS"), "normalize_pixel_art.py --check 幂等校验全部 57 项 PASS（含 V8.1 引魂灯 + V9.2 双态石碑，rc=%d）" % rc)
 	for rel in ["assets/sprites/bosses_npcs/npc_blacksmith.png", "assets/sprites/bosses_npcs/npc_blind_musician.png"]:
 		var img: Image = Image.load_from_file(ProjectSettings.globalize_path("res://" + rel))
 		_check(img != null and img.get_height() == 44 and img.get_width() >= 30, "%s 像素硬标尺 44px（%dx%d）" % [rel.get_file(), img.get_width() if img != null else 0, img.get_height() if img != null else 0])

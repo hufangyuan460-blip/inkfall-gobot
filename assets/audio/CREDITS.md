@@ -72,4 +72,10 @@
 
 | 文件 | 作者 / 来源 | 许可 | 处理 |
 | --- | --- | --- | --- |
-| `axe-whoosh-1..4.ogg` | Qvantor / 877977《Whoosh Deep Heavy》(Freesound) | CC0 1.0 | 由 `assets/audio/boss_mojia/mojia_sweep.ogg` 截取 0.03s 起 0.66s，asetrate 0.76/0.84/0.93/1.02 变调 + 35Hz 高通 / 4.2kHz 低通 + 淡入淡出 + -15 LUFS 母带（48kHz 单声道 OGG，零合成）；专供 `sfx.weapon.axe.swing` 回退，替换原 `swing-heavy-*`（原为剑刃录音），与 sword/greatsword/hammer 槽零文件重叠。 |
+| `hammer-whoosh-1..4.ogg` | Qvantor / 877977《Whoosh Deep Heavy》(Freesound) | CC0 1.0 | V9.7 由 V9.6 专属重型 whoosh 直接更名（原 axe-whoosh 文件，内容零变）；由 `assets/audio/boss_mojia/mojia_sweep.ogg` 截取 0.03s 起 0.66s，asetrate 0.76/0.84/0.93/1.02 变调 + 35Hz 高通 / 4.2kHz 低通 + 淡入淡出 + -15 LUFS 母带（48kHz 单声道 OGG，零合成）；专供 `sfx.weapon.hammer.swing` 回退，与 sword/greatsword/spear 槽零文件重叠。 |
+
+## V9.7 新增 / 调整音效（`assets/audio/sfx/`，全部真实 CC0 派生，零合成）
+
+| 文件 | 作者 / 来源 | 许可 | 处理 |
+| --- | --- | --- | --- |
+| `execute-ink-whoosh-1..4.ogg` | artisticdude / qubodup《Swishes Sound Pack》`dash-whoosh-1..4.ogg` | CC0 1.0 | V9.7 `combat.execute` 通用水墨破风「咻」一声：FFmpeg 由 CC0 dash-whoosh-1..4 分别 1.26/1.18/1.32/1.12 变调 + 180Hz 高通 / 6.8kHz 低通 + 0.26s 裁剪 + 淡入淡出 + 音量 1.2，48kHz 单声道 OGG，零金属/剑鸣/合成；适配全部武器。 |

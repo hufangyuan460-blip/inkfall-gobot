@@ -953,6 +953,11 @@ func _on_boss_defeated(_boss_id: String, drop_pos: Vector2) -> void:
 		StoryToast.show_notice("[GM测试] 刷新 Boss 已击倒 · 正式进度与存档未改动", Color(0.86, 0.78, 0.62, 1.0))
 		return
 
+	# V9.7 门禁真理源：正式击杀写入 boss_defeated_ids（调试刷新不写）
+	var killed_boss_id: String = str(_boss_cfg.get("id", ""))
+	if killed_boss_id.is_empty() and active_boss != null and active_boss.get("boss_id") != null:
+		killed_boss_id = str(active_boss.get("boss_id"))
+	GameState.mark_boss_defeated(killed_boss_id)
 	MasterySystem.add_mastery_to_equipped(12)
 	var was_exec: bool = active_boss != null and bool(active_boss.get("was_executed"))
 	var roll_times: int = 2 if was_exec else 1

@@ -42,7 +42,10 @@
       "pixel_grip_pivot_px": [
         9,
         5
-      ]
+      ],
+      "visual_layer": "weapon",
+      "palette_id": "common",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_nameless_sword_pixel.png"
     },
     {
       "id": "wpn_ch1_bamboo_blade",
@@ -86,7 +89,10 @@
       "pixel_grip_pivot_px": [
         8,
         4
-      ]
+      ],
+      "visual_layer": "weapon",
+      "palette_id": "fine",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_bamboo_blade_pixel.png"
     },
     {
       "id": "wpn_ch1_xuanmo_greatsword",
@@ -130,7 +136,10 @@
       "pixel_grip_pivot_px": [
         13,
         7
-      ]
+      ],
+      "visual_layer": "weapon",
+      "palette_id": "mystic",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_xuanmo_greatsword_pixel.png"
     },
     {
       "id": "wpn_ch1_bridge_remnant",
@@ -175,7 +184,10 @@
       "pixel_grip_pivot_px": [
         12,
         7
-      ]
+      ],
+      "visual_layer": "weapon",
+      "palette_id": "unique",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_bridge_remnant_pixel.png"
     },
     {
       "id": "arm_ch1_grey_shirt",
@@ -198,7 +210,10 @@
       "dismantle_yield": {
         "ink_crystal": 2
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_grey_robe.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_grey_robe.png",
+      "visual_layer": "armor",
+      "palette_id": "common",
+      "paperdoll_sheet": "res://assets/sprites/paperdoll/arm_ch1_grey_shirt.png"
     },
     {
       "id": "arm_ch1_stop_raincoat",
@@ -223,7 +238,10 @@
       "dismantle_yield": {
         "ink_crystal": 9
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_straw_cloak.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_straw_cloak.png",
+      "visual_layer": "armor",
+      "palette_id": "mystic",
+      "paperdoll_sheet": "res://assets/sprites/paperdoll/arm_ch1_stop_raincoat.png"
     },
     {
       "id": "trk_ch1_blank_tag",
@@ -329,17 +347,20 @@
         72
       ],
       "grip_pivot_px": [
-        96,
-        37
+        26,
+        9
       ],
       "base_orient_deg": 0.0,
       "native_length_px": 319.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_patrol_spear_pixel.png",
       "pixel_source_icon": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c3.png",
       "pixel_grip_pivot_px": [
-        19,
-        8
-      ]
+        14,
+        4
+      ],
+      "visual_layer": "weapon",
+      "palette_id": "rare",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_patrol_spear_pixel.png"
     },
     {
       "id": "wpn_ch1_halberd",
@@ -373,17 +394,20 @@
         128
       ],
       "grip_pivot_px": [
-        97,
-        48
+        26,
+        9
       ],
       "base_orient_deg": 0.0,
       "native_length_px": 323.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_halberd_pixel.png",
       "pixel_source_icon": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c1.png",
       "pixel_grip_pivot_px": [
-        19,
-        10
-      ]
+        14,
+        4
+      ],
+      "visual_layer": "weapon",
+      "palette_id": "mystic",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_halberd_pixel.png"
     },
     {
       "id": "wpn_ch1_warhammer",
@@ -393,7 +417,7 @@
       "rarity": "mystic",
       "name": "镇阶重锤",
       "icon_glyph": "重锤",
-      "description": "守阶人镇门重器，锤头刻满镇山云纹。",
+      "description": "守阶人镇门重器，锤面刻满镇山云纹。",
       "stats": {
         "attack": 29,
         "crit_damage": 0.15,
@@ -427,7 +451,10 @@
       "pixel_grip_pivot_px": [
         11,
         11
-      ]
+      ],
+      "visual_layer": "weapon",
+      "palette_id": "mystic",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_warhammer_pixel.png"
     },
     {
       "id": "arm_ch1_night_vest",
@@ -450,7 +477,10 @@
       "dismantle_yield": {
         "ink_crystal": 5
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_night_vest.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_night_vest.png",
+      "visual_layer": "armor",
+      "palette_id": "rare",
+      "paperdoll_sheet": "res://assets/sprites/paperdoll/arm_ch1_night_vest.png"
     },
     {
       "id": "arm_ch1_old_guard_armor",
@@ -475,7 +505,10 @@
       "dismantle_yield": {
         "ink_crystal": 14
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_old_guard_armor.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_old_guard_armor.png",
+      "visual_layer": "armor",
+      "palette_id": "unique",
+      "paperdoll_sheet": "res://assets/sprites/paperdoll/arm_ch1_old_guard_armor.png"
     },
     {
       "id": "arm_ch1_ink_heavy_armor",
@@ -499,7 +532,10 @@
       "dismantle_yield": {
         "ink_crystal": 9
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_ink_heavy_armor.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_ink_heavy_armor.png",
+      "visual_layer": "armor",
+      "palette_id": "mystic",
+      "paperdoll_sheet": "res://assets/sprites/paperdoll/arm_ch1_ink_heavy_armor.png"
     },
     {
       "id": "trk_ch1_ink_jade_ring",
@@ -805,18 +841,21 @@
       "pixel_grip_pivot_px": [
         9,
         7
-      ]
+      ],
+      "visual_layer": "weapon",
+      "palette_id": "common",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_iron_greatsword_pixel.png"
     },
     {
       "id": "wpn_v9_iron_axe",
       "chapter_id": "ch1",
       "category": "equipment",
       "slot": "weapon",
-      "weapon_type": "axe",
+      "weapon_type": "hammer",
       "rarity": "common",
-      "name": "山户铁斧",
-      "icon_glyph": "铁斧",
-      "description": "山户劈柴的素铁斧，近身劈抡之间破甲削韧极强。",
+      "name": "山户铁锤",
+      "icon_glyph": "铁锤",
+      "description": "山户锻打的素铁锤，近身抡砸之间破甲削韧极强。",
       "stats": {
         "attack": 10,
         "crit_chance": 0.02
@@ -824,7 +863,7 @@
       "mastery_max": 30,
       "mastery_passive_id": "pas_ch1_steady_grip",
       "mind_cost": 1,
-      "epitaph": "「柴劈得直，路才走得稳。」",
+      "epitaph": "「锤落得直，路才走得稳。」",
       "is_unique": false,
       "dismantle_yield": {
         "ink_crystal": 3
@@ -848,7 +887,10 @@
       "pixel_grip_pivot_px": [
         12,
         11
-      ]
+      ],
+      "visual_layer": "weapon",
+      "palette_id": "common",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_iron_axe_pixel.png"
     },
     {
       "id": "wpn_v9_iron_hammer",
@@ -859,7 +901,7 @@
       "rarity": "common",
       "name": "粗铁镇锤",
       "icon_glyph": "粗锤",
-      "description": "山门杂役压阶用的粗铁重锤，锤头沉厚无锋，靠钝重震荡破甲碎盾。",
+      "description": "山门杂役压阶用的粗铁重锤，锤面沉厚无锋，靠钝重震荡破甲碎盾。",
       "stats": {
         "attack": 9,
         "defense": 2,
@@ -868,7 +910,7 @@
       "mastery_max": 30,
       "mastery_passive_id": "pas_ch1_steady_grip",
       "mind_cost": 1,
-      "epitaph": "「锤头磕缺了三处，都磕在石阶上，没磕过人头。」",
+      "epitaph": "「锤面磕缺了三处，都磕在石阶上，没磕过人头。」",
       "is_unique": false,
       "dismantle_yield": {
         "ink_crystal": 3
@@ -892,18 +934,21 @@
       "pixel_grip_pivot_px": [
         11,
         11
-      ]
+      ],
+      "visual_layer": "weapon",
+      "palette_id": "common",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_iron_hammer_pixel.png"
     },
     {
       "id": "wpn_v9_breaker_axe",
       "chapter_id": "ch1",
       "category": "equipment",
       "slot": "weapon",
-      "weapon_type": "axe",
+      "weapon_type": "hammer",
       "rarity": "rare",
-      "name": "破阵战斧",
-      "icon_glyph": "破阵",
-      "description": "巡山旧卒破阵所用的阔刃战斧，斧背带钩，专破盾甲。",
+      "name": "破阵战锤",
+      "icon_glyph": "战锤",
+      "description": "破阵旧卒遗留的沉重战锤，一锤荡开阵势。",
       "stats": {
         "attack": 20,
         "crit_chance": 0.05,
@@ -912,7 +957,7 @@
       "mastery_max": 60,
       "mastery_passive_id": "pas_ch1_sweep_dust",
       "mind_cost": 2,
-      "epitaph": "「阵破了，举斧的人却没回来。」",
+      "epitaph": "「阵破了，掌旗的人却没能回来。」",
       "is_unique": false,
       "dismantle_yield": {
         "ink_crystal": 6
@@ -936,18 +981,21 @@
       "pixel_grip_pivot_px": [
         12,
         11
-      ]
+      ],
+      "visual_layer": "weapon",
+      "palette_id": "rare",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_breaker_axe_pixel.png"
     },
     {
       "id": "wpn_v9_crimson_axe",
       "chapter_id": "ch1",
       "category": "equipment",
       "slot": "weapon",
-      "weapon_type": "axe",
+      "weapon_type": "hammer",
       "rarity": "unique",
-      "name": "朱砂·裂山斧",
+      "name": "朱砂·裂山锤",
       "icon_glyph": "裂山",
-      "description": "卷一独一传说战斧。斧刃凝朱砂裂痕，沉劈之下山石俱裂。",
+      "description": "锤身淬入朱砂的裂山重锤，落处山石俱裂。",
       "stats": {
         "attack": 33,
         "crit_damage": 0.25,
@@ -956,7 +1004,7 @@
       "mastery_max": 100,
       "mastery_passive_id": "pas_ch1_cleave_ferry",
       "mind_cost": 3,
-      "epitaph": "「山被劈开那夜，雾里走出一个不肯回头的人。」",
+      "epitaph": "「山也裂过，人却只记得那一声闷响。」",
       "is_unique": true,
       "dismantle_yield": {
         "ink_crystal": 15
@@ -980,7 +1028,10 @@
       "pixel_grip_pivot_px": [
         12,
         11
-      ]
+      ],
+      "visual_layer": "weapon",
+      "palette_id": "unique",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_axe_pixel.png"
     },
     {
       "id": "wpn_v9_bamboo_dart",
@@ -1023,7 +1074,10 @@
       "pixel_grip_pivot_px": [
         2,
         10
-      ]
+      ],
+      "visual_layer": "weapon",
+      "palette_id": "common",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_bamboo_dart_pixel.png"
     },
     {
       "id": "wpn_v9_ink_dart",
@@ -1067,7 +1121,10 @@
       "pixel_grip_pivot_px": [
         2,
         10
-      ]
+      ],
+      "visual_layer": "weapon",
+      "palette_id": "fine",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_ink_dart_pixel.png"
     },
     {
       "id": "wpn_v9_frost_dart",
@@ -1111,7 +1168,10 @@
       "pixel_grip_pivot_px": [
         2,
         10
-      ]
+      ],
+      "visual_layer": "weapon",
+      "palette_id": "rare",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_frost_dart_pixel.png"
     },
     {
       "id": "wpn_v9_crimson_dart",
@@ -1156,7 +1216,10 @@
       "pixel_grip_pivot_px": [
         2,
         10
-      ]
+      ],
+      "visual_layer": "weapon",
+      "palette_id": "unique",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_dart_pixel.png"
     },
     {
       "id": "wpn_v9_crimson_sword",
@@ -1200,7 +1263,10 @@
       "pixel_grip_pivot_px": [
         7,
         7
-      ]
+      ],
+      "visual_layer": "weapon",
+      "palette_id": "unique",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_sword_pixel.png"
     },
     {
       "id": "wpn_v9_crimson_spear",
@@ -1234,17 +1300,231 @@
         135
       ],
       "grip_pivot_px": [
-        64,
-        20
+        26,
+        9
       ],
       "base_orient_deg": 0.0,
       "native_length_px": 267.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_spear_pixel.png",
       "pixel_source_icon": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c4.png",
       "pixel_grip_pivot_px": [
-        15,
-        5
-      ]
+        14,
+        4
+      ],
+      "visual_layer": "weapon",
+      "palette_id": "unique",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_spear_pixel.png"
+    },
+    {
+      "id": "boot_ch1_cloth_wraps",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "boots",
+      "rarity": "common",
+      "name": "巡山布靴",
+      "icon_glyph": "布靴",
+      "description": "巡山旧卒缠布纳底的布靴，踩石无声，尚能护住脚踝。",
+      "stats": {
+        "defense": 2,
+        "move_speed": 0.02
+      },
+      "mastery_max": 30,
+      "mastery_passive_id": "pas_ch1_light_step",
+      "mind_cost": 1,
+      "epitaph": "「靴底换了三层布，山路还没走完。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 2
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_boot_cloth_wraps.png",
+      "visual_layer": "boots",
+      "palette_id": "common",
+      "paperdoll_sheet": "res://assets/sprites/paperdoll/boot_ch1_cloth_wraps.png"
+    },
+    {
+      "id": "boot_ch1_ink_treads",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "boots",
+      "rarity": "rare",
+      "name": "踏墨云靴",
+      "icon_glyph": "云靴",
+      "description": "靴底浸过墨泉的轻便云靴，起落间踏墨无痕。",
+      "stats": {
+        "defense": 5,
+        "move_speed": 0.05,
+        "dash_crit_bonus": 0.06
+      },
+      "mastery_max": 60,
+      "mastery_passive_id": "pas_ch1_ink_stride",
+      "mind_cost": 2,
+      "epitaph": "「墨迹干在靴底，像一条没走过的路。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 6
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_boot_ink_treads.png",
+      "visual_layer": "boots",
+      "palette_id": "rare",
+      "paperdoll_sheet": "res://assets/sprites/paperdoll/boot_ch1_ink_treads.png"
+    },
+    {
+      "id": "boot_ch1_iron_greaves",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "boots",
+      "rarity": "mystic",
+      "name": "铁鳞护胫",
+      "icon_glyph": "护胫",
+      "description": "旧军遗下的铁鳞护胫，沉厚稳足，久战不浮。",
+      "stats": {
+        "defense": 8,
+        "max_hp": 20,
+        "move_speed": 0.02
+      },
+      "mastery_max": 80,
+      "mastery_passive_id": "pas_ch1_iron_stance",
+      "mind_cost": 2,
+      "epitaph": "「护胫还亮着，穿它的人已埋在山阶下。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 9
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_boot_iron_greaves.png",
+      "visual_layer": "boots",
+      "palette_id": "mystic",
+      "paperdoll_sheet": "res://assets/sprites/paperdoll/boot_ch1_iron_greaves.png"
+    },
+    {
+      "id": "head_ch1_cloth_band",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "head",
+      "rarity": "common",
+      "name": "素布头巾",
+      "icon_glyph": "头巾",
+      "description": "洗得发白的素布头巾，束发防尘，心神稍定。",
+      "stats": {
+        "crit_chance": 0.02,
+        "max_hp": 8
+      },
+      "mastery_max": 30,
+      "mastery_passive_id": "pas_ch1_calm_mind",
+      "mind_cost": 1,
+      "epitaph": "「头巾边角绣了个看不清的字，像是『归』。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 2
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_head_cloth_band.png",
+      "visual_layer": "head",
+      "palette_id": "common",
+      "paperdoll_sheet": "res://assets/sprites/paperdoll/head_ch1_cloth_band.png"
+    },
+    {
+      "id": "head_ch1_bamboo_hat",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "head",
+      "rarity": "rare",
+      "name": "遮雨斗笠",
+      "icon_glyph": "斗笠",
+      "description": "竹篾编成的旧斗笠，遮雨挡瘴，檐下自有一方清静。",
+      "stats": {
+        "defense": 4,
+        "drop_rate": 0.08
+      },
+      "mastery_max": 60,
+      "mastery_passive_id": "pas_ch1_rain_veil",
+      "mind_cost": 2,
+      "epitaph": "「笠檐滴了整夜雨，底下的人没挪一步。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 6
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_head_bamboo_hat.png",
+      "visual_layer": "head",
+      "palette_id": "rare",
+      "paperdoll_sheet": "res://assets/sprites/paperdoll/head_ch1_bamboo_hat.png"
+    },
+    {
+      "id": "head_ch1_ink_crown",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "head",
+      "rarity": "mystic",
+      "name": "玄墨束冠",
+      "icon_glyph": "束冠",
+      "description": "以玄墨凝成的束冠，冠顶一点朱砂，凝神聚气。",
+      "stats": {
+        "attack": 4,
+        "crit_chance": 0.04
+      },
+      "mastery_max": 80,
+      "mastery_passive_id": "pas_ch1_crown_focus",
+      "mind_cost": 2,
+      "epitaph": "「冠成之日，铸冠人把名字也一并化了。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 9
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_head_ink_crown.png",
+      "visual_layer": "head",
+      "palette_id": "mystic",
+      "paperdoll_sheet": "res://assets/sprites/paperdoll/head_ch1_ink_crown.png"
+    },
+    {
+      "id": "clk_ch1_tattered_cloak",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "cloak",
+      "rarity": "common",
+      "name": "残墨披风",
+      "icon_glyph": "披风",
+      "description": "下摆残破的旧披风，挡风避尘，行走山道不惹眼。",
+      "stats": {
+        "defense": 3,
+        "move_speed": 0.02
+      },
+      "mastery_max": 30,
+      "mastery_passive_id": "pas_ch1_dust_veil",
+      "mind_cost": 1,
+      "epitaph": "「披风角上少了一块，是被山风撕走的。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 2
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_cloak_tattered.png",
+      "visual_layer": "cloak",
+      "palette_id": "common",
+      "paperdoll_sheet": "res://assets/sprites/paperdoll/clk_ch1_tattered_cloak.png"
+    },
+    {
+      "id": "clk_ch1_ink_cloak",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "cloak",
+      "rarity": "mystic",
+      "name": "墨染玄氅",
+      "icon_glyph": "玄氅",
+      "description": "以墨染就的玄色大氅，垂坠如夜，行进间隐有朱砂暗纹。",
+      "stats": {
+        "defense": 6,
+        "max_hp": 30,
+        "attack": 3
+      },
+      "mastery_max": 80,
+      "mastery_passive_id": "pas_ch1_ink_mantle",
+      "mind_cost": 2,
+      "epitaph": "「墨色吞了灯影，只剩领口一线朱红。」",
+      "is_unique": false,
+      "dismantle_yield": {
+        "ink_crystal": 9
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_cloak_ink.png",
+      "visual_layer": "cloak",
+      "palette_id": "mystic",
+      "paperdoll_sheet": "res://assets/sprites/paperdoll/clk_ch1_ink_cloak.png"
     }
   ]
 }

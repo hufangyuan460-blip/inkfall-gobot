@@ -194,7 +194,7 @@ func _run_all() -> void:
 		"F 弹反消耗 12 体力并立刻进入架刀姿态（stamina %.1f, stance %.2f）" % [float(gs.get("stamina")), float(player.get("_parry_stance_timer"))])
 	var base_spr_pos: Vector2 = player.get("_sprite_base_pos") as Vector2
 	await _physics(1)
-	var spr: AnimatedSprite2D = player.get_node("AnimatedSprite2D") as AnimatedSprite2D
+	var spr: AnimatedSprite2D = player.get_node("PaperDoll/BaseBodyLayer") as AnimatedSprite2D
 	_check(spr.position != base_spr_pos or absf(spr.rotation) > 0.001, "架刀时身体微沉后倾（位移/倾角姿态生效）")
 	var poise_dummy: Node = _spawn_dummy(stage, {"id": "v6_parry_dummy", "name": "试刀墨影", "tier": "common", "max_hp": 500, "max_poise": 100, "xp_reward": 1})
 	poise_dummy.global_position = Vector2(268.0, 230.0)

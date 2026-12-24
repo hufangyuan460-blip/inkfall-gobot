@@ -14,31 +14,58 @@ collision_layer = 2
 collision_mask = 1
 script = ExtResource("1_player_script")
 
-[node name="BackSocket" type="Node2D" parent="."]
-z_index = -1
+[node name="PaperDoll" type="Node2D" parent="."]
 
-[node name="BackWeaponSprite" type="Sprite2D" parent="BackSocket"]
+[node name="BackEquipLayer" type="Node2D" parent="PaperDoll"]
+z_index = -2
+
+[node name="CloakSprite" type="AnimatedSprite2D" parent="PaperDoll/BackEquipLayer"]
+texture_filter = 1
+centered = true
+
+[node name="BackSocket" type="Node2D" parent="PaperDoll/BackEquipLayer"]
+z_index = 1
+
+[node name="BackWeaponSprite" type="Sprite2D" parent="PaperDoll/BackEquipLayer/BackSocket"]
 z_index = -1
 z_as_relative = false
 texture_filter = 1
 centered = false
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+[node name="BaseBodyLayer" type="AnimatedSprite2D" parent="PaperDoll"]
 texture_filter = 1
 
-[node name="HandSocket" type="Node2D" parent="."]
-z_index = 0
-
-[node name="WeaponSprite" type="Sprite2D" parent="HandSocket"]
+[node name="BootsLayer" type="AnimatedSprite2D" parent="PaperDoll"]
+z_index = 1
 texture_filter = 1
-centered = false
+centered = true
 
-[node name="HandGripOverlay" type="Sprite2D" parent="HandSocket"]
+[node name="ArmorLayer" type="AnimatedSprite2D" parent="PaperDoll"]
 z_index = 2
 texture_filter = 1
 centered = true
 
-[node name="WeaponQualityFx" type="Node2D" parent="HandSocket"]
+[node name="HeadAccLayer" type="AnimatedSprite2D" parent="PaperDoll"]
+z_index = 3
+texture_filter = 1
+centered = true
+
+[node name="WeaponHandLayer" type="Node2D" parent="PaperDoll"]
+z_index = 4
+
+[node name="HandSocket" type="Node2D" parent="PaperDoll/WeaponHandLayer"]
+z_index = 0
+
+[node name="WeaponSprite" type="Sprite2D" parent="PaperDoll/WeaponHandLayer/HandSocket"]
+texture_filter = 1
+centered = false
+
+[node name="HandGripOverlay" type="Sprite2D" parent="PaperDoll/WeaponHandLayer/HandSocket"]
+z_index = 2
+texture_filter = 1
+centered = true
+
+[node name="WeaponQualityFx" type="Node2D" parent="PaperDoll/WeaponHandLayer/HandSocket"]
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -20)

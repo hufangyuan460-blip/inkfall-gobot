@@ -436,11 +436,11 @@ func _test_2_wheel_time_stop_items() -> void:
 	_check(bool(player.call("is_skill_wheel_open")) and bool(gs.call("is_time_stop_active")),
 		"按住 Q 进入时停态（is_time_stop_active=true）")
 	await _wait_real(0.045)
-	_check(paused and bool(gs.call("has_pause_source", "skill_wheel")) and absf(Engine.time_scale - 1.0) <= 0.02,
-		"V8.4 时停轮盘切入即真暂停 SceneTree.paused=true 且非 0.04 慢动作（time_scale=%.3f）" % Engine.time_scale)
+	_check(paused and bool(gs.call("has_pause_source", "skill_wheel")) and absf(Engine.time_scale - 0.0) <= 0.001,
+		"V9.7 时停轮盘切入即真暂停 SceneTree.paused=true 且 freeze 管理器写 time_scale=0.0（%.3f）" % Engine.time_scale)
 	await _wait_real(0.2)
-	_check(paused and absf(Engine.time_scale - 1.0) <= 0.02 and absf(Engine.time_scale - 0.04) > 0.5,
-		"时停轮盘持续期间保持真暂停且 time_scale=1.0 无 0.04 残留（%.3f）" % Engine.time_scale)
+	_check(paused and absf(Engine.time_scale - 0.0) <= 0.001,
+		"时停轮盘持续期间保持真暂停且 time_scale=0.0（%.3f）" % Engine.time_scale)
 	await _frames(2)
 	_check(bool(overlay.call("is_wheel_visible")) and bool(overlay.call("has_cold_ink_vignette")) and bool(overlay.call("has_desaturate_shader")),
 		"轮盘叠加暗墨晕影 + 去色后处理 shader")
@@ -990,7 +990,7 @@ func _test_5_rarity_visuals() -> void:
 			icons_ok = false
 		if str(e.get("epitaph", "")).is_empty() or int(e.get("mastery_max", 0)) <= 0 or str(e.get("mastery_passive_id", "")).is_empty():
 			names_ok = false
-	_check(eq.size() == 29, "29 件装备完整保留（18 件旧装备 + V9/V9.4 新增 11 件多品质武器，实际 %d）" % eq.size())
+	_check(eq.size() == 37, "37 件装备完整保留（旧装备/武器 + V9.7 新增靴子/头饰/披风分层装备，实际 %d）" % eq.size())
 	var all_tiers: bool = true
 	for r2 in RARITY_HEX.keys():
 		if int(rarity_counts.get(r2, 0)) < 1:
@@ -1365,9 +1365,9 @@ func _test_8_retention() -> void:
 	for sidk in sfx_slots.keys():
 		if str((sfx_slots[sidk] as Dictionary).get("category", "")) == "weapon":
 			v92_weapon_slots += 1
-	_check(buses_cfg == ["Master", "BGM", "SFX", "UI", "Ambience"] and sfx_slots.size() == 30 and v92_weapon_slots == 12
+	_check(buses_cfg == ["Master", "BGM", "SFX", "UI", "Ambience"] and sfx_slots.size() == 28 and v92_weapon_slots == 10
 		and int(sfx_cfg.get("locked_file_count", 0)) == 10 and int(sfx_cfg.get("reserved_slot_count", 0)) == 7,
-		"sfx_config.json 保留 10 条锁定录音 / 7 预留槽 + V9.2/V9.4 12 武器槽 = 30 槽 / 5 总线配置")
+		"sfx_config.json 保留 10 条锁定录音 / 7 预留槽 + 10 武器槽 = 28 槽 / 5 总线配置")
 	var locked_metal_ok: bool = true
 	var forbidden: Array[String] = ["swing-light", "swing-heavy", "swing-charge", "hit-crit-metal", "parry-clang", "skill-q-sword-wave", "skill-f-sword-dance", "enemy-iron-golem"]
 	for sid2 in sfx_slots.keys():

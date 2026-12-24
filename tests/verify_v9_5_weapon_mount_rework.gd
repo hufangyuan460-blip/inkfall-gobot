@@ -223,10 +223,10 @@ func _test_1_same_source_all_18_weapons() -> void:
 	_check(pixel_derived_ok, "全部 18 把武器 _pixel.png 由对应背包图标像素化派生（weapons_pixel/<id>_pixel.png、握点实心、1:1 小尺寸非高清原图）")
 
 	await _open_room("camp_temple")
-	var sprite_node: Sprite2D = player.get_node_or_null("HandSocket/WeaponSprite") as Sprite2D
-	var grip_overlay: Sprite2D = player.get_node_or_null("HandSocket/HandGripOverlay") as Sprite2D
-	var back_socket_node: Node2D = player.get_node_or_null("BackSocket") as Node2D
-	var back_sprite_node: Sprite2D = player.get_node_or_null("BackSocket/BackWeaponSprite") as Sprite2D
+	var sprite_node: Sprite2D = player.get_node_or_null("PaperDoll/WeaponHandLayer/HandSocket/WeaponSprite") as Sprite2D
+	var grip_overlay: Sprite2D = player.get_node_or_null("PaperDoll/WeaponHandLayer/HandSocket/HandGripOverlay") as Sprite2D
+	var back_socket_node: Node2D = player.get_node_or_null("PaperDoll/BackEquipLayer/BackSocket") as Node2D
+	var back_sprite_node: Sprite2D = player.get_node_or_null("PaperDoll/BackEquipLayer/BackSocket/BackWeaponSprite") as Sprite2D
 	_check(sprite_node != null and grip_overlay != null and grip_overlay.z_index > sprite_node.z_index
 		and grip_overlay.texture != null and grip_overlay.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST
 		and back_socket_node != null and back_sprite_node != null and back_sprite_node.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST
@@ -274,8 +274,8 @@ func _test_2_zero_float_hand_lock_and_mirror() -> void:
 	_equip_weapon("wpn_ch1_warhammer")
 	await _frames(1)
 	player.call("debug_hold_weapon_in_hand_ms", 60000)
-	var anim_sprite: AnimatedSprite2D = player.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
-	var mount_node: Node2D = player.get_node_or_null("HandSocket") as Node2D
+	var anim_sprite: AnimatedSprite2D = player.get_node_or_null("PaperDoll/BaseBodyLayer") as AnimatedSprite2D
+	var mount_node: Node2D = player.get_node_or_null("PaperDoll/WeaponHandLayer/HandSocket") as Node2D
 	var max_err: float = 0.0
 	var mirror_ok: bool = true
 	for dir in [1, -1]:
@@ -379,11 +379,6 @@ func _test_3_exact_6x3_combo_specs_and_runtime() -> void:
 			{"w": 0.20, "a": 0.14, "r": 0.30, "hb": [78, 38], "dm": 1.65, "pm": 2.00, "lv": 95, "hs": 72, "ha": true, "bs": false, "sd": [130, -110]},
 			{"w": 0.28, "a": 0.15, "r": 0.36, "hb": [76, 58], "dm": 2.10, "pm": 2.60, "lv": 120, "hs": 85, "ha": true, "bs": true, "sd": [-155, 95]},
 		],
-		"axe": [
-			{"w": 0.17, "a": 0.11, "r": 0.24, "hb": [58, 44], "dm": 1.35, "pm": 1.85, "lv": 75, "hs": 62, "ha": false, "bs": true, "sd": [-105, 110]},
-			{"w": 0.16, "a": 0.10, "r": 0.22, "hb": [54, 46], "dm": 1.30, "pm": 1.75, "lv": 80, "hs": 58, "ha": false, "bs": true, "sd": [110, -85]},
-			{"w": 0.24, "a": 0.14, "r": 0.32, "hb": [70, 46], "dm": 1.85, "pm": 2.40, "lv": 115, "hs": 78, "ha": true, "bs": true, "sd": [-140, 130]},
-		],
 		"hammer": [
 			{"w": 0.20, "a": 0.12, "r": 0.28, "hb": [58, 42], "dm": 1.40, "pm": 2.20, "lv": 65, "hs": 70, "ha": false, "bs": false, "sr": 0.0, "sd": [-90, 105]},
 			{"w": 0.24, "a": 0.13, "r": 0.32, "hb": [62, 54], "dm": 1.70, "pm": 2.70, "lv": 80, "hs": 80, "ha": true, "bs": false, "sr": 92.0, "sd": [-160, 95]},
@@ -433,7 +428,7 @@ func _test_3_exact_6x3_combo_specs_and_runtime() -> void:
 			if not ok:
 				all_exact = false
 				_failures.append("模板 %s[%d] 与 V9.5 规格不一致: %s" % [tid, i, str(st)])
-	_check(all_exact, "data/weapon_templates.json 全部 6 类 × 3 段 18 个招式参数与 V9.5 规格 100% 精确一致")
+	_check(all_exact, "data/weapon_templates.json 全部 5 类 × 3 段 15 个招式参数与 V9.7 规格 100% 精确一致")
 
 	# 暗器运行时：1段单发(3墨) / 2段3发扇形[-8,0,8](6墨) / 3段后撤(-40)穿透(8墨)
 	_equip_weapon("wpn_v9_bamboo_dart")
@@ -595,7 +590,7 @@ func _test_4_static_guards_and_deliverables() -> void:
 	var out_norm: Array = []
 	var rc: int = OS.execute("python", [ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py"), "--check"], out_norm, true)
 	var norm_txt: String = str(out_norm[0]) if not out_norm.is_empty() else ""
-	_check(rc == 0 and norm_txt.contains("SUMMARY: 43 items, ALL PASS"), "normalize_pixel_art.py --check 43 项 ALL PASS（含 18 把 weapons_pixel/*_pixel.png）")
+	_check(rc == 0 and norm_txt.contains("SUMMARY: 57 items, ALL PASS"), "normalize_pixel_art.py --check 57 项 ALL PASS（含 18 把 weapons_pixel/*_pixel.png）")
 
 	var shots: Array[String] = [
 		"v9_5-zoom-sword-idle-vs-bag.png",

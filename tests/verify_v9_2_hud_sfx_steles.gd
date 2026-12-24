@@ -23,7 +23,6 @@ const TYPE_ITEMS: Dictionary = {
 	"sword": "wpn_ch1_nameless_sword",
 	"spear": "wpn_ch1_patrol_spear",
 	"greatsword": "wpn_ch1_xuanmo_greatsword",
-	"axe": "wpn_v9_iron_axe",
 	"hammer": "wpn_ch1_warhammer",
 	"ranged_dart": "wpn_v9_bamboo_dart",
 }
@@ -31,8 +30,7 @@ const WEAPON_SFX_EXPECT: Dictionary = {
 	"sword": {"swing": "sfx.weapon.sword.swing", "hit": "sfx.weapon.sword.hit", "combo": 0.94, "fallback_swing": "swing-light-1.ogg", "fallback_hit": "hit-flesh-1.ogg"},
 	"spear": {"swing": "sfx.weapon.spear.swing", "hit": "sfx.weapon.spear.hit", "combo": 1.0, "fallback_swing": "swing-light-1.ogg", "fallback_hit": "hit-flesh-1.ogg"},
 	"greatsword": {"swing": "sfx.weapon.greatsword.swing", "hit": "sfx.weapon.greatsword.hit", "combo": 1.0, "fallback_swing": "swing-heavy-1.ogg", "fallback_hit": "hit-heavy-thud-1.ogg"},
-	"axe": {"swing": "sfx.weapon.axe.swing", "hit": "sfx.weapon.axe.hit", "combo": 1.0, "fallback_swing": "axe-whoosh-1.ogg", "fallback_hit": "hit-heavy-thud-1.ogg"},
-	"hammer": {"swing": "sfx.weapon.hammer.swing", "hit": "sfx.weapon.hammer.hit", "combo": 1.0, "fallback_swing": "swing-charge-1.ogg", "fallback_hit": "hit-heavy-thud-1.ogg"},
+	"hammer": {"swing": "sfx.weapon.hammer.swing", "hit": "sfx.weapon.hammer.hit", "combo": 1.0, "fallback_swing": "hammer-whoosh-1.ogg", "fallback_hit": "hit-heavy-thud-1.ogg"},
 	"ranged_dart": {"swing": "sfx.weapon.ranged_dart.cast", "hit": "sfx.weapon.ranged_dart.hit", "combo": 1.0, "fallback_swing": "dash-whoosh-1.ogg", "fallback_hit": "hit-flesh-1.ogg"},
 }
 const LEGACY_CASES: Array = [
@@ -143,6 +141,9 @@ func _open_room(room_id: String, reset: bool = true) -> Node:
 		gs.call("set_difficulty", "normal", "title")
 		gs.set("difficulty_id", "normal")
 	gs.call("set_current_room", room_id)
+	# V9.7 门禁：直接打开第一章房间用于实测传送时视为序章 Boss 已击败；序章房间保持未通关
+	if not str(room_id).begins_with("pro_"):
+		gs.set("prologue_cleared", true)
 	gs.set("pending_spawn_key", "default")
 	var r: Dictionary = dl.call("get_room", room_id) as Dictionary
 	var scene_path: String = "res://scenes/camp/CampScene.tscn" if bool(r.get("is_hub", false)) else "res://scenes/stages/StageScene.tscn"
@@ -661,19 +662,19 @@ func _test_3_weapon_sfx_data_and_runtime() -> void:
 	var by_type: Dictionary = {}
 	for t_v in (tdoc.get("templates", []) as Array):
 		by_type[str((t_v as Dictionary).get("type_id", ""))] = t_v as Dictionary
-	var tpl_tags_ok: bool = by_type.size() == 6
+	var tpl_tags_ok: bool = by_type.size() == 5
 	for tid in WEAPON_SFX_EXPECT.keys():
 		var exp: Dictionary = WEAPON_SFX_EXPECT[tid] as Dictionary
 		var tpl: Dictionary = by_type.get(tid, {}) as Dictionary
 		if str(tpl.get("sfx_swing_tag", "")) != str(exp["swing"]) or str(tpl.get("sfx_hit_tag", "")) != str(exp["hit"]):
 			tpl_tags_ok = false
 			_failures.append("模板 %s sfx_swing_tag/sfx_hit_tag 不符" % tid)
-	_check(tpl_tags_ok, "weapon_templates.json 6 类模板各自绑定独立 sfx_swing_tag / sfx_hit_tag（sword/spear/greatsword/axe/hammer/ranged_dart）")
+	_check(tpl_tags_ok, "weapon_templates.json 5 类模板各自绑定独立 sfx_swing_tag / sfx_hit_tag（sword/spear/greatsword/hammer/ranged_dart）")
 	var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/sfx_config.json")) as Dictionary
 	var slots: Dictionary = cfg.get("slots", {}) as Dictionary
 	_check(str(cfg.get("schema", "")) == "sfx_config_v1" and (cfg.get("buses", []) as Array) == ["Master", "BGM", "SFX", "UI", "Ambience"]
-		and (cfg.get("locked_slots", []) as Array).size() == 11 and (cfg.get("reserved_slots", []) as Array).size() == 7 and slots.size() == 30,
-		"sfx_config.json 保留 5 总线 / 11 锁定槽 / 7 预留槽 + 新增 12 武器槽（共 30）")
+		and (cfg.get("locked_slots", []) as Array).size() == 11 and (cfg.get("reserved_slots", []) as Array).size() == 7 and slots.size() == 28,
+		"sfx_config.json 保留 5 总线 / 11 锁定槽 / 7 预留槽 + 10 武器槽（共 28，axe 槽已清理）")
 	var cfg_slots_ok: bool = true
 	var pending_paths: Array[String] = []
 	var fallback_ok: bool = true
@@ -720,54 +721,49 @@ func _test_3_weapon_sfx_data_and_runtime() -> void:
 			if not str(src.get("license", "")).contains("CC0") or str(src.get("url", "")).is_empty():
 				cfg_slots_ok = false
 			ranges[slot_name] = [pmin, pmax, fbs.duplicate()]
-	_check(cfg_slots_ok, "12 武器槽 schema 完整：pitch_min<max / volume_db / 冷却 0.04~0.08s / ±6% / ±1.5dB / pending_file 热替换路径 / 状态 todo / CC0 来源")
+	_check(cfg_slots_ok, "10 武器槽 schema 完整：pitch_min<max / volume_db / 冷却 0.04~0.08s / ±6% / ±1.5dB / pending_file 热替换路径 / 状态 todo / CC0 来源")
 	var uniq_pending: Dictionary = {}
 	for pp in pending_paths:
 		uniq_pending[pp] = true
-	_check(uniq_pending.size() == 12 and fallback_ok, "12 个待替换文件路径互不相同且全部缺失时回退真实 48kHz CC0 OGG 录音（非合成、非占位）")
+	_check(uniq_pending.size() == 10 and fallback_ok, "10 个待替换文件路径互不相同且全部缺失时回退真实 48kHz CC0 OGG 录音（非合成、非占位）")
 	var slots_diff_ok: bool = true
 	var sw_s: Array = ranges.get("sfx.weapon.sword.swing", []) as Array
 	var sp_s: Array = ranges.get("sfx.weapon.spear.swing", []) as Array
 	var gs_s: Array = ranges.get("sfx.weapon.greatsword.swing", []) as Array
 	var gs_h: Array = ranges.get("sfx.weapon.greatsword.hit", []) as Array
-	var ax_s: Array = ranges.get("sfx.weapon.axe.swing", []) as Array
-	var ax_h: Array = ranges.get("sfx.weapon.axe.hit", []) as Array
 	var hm_s: Array = ranges.get("sfx.weapon.hammer.swing", []) as Array
 	var hm_h: Array = ranges.get("sfx.weapon.hammer.hit", []) as Array
 	var rd_s: Array = ranges.get("sfx.weapon.ranged_dart.cast", []) as Array
-	if sw_s.is_empty() or sp_s.is_empty() or gs_s.is_empty() or gs_h.is_empty() or ax_s.is_empty() or ax_h.is_empty() or hm_s.is_empty() or hm_h.is_empty() or rd_s.is_empty():
+	if sw_s.is_empty() or sp_s.is_empty() or gs_s.is_empty() or gs_h.is_empty() or hm_s.is_empty() or hm_h.is_empty() or rd_s.is_empty():
 		slots_diff_ok = false
 	else:
 		if not (float(sp_s[0]) > float(sw_s[0]) and float(sp_s[1]) >= float(sw_s[1])):
 			slots_diff_ok = false
-		# 确定性 config 区间轻重层级（零重叠）：锤 < 斧 < 大剑 < 长剑 < 长枪 < 暗器
-		if not (float(ax_s[0]) >= 0.70 and float(ax_s[1]) <= 0.76 and float(gs_s[0]) >= 0.80 and float(gs_s[1]) <= 0.88 \
+		# 确定性 config 区间轻重层级（零重叠）：锤 < 大剑 < 长剑 < 长枪 < 暗器
+		if not (float(gs_s[0]) >= 0.80 and float(gs_s[1]) <= 0.88 \
 			and float(hm_s[0]) >= 0.60 and float(hm_s[1]) <= 0.66 and float(hm_h[0]) >= 0.62 and float(hm_h[1]) <= 0.68 \
-			and float(hm_s[1]) < float(ax_s[0]) and float(hm_h[1]) < float(ax_h[0]) \
-			and float(ax_s[1]) < float(gs_s[0]) and float(ax_h[1]) < float(gs_h[0]) \
+			and float(hm_s[1]) < float(gs_s[0]) and float(hm_h[1]) < float(gs_h[0]) \
 			and float(gs_s[1]) < float(sw_s[0]) and float(sp_s[0]) > float(gs_s[1]) and float(rd_s[0]) > float(sw_s[1])):
 			slots_diff_ok = false
 		if not (float(rd_s[0]) >= 1.14 and float(rd_s[1]) >= 1.24):
 			slots_diff_ok = false
-	_check(slots_diff_ok, "音高 config 区间确定性轻重层级（零重叠）：重锤 swing %.2f~%.2f·hit %.2f~%.2f（hammer.max < axe.min）/ 长剑 %.2f~%.2f / 长枪 %.2f~%.2f / 大剑 swing %.2f~%.2f·hit %.2f~%.2f / 斧头 swing %.2f~%.2f·hit %.2f~%.2f（axe.max < greatsword.min）/ 暗器 %.2f~%.2f" % [
+	_check(slots_diff_ok, "音高 config 区间确定性轻重层级（零重叠）：锤子 swing %.2f~%.2f·hit %.2f~%.2f（hammer.max < greatsword.min）/ 大剑 swing %.2f~%.2f·hit %.2f~%.2f / 长剑 %.2f~%.2f / 长枪 %.2f~%.2f / 暗器 %.2f~%.2f" % [
 		float(hm_s[0]) if hm_s.size() > 0 else 0.0, float(hm_s[1]) if hm_s.size() > 1 else 0.0,
 		float(hm_h[0]) if hm_h.size() > 0 else 0.0, float(hm_h[1]) if hm_h.size() > 1 else 0.0,
-		float(sw_s[0]) if sw_s.size() > 0 else 0.0, float(sw_s[1]) if sw_s.size() > 1 else 0.0,
-		float(sp_s[0]) if sp_s.size() > 0 else 0.0, float(sp_s[1]) if sp_s.size() > 1 else 0.0,
 		float(gs_s[0]) if gs_s.size() > 0 else 0.0, float(gs_s[1]) if gs_s.size() > 1 else 0.0,
 		float(gs_h[0]) if gs_h.size() > 0 else 0.0, float(gs_h[1]) if gs_h.size() > 1 else 0.0,
-		float(ax_s[0]) if ax_s.size() > 0 else 0.0, float(ax_s[1]) if ax_s.size() > 1 else 0.0,
-		float(ax_h[0]) if ax_h.size() > 0 else 0.0, float(ax_h[1]) if ax_h.size() > 1 else 0.0,
+		float(sw_s[0]) if sw_s.size() > 0 else 0.0, float(sw_s[1]) if sw_s.size() > 1 else 0.0,
+		float(sp_s[0]) if sp_s.size() > 0 else 0.0, float(sp_s[1]) if sp_s.size() > 1 else 0.0,
 		float(rd_s[0]) if rd_s.size() > 0 else 0.0, float(rd_s[1]) if rd_s.size() > 1 else 0.0])
 	am.call("reload_sfx_config")
 	var am_slots: Array = am.call("get_sfx_slot_ids") as Array
-	var all_slots_loaded: bool = am_slots.size() == 30
+	var all_slots_loaded: bool = am_slots.size() == 28
 	for tid3 in WEAPON_SFX_EXPECT.keys():
 		var exp3: Dictionary = WEAPON_SFX_EXPECT[tid3] as Dictionary
 		for kk in ["swing", "hit"]:
 			if not am_slots.has(str(exp3[kk])) or (am.call("get_sfx_slot_def", str(exp3[kk])) as Dictionary).is_empty():
 				all_slots_loaded = false
-	_check(all_slots_loaded, "AudioManager.reload_sfx_config 后可读取全部 12 个武器独立槽位")
+	_check(all_slots_loaded, "AudioManager.reload_sfx_config 后可读取全部 10 个武器独立槽位")
 	# 静态守卫：严禁硬编码映射 / 合成波
 	var p_src: String = FileAccess.get_file_as_string("res://scenes/player/Player.gd")
 	var wp_src: String = FileAccess.get_file_as_string("res://scripts/vfx/WeaponProjectile.gd")
@@ -779,8 +775,8 @@ func _test_3_weapon_sfx_data_and_runtime() -> void:
 	var dyn_custom: Dictionary = (by_type["sword"] as Dictionary).duplicate(true)
 	dyn_custom["type_id"] = "v92_dyn_custom"
 	dyn_custom["display_name"] = "试铸音刃"
-	dyn_custom["sfx_swing_tag"] = "sfx.weapon.axe.swing"
-	dyn_custom["sfx_hit_tag"] = "sfx.weapon.axe.hit"
+	dyn_custom["sfx_swing_tag"] = "sfx.weapon.hammer.swing"
+	dyn_custom["sfx_hit_tag"] = "sfx.weapon.hammer.hit"
 	var reg_ok: bool = bool(dl.call("register_weapon_template", dyn_custom))
 	var dyn_read: Dictionary = dl.call("get_weapon_template", "v92_dyn_custom") as Dictionary
 	var dyn_fallback: Dictionary = (by_type["sword"] as Dictionary).duplicate(true)
@@ -790,7 +786,7 @@ func _test_3_weapon_sfx_data_and_runtime() -> void:
 	dyn_fallback.erase("sfx_hit_tag")
 	var reg2: bool = bool(dl.call("register_weapon_template", dyn_fallback))
 	var dyn_read2: Dictionary = dl.call("get_weapon_template", "v92_dyn_default") as Dictionary
-	_check(reg_ok and str(dyn_read.get("sfx_swing_tag", "")) == "sfx.weapon.axe.swing" and str(dyn_read.get("sfx_hit_tag", "")) == "sfx.weapon.axe.hit"
+	_check(reg_ok and str(dyn_read.get("sfx_swing_tag", "")) == "sfx.weapon.hammer.swing" and str(dyn_read.get("sfx_hit_tag", "")) == "sfx.weapon.hammer.hit"
 		and reg2 and not dyn_read2.has("sfx_swing_tag"),
 		"register_weapon_template 新模板自定义 sfx_swing_tag/sfx_hit_tag 可读，缺省字段模板同样可注册（回退旧真实池）")
 	dl.call("reload_weapon_templates")
@@ -809,7 +805,7 @@ func _test_3_weapon_sfx_data_and_runtime() -> void:
 	var seen_hit_slots: Dictionary = {}
 	var runtime_ok: bool = true
 	var recorded_norm: Dictionary = {}
-	for tid4 in ["sword", "spear", "greatsword", "axe", "hammer", "ranged_dart"]:
+	for tid4 in ["sword", "spear", "greatsword", "hammer", "ranged_dart"]:
 		var exp4: Dictionary = WEAPON_SFX_EXPECT[tid4] as Dictionary
 		var is_ranged: bool = tid4 == "ranged_dart"
 		gs.set("ink_intent", 100.0)
@@ -894,17 +890,16 @@ func _test_3_weapon_sfx_data_and_runtime() -> void:
 		gs.call("cancel_hitstop")
 		Engine.time_scale = 1.0
 		await _frames(1)
-	_check(runtime_ok, "6 类武器实测攻击分别读取各自独立 sfx_swing_tag/sfx_hit_tag：槽名/真实 CC0 回退路径/组合音高倍率 0.94/1.00/1.07/±6% 抖动/±1.5dB/冷却 0.04~0.08s 全部正确且零串槽")
-	_check(seen_swing_slots.size() == 6 and seen_hit_slots.size() == 6 and not seen_swing_slots.has("sfx.weapon.sword.hit"),
-		"6 类 swing/cast 槽与 6 类 hit 槽各 6 个互不相同（实捕获 swing=%d hit=%d）" % [seen_swing_slots.size(), seen_hit_slots.size()])
+	_check(runtime_ok, "5 类武器实测攻击分别读取各自独立 sfx_swing_tag/sfx_hit_tag：槽名/真实 CC0 回退路径/组合音高倍率 0.94/1.00/1.07/±6% 抖动/±1.5dB/冷却 0.04~0.08s 全部正确且零串槽")
+	_check(seen_swing_slots.size() == 5 and seen_hit_slots.size() == 5 and not seen_swing_slots.has("sfx.weapon.sword.hit"),
+		"5 类 swing/cast 槽与 5 类 hit 槽各 5 个互不相同（实捕获 swing=%d hit=%d）" % [seen_swing_slots.size(), seen_hit_slots.size()])
 	# 确定性区间校验：绝不对单次随机抽样值做严格大小排序；仅验证实测采样值归一化后落在各自 config 区间内，
 	# 轻重层级由上方 config 的 pitch_min/pitch_max（axe.max < greatsword.min）确定性断言
-	var norm_bounds_ok: bool = recorded_norm.size() == 6
+	var norm_bounds_ok: bool = recorded_norm.size() == 5
 	var norm_slots_map: Dictionary = {
 		"sword": "sfx.weapon.sword.swing",
 		"spear": "sfx.weapon.spear.swing",
 		"greatsword": "sfx.weapon.greatsword.swing",
-		"axe": "sfx.weapon.axe.swing",
 		"hammer": "sfx.weapon.hammer.swing",
 		"ranged_dart": "sfx.weapon.ranged_dart.cast",
 	}
@@ -913,9 +908,9 @@ func _test_3_weapon_sfx_data_and_runtime() -> void:
 		var nv: float = float(recorded_norm.get(tid5, -1.0))
 		if rr_v.size() < 2 or nv < float(rr_v[0]) - 0.001 or nv > float(rr_v[1]) + 0.001:
 			norm_bounds_ok = false
-	_check(norm_bounds_ok, "实测采样音高（归一化）均落在各武器 config pitch_min~max 区间内：长剑 %.3f / 长枪 %.3f / 大剑 %.3f / 斧头 %.3f / 重锤 %.3f / 暗器 %.3f" % [
+	_check(norm_bounds_ok, "实测采样音高（归一化）均落在各武器 config pitch_min~max 区间内：长剑 %.3f / 长枪 %.3f / 大剑 %.3f / 锤子 %.3f / 暗器 %.3f" % [
 		float(recorded_norm.get("sword", 0.0)), float(recorded_norm.get("spear", 0.0)), float(recorded_norm.get("greatsword", 0.0)),
-		float(recorded_norm.get("axe", 0.0)), float(recorded_norm.get("hammer", 0.0)), float(recorded_norm.get("ranged_dart", 0.0))])
+		float(recorded_norm.get("hammer", 0.0)), float(recorded_norm.get("ranged_dart", 0.0))])
 	# 武器槽同音冷却实际生效
 	am.call("reset_sfx_slot_cooldowns")
 	am.call("clear_sfx_slot_log")

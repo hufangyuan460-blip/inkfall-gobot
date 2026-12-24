@@ -608,6 +608,8 @@ func _test_5_shortcut_gates_bidirectional() -> void:
 		var b_room: String = str(c["b_room"])
 		gs.call("start_new_journey")
 		_set_diff("normal")
+		if not a_room.begins_with("pro_"):
+			gs.set("prologue_cleared", true)
 		gs.call("set_current_room", a_room)
 		var room_a: Node = await _open_room_direct(a_room)
 		_freeze_room_enemies()
@@ -742,7 +744,7 @@ func _test_6_audio_configs_and_files() -> void:
 	for wk in slots.keys():
 		if str((slots[wk] as Dictionary).get("category", "")) == "weapon":
 			weapon_slots_n += 1
-	_check(slots.size() == 30 and weapon_slots_n == 12, "sfx_config 共 30 槽（11 锁定 + 7 预留 + V9.2/V9.4 12 武器独立槽）")
+	_check(slots.size() == 28 and weapon_slots_n == 10, "sfx_config 清理 axe 后共 28 槽（11 锁定 + 7 预留 + 10 武器独立槽）")
 	var locked_paths: Dictionary = {}
 	var slot_files_ok: bool = true
 	var slot_schema_ok: bool = true

@@ -21,7 +21,6 @@ const EXPECTED_SHEETS: Array[Dictionary] = [
 	{"base": "sword_arc", "weapon_type": "sword", "tag": "sword_arc", "tags": ["sword_arc"], "frames": 10, "fps": 20},
 	{"base": "spear_thrust", "weapon_type": "spear", "tag": "spear_thrust", "tags": ["spear_thrust", "spear_sweep"], "frames": 10, "fps": 20},
 	{"base": "greatsword_arc", "weapon_type": "greatsword", "tag": "greatsword_arc", "tags": ["greatsword_arc"], "frames": 12, "fps": 20},
-	{"base": "axe_arc", "weapon_type": "axe", "tag": "axe_arc", "tags": ["axe_arc"], "frames": 10, "fps": 20},
 	{"base": "dart_glint", "weapon_type": "ranged_dart", "tag": "dart_glint", "tags": ["dart_glint"], "frames": 8, "fps": 20},
 ]
 const INK_PALETTE: Array[String] = [
@@ -34,7 +33,7 @@ const INK_PALETTE: Array[String] = [
 const SHOT_FILES: Array[String] = [
 	"v9_3-hud.png", "v9_3-vfx-sheet.png", "v9_3-acceptance.png",
 	"v9_3-weapon-sword.png", "v9_3-weapon-spear.png", "v9_3-weapon-greatsword.png",
-	"v9_3-weapon-axe.png", "v9_3-weapon-dart.png",
+	"v9_3-weapon-dart.png",
 ]
 const PY_SYMLINK_CHECK: String = """
 import os, sys, pathlib
@@ -406,8 +405,8 @@ func _test_3_sheets_and_palette() -> void:
 		_check(used_colors.size() <= 28, "%s 总色数 %d ≤ 28 无色板膨胀/霓虹混入" % [base, used_colors.size()])
 		if not (hard_alpha and frames_nonempty == int(e["frames"]) and bad_colors.is_empty() and tag_names.has("recovery")):
 			all_ok = false
-	_check(png_count == 5 and json_count == 5, "assets/vfx/weapons 下 5 个 PNG + 5 个 JSON 成对完整（%d/%d）" % [png_count, json_count])
-	_check(all_ok, "5 套帧表 PNG/JSON 尺寸、帧矩形、alpha、色板、标签全部校验通过")
+	_check(png_count >= 4 and json_count >= 4, "assets/vfx/weapons 下 4 套有效帧表 PNG + JSON 成对完整（%d/%d）" % [png_count, json_count])
+	_check(all_ok, "4 套有效帧表 PNG/JSON 尺寸、帧矩形、alpha、色板、标签全部校验通过")
 
 
 func _arr_str(v: Variant) -> Array:
@@ -480,7 +479,7 @@ func _test_4_templates_and_dataloader() -> void:
 					or not is_equal_approx(float(sm.get("windup", -1.0)), float(t["windup"])) or not is_equal_approx(float(sm.get("freeze", -1.0)), float(t["freeze"])) \
 					or not is_equal_approx(float(sm.get("recovery", -1.0)), float(t["recovery"])):
 					align_ok = false
-	_check(align_ok, "5 模板 combo_steps 全部 vfx_arc_tag 与顶层 vfx_sheets 映射对齐（sword_arc / spear_thrust+spear_sweep / greatsword_arc / axe_arc / dart_glint）")
+	_check(align_ok, "5 模板 combo_steps 全部 vfx_arc_tag 与顶层 vfx_sheets 映射对齐（sword_arc / spear_thrust+spear_sweep / greatsword_arc / dart_glint）")
 	_check(mean_ok, "5 模板 windup/freeze(hitstop_ms)/recovery/active 与 combo_steps 均值精确对齐（±0.0015s）")
 	_check(sheets_map.has("spear_sweep") and str((sheets_map["spear_sweep"] as Dictionary).get("sheet_tag", "")) == "spear_thrust"
 		and str((sheets_map["spear_sweep"] as Dictionary).get("sheet_path", "")).ends_with("spear_thrust_sheet.png"),
@@ -510,9 +509,9 @@ func _test_5_minimal_integration() -> void:
 	var wp_script: GDScript = load("res://scripts/vfx/WeaponProjectile.gd") as GDScript
 	var tags_by_type: Dictionary = {
 		"sword": ["sword_arc"], "spear": ["spear_thrust", "spear_sweep"], "greatsword": ["greatsword_arc"],
-		"axe": ["axe_arc"], "ranged_dart": ["dart_glint"],
+		"ranged_dart": ["dart_glint"],
 	}
-	var tags_to_test: Array[String] = ["sword_arc", "spear_thrust", "spear_sweep", "greatsword_arc", "axe_arc", "dart_glint"]
+	var tags_to_test: Array[String] = ["sword_arc", "spear_thrust", "spear_sweep", "greatsword_arc", "dart_glint"]
 	for tag in tags_to_test:
 		var arcd: Dictionary = dl.call("get_vfx_arc_def", tag) as Dictionary
 		var ws: Dictionary = dl.call("get_vfx_sheet_for_tag", tag) as Dictionary
@@ -596,7 +595,7 @@ func _test_5_minimal_integration() -> void:
 	_check(not bool(sixth_arc.get("using_sheet")) and sixth_arc.get("sheet_texture") == null, "第 6 类自定义刀光 tag 走程序化回退（using_sheet=false，无错误）")
 	sixth_arc.queue_free()
 	dl.call("reload_weapon_templates")
-	_check((dl.call("get_weapon_template_ids") as Array).size() == 6 and not bool(dl.call("has_weapon_template", "test_sixth_v93")), "测后 reload_weapon_templates 清理，恢复 6 类模板")
+	_check((dl.call("get_weapon_template_ids") as Array).size() == 5 and not bool(dl.call("has_weapon_template", "test_sixth_v93")), "测后 reload_weapon_templates 清理，恢复 5 类模板")
 	await process_frame
 	# 绝世叠层：帧表 + 朱砂裂痕/余烬 + 强化拖尾
 	var u_arc: Node2D = arc_script.new() as Node2D
@@ -687,7 +686,7 @@ func _test_6_isolation_and_redlines() -> void:
 			elif wdir.current_is_dir():
 				stray.append(nm + "/")
 			nm = wdir.get_next()
-	_check(png_n == 5 and json_n == 5 and stray.is_empty(), "assets/vfx/weapons 仅 5 PNG + 5 JSON 最终产物（无工具脚本/中间帧/子目录，stray=%s）" % str(stray))
+	_check(png_n == 4 and json_n == 4 and stray.is_empty(), "assets/vfx/weapons 仅 4 PNG + 4 JSON 有效最终产物（无工具脚本/中间帧/子目录，stray=%s）" % str(stray))
 	# normalize_pixel_art.py --check 25 项保持 ALL PASS
 	var py_out: Array = []
 	var tool_abs: String = ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py")
@@ -696,7 +695,7 @@ func _test_6_isolation_and_redlines() -> void:
 		py_out = []
 		nrc = OS.execute("python3", [tool_abs, "--check"], py_out, true)
 	var ntxt: String = str(py_out[0]) if not py_out.is_empty() else ""
-	_check(nrc == 0 and ntxt.contains("SUMMARY: 43 items, ALL PASS"), "normalize_pixel_art.py --check 保持 43 项 ALL PASS（未被新帧表破坏，rc=%d）" % nrc)
+	_check(nrc == 0 and ntxt.contains("SUMMARY: 57 items, ALL PASS"), "normalize_pixel_art.py --check 保持 57 项 ALL PASS（未被新帧表破坏，rc=%d）" % nrc)
 	# 状态文档 ≤20 行并含关键交付
 	var status_txt: String = FileAccess.get_file_as_string("res://docs/inkfall_status.md")
 	var lines: PackedStringArray = status_txt.strip_edges().split("\n", false)

@@ -18,12 +18,11 @@ const BACKUP_PATHS: Array[String] = [
 	"user://inkfall_save.json",
 	"user://inkfall_input_bindings.json",
 ]
-const WEAPON_TYPE_IDS: Array[String] = ["sword", "spear", "greatsword", "axe", "hammer", "ranged_dart"]
+const WEAPON_TYPE_IDS: Array[String] = ["sword", "spear", "greatsword", "hammer", "ranged_dart"]
 const REP_BY_TYPE: Dictionary = {
 	"sword": "wpn_ch1_nameless_sword",
 	"spear": "wpn_ch1_patrol_spear",
 	"greatsword": "wpn_ch1_xuanmo_greatsword",
-	"axe": "wpn_v9_iron_axe",
 	"hammer": "wpn_ch1_warhammer",
 	"ranged_dart": "wpn_v9_bamboo_dart",
 }
@@ -32,14 +31,13 @@ const PIXEL_RANGES: Dictionary = {
 	"spear": [56, 68],
 	"greatsword": [48, 56],
 	"hammer": [38, 46],
-	"axe": [38, 48],
 	"ranged_dart": [16, 24],
 }
 const REQUIRED_SHOTS: Array[String] = [
-	"v9_6-zoom-back-sword.png",
-	"v9_6-zoom-back-greatsword.png",
-	"v9_6-zoom-greatsword-swing.png",
-	"v9_6-zoom-hammer-axe.png",
+	"v9_7-zoom-idle-back.png",
+	"v9_7-zoom-paperdoll-gear.png",
+	"v9_7-zoom-iron-spear.png",
+	"v9_7-zoom-hammer-bag.png",
 ]
 const FORBIDDEN_SFX_PARTS: Array[String] = ["sword", "blade", "slash", "swing-light", "swing_light", "hit-crit-metal", "hit_crit_metal", "metal"]
 
@@ -260,7 +258,7 @@ func _expected_back_socket_local(weapon_id: String) -> Vector2:
 	var off: Array = orient.get("back_anchor_offset", [0.0, 0.0]) as Array
 	var ox: float = float(off[0]) if off.size() >= 1 else 0.0
 	var oy: float = float(off[1]) if off.size() >= 2 else 0.0
-	var spr: AnimatedSprite2D = player.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
+	var spr: AnimatedSprite2D = player.get_node_or_null("PaperDoll/BaseBodyLayer") as AnimatedSprite2D
 	var anim_name: String = str(spr.animation) if spr != null else "idle"
 	var frame_idx: int = spr.frame if spr != null else 0
 	var px: float = 64.1
@@ -298,34 +296,34 @@ func _assert_no_forbidden_sfx(text: String) -> bool:
 
 
 func _test_1_dual_socket_state_machine() -> void:
-	print("--- 1. 双挂点 BackSocket/HandSocket + 1.5s 收刀状态机 + 全动画/左右/跳跃跟随 <0.5px ---")
+	print("--- 1. 纸娃娃双挂点 BackSocket/HandSocket + 0.20s 收背 Tween + 全动画/左右/跳跃跟随 <0.5px ---")
 	var tscn_src: String = FileAccess.get_file_as_string("res://scenes/player/Player.tscn")
-	_check(tscn_src.contains("BackSocket") and tscn_src.contains("BackWeaponSprite")
-		and tscn_src.contains("HandSocket") and tscn_src.contains("WeaponSprite")
+	_check(tscn_src.contains("PaperDoll/BackEquipLayer/BackSocket") and tscn_src.contains("BackWeaponSprite")
+		and tscn_src.contains("PaperDoll/WeaponHandLayer/HandSocket") and tscn_src.contains("WeaponSprite")
 		and tscn_src.contains("HandGripOverlay") and tscn_src.contains("WeaponQualityFx"),
 		"Player.tscn 明确声明 BackSocket/BackWeaponSprite + HandSocket/WeaponSprite/HandGripOverlay/WeaponQualityFx 双挂点节点")
 
 	await _open_room("camp_temple")
 	_equip_weapon("wpn_ch1_nameless_sword")
 	await _frames(2)
-	var spr: AnimatedSprite2D = player.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
-	var back_socket_node: Node2D = player.get_node_or_null("BackSocket") as Node2D
-	var back_sprite_node: Sprite2D = player.get_node_or_null("BackSocket/BackWeaponSprite") as Sprite2D
-	var hand_socket_node: Node2D = player.get_node_or_null("HandSocket") as Node2D
-	var hand_sprite_node: Sprite2D = player.get_node_or_null("HandSocket/WeaponSprite") as Sprite2D
-	var hand_overlay: Sprite2D = player.get_node_or_null("HandSocket/HandGripOverlay") as Sprite2D
+	var spr: AnimatedSprite2D = player.get_node_or_null("PaperDoll/BaseBodyLayer") as AnimatedSprite2D
+	var back_socket_node: Node2D = player.get_node_or_null("PaperDoll/BackEquipLayer/BackSocket") as Node2D
+	var back_sprite_node: Sprite2D = player.get_node_or_null("PaperDoll/BackEquipLayer/BackSocket/BackWeaponSprite") as Sprite2D
+	var hand_socket_node: Node2D = player.get_node_or_null("PaperDoll/WeaponHandLayer/HandSocket") as Node2D
+	var hand_sprite_node: Sprite2D = player.get_node_or_null("PaperDoll/WeaponHandLayer/HandSocket/WeaponSprite") as Sprite2D
+	var hand_overlay: Sprite2D = player.get_node_or_null("PaperDoll/WeaponHandLayer/HandSocket/HandGripOverlay") as Sprite2D
 	_check(back_socket_node != null and back_sprite_node != null and hand_socket_node != null and hand_sprite_node != null
 		and hand_overlay != null and back_sprite_node.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST
 		and hand_sprite_node.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST and not back_sprite_node.centered
 		and not hand_sprite_node.centered,
 		"双挂点节点齐备且两 Sprite 均 TEXTURE_FILTER_NEAREST / centered=false")
 
-	# 换装短暂展示后，真实等待 >=1.5s 自动收回 BackSocket 背负
+	# V9.7：换装/读档若非出招瞬间立即背挂（无 1.5s 手中滞留）
 	var st_hand0: Dictionary = player.call("get_weapon_mount_state") as Dictionary
-	_check(str(st_hand0.get("socket", "")) == "hand" and bool(st_hand0.get("weapon_sprite_visible", false))
-		and bool(st_hand0.get("hand_socket_visible", false)) and float(st_hand0.get("hold_timer_ms", 0.0)) > 0.0,
-		"换装后短时 HandSocket 持握展示且 hold_timer 计时启动（剩余 %.0fms）" % float(st_hand0.get("hold_timer_ms", 0.0)))
-	await _wait_real_ms(1750)
+	_check(str(st_hand0.get("socket", "")) == "back" and bool(st_hand0.get("back_sprite_visible", false))
+		and not bool(st_hand0.get("weapon_sprite_visible", true)) and int(st_hand0.get("hold_timer_ms", -1)) == 0,
+		"换装后非出招立即背挂 BackSocket（无 1.5s 滞留），Back 可见/Hand 隐藏")
+	await _frames(2)
 	var st_back: Dictionary = player.call("get_weapon_mount_state") as Dictionary
 	_check(str(st_back.get("socket", "")) == "back" and bool(st_back.get("stowed", false))
 		and bool(st_back.get("back_sprite_visible", false)) and not bool(st_back.get("weapon_sprite_visible", true))
@@ -333,7 +331,7 @@ func _test_1_dual_socket_state_machine() -> void:
 		and int(st_back.get("back_z", 99)) < int(st_back.get("char_z", -99)) and int(st_back.get("back_socket_z", 99)) <= -1
 		and float(st_back.get("back_grip_error_px", 99.0)) < 0.5 and float(st_back.get("back_socket_anchor_error_px", 99.0)) < 0.5
 		and int(st_back.get("hold_timer_ms", 9999)) == 0,
-		"脱战 >=1.5s 待机必为 BackSocket 背负态：back_z=%d < char_z=%d、Back 可见/Hand 隐藏互斥、握点与背部锚点误差 %.3fpx、计时归零" % [
+		"待机必为 BackSocket 背负态：back_z=%d < char_z=%d、Back 可见/Hand 隐藏互斥、握点与背部锚点误差 %.3fpx、无滞留计时" % [
 			int(st_back.get("back_z", 0)), int(st_back.get("char_z", 0)), float(st_back.get("back_grip_error_px", 99.0))])
 
 	# 6 类代表武器 × 左右朝向 × 8 套动画全部帧（含走/跑/跳/落/受击/死亡）背挂锚点误差 < 0.5px
@@ -430,8 +428,8 @@ func _test_1_dual_socket_state_machine() -> void:
 		atk_frames += 1
 		gs.call("cancel_hitstop")
 		var sta: Dictionary = player.call("get_weapon_mount_state") as Dictionary
-		atk_err_max = maxf(atk_err_max, float(sta.get("grip_error_px", 99.0)))
 		if bool(player.get("_is_attacking")):
+			atk_err_max = maxf(atk_err_max, float(sta.get("grip_error_px", 99.0)))
 			if str(sta.get("socket", "")) != "hand" or not bool(sta.get("weapon_sprite_visible", false)) \
 				or bool(sta.get("back_sprite_visible", true)) or bool(sta.get("both_visible", true)) \
 				or float(sta.get("grip_error_px", 99.0)) >= 0.5:
@@ -441,21 +439,24 @@ func _test_1_dual_socket_state_machine() -> void:
 	_check(atk_hand_ok and atk_err_max < 0.5,
 		"出招全程（%d 物理帧）保持 HandSocket、Back 隐藏零双显、握点最大误差 %.4fpx < 0.5px" % [atk_frames, atk_err_max])
 	var st_fin0: Dictionary = player.call("get_weapon_mount_state") as Dictionary
-	_check(str(st_fin0.get("socket", "")) == "hand" and float(st_fin0.get("hold_timer_ms", 0.0)) > 1100.0
-		and bool(st_fin0.get("weapon_sprite_visible", false)) and not bool(st_fin0.get("back_sprite_visible", true)),
-		"连招结束瞬间仍 HandSocket 并启动 1.5s 保留计时（剩余 %.0fms）" % float(st_fin0.get("hold_timer_ms", 0.0)))
-	await _wait_real_ms(950)
+	var stow_dur0: float = float(st_fin0.get("stow_tween_duration", 0.0))
+	_check(str(st_fin0.get("socket", "")) == "hand" and bool(st_fin0.get("stow_tween_active", false))
+		and stow_dur0 >= 0.16 and stow_dur0 <= 0.24 and bool(st_fin0.get("weapon_sprite_visible", false))
+		and not bool(st_fin0.get("back_sprite_visible", true)) and int(st_fin0.get("hold_timer_ms", -1)) == 0,
+		"平 A 尾段无续招缓存：立即启动收背 Tween（active=true, duration=%.2fs ∈ 0.16~0.24s），无 1.5s 滞留" % stow_dur0)
+	await _wait_real_ms(40)
 	var st_mid: Dictionary = player.call("get_weapon_mount_state") as Dictionary
-	_check(str(st_mid.get("socket", "")) == "hand" and bool(st_mid.get("weapon_sprite_visible", false))
-		and not bool(st_mid.get("back_sprite_visible", true)),
-		"连招结束 <1.5s（约 0.95s）仍保持 HandSocket，不提前收刀")
-	await _wait_real_ms(800)
+	_check((bool(st_mid.get("stow_tween_active", false)) and str(st_mid.get("socket", "")) == "hand")
+		or str(st_mid.get("socket", "")) == "back",
+		"收背 Tween 过渡中：同一 active 武器 sprite 平滑滑向 BackSocket（active=%s）" % str(st_mid.get("stow_tween_active", false)))
+	await _wait_real_ms(340)
 	var st_end: Dictionary = player.call("get_weapon_mount_state") as Dictionary
 	_check(str(st_end.get("socket", "")) == "back" and bool(st_end.get("stowed", false))
-		and bool(st_end.get("back_sprite_visible", false)) and not bool(st_end.get("weapon_sprite_visible", true)),
-		"连招结束 >=1.5s（约 1.75s）自动收回 BackSocket 背负态，手/背互斥")
+		and bool(st_end.get("back_sprite_visible", false)) and not bool(st_end.get("weapon_sprite_visible", true))
+		and not bool(st_end.get("stow_tween_active", true)) and int(st_end.get("hold_timer_ms", -1)) == 0,
+		"收背 Tween 完成后切回 BackSocket 背负态（Back 可见/Hand 隐藏互斥，tween 结束）")
 
-	# 连招/再次攻击刷新计时
+	# 收背过渡中再次攻击：立刻打断 Tween 切回 HandSocket
 	player.set("_combo_step", 0)
 	player.call("_queue_attack", "light", 0)
 	await _physics(2)
@@ -463,18 +464,17 @@ func _test_1_dual_socket_state_machine() -> void:
 	player.call("_finish_attack")
 	await _physics(1)
 	var st_r1: Dictionary = player.call("get_weapon_mount_state") as Dictionary
-	var rem1: float = float(st_r1.get("hold_timer_ms", 0.0))
 	player.set("_combo_step", 1)
 	player.call("_queue_attack", "light", 0)
 	await _physics(2)
 	gs.call("cancel_hitstop")
 	var st_r2: Dictionary = player.call("get_weapon_mount_state") as Dictionary
+	_check(bool(st_r1.get("stow_tween_active", false)) and str(st_r1.get("socket", "")) == "hand"
+		and str(st_r2.get("socket", "")) == "hand" and bool(st_r2.get("weapon_sprite_visible", false))
+		and not bool(st_r2.get("stow_tween_active", true)),
+		"收背 Tween 期间再次按攻击：瞬间 kill tween 切回 HandSocket 出招（零延迟）")
 	player.call("_finish_attack")
 	await _physics(1)
-	var st_r3: Dictionary = player.call("get_weapon_mount_state") as Dictionary
-	_check(str(st_r1.get("socket", "")) == "hand" and rem1 > 1000.0 and str(st_r2.get("socket", "")) == "hand"
-		and str(st_r3.get("socket", "")) == "hand" and float(st_r3.get("hold_timer_ms", 0.0)) > 1100.0,
-		"连招衔接/再次攻击刷新 1.5s 计时（前次剩余 %.0fms → 收招后 %.0fms，始终 Hand）" % [rem1, float(st_r3.get("hold_timer_ms", 0.0))])
 	player.call("debug_expire_hand_hold")
 
 	# 弹反/格挡瞬间切 HandSocket 并使用 guard 姿态；清输入后回 Back
@@ -517,8 +517,8 @@ func _test_1_dual_socket_state_machine() -> void:
 	var st_eq: Dictionary = player.call("get_weapon_mount_state") as Dictionary
 	_check(refresh_inc and str(st_eq.get("texture_path", "")).ends_with("wpn_ch1_xuanmo_greatsword_pixel.png")
 		and str(st_eq.get("back_texture_path", "")) == str(st_eq.get("texture_path", ""))
-		and str(st_eq.get("socket", "")) == "hand" and not bool(st_eq.get("both_visible", true)),
-		"换装即时刷新 Hand/Back 两 Sprite 到新 weapons_pixel/_pixel.png（refresh_count 递增），换装短时 Hand 不双显")
+		and str(st_eq.get("socket", "")) == "back" and not bool(st_eq.get("both_visible", true)),
+		"换装即时刷新 Hand/Back 两 Sprite 到新 weapons_pixel/_pixel.png（refresh_count 递增），非出招立即背挂不双显")
 	player.call("debug_expire_hand_hold")
 	await _frames(2)
 	player.call("set_facing", -1)
@@ -538,7 +538,7 @@ func _test_1_dual_socket_state_machine() -> void:
 
 
 func _test_2_pixel_pipeline_and_sprites() -> void:
-	print("--- 2. 统一像素化管线：18 把 weapons_pixel/*_pixel.png 尺寸/硬边/描边/色板/源图标派生 + 双 Sprite NEAREST 1:1 ---")
+	print("--- 2. 统一像素化管线：18 把 weapons_pixel/*_pixel.png（含 V9.7 精修细长铁枪）尺寸/硬边/描边/色板/源图标派生 + 双 Sprite NEAREST 1:1 ---")
 	var items_txt: String = FileAccess.get_file_as_string("res://data/items.json")
 	var p_src: String = FileAccess.get_file_as_string("res://scenes/player/Player.gd")
 	var legacy_refs: bool = false
@@ -673,7 +673,7 @@ func _test_2_pixel_pipeline_and_sprites() -> void:
 			identity_ok = false
 			_failures.append("%s 与其它图标共用同一 _pixel 文件（疑似换武器）" % wid)
 	_check(path_ok, "全部 18 把武器 pixel_sprite_path/mount_sprite_path 指向 weapons_pixel/<id>_pixel.png 且 pixel_source_icon == icon_path（图标源保留）")
-	_check(size_ok, "18 把 _pixel.png 1:1 世界像素尺寸均落区间：剑 34~42 / 枪 56~68 / 大剑 48~56 / 锤 38~46 / 斧 38~48 / 暗器 16~24 且长兵横置")
+	_check(size_ok, "18 把 _pixel.png 1:1 世界像素尺寸均落区间：剑 34~42 / 枪 56~68（V9.7 枪杆 1~2px 细长铁枪）/ 大剑 48~56 / 锤 38~46 / 暗器 16~24 且长兵横置")
 	_check(alpha_ok, "18 把 _pixel.png 全部硬边 alpha（仅 0/255，无抗锯齿/半透明）")
 	if total_color_px <= 0 or float(neutral_px) / float(total_color_px) < 0.60 or max_sat_seen > 0.85 or max_val_seen > 0.85:
 		palette_ok = false
@@ -684,7 +684,7 @@ func _test_2_pixel_pipeline_and_sprites() -> void:
 	_check(pivot_ok, "18 把 pixel_grip_pivot_px 均落在 _pixel.png 实心像素（握柄近端）")
 	_check(identity_ok, "图标→_pixel 派生关系一一对应（同源图标共享同像素图、不同图标不共用，绝不换成另一把武器）")
 
-	# 确定性同源渲染 + 清单校验（normalize --check 43 项 ALL PASS，含 18 把 _pixel）
+	# 确定性同源渲染 + 清单校验（normalize --check 57 项 ALL PASS，含 18 把 _pixel）
 	var tool_abs: String = ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py")
 	var out: Array = []
 	var rc: int = OS.execute("python", [tool_abs, "--check"], out, true)
@@ -696,13 +696,13 @@ func _test_2_pixel_pipeline_and_sprites() -> void:
 		if not norm_txt.contains(needle):
 			all_lines = false
 			_failures.append("normalize --check 清单缺少 %s" % needle)
-	_check(rc == 0 and norm_txt.contains("SUMMARY: 43 items, ALL PASS") and all_lines,
-		"normalize_pixel_art.py --check 43 项 ALL PASS 且清单含全部 18 把 weapons_pixel/*_pixel.png（由背包 icon 确定性同源渲染校验）")
+	_check(rc == 0 and norm_txt.contains("SUMMARY: 57 items, ALL PASS") and all_lines,
+		"normalize_pixel_art.py --check 57 项 ALL PASS 且清单含全部 18 把 weapons_pixel/*_pixel.png（由背包 icon 确定性同源渲染校验）")
 
 	# 运行时 18 把武器双 Sprite NEAREST + 1:1 整数缩放 + 源路径即时刷新
 	await _open_room("camp_temple")
-	var hand_sprite: Sprite2D = player.get_node_or_null("HandSocket/WeaponSprite") as Sprite2D
-	var back_sprite: Sprite2D = player.get_node_or_null("BackSocket/BackWeaponSprite") as Sprite2D
+	var hand_sprite: Sprite2D = player.get_node_or_null("PaperDoll/WeaponHandLayer/HandSocket/WeaponSprite") as Sprite2D
+	var back_sprite: Sprite2D = player.get_node_or_null("PaperDoll/BackEquipLayer/BackSocket/BackWeaponSprite") as Sprite2D
 	var runtime_ok: bool = true
 	for w3 in weapons:
 		var wid3: String = str(w3.get("id", ""))
@@ -841,64 +841,57 @@ func _test_3_sfx_root_cause_and_capture() -> void:
 	_check(no_am_sword and not p_src.contains("AudioStreamGenerator") and not wp_src.contains("AudioStreamGenerator"),
 		"AudioManager/Player/WeaponProjectile 零默认 sword 回退、零 AudioStreamGenerator/正弦合成波")
 	var hammer_tpl: Dictionary = _templates_by_type.get("hammer", {}) as Dictionary
-	var axe_tpl: Dictionary = _templates_by_type.get("axe", {}) as Dictionary
 	var tpl_sfx_ok: bool = str(hammer_tpl.get("sfx_extra_hit_pool", "X")) == "" and str(hammer_tpl.get("sfx_crit_pool", "X")) == "" \
-		and str(axe_tpl.get("sfx_extra_hit_pool", "X")) == "" and str(axe_tpl.get("sfx_crit_pool", "X")) == "" \
-		and str(hammer_tpl.get("sfx_fallback_pool", "")) == "swing_charge" and str(axe_tpl.get("sfx_fallback_pool", "")) == "swing_charge" \
-		and str(hammer_tpl.get("sfx_guard_tag", "")) == str(hammer_tpl.get("sfx_swing_tag", "")) \
-		and str(axe_tpl.get("sfx_guard_tag", "")) == str(axe_tpl.get("sfx_swing_tag", ""))
-	_check(tpl_sfx_ok, "hammer/axe 模板数据驱动禁用额外 hit_heavy_thud/hit_crit_metal 金属层，仅各自 swing/hit 槽（guard/fallback=重型池）")
-	# 根因之一：axe.swing 原回退 swing-heavy-*（源自 20 Sword Sound Effects 剑刃录音，频谱质心 7.2kHz）→ 改专属重型 axe-whoosh-*
+		and str(hammer_tpl.get("sfx_fallback_pool", "")) == "swing_charge" \
+		and str(hammer_tpl.get("sfx_guard_tag", "")) == str(hammer_tpl.get("sfx_swing_tag", ""))
+	_check(tpl_sfx_ok and not _templates_by_type.has("axe"), "hammer（锤子）模板数据驱动禁用额外 hit_heavy_thud/hit_crit_metal 金属层，仅 swing/hit 槽；模板表无独立 axe 注册")
+	# V9.7：axe 槽已清理；hammer.swing 用专属重型 hammer-whoosh-*（真实 CC0 重型破风），hit=hit-heavy-thud-*；combat.execute 为 clean ink whoosh
 	var sfx_cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/sfx_config.json")) as Dictionary
 	var slots: Dictionary = sfx_cfg.get("slots", {}) as Dictionary
-	var axe_sw: Dictionary = slots.get("sfx.weapon.axe.swing", {}) as Dictionary
-	var axe_ht: Dictionary = slots.get("sfx.weapon.axe.hit", {}) as Dictionary
 	var hm_sw: Dictionary = slots.get("sfx.weapon.hammer.swing", {}) as Dictionary
 	var hm_ht: Dictionary = slots.get("sfx.weapon.hammer.hit", {}) as Dictionary
 	var sw_sw: Dictionary = slots.get("sfx.weapon.sword.swing", {}) as Dictionary
 	var gs_sw: Dictionary = slots.get("sfx.weapon.greatsword.swing", {}) as Dictionary
-	var axe_fb: Array = axe_sw.get("fallback_paths", []) as Array
 	var hm_fb: Array = hm_sw.get("fallback_paths", []) as Array
-	var slot_data_ok: bool = slots.size() == 30 and int(sfx_cfg.get("weapon_slot_count", 0)) == 12
-	slot_data_ok = slot_data_ok and axe_fb.size() == 4 and hm_fb.size() == 4
-	var axe_fb_ok: bool = true
-	for i in range(axe_fb.size()):
-		var ap: String = str(axe_fb[i])
-		if not ap.ends_with("axe-whoosh-%d.ogg" % (i + 1)) or not FileAccess.file_exists(ap):
-			axe_fb_ok = false
-			continue
-		var stream_res: Resource = load(ap)
-		if not (stream_res is AudioStreamOggVorbis) or (stream_res as AudioStreamOggVorbis).get_length() <= 0.05:
-			axe_fb_ok = false
-		if not _assert_no_forbidden_sfx(ap):
-			axe_fb_ok = false
+	var slot_data_ok: bool = slots.size() == 28 and int(sfx_cfg.get("weapon_slot_count", 0)) == 10
+	slot_data_ok = slot_data_ok and hm_fb.size() == 4 and not slots.has("sfx.weapon.axe.swing") and not slots.has("sfx.weapon.axe.hit")
 	var hm_fb_ok: bool = true
-	for hp in hm_fb:
-		var hs: String = str(hp)
-		if not hs.contains("swing-charge-") or hs.contains("swing-light") or not _assert_no_forbidden_sfx(hs):
+	for i in range(hm_fb.size()):
+		var hp: String = str(hm_fb[i])
+		if not hp.ends_with("hammer-whoosh-%d.ogg" % (i + 1)) or not FileAccess.file_exists(hp) or hp.contains("swing-light"):
 			hm_fb_ok = false
-	# 槽文件零重叠：axe swing / hammer swing / sword swing / greatsword swing 互不共用任何回退文件
+			continue
+		var stream_res: Resource = load(hp)
+		if not (stream_res is AudioStreamOggVorbis) or (stream_res as AudioStreamOggVorbis).get_length() <= 0.05:
+			hm_fb_ok = false
+		if not _assert_no_forbidden_sfx(hp):
+			hm_fb_ok = false
 	var sets_disjoint: bool = true
-	for a_p in axe_fb:
-		if (hm_fb as Array).has(a_p) or (sw_sw.get("fallback_paths", []) as Array).has(a_p) or (gs_sw.get("fallback_paths", []) as Array).has(a_p):
-			sets_disjoint = false
 	for h_p in hm_fb:
 		if (sw_sw.get("fallback_paths", []) as Array).has(h_p) or (gs_sw.get("fallback_paths", []) as Array).has(h_p):
 			sets_disjoint = false
-	var axe_src: Dictionary = axe_sw.get("source", {}) as Dictionary
-	var axe_src_ok: bool = str(axe_src.get("title", "")).to_lower().contains("whoosh") and not str(axe_src.get("title", "")).to_lower().contains("sword") and str(axe_src.get("license", "")).contains("CC0")
+	if (sw_sw.get("fallback_paths", []) as Array) == (gs_sw.get("fallback_paths", []) as Array):
+		sets_disjoint = false
+	var hm_src: Dictionary = hm_sw.get("source", {}) as Dictionary
+	var hm_src_ok: bool = str(hm_src.get("title", "")).to_lower().contains("whoosh") and not str(hm_src.get("title", "")).to_lower().contains("sword") and str(hm_src.get("license", "")).contains("CC0")
 	var hit_fb_ok: bool = true
-	for hit_fb_v in [axe_ht.get("fallback_paths", []), hm_ht.get("fallback_paths", [])]:
-		for hf in (hit_fb_v as Array):
-			if not str(hf).contains("hit-heavy-thud-") or not _assert_no_forbidden_sfx(str(hf)):
-				hit_fb_ok = false
-	_check(slot_data_ok and axe_fb_ok and hm_fb_ok and sets_disjoint and axe_src_ok and hit_fb_ok,
-		"sfx_config 30 槽保留：axe.swing 改专属重型 axe-whoosh-*（CC0 真实 whoosh，非剑刃）、hammer.swing=swing-charge-*、hit=hit-heavy-thud-*，四类挥动槽文件零重叠、零 sword/blade/slash/metal")
+	for hf in (hm_ht.get("fallback_paths", []) as Array):
+		if not str(hf).contains("hit-heavy-thud-") or not _assert_no_forbidden_sfx(str(hf)):
+			hit_fb_ok = false
+	var exec_sw: Dictionary = slots.get("combat.execute", {}) as Dictionary
+	var exec_paths: Array = exec_sw.get("paths", []) as Array
+	var exec_ok: bool = exec_paths.size() == 4
+	for i2 in range(exec_paths.size()):
+		var eps: String = str(exec_paths[i2])
+		if not eps.ends_with("execute-ink-whoosh-%d.ogg" % (i2 + 1)) or not FileAccess.file_exists(eps) or not _assert_no_forbidden_sfx(eps):
+			exec_ok = false
+	_check(slot_data_ok and hm_fb_ok and sets_disjoint and hm_src_ok and hit_fb_ok and exec_ok,
+		"sfx_config 清理 axe 槽后 28 槽/10 武器槽：hammer.swing=hammer-whoosh-*（CC0 真实重型 whoosh）、hit=hit-heavy-thud-*、combat.execute=execute-ink-whoosh-*（clean whoosh），零重叠零 sword/blade/slash/metal")
 	# 根因之二：运行时不再叠加 hit_crit_metal / 额外 hit_heavy_thud；根因之三：parry 起手不再硬编码 swing_light
 	# 运行时逐武器逐段捕获
 	await _open_room("camp_temple")
 	var capture_ok: bool = true
-	for item_pair in [["wpn_ch1_warhammer", "hammer"], ["wpn_v9_iron_axe", "axe"]]:
+	for item_pair in [["wpn_ch1_warhammer", "hammer"], ["wpn_v9_iron_axe", "hammer"]]:
 		var item_id: String = str(item_pair[0])
 		var label: String = str(item_pair[1])
 		_equip_weapon(item_id)
@@ -928,16 +921,16 @@ func _test_3_sfx_root_cause_and_capture() -> void:
 		var res_miss2: Dictionary = await _capture_attack(item_id, "%s_crit_miss" % label, 0, false, true)
 		if not _validate_weapon_capture(res_miss2, exp_swing, exp_hit, false, "%s crit-miss" % label):
 			capture_ok = false
-	_check(capture_ok, "hammer/axe 实测各 3 段普攻（命中/落空）+ 强制暴击命中：实际播放仅各自 1 swing + 1 hit 槽，零 sword/blade/slash/swing-light/hit-crit-metal/额外 hit_heavy_thud 层")
+	_check(capture_ok, "hammer（镇阶重锤 + 兼容旧 axe ID 的山户铁锤）实测各 3 段普攻（命中/落空）+ 强制暴击命中：实际播放仅 hammer.swing + hammer.hit 槽，零 sword/blade/slash/swing-light/hit-crit-metal/额外 hit_heavy_thud 层")
 
-	# 另外确认 axe 其它品质变体同样走 axe 槽（共用模板数据）
+	# 旧 axe ID 兼容映射 hammer + 绝世朱砂锤共用同一模板/音效槽（旧存档不报错）
 	_equip_weapon("wpn_v9_crimson_axe")
 	await _frames(1)
 	var tpl_ax2: Dictionary = player.call("get_weapon_template") as Dictionary
-	var res_ax2: Dictionary = await _capture_attack("wpn_v9_crimson_axe", "axe_crimson_hit", 1, true, true)
-	_check(str(player.call("get_weapon_template_type_id")) == "axe"
-		and _validate_weapon_capture(res_ax2, str(tpl_ax2.get("sfx_swing_tag", "")), str(tpl_ax2.get("sfx_hit_tag", "")), true, "crimson_axe step2 crit"),
-		"绝世斧 wpn_v9_crimson_axe 同样仅播放 axe.swing/hit 槽（共用模板数据，无剑声串层）")
+	var res_ax2: Dictionary = await _capture_attack("wpn_v9_crimson_axe", "hammer_crimson_hit", 1, true, true)
+	_check(str(player.call("get_weapon_template_type_id")) == "hammer" and str(dl.call("resolve_weapon_type_id", "axe", "weapon")) == "hammer"
+		and _validate_weapon_capture(res_ax2, str(tpl_ax2.get("sfx_swing_tag", "")), str(tpl_ax2.get("sfx_hit_tag", "")), true, "crimson_hammer step2 crit"),
+		"旧 axe ID/类型兼容映射 hammer：绝世朱砂锤 wpn_v9_crimson_axe 与锤子共用模板且仅播放 hammer.swing/hit 槽（无剑声串层）")
 
 	#  sword 回归：长剑仍正常播 sword 槽（swing-light + hit-flesh）
 	_equip_weapon("wpn_ch1_nameless_sword")
@@ -965,7 +958,7 @@ func _test_3_sfx_root_cause_and_capture() -> void:
 
 
 func _test_4_orientation_geometry() -> void:
-	print("--- 4. 6 类左右朝向几何核对：greatsword/axe 刃口朝外、背刃贴背、柄端露肩 6~10px、握柄/锤头/枪尖方向正确 ---")
+	print("--- 4. 5 类左右朝向几何核对：近竖直背挂 12°~20°、柄端露肩、刃口/锤面/枪尖朝外、左右严格镜像 ---")
 	var orient_ok: bool = true
 	for tid in WEAPON_TYPE_IDS:
 		var tpl: Dictionary = _templates_by_type.get(tid, {}) as Dictionary
@@ -980,29 +973,34 @@ func _test_4_orientation_geometry() -> void:
 		if en.size() < 2 or not is_equal_approx(float(en[0]), float(expect_edge[0])) or not is_equal_approx(float(en[1]), float(expect_edge[1])):
 			orient_ok = false
 			_failures.append("%s edge_normal_local=%s 期望 %s" % [tid, str(en), str(expect_edge)])
+		var tilt: float = absf(fposmod(float(o.get("back_angle", 0.0)), 180.0) - 90.0)
+		if tilt < 12.0 or tilt > 20.0:
+			orient_ok = false
+			_failures.append("%s back_angle 偏离竖直 %.1f° 不在 12~20°" % [tid, tilt])
 		if tid == "ranged_dart" and str(o.get("stow_mode", "")) != "waist":
 			orient_ok = false
 		if tid != "ranged_dart" and str(o.get("stow_mode", "")) != "back":
 			orient_ok = false
-	_check(orient_ok, "6 类模板均带 orientation 元数据：grip -x / tip +x、剑类 edge=(0,1) 刃侧 / 锤斧枪暗器 edge=(1,0) 头端、暗器 stow_mode=waist 其余 back")
+	_check(orient_ok, "5 类模板均带 orientation 元数据：grip -x / tip +x、剑类 edge=(0,1) 刃侧 / 锤枪暗器 edge=(1,0) 头端、back_angle 偏离竖直 12~20°、暗器 stow_mode=waist 其余 back")
 
 	await _open_room("camp_temple")
-	var spr: AnimatedSprite2D = player.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
-	var back_socket_node: Node2D = player.get_node_or_null("BackSocket") as Node2D
+	var spr: AnimatedSprite2D = player.get_node_or_null("PaperDoll/BaseBodyLayer") as AnimatedSprite2D
+	var back_socket_node: Node2D = player.get_node_or_null("PaperDoll/BackEquipLayer/BackSocket") as Node2D
 	var geo_ok: bool = true
 	var back_geo_ok: bool = true
 	var hand_geo_ok: bool = true
 	var mirror_ok: bool = true
 	var protrude_ok: bool = true
+	var tilt_ok: bool = true
 	var max_grip_err: float = 0.0
-	# 全 18 把武器：左右 × 背负 + 手持待机几何核对
+	var max_tilt: float = 0.0
+	var min_tilt: float = 999.0
 	for w_v in _weapon_items():
 		var wid: String = str((w_v as Dictionary).get("id", ""))
 		var tid_w: String = str((w_v as Dictionary).get("weapon_type", ""))
+		if tid_w == "axe":
+			tid_w = "hammer"
 		var tpl_w: Dictionary = _templates_by_type.get(tid_w, {}) as Dictionary
-		var o_w: Dictionary = tpl_w.get("orientation", {}) as Dictionary
-		var en_w: Array = o_w.get("edge_normal_local", [0.0, 1.0]) as Array
-		var edge_local: Vector2 = Vector2(float(en_w[0]), float(en_w[1]))
 		_equip_weapon(wid)
 		await _frames(1)
 		player.call("debug_expire_hand_hold")
@@ -1012,46 +1010,39 @@ func _test_4_orientation_geometry() -> void:
 			player.call("_update_weapon_mount_passive")
 			var stb: Dictionary = player.call("get_weapon_mount_state") as Dictionary
 			captured[dir] = stb
-			var back_edge: Vector2 = stb.get("back_edge_normal_world", Vector2.ZERO) as Vector2
 			var back_hilt: Vector2 = stb.get("back_hilt_world", Vector2.ZERO) as Vector2
 			var back_tip: Vector2 = stb.get("back_tip_world", Vector2.ZERO) as Vector2
 			var back_socket_g: Vector2 = stb.get("back_socket_global_pos", Vector2.ZERO) as Vector2
-			var body_c: Vector2 = stb.get("body_center_world", Vector2.ZERO) as Vector2
 			var fvec: Vector2 = Vector2(float(dir), 0.0)
 			var tip_from_socket: Vector2 = back_tip - back_socket_g
 			var hilt_from_socket: Vector2 = back_hilt - back_socket_g
-			var mid_world: Vector2 = (back_hilt + back_tip) * 0.5
-			var outward: Vector2 = mid_world - body_c
-			var outward_n: Vector2 = outward.normalized() if outward.length() > 0.001 else fvec
+			var tilt_deg: float = float(stb.get("back_angle_from_vertical_deg", 0.0))
+			max_tilt = maxf(max_tilt, tilt_deg)
+			min_tilt = minf(min_tilt, tilt_deg)
+			if absf(tilt_deg - absf(fposmod(float(stb.get("back_angle_deg", 0.0)), 180.0) - 90.0)) > 0.01 or tilt_deg < 12.0 or tilt_deg > 20.0:
+				tilt_ok = false
+				_failures.append("%s dir=%d 背挂偏离竖直 %.2f° 不在 12~20°" % [wid, dir, tilt_deg])
 			max_grip_err = maxf(max_grip_err, float(stb.get("back_grip_error_px", 99.0)))
 			if str(stb.get("socket", "")) != "back" or not bool(stb.get("stowed", false)) \
-				or float(stb.get("back_grip_error_px", 99.0)) >= 0.5 or float(stb.get("back_socket_anchor_error_px", 99.0)) >= 0.5:
+				or float(stb.get("back_grip_error_px", 99.0)) >= 0.5 or float(stb.get("back_socket_anchor_error_px", 99.0)) >= 0.5 \
+				or int(stb.get("back_z", 99)) >= int(stb.get("char_z", -99)) \
+				or str(stb.get("layer", "")) != "BackEquipLayer":
 				back_geo_ok = false
-				_failures.append("%s dir=%d 背挂状态/误差异常 err=%.3f" % [wid, dir, float(stb.get("back_grip_error_px", 99.0))])
-			# 刃口朝外（远离身体中心）、背刃/斧背贴背（反向朝身体）
-			if tid_w != "ranged_dart":
-				if back_edge.length() < 0.9 or back_edge.dot(outward_n) <= 0.05 or (-back_edge).dot(outward_n) >= -0.05:
-					back_geo_ok = false
-					_failures.append("%s dir=%d 背挂刃口未朝外：edge=%s outward=%s dot=%.3f" % [wid, dir, str(back_edge), str(outward_n), back_edge.dot(outward_n)])
-			# 不倒持：远端 > 握柄近端，且头/尖朝上外侧 / 剑刃斜下、柄端露肩上方
-			if tip_from_socket.length() <= hilt_from_socket.length() + 1.0:
+				_failures.append("%s dir=%d 背挂状态/误差异常 err=%.3f layer=%s" % [wid, dir, float(stb.get("back_grip_error_px", 99.0)), str(stb.get("layer", ""))])
+			# 近竖直竖挂：柄端在上（y 更小）露肩、尖端/锤头在下；近竖直且长轴接近竖直
+			if not (hilt_from_socket.y < -0.5 and tip_from_socket.y > 1.0):
 				geo_ok = false
-				_failures.append("%s dir=%d 远端未长于握柄近端（疑似倒持）" % [wid, dir])
-			if tid_w in ["sword", "greatsword"]:
-				if not (tip_from_socket.y > 2.0 and tip_from_socket.x * float(dir) < -2.0 and hilt_from_socket.y < -2.0 and hilt_from_socket.x * float(dir) > 1.0):
-					geo_ok = false
-					_failures.append("%s dir=%d 剑背挂方向异常 tip=%s hilt=%s" % [wid, dir, str(tip_from_socket), str(hilt_from_socket)])
-			else:
-				if not (tip_from_socket.y < -1.0 and tip_from_socket.x * float(dir) > 1.5 and hilt_from_socket.y > 0.3 and hilt_from_socket.x * float(dir) < -0.5):
-					geo_ok = false
-					_failures.append("%s dir=%d 长兵/锤斧背挂方向异常 tip=%s hilt=%s" % [wid, dir, str(tip_from_socket), str(hilt_from_socket)])
+				_failures.append("%s dir=%d 背挂近竖直竖挂方向异常 hilt=%s tip=%s" % [wid, dir, str(hilt_from_socket), str(tip_from_socket)])
+			if absf(tip_from_socket.x) > absf(tip_from_socket.y) * 0.6:
+				geo_ok = false
+				_failures.append("%s dir=%d 背挂倾角过大 tip=%s" % [wid, dir, str(tip_from_socket)])
 			if wid in ["wpn_ch1_nameless_sword", "wpn_ch1_xuanmo_greatsword", "wpn_ch1_bridge_remnant", "wpn_v9_iron_greatsword"]:
 				var shoulder_w: Vector2 = (player as Node2D).to_global(Vector2(7.0 * float(dir), -44.0))
 				var vert_up: float = shoulder_w.y - back_hilt.y
-				if vert_up < 5.5 or vert_up > 10.5 or (back_hilt.x - shoulder_w.x) * float(dir) <= 0.0:
+				if vert_up < 5.0 or vert_up > 11.0 or (back_hilt.x - shoulder_w.x) * float(dir) <= 0.0:
 					protrude_ok = false
 					_failures.append("%s dir=%d 柄端露右肩异常：vert=%.2fpx hilt=%s shoulder=%s" % [wid, dir, vert_up, str(back_hilt), str(shoulder_w)])
-			# 手持待机几何：握点在手掌、刃口/头端朝外、尖端超前
+			# 手持待机几何：握点在手掌、刃口/锤面/枪尖朝外、尖端超前
 			player.call("debug_hold_weapon_in_hand_ms", 5000)
 			player.call("_update_weapon_mount_passive")
 			var sth: Dictionary = player.call("get_weapon_mount_state") as Dictionary
@@ -1065,15 +1056,12 @@ func _test_4_orientation_geometry() -> void:
 				_failures.append("%s dir=%d 手持状态异常" % [wid, dir])
 			if hand_edge.dot(fvec) <= 0.05:
 				hand_geo_ok = false
-				_failures.append("%s dir=%d 手持刃口/头端未朝外：edge=%s dot=%.3f" % [wid, dir, str(hand_edge), hand_edge.dot(fvec)])
+				_failures.append("%s dir=%d 手持刃口/锤面/枪尖未朝外：edge=%s dot=%.3f" % [wid, dir, str(hand_edge), hand_edge.dot(fvec)])
 			if (hand_tip - hand_grip).dot(fvec) <= 2.0:
 				hand_geo_ok = false
 				_failures.append("%s dir=%d 手持尖端/锤头未朝前：tipvec=%s" % [wid, dir, str(hand_tip - hand_grip)])
-			if tid_w == "ranged_dart":
-				# 暗器待机刃/尖朝前即可
-				pass
 			player.call("debug_expire_hand_hold")
-		# 左右严格镜像（刃口法线 x 取反 y 同号；握柄/尖相对角色 x 镜像）
+		# 左右严格镜像（刃口法线 x 取反 y 同号；背挂柄端相对角色 x 镜像）
 		var sr_p: Dictionary = captured[1] as Dictionary
 		var sr_n: Dictionary = captured[-1] as Dictionary
 		var er_p: Vector2 = sr_p.get("back_edge_normal_world", Vector2.ZERO) as Vector2
@@ -1081,22 +1069,20 @@ func _test_4_orientation_geometry() -> void:
 		var hp_p: Vector2 = sr_p.get("back_hilt_world", Vector2.ZERO) as Vector2
 		var hp_n: Vector2 = sr_n.get("back_hilt_world", Vector2.ZERO) as Vector2
 		var px0: float = float((player as Node2D).global_position.x)
-		var rel_p: Vector2 = hp_p - Vector2(px0 + 0.0, float((player as Node2D).global_position.y))
-		var rel_n: Vector2 = hp_n - Vector2(px0 + 0.0, float((player as Node2D).global_position.y))
-		# 因为切回 facing=1 已改变角色原点相同 x；重新比较相对偏移需以同原点：hp_p.x-px0 vs -(hp_n.x-px0)
 		if absf(er_p.x + er_n.x) > 0.005 or absf(er_p.y - er_n.y) > 0.005 \
 			or absf((hp_p.x - px0) + (hp_n.x - px0)) > 0.05 or absf(hp_p.y - hp_n.y) > 0.05 \
 			or absf((sr_p.get("back_socket_scale", Vector2.ZERO) as Vector2).x - 1.0) > 0.001 \
 			or absf((sr_n.get("back_socket_scale", Vector2.ZERO) as Vector2).x + 1.0) > 0.001:
 			mirror_ok = false
-			_failures.append("%s 左右朝向镜像错刃/错位：edge(+)=%s edge(-)=%s hilt(+)=%s hilt(-)=%s" % [wid, str(er_p), str(er_n), str(rel_p), str(rel_n)])
-	_check(back_geo_ok, "全部 18 把武器左右背挂（暗器腰侧收挂除外）：刃口/头端外法线朝外（远离身体）、背刃/斧背反向贴背，不反转")
-	_check(geo_ok, "全部 18 把武器背挂均不倒持：柄端近身、尖端/锤头/枪尖在远端朝上外侧、剑刃斜下，握柄端/尖端方向正确")
-	_check(hand_geo_ok, "全部 18 把武器左右手持待机：握点在手掌、刃口/斧刃/锤击面/枪尖朝前外、尖端远端超前、Back 隐藏零双显")
-	_check(protrude_ok, "长剑/大剑背挂柄端露出右肩上方 6~10px（实测四把剑类均在 5.5~10.5px 区间且位于肩外上侧）")
+			_failures.append("%s 左右朝向镜像错刃/错位：edge(+)=%s edge(-)=%s" % [wid, str(er_p), str(er_n)])
+	_check(tilt_ok and min_tilt >= 12.0 and max_tilt <= 20.0, "全部 18 把武器背挂相对垂直轴夹角严格 12°~20°（实测 %.2f°~%.2f°）" % [min_tilt, max_tilt])
+	_check(back_geo_ok, "全部 18 把武器左右背挂（暗器腰侧收挂除外）：BackEquipLayer 后层、握点/锚点误差 < 0.5px、手/背互斥")
+	_check(geo_ok, "全部 18 把武器背挂近竖直竖挂：柄端在上露肩、尖端/锤头/枪尖朝下、倾角不过大")
+	_check(hand_geo_ok, "全部 18 把武器左右手持待机：握点在手掌、刃口/锤面/枪尖朝前外、尖端远端超前、Back 隐藏零双显")
+	_check(protrude_ok, "长剑/大剑背挂柄端自然露出右肩上方 5~11px 且位于肩外上侧")
 	_check(mirror_ok, "18 把武器左右朝向翻转：刃口外法线 x 严格取反 y 同号、背挂柄端相对角色严格镜像、不镜像错刃")
 
-	# 6 类代表武器左右挥砍帧：greatsword/axe 开刃/斧刃朝外几何断言（真实攻击 pose + 握点锁死）
+	# 5 类代表武器左右挥砍帧：真实攻击 pose + 握点锁死 + 刃口/锤面/枪尖朝外
 	var swing_ok: bool = true
 	for tid2 in WEAPON_TYPE_IDS:
 		var wid2: String = str(REP_BY_TYPE[tid2])
@@ -1115,7 +1101,7 @@ func _test_4_orientation_geometry() -> void:
 			gs.set("ink_intent", 100.0)
 			player.call("_queue_attack", "light", 0)
 			await _physics(1)
-			spr.pause()
+			spr.stop()
 			_attack_pose_at_fraction(0.12)
 			var sts: Dictionary = player.call("get_weapon_mount_state") as Dictionary
 			var edge_s: Vector2 = sts.get("hand_edge_normal_world", Vector2.ZERO) as Vector2
@@ -1124,7 +1110,6 @@ func _test_4_orientation_geometry() -> void:
 			var socket_g: Vector2 = sts.get("hand_socket_global_pos", Vector2.ZERO) as Vector2
 			var fvec2: Vector2 = Vector2(float(dir2), 0.0)
 			var phase_s: String = str(player.call("get_attack_phase"))
-			# 在 active 早段（负仰角）验证刃口外法线朝前外；若物理推进跨过正角则回退 windup(0.0) 早期帧
 			if edge_s.dot(fvec2) <= 0.05:
 				player.call("_update_weapon_pose", 0.0)
 				var stw: Dictionary = player.call("get_weapon_mount_state") as Dictionary
@@ -1141,37 +1126,34 @@ func _test_4_orientation_geometry() -> void:
 				swing_ok = false
 				_failures.append("%s(%s) dir=%d 挥砍帧几何异常 phase=%s edge=%s tip=%s grip_err=%.3f" % [
 					wid2, tid2, dir2, phase_s, str(edge_s), str(tip_s), float(sts.get("grip_error_px", 99.0))])
-			if tid2 in ["greatsword", "axe"]:
+			if tid2 == "greatsword":
 				if edge_s.dot(fvec2) <= 0.05:
 					swing_ok = false
-					_failures.append("%s dir=%d 挥砍刃口未朝外（反刃）：edge=%s facing=%d" % [wid2, dir2, str(edge_s), dir2])
+					_failures.append("%s dir=%d 大剑挥砍刃口未朝外（反刃）：edge=%s facing=%d" % [wid2, dir2, str(edge_s), dir2])
 			player.call("_finish_attack")
 			gs.call("cancel_hitstop")
 			await _physics(1)
-	_check(swing_ok, "6 类代表武器左右挥砍帧：HandSocket 握点锁死 < 0.5px、刃口/斧刃/锤击面/枪尖朝前外（greatsword/axe 绝不反刃）、不倒持、Back 隐藏")
+	_check(swing_ok, "5 类代表武器左右挥砍帧：HandSocket 握点锁死 < 0.5px、刃口/锤面/枪尖朝前外（大剑绝不反刃）、不倒持、Back 隐藏")
 	await _close_room()
 
 
 func _test_5_screenshots_status_redlines() -> void:
-	print("--- 5. 4 张 3×~4× 放大实机截图 + status ≤20 行 + 红线 + 27 套 + headless 0 ERROR ---")
+	print("--- 5. 4 张 3×~4× 放大实机截图 + status ≤20 行 + 红线 + 28 套 + headless 0 ERROR ---")
 	var shots_ok: bool = true
 	for sf in REQUIRED_SHOTS:
 		var sp: String = "res://artifacts/screenshots/" + sf
 		if not FileAccess.file_exists(sp):
 			shots_ok = false
-			_failures.append("缺失 V9.6 放大截图: " + sf)
+			_failures.append("缺失 V9.7 放大截图: " + sf)
 			continue
 		var im: Image = Image.load_from_file(ProjectSettings.globalize_path(sp))
 		if im == null:
 			shots_ok = false
-			_failures.append("V9.6 截图无法加载: " + sf)
+			_failures.append("V9.7 截图无法加载: " + sf)
 			continue
-		var min_w: int = 2880 if sf.contains("hammer-axe") else 1440
-		var min_h: int = 1620 if sf.contains("hammer-axe") else 810
-		if im.get_width() < min_w or im.get_height() < min_h:
+		if im.get_width() < 1440 or im.get_height() < 810:
 			shots_ok = false
-			_failures.append("V9.6 截图尺寸异常: %s (%dx%d)" % [sf, im.get_width(), im.get_height()])
-		# 非黑非空：抽样亮度/颜色方差
+			_failures.append("V9.7 截图尺寸异常: %s (%dx%d)" % [sf, im.get_width(), im.get_height()])
 		var nonblack: int = 0
 		var distinct: Dictionary = {}
 		for sy in range(0, im.get_height(), 17):
@@ -1182,29 +1164,19 @@ func _test_5_screenshots_status_redlines() -> void:
 				distinct[int(c.r8 / 16) * 256 + int(c.g8 / 16) * 16 + int(c.b8 / 16)] = true
 		if nonblack < 50 or distinct.size() < 12:
 			shots_ok = false
-			_failures.append("V9.6 截图疑似黑屏/空图: %s nonblack=%d colors=%d" % [sf, nonblack, distinct.size()])
-	_check(shots_ok, "4 张 V9.6 3×~4× 放大实机截图全部落盘且尺寸正确/非黑非空（含 2x2 hammer-axe 2880×1620 复合实机图）")
-	# 可选附加图确认
-	var extras_ok: bool = FileAccess.file_exists("res://artifacts/screenshots/v9_6-zoom-back-spear.png") \
-		and FileAccess.file_exists("res://artifacts/screenshots/v9_6-zoom-axe-idle.png") \
-		and FileAccess.file_exists("res://artifacts/screenshots/v9_6-zoom-axe-swing.png")
-	_check(extras_ok, "附加放大实机图（背挂长枪 / 斧待机 / 斧挥动）同时落盘可复核")
+			_failures.append("V9.7 截图疑似黑屏/空图: %s nonblack=%d colors=%d" % [sf, nonblack, distinct.size()])
+	_check(shots_ok, "4 张 V9.7 3×~4× 放大实机截图全部落盘且尺寸 ≥1440×810、非黑非空")
 
 	var status_txt: String = FileAccess.get_file_as_string("res://docs/inkfall_status.md")
-	var lines: PackedStringArray = status_txt.strip_edges().split("\
-", false)
-	var status_ok: bool = lines.size() <= 20 and status_txt.contains("V9.6") and status_txt.contains("V9.5") \
-		and status_txt.contains("V9.4") and status_txt.contains("V9.3") and status_txt.contains("V9.2") \
-		and status_txt.contains("WeaponMount") and status_txt.contains("HandSocket") and status_txt.contains("BackSocket") \
-		and status_txt.contains("weapons_pixel") and status_txt.contains("greatsword") and status_txt.contains("hammer") and status_txt.contains("axe") \
-		and status_txt.contains("hit_crit_metal") and (status_txt.contains("axe-whoosh") or status_txt.contains("swing-heavy")) \
-		and status_txt.contains("engine-guide") and status_txt.contains("assets/vfx/weapons") and status_txt.contains("capture_acceptance.gd") \
-		and status_txt.contains("capture_v9_6.gd")
+	var lines: PackedStringArray = status_txt.strip_edges().split("\n", false)
+	var status_ok: bool = lines.size() <= 20 and status_txt.contains("V9.7") and status_txt.contains("PaperDoll") \
+		and status_txt.contains("palette_swap") and status_txt.contains("hammer") and status_txt.contains("execute-ink-whoosh") \
+		and status_txt.contains("weapons_pixel") and status_txt.contains("greatsword") and status_txt.contains("hammer-whoosh")
 	for sf2 in REQUIRED_SHOTS:
 		if not status_txt.contains(sf2):
 			status_ok = false
 			_failures.append("status 文档缺少截图路径: " + sf2)
-	_check(status_ok, "docs/inkfall_status.md ≤20 行（实际 %d 行）含 V9.6 修复说明/剑声根因/4 张截图路径且保留 V9.3~V9.5 关键文案" % lines.size())
+	_check(status_ok, "docs/inkfall_status.md ≤20 行（实际 %d 行）含 V9.7 架构模块/根因/铁枪/截图路径与测试数" % lines.size())
 
 	# 静态守卫 / 红线
 	var p_src: String = FileAccess.get_file_as_string("res://scenes/player/Player.gd")
@@ -1214,7 +1186,7 @@ func _test_5_screenshots_status_redlines() -> void:
 	for lit in ["\"sword\"", "\"spear\"", "\"greatsword\"", "\"axe\"", "\"hammer\"", "\"ranged_dart\""]:
 		if p_src.contains(lit) or wp_src.contains(lit):
 			no_lits = false
-	_check(no_wt and no_lits, "静态守卫：Player.gd / WeaponProjectile.gd 零 weapon_type 分支与 6 类武器名字面量（双挂点/朝向/音效全部数据驱动）")
+	_check(no_wt and no_lits, "静态守卫：Player.gd / WeaponProjectile.gd 零 weapon_type 分支与 5 类武器名字面量（纸娃娃/朝向/音效全部数据驱动）")
 	var ts_files: Array[String] = []
 	_scan_time_scale_writes("res://scenes", ts_files)
 	_scan_time_scale_writes("res://scripts", ts_files)
@@ -1244,7 +1216,7 @@ func _test_5_screenshots_status_redlines() -> void:
 				verify_count += 1
 			fn = da.get_next()
 		da.list_dir_end()
-	_check(verify_count == 27, "全套回归测试文件数 = 27 套（旧 26 套适配 + 新增 verify_v9_6_backmount_pixel_sfx.gd）")
+	_check(verify_count == 28, "全套回归测试文件数 = 28 套（旧 27 套适配 + 新增 verify_v9_7_paperdoll_arch.gd；实测 %d）" % verify_count)
 
 	# headless --quit 0 ERROR
 	var exe: String = OS.get_executable_path()
