@@ -8,14 +8,15 @@ class_name MiniMapWidget
 
 const PANEL_POS: Vector2 = Vector2(372.0, 4.0)
 const PANEL_SIZE: Vector2 = Vector2(104.0, 54.0)
+const HEADER_FONT_PX := 9
 const HEADER_H: float = 15.0
 const HEADER_H_LINEAR: float = 16.0
 const LAMP_ROW_Y: float = 21.0
 const NODE_TOP_Y: float = 26.0
 const NODE_W: float = 16.0
 const NODE_H: float = 10.0
-const WARP_ROW_Y: float = 42.0
-const LINK_Y: float = 46.5
+const WARP_ROW_Y: float = 44.0
+const LINK_Y: float = 49.0
 
 const COL_WASH: Color = Color(0.030, 0.040, 0.050, 0.36)
 const COL_DIVIDER: Color = Color(0.62, 0.50, 0.30, 0.55)
@@ -154,6 +155,7 @@ func _rebuild_model() -> void:
 	else:
 		_build_linear_nodes(room_ids, cur_room)
 
+	_fit_explored_rooms()
 	var seen_edges: Dictionary = {}
 	for model_v in _node_models:
 		var m: Dictionary = model_v as Dictionary
@@ -202,6 +204,34 @@ func _rebuild_model() -> void:
 		var px: float = c_rect.position.x + pad_x + rel * maxf(1.0, c_rect.size.x - pad_x * 2.0)
 		var py: float = c_rect.position.y + c_rect.size.y * 0.5
 		_player_marker = {"room_id": cur_room, "rel_x": rel, "pos": Vector2(px, py)}
+
+
+# Keep the complete topology for queries and unlock state. Project only the
+# explored bounds, then attach the marker, edges, lamps and pairs to that grid.
+func _fit_explored_rooms() -> void:
+	var bounds := Rect2()
+	for model in _node_models:
+		if model.visited:
+			bounds = bounds.merge(model.rect) if bounds.has_area() else model.rect
+	if not bounds.has_area():
+		return
+	var area := Rect2(6, 20, 92, 29) if _is_grid_mode else Rect2(6, 24, 92, 16)
+	var factor := area.size / bounds.size
+	for model in _node_models:
+		if not model.visited:
+			continue
+		var old: Rect2 = model.rect
+		var p := (area.position + (old.position - bounds.position) * factor).round()
+		var end := (area.position + (old.end - bounds.position) * factor).round()
+		var rect := Rect2(p, end - p)
+		model.rect = rect
+		model.center = rect.get_center()
+		model.lamp_pos = Vector2(p.x + 2, p.y) if _is_grid_mode else Vector2(rect.get_center().x, LAMP_ROW_Y)
+		for wp in model.warps:
+			if _is_grid_mode:
+				wp.pos = rect.end + (wp.pos - old.end)
+			else:
+				wp.pos.x += rect.get_center().x - old.get_center().x
 
 
 func _build_grid_nodes(room_ids: Array[String], cols: int, rows: int, cur_room: String) -> void:
@@ -363,6 +393,33 @@ static func _room_has_teleport_lamp(room: Dictionary) -> bool:
 	return typeof(bc) == TYPE_DICTIONARY and not (bc as Dictionary).is_empty()
 
 
+# Hand-hinted 9-dot title strikes. SimSun has no embedded 9px strike on
+# some Windows installations. The chapter and bamboo corridor lose crossbars.
+const HEADER_ROWS := {
+	"序": [0x010,0x0ff,0x080,0x0be,0x094,0x088,0x0ff,0x089,0x118],
+	"章": [0x010,0x0fe,0x044,0x1ff,0x082,0x0fe,0x010,0x1ff,0x010],
+	"断": [0x151,0x176,0x124,0x1f7,0x125,0x175,0x1ad,0x1f5,0x009],
+	"墙": [0x044,0x05f,0x0de,0x144,0x07f,0x051,0x15d,0x191,0x01f],
+	"竹": [0x088,0x088,0x0ef,0x14a,0x042,0x042,0x042,0x042,0x046],
+	"廊": [0x010,0x0ff,0x0a0,0x0fb,0x0aa,0x0fb,0x0a9,0x0b3,0x12a],
+	"卷": [0x054,0x010,0x0fe,0x028,0x1ff,0x082,0x17d,0x044,0x07e],
+	"一": [0,0,0,0,0x1ff,0,0,0,0],
+}
+
+
+func _header_text(c: Control, font: Font, x: int, title: String, color: Color) -> void:
+	for glyph in title:
+		if HEADER_ROWS.has(glyph):
+			var rows: Array = HEADER_ROWS[glyph]
+			for y in HEADER_FONT_PX:
+				for bit in HEADER_FONT_PX:
+					if rows[y] & (256 >> bit):
+						c.draw_rect(Rect2(x + bit, 4 + y, 1, 1), color)
+		else:
+			c.draw_string(font, Vector2(x, 12), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, HEADER_FONT_PX, color)
+		x += HEADER_FONT_PX + 1
+
+
 func _draw_map() -> void:
 	if _canvas == null:
 		return
@@ -375,17 +432,15 @@ func _draw_map() -> void:
 	if font != null:
 		var ch_short: String = _chapter_short_name(GameState.current_chapter_id)
 		var room_short: String = _room_short_name(GameState.current_room_id)
-		var left_w: float = font.get_string_size(ch_short, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12).x
-		var max_right_w: float = maxf(24.0, PANEL_SIZE.x - 10.0 - left_w - 4.0)
-		while room_short.length() > 2 and font.get_string_size(room_short, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12).x > max_right_w:
-			room_short = room_short.substr(0, room_short.length() - 1)
-		c.draw_string(font, Vector2(5.0, 12.0), ch_short, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, COL_TEXT_BRONZE)
-		var rw: float = font.get_string_size(room_short, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12).x
-		c.draw_string(font, Vector2(PANEL_SIZE.x - 5.0 - rw, 12.0), room_short, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 12, COL_TEXT_PAPER)
+		var rw := room_short.length() * (HEADER_FONT_PX + 1) - 1
+		_header_text(c, font, 7, ch_short, COL_TEXT_BRONZE)
+		_header_text(c, font, int(PANEL_SIZE.x) - 7 - rw, room_short, COL_TEXT_PAPER)
 	c.draw_line(Vector2(4.0, hdr_h), Vector2(PANEL_SIZE.x - 4.0, hdr_h), COL_DIVIDER, 0.6)
 
 	for edge_v in _room_edges:
 		var edge: Dictionary = edge_v as Dictionary
+		if not edge.visited:
+			continue
 		var ra: Rect2 = edge["rect_a"] as Rect2
 		var rb: Rect2 = edge["rect_b"] as Rect2
 		var ca: Vector2 = ra.get_center()
@@ -409,22 +464,29 @@ func _draw_map() -> void:
 	if _is_grid_mode:
 		for line_v in _pair_lines:
 			var line: Dictionary = line_v as Dictionary
+			if not _nodes_by_room[line.a_room].visited or not _nodes_by_room[line.b_room].visited:
+				continue
 			_draw_dashed_segment(c, line.get("from", Vector2.ZERO) as Vector2, line.get("to", Vector2.ZERO) as Vector2, Color(COL_DASH_AMBER.r, COL_DASH_AMBER.g, COL_DASH_AMBER.b, 0.48), 0.7)
 
 	for model_v in _node_models:
-		_draw_room_node(c, model_v as Dictionary)
+		if model_v.visited:
+			_draw_room_node(c, model_v as Dictionary)
 
 	for model_v in _node_models:
 		var model: Dictionary = model_v as Dictionary
-		if bool(model.get("lamp_exists", false)):
+		if model.visited and bool(model.get("lamp_exists", false)):
 			_draw_lamp_icon(c, model)
 
 	if not _is_grid_mode:
 		for line_v in _pair_lines:
 			var line2: Dictionary = line_v as Dictionary
+			if not _nodes_by_room[line2.a_room].visited or not _nodes_by_room[line2.b_room].visited:
+				continue
 			_draw_pair_link(c, line2.get("from", Vector2.ZERO) as Vector2, line2.get("to", Vector2.ZERO) as Vector2)
 	for model_v in _node_models:
 		var model2: Dictionary = model_v as Dictionary
+		if not model2.visited:
+			continue
 		for wp_v in (model2.get("warps", []) as Array):
 			_draw_warp_icon(c, wp_v as Dictionary)
 

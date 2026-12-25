@@ -393,7 +393,7 @@ func _process(_delta: float) -> void:
 		_tick_echoes(_delta)
 		_protect_silhouette(_delta)
 	if _mute_label != null:
-		_mute_label.text = "M"
+		_mute_label.text = "" if InputConfigSystem.last_input_device == "gamepad" else "M"
 		_mute_label.add_theme_color_override("font_color", Color(0.94, 0.42, 0.32, 0.96) if AudioManager.muted else Color(0.70, 0.68, 0.60, 0.85))
 	if _mute_icon != null:
 		_mute_icon.set_muted(AudioManager.muted)
@@ -632,16 +632,16 @@ func _build_hud() -> void:
 	_lore_label = Label.new()
 	_lore_label.name = "LoreCount"
 	_lore_label.position = Vector2(16, 3)
-	_lore_label.size = Vector2(26, 13)
+	_lore_label.size = Vector2(33, 13)
 	_lore_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_lore_label.clip_text = true
+	_lore_label.clip_text = false
 	_lore_label.add_theme_font_size_override("font_size", 12)
 	_lore_label.add_theme_color_override("font_color", Color(0.92, 0.84, 0.66, 0.96))
 	_lore_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_resource_strip.add_child(_lore_label)
 
 	var sep1: ColorRect = ColorRect.new()
-	sep1.position = Vector2(47, 5)
+	sep1.position = Vector2(50, 5)
 	sep1.size = Vector2(1.0, 8.0)
 	sep1.color = Color(0.62, 0.50, 0.30, 0.40)
 	sep1.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -649,7 +649,7 @@ func _build_hud() -> void:
 
 	_loot_icon = TextureRect.new()
 	_loot_icon.name = "LootIcon"
-	_loot_icon.position = Vector2(51, 4)
+	_loot_icon.position = Vector2(53, 4)
 	_loot_icon.size = Vector2(10.0, 10.0)
 	_loot_icon.texture = IconLibrary.get_gear_icon("icon_waist_tag")
 	_loot_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -661,17 +661,17 @@ func _build_hud() -> void:
 
 	_loot_label = Label.new()
 	_loot_label.name = "LootCount"
-	_loot_label.position = Vector2(64, 3)
-	_loot_label.size = Vector2(37, 13)
+	_loot_label.position = Vector2(65, 3)
+	_loot_label.size = Vector2(36, 13)
 	_loot_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_loot_label.clip_text = true
+	_loot_label.clip_text = false
 	_loot_label.add_theme_font_size_override("font_size", 12)
 	_loot_label.add_theme_color_override("font_color", Color(0.88, 0.86, 0.78, 0.95))
 	_loot_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_resource_strip.add_child(_loot_label)
 
 	var sep2: ColorRect = ColorRect.new()
-	sep2.position = Vector2(47, 20)
+	sep2.position = Vector2(50, 20)
 	sep2.size = Vector2(1.0, 8.0)
 	sep2.color = Color(0.62, 0.50, 0.30, 0.40)
 	sep2.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -686,11 +686,11 @@ func _build_hud() -> void:
 
 	_mute_label = Label.new()
 	_mute_label.name = "MuteCount"
-	_mute_label.position = Vector2(18, 18)
-	_mute_label.size = Vector2(9, 13)
+	_mute_label.position = Vector2(22, 18)
+	_mute_label.size = Vector2(16, 13)
 	_mute_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_mute_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_mute_label.text = "M"
+	_mute_label.text = "" if InputConfigSystem.last_input_device == "gamepad" else "M"
 	_mute_label.add_theme_font_size_override("font_size", 12)
 	_mute_label.add_theme_color_override("font_color", Color(0.70, 0.68, 0.60, 0.85))
 	_mute_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -731,10 +731,10 @@ func _build_hud() -> void:
 	_gourd_keycap_label = Label.new()
 	_gourd_keycap_label.name = "GourdKeycap"
 	_gourd_keycap_label.position = Vector2(1.0, 1.0)
-	_gourd_keycap_label.size = Vector2(15, 14)
+	_gourd_keycap_label.size = Vector2(19, 14)
 	_gourd_keycap_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_gourd_keycap_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_gourd_keycap_label.clip_text = true
+	_gourd_keycap_label.clip_text = false
 	_gourd_keycap_label.add_theme_font_size_override("font_size", 12)
 	_gourd_keycap_label.add_theme_color_override("font_color", Color(0.96, 0.84, 0.56, 0.98))
 	var ksb: StyleBoxFlat = StyleBoxFlat.new()
@@ -1421,8 +1421,17 @@ func _on_lore_changed(_lore_id: String) -> void:
 func _on_inventory_changed(_items: Dictionary) -> void:
 	if _loot_label == null:
 		return
-	_loot_label.text = str(GameState.get_total_item_count())
-	_loot_label.tooltip_text = "行囊 %d" % GameState.get_total_item_count()
+	var count := GameState.get_total_item_count()
+	_loot_label.text = compact_count(count)
+	_loot_label.tooltip_text = "行囊 %d" % count
+
+
+static func compact_count(count: int) -> String:
+	if count < 1000000:
+		return str(count)
+	if count < 100000000:
+		return "%d万" % int(count / 10000.0)
+	return "%d亿" % int(count / 100000000.0)
 
 
 func get_status_dock_rect() -> Rect2:
