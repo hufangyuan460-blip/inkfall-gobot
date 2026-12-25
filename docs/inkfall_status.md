@@ -1,13 +1,13 @@
-# 《墨劫》inkfall 群 · 装备、行囊与小地图
+# 《墨劫》inkfall 群 · 装备审片复验
 - 本地分支 `hufangyuan460-blip/inkfall-equipment-art` 基于本地 main 的 T-041 方案 A `513cf0b`，未合并、推送或开 PR。进入本工作区运行 `开始试玩_墨劫.bat`。
 - 保留第一章 14 图、全仓 18 图、五类机关、八对石碑、十种新怪、四名隐藏精英、六套玩法和 15 条残碑。10 件绝世朱砂装仍限朱砂匣与赤印钥。
 - 480×270、整数缩放、NEAREST、56px 标准身体。七层从背挂、披风、底身、靴履、甲袍、头饰到手持，逐姿势定位。
-- 71 条物品中有 53 件装备。26 把武器、17 件服装和 10 件饰品独立绘制，同类剪影最大 IoU 0.8388。饰品沿用六槽展示。
+- 71 条物品中有 53 件装备。26 把武器、17 件服装和 10 件饰品独立绘制，同类剪影最大 IoU 0.8388。原有 10 件被动饰品均无角色挂点，保留六槽。
 - 行囊网格和左槽共用图标，五处主槽保留全名。预览与实机共享装备帧、材质和挂点。用 `python tools/build_equipment.py` 复核同源。
-- 相对竖直方向，剑 43°、枪 45°、锤 38°、大剑 45°、腰镖 41°。左右镜像，随呼吸起伏，平 A 结束立即启动 0.18 秒回背。
-- 小地图按已探索范围居中，标题由 12px 调至 9px。15/15、六位数、静音 M 与葫芦 H 分开排版，切换手柄时更新提示。
-- 证据在 `artifacts/screenshots/equipment/` 下，含 before、raw、01_hud.png、02_inventory.png、03_mounts.png、04_outfits.png、atlas.png 和 coverage.csv。
-- Godot 4.8 隔离导入、空启、窗口截图均退出 0。像素检查 109/109。根目录 32 套和子目录 3 套全部退出 0，4,222 PASS、0 ERROR、0 FAIL。V9.8 主动触发超时警告 1 次，详见上述证据目录 verification.md。
+- 剑 43°、枪 45°、锤 38°、大剑 45°、腰镖 41°。剑枪末端收至 1px，锤柄加长 8px，镇阶重锤头心距脚底 15.67px、柄尾离脸 4.36px。左右镜像，随呼吸起伏，0.18 秒回背。
+- 小地图按探索范围居中，58 个手绘 9px 字形覆盖 18 房标题。15/15 与六位数完整，静音 M 和葫芦 H 分开，手柄切换提示。
+- 证据在 `artifacts/screenshots/equipment/`，含 01–04、05_same_ids.png、normal_camera.png、headers.png、图集和 53 张原帧。离线包在 `artifacts/screenshots/_inkfall-equipment-review.zip`。
+- Godot 4.8 隔离导入、空启、窗口截图均退出 0。像素 109/109，接缝 240/240。根目录 32 套与子目录 3 套全部退出 0，4,262 PASS、0 ERROR、0 FAIL，仅 V9.8 主动超时警告 1 次。
 - 未收到图 1–5，按文字与本项目实机原图验收。手柄经输入系统模拟，未用实体手柄。新区域和精英仍复用既有环境音乐与音效。
 - V9.8 LoadingTransition 分帧开局契约保留，历史图 v9_8-loading.png、v9_8-newgame-ready.png。
 - V9.7 PaperDoll、palette_swap、weapons_pixel、greatsword、hammer-whoosh、execute-ink-whoosh 保留。

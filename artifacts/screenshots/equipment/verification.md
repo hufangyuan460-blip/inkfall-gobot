@@ -1,35 +1,57 @@
-# 《墨劫》装备与 HUD 验收记录
+# 《墨劫》inkfall 群装备审片复验
 
-本工作区从本地 main 的 `513cf0b` 新建，保留 T-041 方案 A。未收到图 1–5，按明文、原项目实机和实际纹理端点检查。项目根没有 AGENTS.md 和 README，按现有工程文档与 engine-guide 执行。
+在 `e6ba448` 上补修，保留 `513cf0b` 的 T-041 方案 A、全仓 18 图及第一章 14 图。未收到原始参考图 1–5。按文字、上轮实机图与本次取帧对照。所有下列图片均来自本项目，展示倍率采用最近邻整数放大。
 
-## 画面和根因
+## 先看这几张图
 
-- [原 HUD](before/hud.png)、[原行囊](before/bag.png)、[原战锤](before/hammer.png) 在改动前录取。原挂装使用大块遮罩和重复形状，预览另算武器位置，主槽只为饰品显示图标。现在按 20 个姿势的颈、腰、腿部坐标绘制，薄边和开叉保留底身。手持与背挂切换共用纹理，预览使用实机待机帧、材质和挂点。
-- [01 HUD](01_hud.png) 和 [单房](raw/single.png)、[手柄](raw/pad.png)、[14 房](raw/chapter.png)。旧图按整章固定留位，计数和键标宽度不足。现在按已探索边界绘制，保留完整查询模型。9px 标题对“序章 断墙竹廊”和“卷一”手绘字形，其他字使用项目字体。静音 M 与葫芦 H 分开。手柄由输入系统模拟，未接实体手柄。
-- [02 行囊](02_inventory.png) 的五件主装均显示图标和全名，饰品沿用六个编号槽，不在角色身上叠加饰品。按 [coverage.csv](coverage.csv) 从左至右逐行核对 [全图集](atlas.png)，每组为源图或合身图及图标。共 71 条物品，53 件装备含 10 件朱砂限定。轮廓以不透明边界裁切、最近邻归一到 64×64，按类型两两比较交并比，阈值 <0.85。最大 0.8388 出现在驭气青玉佩与无字腰牌，明细以 ID 为准。
-- [03 背挂](03_mounts.png) 从左到右为剑、枪、锤。原统一方向不能表现枪尖朝前上与锤头朝后下。现在以握点到有效末端为轴，模板局部旋转角为剑 133°、枪 −45°、锤 128°、大剑 135°、腰镖 131°。相对竖直倾角依次为 43°、45°、38°、45°、41°。修正默认待机未播放、背挂随呼吸偏移和相对层深检测。平 A 尾帧启动 0.18 秒回背。
-- [04 换装](04_outfits.png) 依次为蓑衣竹笠、重甲玄墨束冠、朱砂束腕衣玉冠。配套 ID 见 `tests/capture_equipment.gd` 的 STYLES。相同镜头倍率展示靴筒、下摆和披风。[raw](raw/) 共 24 帧，含五类武器双朝向、跑、跳、落、攻击、回背与就位。采集脚本在隔离场景移除敌人，配置装备和界面数值。特写使用 3× Camera2D，三联图等宽取各实机帧中央 160×270，四张成图均由 480×270 最近邻放大到 1440×810。
+| 证据 | 复核要点 |
+|---|---|
+| [01 状态条](01_hud.png) · [单房](raw/single.png) · [14 房](raw/chapter.png) · [手柄](raw/pad.png) | 断墙竹廊标题、15/15、999999、静音 M 与葫芦 H 各自留位。手柄通过输入系统模拟，未接实体手柄。 |
+| [02 行囊](02_inventory.png) · [图集](atlas.png) · [逐 ID 清单](coverage.csv) | 网格及五个穿戴槽来自同一组图标，穿戴槽显示全名。图集按清单从左到右逐行排布。 |
+| [03 剑枪锤左右朝向](03_mounts.png) · [普通相机](normal_camera.png) | 从左到右为无名铁剑、巡山铁枪、镇阶重锤。上排向右，下排向左。前者是 3× 场景相机特写，后者取自独立的 1× 相机帧，每格原生 100×88，原帧见 raw/normal_*.png。 |
+| [04 三套换装](04_outfits.png) · [左一](raw/outfit0_left.png) · [左二](raw/outfit1_left.png) · [左三](raw/outfit2_left.png) | 蓑衣竹笠、重甲玄墨束冠、朱砂束腕衣裂翠玉冠。核对靴口接缝、头饰、披风和背挂遮挡。 |
+| [05 同 ID 四处对照](05_same_ids.png) · [原行囊](raw/same_bag.png) · [原房间](raw/same_live.png) | 同一个禁渡竹林实例，保留玩家控制、1× 镜头与 7 名敌人。先取静立帧，随即打开行囊。两张完整原帧横拼，未改色或替换角色。 |
+| [全部地名](headers.png) | 顺序与 rooms.json 一致。切换 18 个房间状态，从真实 HUD 截取各自 104×16 标题，原帧见 raw/header_*.png。这组只检验标题排版，未据此判定各房场景。 |
 
-## 复验
+图 05 的网格首行第 3–6 格及第二行第 1 格，依次是 `wpn_v9_crimson_hammer`、`arm_ch1_cinnabar_wraps`、`boot_ch1_cinnabar_greaves`、`head_ch1_jade_crown`、`clk_ch1_cloud_cloak`。已穿戴实例会离开网格，因此向本次隔离行囊再发一件各自同 ID 的装备。五个穿戴槽、人物预览、实机角色持有同一套已装备实例，网格中的是同 ID 备件，词条可不同。其余特写使用隔离场景和测试配装，清除敌人以免打断动作。53 张 [原始帧](raw/) 为 480×270。改造前的 [HUD](before/hud.png)、[行囊](before/bag.png)、[锤](before/hammer.png) 另保留在 before/。
 
-本机使用 Godot 4.8 stable 6b1d9928d、Python 3.11 与 Pillow。在工作区运行 `开始试玩_墨劫.bat` 可正常启动本地版本。验证时独立设置子进程 APPDATA、LOCALAPPDATA，目录名含 inkfall-review，每套单独建目录，另用临时 override.cfg 将 application/config/name 隔离为 InkfallEquipment_bd148edeb3ec。临时配置不交付。未读写玩家存档或操作玩家进程。
+## 几何与像素
 
-1. 从仓库根执行 `python tools/build_equipment.py`，逐像素比对 53 件装备的源图、逐帧图集和图标。仅主动重建时加 `--write`。
-2. 依次运行 Godot `--headless --import`、`--headless --quit` 及 `python tools/normalize_pixel_art.py --check`，三者退出 0，像素 109/109。新增 8 把原先共用纹理的武器纳入清单。
-3. 递归发现 tests 下所有 verify_*.gd，逐个调用 Godot `--headless --path . --script res://tests/…`。子目录套件另加 `--fixed-fps 60`。旧断言把剑和枪规定成相同方向，部分旧角度为 12°–20°，现按五类固定倾角和端点区分。枪头按柳叶、月牙、分叉分设横宽，保留杆宽、亮脊长度、明暗差及标志色检验。新增脚本核对 26 把真实纹理左右端点、镜像、刃向、呼吸、53 件槽位、预览贴图和 HUD。director 另验五类左右连招、收背互斥和攻击、弹反、技能中断。
-4. 用 Godot `--audio-driver Dummy --fixed-fps 60 --position 3000,1800 --resolution 1440x810 --quit-after 950 --script res://tests/capture_equipment.gd` 录取窗口帧。使用 NVIDIA RTX 4060 Laptop GPU 的 Compatibility 渲染器。早期调试发现截图退出残留循环音频，改为停止截图进程音轨后退出，最终 CAPTURE OK，退出 0，无警告或错误。前轮调试的色相、枪头亮脊、层深和行囊滚动问题均已修正。
+以下为 Godot 运行时脚本对实心纹理和变换的独立读取。以脚底为原点，右为正 X，下为正 Y，单位为原生像素。表中取向右的一个待机呼吸帧，换向后横坐标反号，端点镜像误差小于 0.05 px。
 
-## 最终结果
+| 武器 | 偏离竖直 | 握点 | 柄尾端 | 另一轴端 |
+|---|---:|---:|---:|---:|
+| 无名铁剑 | 43° | (7, −42) | (13.14, −48.58) | (−14.82, −18.60) |
+| 巡山铁枪 | 45° | (−2, −36) | (−24.63, −13.37) | (22.75, −60.75) |
+| 镇阶重锤 | 38° | (9, −42) | (15.77, −50.67) | (−15.63, −10.48) |
 
-35 套进程均退出 0，日志含 4,222 条 `[PASS]`，0 FAIL、0 SCRIPT ERROR、0 ENGINE ERROR。唯一 WARNING 为 verify_v9_8_startup_loading.gd 将超时调到 90 ms 主动触发的 `SceneRouter: loading overlay safety timeout triggered`，随后的自动隐藏与解除阻断检查通过。调试期一次并行传送测试落点有偏差，未改传送逻辑或阈值，最终回归通过。完整日志保存在本机该工作区 `.staging/release/`，另有 `.staging/lastimport.log`、`lastboot.log`、`lastpixel.log` 和 `shots.log`。
+- 原枪头的窄亮脊在斜向 NEAREST 下盖掉刃面，剑尖多列退化为单列等宽亮线。五剑、五枪都检查末 12 列。剔除墨边后，铁剑宽度为 `555544332211`，铁枪为 `777755533311`。枪杆保留 1px 实体加两侧墨边，枪颈分离，青缨贴颈。保留月牙、分叉、芦节、倒钩和各剑原有结构。枪头宽度断言从 4–5 改为精确 9（含墨边），保留 10–13 列亮钢、杆宽、明暗与色相检验。
+- 六锤均只加长柄部 8px，握点从 (10,12) 改到 (11,12)，挂点偏移从 (5,4) 改到 (9,3)，背挂倍率 1。钟锤下缘另收角。旧锤宽上限 46 改为精确 54。镇阶重锤头部不透明像素中心 (−12.20, −15.67)，最低像素中心离脚底 4.06，柄尾与脸部横向轮廓相距 4.36。六锤实测脸侧最小间距 3.36。
+- [六锤逐帧数据](hammer_geometry.csv) 来自纹理 x≥36 的不透明像素中心经模板和皮肤挂点换算，共 60 个朝右姿态。待机、跑、跳、落到脚底基线的最低余量分别为 3.45、1.05、5.05、6.65 px。跳跃和下落的数值相对脚底，不是离地高度。实机脚本另核对六把锤左右静立。保留七层、呼吸、平 A 结束立即 0.18 秒回背及中断。
+- 4 双靴、4 件头饰覆盖 20 姿态。在每个靴口和发冠的 9×9 局部窗口统计装备与身体实像素交集，160 次靴口、80 次头饰检查最小分别 23 和 24，阈值 20。布靴绑带接上小腿。共 71 条物品，53 件装备含朱砂限定 10 件。按同类透明轮廓裁切并归一至 64×64 比较，最大交并比 0.8388，低于 0.85，图集另行目视核对。
+- 对照 `513cf0b`、`e6ba448` 与当前物品表、Player、PaperDollRig 和行囊代码。原有可见饰品挂点为 0，10 件均为被动槽位饰品，沿用六个编号槽，网格和左槽共用图标。逐件为无字腰牌、驭气青玉佩、孤灯残片、墨玉念珠、断碑残符、守桥铜铃、盘龙古玉牌、断钟回声坠、鬼渡青灯佩、断弦听雾玦。
+- 原 9px 回退字体在复杂字上掉笔，现按字复用 58 个 9×9 点阵，覆盖当前全部章名与地图短名，每字留 1px 字距。保留原房名规则，如“断墙竹廊与耳房”在小地图显示“断墙竹廊”。今后加新字时，验证脚本会报告未覆盖字形。
 
-本地分批提交为 `defe1f5` 原图、`9aadfcd` 装备源图与骨架、`ce7eb66` 挂点和造型复修、`4ad3a59` 界面与回归、`0d3267e` 实机截图。未合并、推送或开 PR。
+## 复现与边界
+
+- 工作区 `C:\Users\xyz\orca\workspaces\inkfall-godot\inkfall-equipment-art`。在此运行 `开始试玩_墨劫.bat`。分支 `hufangyuan460-blip/inkfall-equipment-art`，本次本地提交 `559b32c` 造型和接缝、`9249ec8` 字形与几何测试、`28072a3` 实机复拍。未合并、推送或开 PR。
+- Godot 4.8 stable 6b1d9928d、Python 3.11、Pillow。验证子进程独立 APPDATA 与 LOCALAPPDATA，目录含 inkfall-review，临时 override.cfg 另设 application/config/name 为 InkfallEquipment_1a97e897d649，结束后移除。未操作真实存档或玩家进程。
+- 仓库根运行 `python tools/build_equipment.py`，逐像素核对源图、装备帧与图标并检查剪影和接缝。主动重建时加 `--write`。Godot `--headless --import`、`--headless --quit` 和 `python tools/normalize_pixel_art.py --check` 最终均退出 0，像素 109/109。
+- 递归运行全部 `tests/**/verify_*.gd`，Godot 参数 `--headless --path . --script res://tests/…`，子目录另加 `--fixed-fps 60`。装备套件独立于截图，检查 26 把武器实心端点、手背互斥、53 件槽位和预览、小地图字形等。director 另验双向连击、回背及攻击、弹反、技能中断。
+- 窗口复拍参数 `--audio-driver Dummy --fixed-fps 60 --position 3000,1800 --resolution 1440x810 --quit-after 1150 --script res://tests/capture_equipment.gd`，RTX 4060 Laptop GPU，Compatibility 渲染。最终 CAPTURE OK，退出 0，无警告或错误。初次导入时 Godot 从缓存补建 7 个既有脚本和着色器的 UID，复导干净。调试期巡山铁枪色相采样及新增地名检查的脚本加载顺序问题均已修复。
+
+## 最终结果与离线包
+
+35 套进程全部退出 0，4,262 条 `[PASS]`，0 FAIL、0 SCRIPT ERROR、0 ENGINE ERROR。唯一 WARNING 为 V9.8 加载页测试把超时设置为 90 ms 后触发的 `SceneRouter: loading overlay safety timeout triggered`，随后自动隐藏和解除阻断均通过。装备套件 131 项，director 137 项，文字 123 项。四张主图和同 ID 对照已逐张复看，并核对各图每个原生像素对应的原帧采样值。
+
+- 离线包在本工作区 `artifacts/screenshots/_inkfall-equipment-review.zip`，解压后打开 index.html。内含本报告、上轮 e6ba448 成图、改前原图、本轮 PNG、原帧、图集、CSV 及日志。SHA256SUMS.txt 可核对各文件。
+- 单独图片和报告在 `artifacts/screenshots/equipment/`。本机原始日志在 `.staging/reviewFinal/` 以及 `.staging/` 的 rimport.log、rboot.log、rpixel.log、seams.log、shots.log。
 
 | 脚本 | 退出码 | PASS 条数 | 警告 |
 |---|---:|---:|---:|
 | `tests/director/verify_director.gd` | 0 | 137 | 0 |
 | `tests/director/verify_text.gd` | 0 | 123 | 0 |
-| `tests/equipment/verify_equipment.gd` | 0 | 91 | 0 |
+| `tests/equipment/verify_equipment.gd` | 0 | 131 | 0 |
 | `tests/verify_ch1_expansion.gd` | 0 | 62 | 0 |
 | `tests/verify_ch1_playthrough.gd` | 0 | 45 | 0 |
 | `tests/verify_chapter1_looter_loop.gd` | 0 | 32 | 0 |
