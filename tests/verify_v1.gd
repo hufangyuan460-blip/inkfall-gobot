@@ -32,7 +32,7 @@ func _run_checks() -> void:
 
 	# 2. Data JSON & 5 Prologue + 4 Chapter-1 stereoscopic maps
 	var rooms: Array = dl.call("get_all_rooms")
-	_check(rooms.size() == 9, "rooms.json defines all 9 maps (5 Prologue + 4 Ch1, got %d)" % rooms.size())
+	_check(rooms.size() == 18, "rooms.json defines all 18 maps (4 Prologue + 14 Ch1, got %d)" % rooms.size())
 	var all_bgs_exist: bool = true
 	for r in rooms:
 		var bg: String = str((r as Dictionary).get("bg_path", ""))
@@ -103,7 +103,7 @@ func _run_checks() -> void:
 	var large_chests: Array = large_inst.get("chests") as Array
 	_check(large_chests.size() >= 1, "Tutorial wood chest spawned on upper terrace (%d)" % large_chests.size())
 	var large_mobs: Array[Node] = get_nodes_in_group("enemies")
-	_check(large_mobs.size() == 4, "mountain_steps spawns 4 enemies across 3 screens (got %d)" % large_mobs.size())
+	_check(large_mobs.size() >= 4, "mountain_steps spawns >=4 enemies across 3 screens (got %d)" % large_mobs.size())
 	_check(not (dl.call("get_skin", "hero_chinese_swordsman") as Dictionary).is_empty(), "skins.json defines hero_chinese_swordsman")
 	_check(str(dl.call("get_active_hero_skin_id")) == "hero_chinese_swordsman", "Active hero skin is hero_chinese_swordsman")
 	_check(not (dl.call("get_skin", "enemy_ink_demon") as Dictionary).is_empty(), "skins.json defines enemy_ink_demon")

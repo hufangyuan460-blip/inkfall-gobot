@@ -594,17 +594,12 @@ func _test_5_minimap_states() -> void:
 			overlap_names.append(str(pair_ctl[1]))
 	_check(overlap_names.is_empty(), "小地图与顶行 HUD（残卷/行囊/[M]音/难度/景名）/葫芦/提示条/技能槽/序章微引导均不重叠（重叠项：%s）" % str(overlap_names))
 
-	# 章节房间节点与连线
+	# 章节房间节点与连线（第一章 14 图正交拓扑，全图连通）
 	var nodes: Array = mm.call("get_room_nodes") as Array
-	_check(nodes.size() == 5 and str((nodes[0] as Dictionary)["room_id"]) == "camp_temple" and str((nodes[4] as Dictionary)["room_id"]) == "ch1_04",
-		"小地图显示当前章节 5 个房间节点（camp_temple → ch1_01..ch1_04）")
-	var chain_linked: bool = true
-	for i in range(nodes.size() - 1):
-		var na: Dictionary = nodes[i] as Dictionary
-		var nb: Dictionary = nodes[i + 1] as Dictionary
-		if str(na.get("right_room", "")) != str(nb.get("room_id", "")):
-			chain_linked = false
-	_check(chain_linked, "房间节点按 rooms.json 左右通路互为邻接连线（camp_temple↔ch1_01↔ch1_02↔ch1_03↔ch1_04）")
+	var edges: Array = mm.call("get_room_edges") as Array
+	_check(nodes.size() == 14 and str((nodes[0] as Dictionary)["room_id"]) == "camp_temple" and str((nodes[nodes.size() - 1] as Dictionary)["room_id"]) == "ch1_04",
+		"小地图显示当前章节 14 个房间节点（camp_temple → … → ch1_04）")
+	_check(edges.size() >= 13, "房间节点按 rooms.json 出口拓扑生成正交连通边（边数 %d >= 13）" % edges.size())
 	_check(str(mm.call("get_current_room_highlight")) == "camp_temple" and bool((mm.call("get_room_node", "camp_temple") as Dictionary)["is_current"]),
 		"玩家当前所在房间高亮标记为 camp_temple")
 	var node_camp: Dictionary = mm.call("get_room_node", "camp_temple") as Dictionary

@@ -940,7 +940,7 @@ func _test_7_teleport_unlock_and_lamp() -> void:
 	var out_txt: String = ""
 	for s_v in out_arr:
 		out_txt += str(s_v)
-	_check(rc == 0 and out_txt.contains("SUMMARY: 57 items, ALL PASS") and out_txt.contains("shrine-lamp-fallback-lit.png") and out_txt.contains("shrine-lamp-v2.png") and out_txt.contains("warp_stele_locked.png") and out_txt.contains("warp_stele_lit.png"),
+	_check(rc == 0 and out_txt.contains("SUMMARY: 101 items, ALL PASS") and out_txt.contains("shrine-lamp-fallback-lit.png") and out_txt.contains("shrine-lamp-v2.png") and out_txt.contains("warp_stele_locked.png") and out_txt.contains("warp_stele_lit.png"),
 		"normalize_pixel_art.py --check 57 项 ALL PASS（含 V8.1 引魂灯 + V9.2 双态传送石碑配置）")
 	var imp_src: String = FileAccess.get_file_as_string("res://tools/import_v81_ui_assets.py")
 	_check(imp_src.contains("ui-indie-kit-sheet.png") and imp_src.contains("shrine-lamp-v2.png") and imp_src.contains("--source-dir") and imp_src.contains("--project-root"),
@@ -1042,7 +1042,7 @@ func _test_8_retention_constraints() -> void:
 	for r in rooms:
 		if str((r as Dictionary).get("id", "")).begins_with("ch2_"):
 			ch2_rooms += 1
-	_check(rooms.size() == 9 and ch2_rooms == 0, "rooms.json 仍为 9 图且零 ch2 地图（仅保留 ch1_04 封印门占位）")
+	_check(rooms.size() == 18 and ch2_rooms == 0, "rooms.json 为 18 图（序章 4 + 第一章 14）且零 ch2 地图（仅保留 ch1_04 封印门占位）")
 	_check(ics.get_action_ids().size() == 13 and not InputMap.has_action("heavy_attack"), "13 动作与移除重击约束保持")
 	var v8_tests: int = 0
 	var da: DirAccess = DirAccess.open("res://tests")

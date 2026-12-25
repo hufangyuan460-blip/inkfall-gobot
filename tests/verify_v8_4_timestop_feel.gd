@@ -1276,7 +1276,7 @@ func _test_9_retention() -> void:
 	for r in rooms:
 		if str((r as Dictionary).get("id", "")).begins_with("ch2_"):
 			ch2_rooms += 1
-	_check(rooms.size() == 9 and ch2_rooms == 0, "rooms.json 保持 9 图零 ch2 新内容（ch1_04 封印门占位保留）")
+	_check(rooms.size() == 18 and ch2_rooms == 0, "rooms.json 为 18 图且零 ch2 新内容（ch1_04 封印门占位保留）")
 	var items: Array = dl.call("get_all_items") as Array
 	var ch2_items: int = 0
 	for it in items:

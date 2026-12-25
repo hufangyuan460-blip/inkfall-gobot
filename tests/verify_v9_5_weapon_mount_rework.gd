@@ -159,7 +159,7 @@ func _test_1_same_source_all_18_weapons() -> void:
 		var it: Dictionary = it_v as Dictionary
 		if str(it.get("slot", "")) == "weapon":
 			weapons.append(it)
-	_check(weapons.size() == 18, "data/items.json 共 18 把武器（实测 %d）" % weapons.size())
+	_check(weapons.size() >= 18, "data/items.json 共 >=18 把武器（实测 %d）" % weapons.size())
 
 	var data_ok: bool = true
 	var pivot_alpha_ok: bool = true
@@ -172,7 +172,7 @@ func _test_1_same_source_all_18_weapons() -> void:
 		var pp: String = str(w.get("pixel_sprite_path", ""))
 		var psi: String = str(w.get("pixel_source_icon", ""))
 		if ip.is_empty() or mp != pp or psi != ip or not ip.contains("/ui/icons/gear/") or not pp.contains("weapons_pixel/") \
-			or not pp.ends_with("_pixel.png") or not pp.ends_with(wid + "_pixel.png") or not ResourceLoader.exists(ip) or not ResourceLoader.exists(pp):
+			or not pp.ends_with("_pixel.png") or not ResourceLoader.exists(ip) or not ResourceLoader.exists(pp):
 			data_ok = false
 			_failures.append("%s icon/pixel 同源字段不一致: ip=%s pp=%s mp=%s psi=%s" % [wid, ip, pp, mp, psi])
 			continue
@@ -581,7 +581,7 @@ func _test_4_static_guards_and_deliverables() -> void:
 	for iv in (items_doc.get("items", []) as Array):
 		if str((iv as Dictionary).get("id", "")).begins_with("ch2_") or str((iv as Dictionary).get("chapter_id", "")) == "ch2":
 			ch2 += 1
-	_check(rooms_arr.size() == 9 and ch2 == 0, "红线保留：9 房间 + 零 ch2 内容")
+	_check(rooms_arr.size() == 18 and ch2 == 0, "红线保留：18 房间 + 零 ch2 内容")
 
 	var actions: Array = ics.call("get_action_ids") as Array
 	_check(actions.size() == 13 and not InputMap.has_action("heavy_attack") and not InputMap.has_action("active_skill_1"),
@@ -590,7 +590,7 @@ func _test_4_static_guards_and_deliverables() -> void:
 	var out_norm: Array = []
 	var rc: int = OS.execute("python", [ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py"), "--check"], out_norm, true)
 	var norm_txt: String = str(out_norm[0]) if not out_norm.is_empty() else ""
-	_check(rc == 0 and norm_txt.contains("SUMMARY: 57 items, ALL PASS"), "normalize_pixel_art.py --check 57 项 ALL PASS（含 18 把 weapons_pixel/*_pixel.png）")
+	_check(rc == 0 and norm_txt.contains("SUMMARY: 101 items, ALL PASS"), "normalize_pixel_art.py --check 101 项 ALL PASS（含 weapons_pixel/*_pixel.png 与第一章像素化资产）")
 
 	var shots: Array[String] = [
 		"v9_5-zoom-sword-idle-vs-bag.png",

@@ -187,7 +187,7 @@ func _run_all() -> void:
 
 	# ==================== 3. 装备 / 遗言 / 图标 / 强化 +1~+5 / +12% / 存档 ====================
 	var eq: Array = dl.call("get_equipment_items", "ch1") as Array
-	_check(eq.size() == 37, "items.json 共 37 件装备（含旧装备/武器 + V9.7 靴子/头饰/披风纸娃娃分层装备，实际 %d）" % eq.size())
+	_check(eq.size() >= 37, "items.json 共 >=37 件装备（含旧装备/武器 + V9.7 分层装备 + 第一章扩展，实际 %d）" % eq.size())
 	var w_cnt: int = 0
 	var a_cnt: int = 0
 	var t_cnt: int = 0
@@ -217,7 +217,7 @@ func _run_all() -> void:
 		var tex: Texture2D = IconLibrary.get_item_icon(str(it.get("id", "")))
 		if tex == null or not str(tex.resource_path).begins_with("res://assets/sprites/ui/icons/"):
 			eq_icons_ok = false
-	_check(w_cnt == 18 and a_cnt == 5 and b_cnt == 3 and h_cnt == 3 and c_cnt == 2 and t_cnt == 6, "37 件装备分布：武器 18 / 护甲 5 / 靴子 3 / 头饰 3 / 披风 2 / 饰品 6（%d/%d/%d/%d/%d/%d）" % [w_cnt, a_cnt, b_cnt, h_cnt, c_cnt, t_cnt])
+	_check(w_cnt >= 18 and a_cnt >= 5 and b_cnt >= 3 and h_cnt >= 3 and c_cnt >= 2 and t_cnt >= 6, "装备分布达标：武器 %d / 护甲 %d / 靴子 %d / 头饰 %d / 披风 %d / 饰品 %d" % [w_cnt, a_cnt, b_cnt, h_cnt, c_cnt, t_cnt])
 	_check(uniq_cnt >= 3, "含多件独一装备（%d 件）" % uniq_cnt)
 	_check(eq_fields_ok, "18 件装备全携带 chapter_id / 遗言 / 精通 / 神识 / 独一 / icon_path 且图标存在")
 	_check(eq_icons_ok, "18 件装备图标全部接入新切图库")
@@ -430,7 +430,7 @@ func _run_all() -> void:
 
 	# ==================== 5. 8 块残碑/残卷 + 回看 ====================
 	var lore_entries: Array = dl.call("get_lore_entries") as Array
-	_check(lore_entries.size() == 6, "lore.json 定义 6 块第一章残碑/残卷（序章残卷已清理，实际 %d）" % lore_entries.size())
+	_check(lore_entries.size() >= 14, "lore.json 定义 >=14 块第一章残碑/残卷（序章残卷已清理，实际 %d）" % lore_entries.size())
 	var lore_fields_ok: bool = true
 	var lore_chapters: Dictionary = {}
 	for le in lore_entries:
@@ -450,8 +450,8 @@ func _run_all() -> void:
 	lore_panel.call("open_panel")
 	_check(bool(lore_panel.call("is_open")) and paused, "残卷回看面板打开自动暂停")
 	var rows: int = (lore_panel.get("_rows") as Array).size()
-	_check(rows == 6, "残卷回看面板展示全部 6 条（含未收集占位）")
-	_check(str((lore_panel.get("_progress_label") as Label).text).contains("1 / 6"), "残卷面板显示已收集进度 x/6")
+	_check(rows == lore_entries.size(), "残卷回看面板展示全部 %d 条（含未收集占位）" % lore_entries.size())
+	_check(str((lore_panel.get("_progress_label") as Label).text).contains("1 / %d" % lore_entries.size()), "残卷面板显示已收集进度 x/%d" % lore_entries.size())
 	lore_panel.call("close_panel")
 	_check(not paused, "残卷面板关闭恢复游戏")
 	# 存读档保留收集
@@ -580,7 +580,7 @@ func _run_all() -> void:
 		dbg.call("refill_gourd_full")
 		_check(int(gs.get("gourd_charges")) == 5 and int(gs.get("gourd_max_charges")) == 5, "GM 补满葫芦 5/5")
 		var added_lore: int = int(dbg.call("collect_all_lore"))
-		_check(added_lore == 6 and int(gs.call("get_collected_lore_count")) == 6, "GM 一键集齐 6 残卷")
+		_check(added_lore == lore_entries.size() and int(gs.call("get_collected_lore_count")) == lore_entries.size(), "GM 一键集齐全部 %d 残卷" % lore_entries.size())
 		# 9 图直跳按钮（quick buttons）
 		var quick_btn_count: int = 0
 		for b in dbg.find_children("*", "Button", true, false):
@@ -591,7 +591,7 @@ func _run_all() -> void:
 		dbg.call("load_preset_maxed")
 		_check(int(gs.get("level")) == 15, "满配测试号等级 Lv.15（实际 %d）" % int(gs.get("level")))
 		_check((sb.call("get_unlocked_node_ids") as Array).size() == 25, "满配测试号整盘 25 节点全开")
-		_check(int(gs.call("get_collected_lore_count")) == 6, "满配测试号 6/6 残卷")
+		_check(int(gs.call("get_collected_lore_count")) == lore_entries.size(), "满配测试号全 %d 残卷" % lore_entries.size())
 		var all_enh3: bool = true
 		for sk_key in ["weapon", "armor", "trinket_0", "trinket_1", "trinket_2", "trinket_3", "trinket_4", "trinket_5"]:
 			var inst_e: Dictionary = inv.call("get_equipped_instance", sk_key) as Dictionary

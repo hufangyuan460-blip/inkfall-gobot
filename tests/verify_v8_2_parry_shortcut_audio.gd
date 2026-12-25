@@ -1037,7 +1037,7 @@ func _test_8_retention_boundaries() -> void:
 	for r_v in rooms:
 		if str((r_v as Dictionary).get("id", "")).begins_with("ch2_"):
 			ch2_rooms += 1
-	_check(rooms.size() == 9 and ch2_rooms == 0, "rooms.json 仍为 9 图且零 ch2 地图（保留 ch1_04 封印门占位）")
+	_check(rooms.size() == 18 and ch2_rooms == 0, "rooms.json 为 18 图且零 ch2 地图（保留 ch1_04 封印门占位）")
 	_check(ics.call("get_action_ids").size() == 13 and not InputMap.has_action("heavy_attack"), "13 动作键位与无重击约束保留")
 	_check(FileAccess.file_exists("res://data/boss_audio.json") and FileAccess.file_exists("res://data/sfx_config.json"),
 		"boss_audio.json 与 sfx_config.json 双层外置表存在")

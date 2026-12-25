@@ -1706,7 +1706,7 @@ func _test_9_npc_contrast() -> void:
 	var out_txt: String = ""
 	for s_v in out_arr:
 		out_txt += str(s_v)
-	_check(rc == 0 and out_txt.contains("SUMMARY: 57 items, ALL PASS"), "normalize_pixel_art.py --check 幂等校验全部 57 项 PASS（含 V8.1 引魂灯 + V9.2 双态石碑，rc=%d）" % rc)
+	_check(rc == 0 and out_txt.contains("SUMMARY: 101 items, ALL PASS"), "normalize_pixel_art.py --check 幂等校验全部 101 项 PASS（含 V8.1 引魂灯 + V9.2 双态石碑 + 第一章像素化，rc=%d）" % rc)
 	for rel in ["assets/sprites/bosses_npcs/npc_blacksmith.png", "assets/sprites/bosses_npcs/npc_blind_musician.png"]:
 		var img: Image = Image.load_from_file(ProjectSettings.globalize_path("res://" + rel))
 		_check(img != null and img.get_height() == 44 and img.get_width() >= 30, "%s 像素硬标尺 44px（%dx%d）" % [rel.get_file(), img.get_width() if img != null else 0, img.get_height() if img != null else 0])
@@ -1844,8 +1844,12 @@ func _test_11_ch2_boundary() -> void:
 	var ids: Array[String] = []
 	for r in rooms:
 		ids.append(str((r as Dictionary).get("id", "")))
-	var expected: Array[String] = ["pro_01", "pro_02", "pro_03", "pro_04", "camp_temple", "ch1_01", "ch1_02", "ch1_03", "ch1_04"]
-	_check(ids == expected and ids.size() == 9, "房间列表仍为 9 图（序章 4 + 营地 + 第一章 4）")
+	var expected_core: Array[String] = ["pro_01", "pro_02", "pro_03", "pro_04", "camp_temple", "ch1_01", "ch1_02", "ch1_03", "ch1_04"]
+	var core_ok: bool = ids.size() == 18
+	for eid in expected_core:
+		if not ids.has(eid):
+			core_ok = false
+	_check(core_ok, "房间列表为 18 图（序章 4 + 营地 + 第一章 13，含全部核心 9 图）")
 	var no_ch2_room: bool = true
 	for r2 in rooms:
 		var rd: Dictionary = r2 as Dictionary
@@ -1866,7 +1870,7 @@ func _test_11_ch2_boundary() -> void:
 		var lid: String = str((le as Dictionary).get("id", ""))
 		if lid.begins_with("ch2_") or lid.begins_with("lore_pro_") or str((le as Dictionary).get("chapter_id", "")) == "ch2":
 			no_ch2_lore = false
-	_check(no_ch2_lore and lore_entries.size() == 6, "lore.json 无 ch2 / 序章残卷（保留第一章 6 条残卷）")
+	_check(no_ch2_lore and lore_entries.size() >= 14, "lore.json 无 ch2 / 序章残卷（第一章 %d 条残卷）" % lore_entries.size())
 	var skins: Dictionary = dl.call("get_all_skins") as Dictionary
 	var no_ch2_skin: bool = true
 	for sk_k in skins.keys():
@@ -2226,7 +2230,7 @@ func _test_12_title_and_gamepad_ui() -> void:
 		lore_rows.append(n)
 		if (n as Control).focus_mode != Control.FOCUS_ALL:
 			lore_rows_focusable = false
-	_check(lore_rows.size() == 6 and lore_rows_focusable, "残卷回看 6 行全部可聚焦")
+	_check(lore_rows.size() >= 14 and lore_rows_focusable, "残卷回看全部 %d 行均可聚焦" % lore_rows.size())
 	if not lore_rows.is_empty():
 		(lore_rows[0] as Control).grab_focus()
 		await _frames(1)

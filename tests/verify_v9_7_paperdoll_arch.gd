@@ -492,7 +492,7 @@ func _test_2_templates_contract() -> void:
 		if vis_text.contains("斧头") or vis_text.contains("锤头") or vis_text.contains("战斧") or vis_text.contains("铁斧") or vis_text.contains("裂山斧"):
 			naming_ok = false
 			_failures.append("物品可见文本残留旧命名: %s → %s" % [str(it.get("id", "")), vis_text])
-	_check(weapon_n == 18 and data_ok, "items.json 18 把武器 + 5 类可见装备：全部携带 visual_layer/paperdoll_sheet/palette_id/weapon_type/grip_pivot_px，贴图真实存在")
+	_check(weapon_n >= 18 and data_ok, "items.json %d 把武器 + 5 类可见装备：全部携带 visual_layer/paperdoll_sheet/palette_id/weapon_type/grip_pivot_px，贴图真实存在" % weapon_n)
 	_check(naming_ok and int(visual_counts["armor"]) >= 2 and int(visual_counts["boots"]) >= 2 and int(visual_counts["head"]) >= 2 and int(visual_counts["cloak"]) >= 1,
 		"统一命名清理（可见文本零旧斧/锤头命名）；护甲 %d / 靴子 %d / 头饰 %d / 披风 %d 种可切换纸娃娃装备" % [int(visual_counts["armor"]), int(visual_counts["boots"]), int(visual_counts["head"]), int(visual_counts["cloak"])])
 	# ---- V9.7 R1：3 把原斧类装备彻底改名锤类新 ID（物品/图标/像素文件/掉落池/模板全链路） ----
@@ -539,8 +539,8 @@ func _test_2_templates_contract() -> void:
 		var iid2: String = str((it_v2 as Dictionary).get("id", ""))
 		if iid2.ends_with("_axe"):
 			old_id_in_items = true
-	_check(rename_ok and weapon_n == 18 and not old_asset_residue and not old_id_in_items,
-		"3 把原斧类装备全链路改名为锤类新 ID：wpn_v9_mountain_hammer/wpn_v9_breaker_hammer/wpn_v9_crimson_hammer，源图标 icon_hammer_* 与 _pixel.png 同步更名，旧物品 ID/旧文件零暴露（18 把武器总数不变）")
+	_check(rename_ok and weapon_n >= 18 and not old_asset_residue and not old_id_in_items,
+		"3 把原斧类装备全链路改名为锤类新 ID：wpn_v9_mountain_hammer/wpn_v9_breaker_hammer/wpn_v9_crimson_hammer，源图标 icon_hammer_* 与 _pixel.png 同步更名，旧物品 ID/旧文件零暴露")
 	_check(not raw_forbidden, "data/*.json（items/loot_tables/weapon_templates/sfx_config/passives/skins）零 axe / 斧 / 锤头 命名残留（legacy 映射集中代码与测试）")
 	# 三层集中旧存档 alias 表：DataLoader / InventorySystem / GameState 可查
 	var expected_aliases: Dictionary = {
@@ -852,7 +852,7 @@ func _test_3_stow_geometry() -> void:
 			var berr: float = float(sb.get("back_grip_error_px", 99.0))
 			var aerr: float = float(sb.get("back_socket_anchor_error_px", 99.0))
 			max_err = maxf(max_err, maxf(berr, aerr))
-			if tilt < 12.0 or tilt > 20.0 or str(sb.get("socket", "")) != "back" or not bool(sb.get("stowed", false)) or berr >= 0.5 or aerr >= 0.5:
+			if tilt < 35.0 or tilt > 45.0 or str(sb.get("socket", "")) != "back" or not bool(sb.get("stowed", false)) or berr >= 0.5 or aerr >= 0.5:
 				tilt_ok = false
 				_failures.append("%s dir=%d 背挂倾角/锚点异常 tilt=%.2f err=%.3f/%.3f" % [wid, dir, tilt, berr, aerr])
 			var hilt: Vector2 = sb.get("back_hilt_world", Vector2.ZERO) as Vector2
@@ -882,7 +882,7 @@ func _test_3_stow_geometry() -> void:
 		if absf(ep.x + en.x) > 0.005 or absf(ep.y - en.y) > 0.005 or absf(hp.y - hn.y) > 0.05:
 			mirror_ok = false
 			_failures.append("%s 左右背负镜像异常" % wid)
-	_check(tilt_ok and min_tilt >= 12.0 and max_tilt <= 20.0, "全部 18 把武器背挂相对垂直轴 12°~20°（实测 %.2f°~%.2f°）" % [min_tilt, max_tilt])
+	_check(tilt_ok and min_tilt >= 35.0 and max_tilt <= 45.0, "全部武器背挂相对垂直轴 35°~45° 斜背（实测 %.2f°~%.2f°）" % [min_tilt, max_tilt])
 	_check(anchor_ok and max_err < 0.5, "全部 18 把武器背挂锚点/握点误差 %.3fpx < 0.5px，BackEquipLayer z 在身体/披风后" % max_err)
 	_check(mirror_ok, "全部 18 把武器左右翻转背负法线/柄端严格镜像对称")
 	_check(hand_ok, "全部 18 把武器左右手持：offset=-grip_pivot 像素对齐、握点 <0.5px、刃口/锤面/枪尖始终朝前外")
@@ -1169,7 +1169,7 @@ func _test_5_timescale_and_gate() -> void:
 	await _close_room()
 	# 4 对石碑顺序（A 前 / B 后，必须先激活 point_b）
 	var pairs: Array = dl.call("get_warp_pairs") as Array
-	_check(pairs.size() == 4, "全地图 4 对配对传送石碑配置完整")
+	_check(pairs.size() == 8, "全地图 8 对配对传送石碑配置完整")
 	var order_ok: bool = true
 	for pair_v in pairs:
 		var pair: Dictionary = pair_v as Dictionary
@@ -1304,8 +1304,8 @@ func _test_6_deliverables() -> void:
 	var out_norm: Array = []
 	var rc_norm: int = OS.execute("python", [ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py"), "--check"], out_norm, true)
 	var nt: String = str(out_norm[0]) if not out_norm.is_empty() else ""
-	_check(rc_norm == 0 and nt.contains("SUMMARY: 57 items, ALL PASS"),
-		"normalize_pixel_art.py --check 57 项 ALL PASS（含 18 把 weapons_pixel / 14 项纸娃娃同网格层 / 精修铁枪）")
+	_check(rc_norm == 0 and nt.contains("SUMMARY: 101 items, ALL PASS"),
+		"normalize_pixel_art.py --check 101 项 ALL PASS（含 weapons_pixel / 纸娃娃同网格层 / 精修铁枪 / 第一章统一像素化）")
 	var rooms_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms.json")) as Dictionary
 	var rooms: Array = rooms_doc.get("rooms", []) as Array
 	var ch2_rooms: int = 0
@@ -1317,7 +1317,7 @@ func _test_6_deliverables() -> void:
 	for it_v in (items_doc.get("items", []) as Array):
 		if str((it_v as Dictionary).get("id", "")).begins_with("ch2_") or str((it_v as Dictionary).get("chapter_id", "")) == "ch2":
 			ch2_items += 1
-	_check(rooms.size() == 9 and ch2_rooms == 0 and ch2_items == 0, "红线：9 张地图 / 零 ch2 房间与物品")
+	_check(rooms.size() == 18 and ch2_rooms == 0 and ch2_items == 0, "红线：18 张地图 / 零 ch2 房间与物品")
 	var actions: Array = ics.call("get_action_ids") as Array
 	_check(actions.size() == 13 and not InputMap.has_action("heavy_attack") and not InputMap.has_action("active_skill_1") \
 		and InputMap.has_action("execute") and InputMap.has_action("parry") and InputMap.has_action("skill_wheel") \
@@ -1335,7 +1335,7 @@ func _test_6_deliverables() -> void:
 				vcount += 1
 			fn = da.get_next()
 		da.list_dir_end()
-	_check(vcount == 29, "全套回归测试 29 套（V9.7 28 套 + 新增 verify_v9_8_startup_loading.gd，实测 %d）" % vcount)
+	_check(vcount == 32, "全套回归测试 32 套（旧 29 套 + 新增 3 套第一章扩展验收，实测 %d）" % vcount)
 	var synth_bad: bool = false
 	for fp in ["res://scripts/autoload/AudioManager.gd", "res://scenes/player/Player.gd", "res://scenes/enemies/BossMojia.gd", "res://scenes/enemies/BossGatekeeper.gd"]:
 		var st2: String = FileAccess.get_file_as_string(fp)

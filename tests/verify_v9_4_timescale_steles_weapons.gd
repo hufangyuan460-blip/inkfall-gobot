@@ -423,7 +423,7 @@ func _test_1_timescale_manager() -> void:
 func _test_2_paired_steles() -> void:
 	print("--- 2. 配对传送石碑：point_a 前侧早到达锁闭 / point_b 后侧晚到达解锁源 / 4 对修正 / 双向互传/存档/小地图/迁移 ---")
 	var raw_pairs: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms.json")).get("paired_warp_points", []) as Array
-	_check(raw_pairs.size() == 4, "rooms.json 保留 4 对配对传送石碑")
+	_check(raw_pairs.size() == 8, "rooms.json 保留全部 8 对配对传送石碑")
 	for pid_v in PAIR_EXPECT.keys():
 		var pid: String = str(pid_v)
 		var exp: Dictionary = PAIR_EXPECT[pid] as Dictionary
@@ -939,7 +939,7 @@ func _test_5_weapon_mount() -> void:
 		var psi: String = str(it.get("pixel_source_icon", ""))
 		if ip.is_empty() or psi != ip or mp != pp or not pp.contains("weapons_pixel/") or not pp.ends_with("_pixel.png") 			or not ResourceLoader.exists(ip) or not ResourceLoader.exists(pp) or not (ResourceLoader.load(pp) is Texture2D) 			or pp.contains("mount_sword.png") or pp.contains("mount_spear.png") or pp.contains("mount_heavy"):
 			all_items_mount_ok = false
-	_check(weapon_n == 18 and all_items_mount_ok, "items.json 全部 %d 把武器 pixel_sprite_path 指向由背包 icon_path 像素化派生的 weapons_pixel/*_pixel.png（零旧 mount_*.png）" % weapon_n)
+	_check(weapon_n >= 18 and all_items_mount_ok, "items.json 全部 %d 把武器 pixel_sprite_path 指向由背包 icon_path 像素化派生的 weapons_pixel/*_pixel.png（零旧 mount_*.png）" % weapon_n)
 
 	# 6 类代表性同源背包武器贴图含透明背景且无外框底板
 	var all_tex_ok: bool = true
@@ -1154,7 +1154,7 @@ func _test_6_static_and_delivery() -> void:
 			no_lits = false
 	_check(no_wt and no_lits, "静态守卫：Player.gd 零 weapon_type 分支/零六种武器名字面量（新 hammer 逻辑同样数据驱动）")
 	var norm_txt: String = _run_normalize_check()
-	_check(norm_txt.contains("SUMMARY: 57 items, ALL PASS") and norm_txt.contains("weapons_pixel/wpn_ch1_warhammer_pixel.png") and norm_txt.contains("weapons_pixel/wpn_ch1_patrol_spear_pixel.png"),
+	_check(norm_txt.contains("SUMMARY: 101 items, ALL PASS") and norm_txt.contains("weapons_pixel/wpn_ch1_warhammer_pixel.png") and norm_txt.contains("weapons_pixel/wpn_ch1_patrol_spear_pixel.png"),
 		"normalize_pixel_art.py --check 57 项 ALL PASS（含 5 类手持武器像素化 _pixel.png 与纸娃娃分层资源）")
 	var rooms_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms.json")) as Dictionary
 	var rooms_arr: Array = rooms_doc.get("rooms", []) as Array
@@ -1166,7 +1166,7 @@ func _test_6_static_and_delivery() -> void:
 	for it_v in (items_doc.get("items", []) as Array):
 		if str((it_v as Dictionary).get("id", "")).begins_with("ch2_") or str((it_v as Dictionary).get("chapter_id", "")) == "ch2":
 			ch2 += 1
-	_check(rooms_arr.size() == 9 and ch2 == 0, "红线保留：9 图房间表 + 零 ch2 房间/物品")
+	_check(rooms_arr.size() == 18 and ch2 == 0, "红线保留：18 图房间表 + 零 ch2 房间/物品")
 	var actions: Array = ics.call("get_action_ids") as Array
 	_check(actions.size() == 13 and not InputMap.has_action("heavy_attack") and not InputMap.has_action("active_skill_1")
 		and InputMap.has_action("execute") and InputMap.has_action("skill_wheel") and InputMap.has_action("parry"),

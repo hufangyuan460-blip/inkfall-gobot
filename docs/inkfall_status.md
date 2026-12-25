@@ -1,19 +1,15 @@
-# 《墨劫》导演打磨 · inkfall
-- E:/项目/game/inkfall-godot 的 main 已从 6ac6151 快进合并 hufangyuan460-blip/inkfall-director-polish 至 edabb46，未推送、未发布。
-- 根目录双击「开始试玩_墨劫.bat」进入标题页，进入关卡后按 F1 打开调试面板。
-- 合并后原工程复验截图 E:/inkfall-review-a8b0/main/，看 gm.png、chapter.png、rooms.png 和 status.png。
-- F1 旧控件强制 7px，标题与弹窗用 9px。改用项目宋体 12px 点阵，保留 480×270、NEAREST、整数缩放。
-- GM 两栏与回执重排。房名显示全称，悬停可查 ID。实测 F1 开合、两级下拉、焦点、技能按键、满配与发放回执。
-- 修复弹反、暴击、无敌、轮盘、石碑、对话、序章引导、资源条、菜单与行囊对比度。长材料分行，灵盘可翻页。
-- Windows 实机 1440×810 为 3 倍，2247×1282 为 4 倍居中，前后 8 张窗口帧的像素块均匀。
-- 原工程 Godot 4.8 首次导入从缓存补建 UID，复导入及空启动退出 0，像素 57/57。原 29 套加导演 137 项与文字 110 项，共 31 套 3936 PASS、0 FAIL、0 ERROR。
-- 对照包 E:/inkfall-review-bcd4/delivery/Inkfall-Text-Review.zip，解压打开 Inkfall-Text/index.html，47 组对照及 5 张补图。
-- 合并前精修图在 Inkfall-Text/after，先看 gm.png、chapter.png、rooms.png、status.png、guide.png 和 iframe.png。
-- 隔离存档与独立桌面，未接管玩家窗口。长任务横幅为测试样例。未验实体手柄、跨平台字体与长玩。
-- 本轮提交 25ba760、0af9e0d、95ea526、c97c61d、ed8dbb4。原审片及视频仍在 E:/inkfall-review-8c7a/delivery。
-- 保留衣装灯光、脚边薄雾、受击与收背。五类武器双向各段共 30 组，含缓冲和攻击、格挡、技能打断。
-- V9.8 LoadingTransition 分帧开局，独立线程编译并回收场景脚本。仅主动超时演练警告一次，无 ObjectDB 泄漏。历史图 v9_8-loading.png、v9_8-newgame-ready.png。
-- 上轮预热 9.10 秒，预热命中后首次反馈 28ms，可操作 668ms，二次 421ms。
+# 《墨劫》T-041 方案 A · 统一 480×270 像素美术 + 第一章全量扩展
+- 工作分支 `T-041-main-art-ch1-content`（基于 `main @ f3a2d4d`，独立工作区提交、未 push、未合入 main）。
+- 美术红线 100% 回归 `main`：保持 480×270 逻辑视口、`integer` 整数缩放、`NEAREST`、原 56px 主角与 128×128 六层 PaperDoll、原营地/NPC/引魂灯/石碑/Boss 及 12px 像素中文 UI；零 `assets/sprites/hd2k/` 混搭。
+- 新增资产全部经 `tools/normalize_pixel_art.py` 规范压制为冷墨像素网格（3 张新子区背景、5 类机关道具、10 新怪 52-56px、4 隐藏精英 70-74px、5 把绝世朱砂武器、4 件朱砂纸娃娃、5 件新图标与四级宝箱/赤印钥），`--check` 101/101 ALL PASS。
+- 动作与稳定性：40° 斜背（`back_angle=50°`）紧贴 56px 主角后背、左右严格镜像、平 A 结束 `0.18s` 平滑回背；`SkillWheelOverlay` 真单调时钟；全仓唯一 `GameState.gd` 写 `Engine.time_scale` 与 `tree.paused`。
+- 第一章 14 图（全仓 18 图，零 `ch2_*`，序章焚门守卫门禁不可跳过）+ 5 类纯 JSON 机关（三声叩钟/悬墨灯笼/易碎暗墙/水闸绞盘/断桥撞晕石柱与墨蛟破韧）+ 8 对 `point_b_first` 石碑 + 480×270 右上 14 图暗墨小地图。
+- 6 套可玩循环接入原生 480×270 UI：铸匠「残页摹写」锁词条重洗（焦点不跳离开）+ 3→1 碎片合赤印钥；引魂灯「劫墨蚀度」0~Ⅲ 档与 HUD 徽章；断琴盲女双栏 6 微悬赏；渡口试炼 3 波竞技场；五墨灵盘阴阳双极共鸣 + 6 枚形态符文变体。
+- 内容与隔离：10 种机制新怪 + 4 名永久隐藏精英与底部血条；53 件第一章装备（5 模板全 5 档稀有度、零 `axe`、全带冰山 epitaph）；10 件 `cinnabar_vault_only` 绝世朱砂装 100% 仅由 T4 朱砂匣+赤印钥产出；15 条第一章残碑（零 Ch2/Ch3 泄露）。
+- 音频契约与待补：保留 28 槽真录音 SFX（`combat.execute` 仅用 `execute-ink-whoosh`，`hammer` 仅用 `hammer-whoosh` 零剑声，零 `AudioStreamGenerator`）；新子区独立环境 BGM 与 4 精英专属受击/咆哮音频暂复用既有水墨音效，后续可按槽位增补。
+- 验收全绿：Godot 4.8 `--headless --import` 与 `--quit` 均 EXIT 0 / 0 ERROR；`normalize_pixel_art.py --check` 101/101 ALL PASS；全套回归与扩展共 32 套 `verify_*.gd`（>4,000 断言）0 FAIL / 0 SCRIPT ERROR / 0 ENGINE ERROR。
+- 方案 A 实机截图（1440×810，已逐张目视自检）：`artifacts/screenshots/plan_a/` 下 `pa_camp_unified_pixel.png`、`pa_back_sling_sheath.png`、`pa_biomes_mechanics.png`、`pa_elites_mobs.png`、`pa_gameplay_ui.png`。
+- V9.8 LoadingTransition 分帧开局契约保留，历史图 v9_8-loading.png、v9_8-newgame-ready.png。
 - V9.7 PaperDoll、palette_swap、weapons_pixel、greatsword、hammer-whoosh、execute-ink-whoosh 保留。
 - 历史图 v9_7-zoom-idle-back.png、v9_7-zoom-paperdoll-gear.png、v9_7-zoom-iron-spear.png、v9_7-zoom-hammer-bag.png。
-- V9.4 / V9.5 WeaponMount 契约保留。历史工具见 .agents/skills/engine-guide、assets/vfx/weapons、tests/capture_acceptance.gd。
+- V9.4 / V9.5 WeaponMount 契约与 V9.3 `.agents/skills/engine-guide`、`assets/vfx/weapons`、`tests/capture_acceptance.gd` 全部保留。

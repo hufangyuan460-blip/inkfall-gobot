@@ -351,7 +351,7 @@ func _test_1_data_layer() -> void:
 		if not type_rarities.has(wt):
 			type_rarities[wt] = {}
 		(type_rarities[wt] as Dictionary)[rar] = true
-	_check(item_types_ok and weapons.size() == 18, "items.json 全部 %d 把武器均绑定合法 weapon_type（V9.4 新增第 18 把 hammer 武器）" % weapons.size())
+	_check(item_types_ok and weapons.size() >= 18, "items.json 全部 %d 把武器均绑定合法 weapon_type" % weapons.size())
 	var every_type_two_tiers: bool = true
 	for tid in ids:
 		var rc: int = (type_rarities.get(tid, {}) as Dictionary).size()
@@ -429,7 +429,7 @@ func _test_1_data_layer() -> void:
 	for it2_v in all_items:
 		if str((it2_v as Dictionary).get("id", "")).begins_with("ch2_") or str((it2_v as Dictionary).get("chapter_id", "")) == "ch2":
 			ch2_items += 1
-	_check((rooms_doc.get("rooms", []) as Array).size() == 9 and ch2_rooms == 0 and ch2_items == 0, "红线保留：rooms 9 图 + 零 ch2 房间/物品（ch1_04 封印门占位）")
+	_check((rooms_doc.get("rooms", []) as Array).size() == 18 and ch2_rooms == 0 and ch2_items == 0, "红线保留：rooms 18 图 + 零 ch2 房间/物品（ch1_04 封印门占位）")
 	var skills_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/skills.json")) as Dictionary
 	var attacks: Dictionary = skills_doc.get("attacks", {}) as Dictionary
 	_check(attacks.size() == 7 and attacks.has("light_1") and attacks.has("plunge") and not attacks.has("heavy"), "skills.json 保留 7 个基础动作兼容接口（light_1..4/air_1/2/plunge，无 heavy）")

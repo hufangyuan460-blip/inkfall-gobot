@@ -931,9 +931,9 @@ func _test_4_steles_legacy_replacement_and_behavior() -> void:
 	var pair_ids: Array[String] = []
 	for p_v in raw_pairs:
 		pair_ids.append(str((p_v as Dictionary).get("pair_id", "")))
-	_check(raw_pairs.size() == 4 and pair_ids.has("ch1_yidao_dukou_pair") and pair_ids.has("pro_03_duanbi_pair")
+	_check(raw_pairs.size() == 8 and pair_ids.has("ch1_yidao_dukou_pair") and pair_ids.has("pro_03_duanbi_pair")
 		and pair_ids.has("ch1_01_lamp_pair") and pair_ids.has("ch1_03_ferry_pair"),
-		"paired_warp_points 保留 V9.1 驿道-古渡对 + 新增 3 条旧捷径替换对（共 %d 对）" % raw_pairs.size())
+		"paired_warp_points 保留 V9.1/V9.2 4 对 + 第一章扩展子区 4 对（共 %d 对）" % raw_pairs.size())
 	var old_gate_keys: int = 0
 	for r_v in (doc.get("rooms", []) as Array):
 		var room_doc: Dictionary = r_v as Dictionary

@@ -695,7 +695,7 @@ func _test_6_isolation_and_redlines() -> void:
 		py_out = []
 		nrc = OS.execute("python3", [tool_abs, "--check"], py_out, true)
 	var ntxt: String = str(py_out[0]) if not py_out.is_empty() else ""
-	_check(nrc == 0 and ntxt.contains("SUMMARY: 57 items, ALL PASS"), "normalize_pixel_art.py --check 保持 57 项 ALL PASS（未被新帧表破坏，rc=%d）" % nrc)
+	_check(nrc == 0 and ntxt.contains("SUMMARY: 101 items, ALL PASS"), "normalize_pixel_art.py --check 保持 101 项 ALL PASS（未被新帧表破坏，rc=%d）" % nrc)
 	# 状态文档 ≤20 行并含关键交付
 	var status_txt: String = FileAccess.get_file_as_string("res://docs/inkfall_status.md")
 	var lines: PackedStringArray = status_txt.strip_edges().split("\n", false)
@@ -715,7 +715,7 @@ func _test_6_isolation_and_redlines() -> void:
 		var it: Dictionary = it_v as Dictionary
 		if str(it.get("id", "")).begins_with("ch2_") or str(it.get("chapter_id", "")) == "ch2":
 			ch2_items += 1
-	_check(rooms.size() == 9 and ch2_rooms == 0 and ch2_items == 0, "红线保留：rooms.json 9 图 + 零 ch2 房间/物品（ch1_04 封印门占位不动）")
+	_check(rooms.size() == 18 and ch2_rooms == 0 and ch2_items == 0, "红线保留：rooms.json 18 图 + 零 ch2 房间/物品（ch1_04 封印门占位不动）")
 	var actions: Array = ics.call("get_action_ids") as Array
 	_check(actions.size() == 13 and not InputMap.has_action("heavy_attack") and not InputMap.has_action("active_skill_1"), "红线保留：13 动作无重击/无单键主动技")
 	_check(_action_has_key("execute", KEY_V) and _action_has_joy_button("execute", JOY_BUTTON_Y) and _action_has_key("skill_wheel", KEY_Q)

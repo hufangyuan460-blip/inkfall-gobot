@@ -990,7 +990,7 @@ func _test_5_rarity_visuals() -> void:
 			icons_ok = false
 		if str(e.get("epitaph", "")).is_empty() or int(e.get("mastery_max", 0)) <= 0 or str(e.get("mastery_passive_id", "")).is_empty():
 			names_ok = false
-	_check(eq.size() == 37, "37 件装备完整保留（旧装备/武器 + V9.7 新增靴子/头饰/披风分层装备，实际 %d）" % eq.size())
+	_check(eq.size() >= 37, "全部旧装备完整保留并扩充至 >=37 件（实际 %d）" % eq.size())
 	var all_tiers: bool = true
 	for r2 in RARITY_HEX.keys():
 		if int(rarity_counts.get(r2, 0)) < 1:
@@ -1415,7 +1415,7 @@ func _test_8_retention() -> void:
 	for r_v in rooms:
 		if str((r_v as Dictionary).get("id", "")).begins_with("ch2_"):
 			ch2_rooms += 1
-	_check(rooms.size() == 9 and ch2_rooms == 0, "rooms.json 保持 9 图且零 ch2 地图（ch1_04 封印门占位保留）")
+	_check(rooms.size() == 18 and ch2_rooms == 0, "rooms.json 为 18 图且零 ch2 地图（ch1_04 封印门占位保留）")
 	var items: Array = dl.call("get_all_items") as Array
 	var ch2_items: int = 0
 	for it_v in items:

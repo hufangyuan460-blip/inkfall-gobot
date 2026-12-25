@@ -93,8 +93,12 @@ func _run_all() -> void:
 		var rd: Dictionary = r as Dictionary
 		ids.append(str(rd.get("id", "")))
 		by_id[str(rd.get("id", ""))] = rd
-	var expected_ids: Array[String] = ["pro_01", "pro_02", "pro_03", "pro_04", "camp_temple", "ch1_01", "ch1_02", "ch1_03", "ch1_04"]
-	_check(ids == expected_ids, "rooms.json 规范 9 图顺序与 ID 正确：%s" % str(ids))
+	var expected_core_ids: Array[String] = ["pro_01", "pro_02", "pro_03", "pro_04", "camp_temple", "ch1_01", "ch1_02", "ch1_03", "ch1_04"]
+	var core_present: bool = ids.size() == 18
+	for cid in expected_core_ids:
+		if not ids.has(cid):
+			core_present = false
+	_check(core_present, "rooms.json 规范 18 图（含全部核心 9 图 + 第一章扩展 9 图）顺序与 ID 正确：%d 图" % ids.size())
 	_check(int(by_id.get("pro_01", {}).get("width", 0)) == 1200
 		and int(by_id.get("pro_02", {}).get("width", 0)) == 1680
 		and int(by_id.get("pro_03", {}).get("width", 0)) == 1920
@@ -209,20 +213,24 @@ func _run_all() -> void:
 	# 8 块残碑/残卷与房间映射
 	var lore_entries: Array = dl.call("get_lore_entries") as Array
 	var room_tablet_ids: Dictionary = {}
-	for rid_v in ["pro_01", "pro_02", "pro_03", "pro_04", "ch1_01", "ch1_02", "ch1_03", "ch1_04"]:
-		var rd2: Dictionary = by_id[rid_v] as Dictionary
+	var prologue_tablet_count: int = 0
+	for rid_v in by_id.keys():
+		var rid_s: String = str(rid_v)
+		var rd2: Dictionary = by_id[rid_s] as Dictionary
 		for t in (rd2.get("lore_tablets", []) as Array):
 			var tid: String = str((t as Dictionary).get("id", ""))
-			room_tablet_ids[tid] = rid_v
+			if rid_s.begins_with("pro_"):
+				prologue_tablet_count += 1
+			room_tablet_ids[tid] = rid_s
 			var tx: float = float((t as Dictionary).get("x", 0.0))
 			if tx < 0.0 or tx > float(rd2.get("width", 0.0)):
 				_failures.append("lore tablet out of bounds: %s" % tid)
-	var map_ok: bool = room_tablet_ids.size() == 6 and lore_entries.size() == 6
+	var map_ok: bool = prologue_tablet_count == 0 and lore_entries.size() >= 14 and room_tablet_ids.size() == lore_entries.size()
 	for le in lore_entries:
 		var lid: String = str((le as Dictionary).get("id", ""))
 		if not room_tablet_ids.has(lid):
 			map_ok = false
-	_check(map_ok, "6 块残碑/残卷全部布置对应第一章房间且坐标合法（序章 0 残卷）")
+	_check(map_ok, "第一章 %d 块残碑/残卷全部布置对应房间且坐标合法（序章 0 残卷）" % lore_entries.size())
 
 	# ==================== 4. 捷径统一替换为配对传送石碑 + 持久化 ====================
 	# V9.4 语义校准：point_b（后侧解锁源）= ch1_01，point_a（前侧锁闭端）= camp_temple
