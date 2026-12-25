@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "chapter_id": "ch1",
+  "id": "ch1_ferry_trial",
+  "name": "渡口试炼",
+  "subtitle": "三波墨潮 · 可重复演武",
+  "entry_rooms": [
+    "ch1_03",
+    "ch1_11_ghost_ferry_shoal"
+  ],
+  "shard_craft_recipe": {
+    "id": "craft_key_seal_from_shards",
+    "from_item": "key_seal_shard",
+    "from_count": 3,
+    "to_item": "key_seal",
+    "to_count": 1,
+    "label": "3 赤印钥碎片 → 1 赤印钥"
+  },
+  "waves": [
+    {
+      "wave_index": 1,
+      "title": "第一波 · 引火竹阵",
+      "spawns": [
+        {
+          "enemy_def_id": "enemy_fire_puppet",
+          "offset_x": -130
+        },
+        {
+          "enemy_def_id": "enemy_bamboo_spear_corpse",
+          "offset_x": 120
+        },
+        {
+          "enemy_def_id": "enemy_kite_child",
+          "offset_x": 200
+        }
+      ],
+      "wave_bonus": {
+        "ink_crystal": 2
+      }
+    },
+    {
+      "wave_index": 2,
+      "title": "第二波 · 铁索鼓煞",
+      "spawns": [
+        {
+          "enemy_def_id": "enemy_chain_ferryman",
+          "offset_x": -150
+        },
+        {
+          "enemy_def_id": "enemy_cinnabar_beetle",
+          "offset_x": 110
+        },
+        {
+          "enemy_def_id": "enemy_bronze_drummer",
+          "offset_x": 195
+        }
+      ],
+      "wave_bonus": {
+        "ink_crystal": 3
+      }
+    },
+    {
+      "wave_index": 3,
+      "title": "第三波 · 幽渡先锋",
+      "spawns": [
+        {
+          "enemy_def_id": "enemy_drowned_oarsman",
+          "offset_x": -160
+        },
+        {
+          "enemy_def_id": "enemy_forbidden_page_wraith",
+          "offset_x": 165
+        },
+        {
+          "enemy_def_id": "elite_marsh_helmsman",
+          "offset_x": 80,
+          "override_name": "渡口试炼先锋 · 鬼舵影",
+          "override_hp": 260,
+          "override_permanent": false
+        }
+      ],
+      "wave_bonus": {
+        "ink_crystal": 4
+      }
+    }
+  ],
+  "clear_rewards": {
+    "ink_crystal": 8,
+    "key_seal_shard": 2
+  }
+}

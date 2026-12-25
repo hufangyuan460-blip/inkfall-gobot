@@ -240,6 +240,14 @@ var _exchange_buttons: Dictionary = {}
 var _btn_exchange: Button
 var _exchange_hint: Label
 var _selected_node_id: String = ""
+var _yinyang_label: Label = null
+var _rune_vbox: VBoxContainer = null
+var _rune_buttons: Dictionary = {}
+var _right_mode: String = "node"
+var _btn_mode_node: Button = null
+var _btn_mode_runes: Button = null
+var _node_detail_box: VBoxContainer = null
+var _rune_scroll: ScrollContainer = null
 
 
 func _ready() -> void:
@@ -249,6 +257,7 @@ func _ready() -> void:
 	_backdrop.visible = false
 	SkillBoardSystem.board_changed.connect(_refresh_all)
 	GameState.ink_energies_changed.connect(_on_energies_changed)
+	GameState.skill_runes_changed.connect(_on_runes_changed)
 
 
 func _exit_tree() -> void:
@@ -258,6 +267,13 @@ func _exit_tree() -> void:
 		SkillBoardSystem.board_changed.disconnect(_refresh_all)
 	if GameState.ink_energies_changed.is_connected(_on_energies_changed):
 		GameState.ink_energies_changed.disconnect(_on_energies_changed)
+	if GameState.skill_runes_changed.is_connected(_on_runes_changed):
+		GameState.skill_runes_changed.disconnect(_on_runes_changed)
+
+
+func _on_runes_changed() -> void:
+	if is_open():
+		_refresh_all()
 
 
 func is_open() -> bool:
@@ -436,19 +452,51 @@ func _build_ui() -> void:
 	rvbox.add_theme_constant_override("separation", 3)
 	right_panel.add_child(rvbox)
 
+	# 阴阳墨盘共鸣状态条（紧凑 12px 像素字）
+	_yinyang_label = Label.new()
+	_yinyang_label.name = "YinYangSummaryLabel"
+	_yinyang_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_yinyang_label.add_theme_color_override("font_color", COLOR_AMBER)
+	rvbox.add_child(_yinyang_label)
+
+	var mode_row: HBoxContainer = HBoxContainer.new()
+	mode_row.add_theme_constant_override("separation", 3)
+	rvbox.add_child(mode_row)
+	_btn_mode_node = Button.new()
+	_btn_mode_node.name = "SkillBoardModeNodeBtn"
+	_btn_mode_node.text = "灵盘节点"
+	_btn_mode_node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_mode_node.custom_minimum_size = Vector2(0.0, 16.0)
+	_btn_mode_node.focus_mode = Control.FOCUS_ALL
+	_btn_mode_node.pressed.connect(func() -> void: set_right_mode("node"))
+	mode_row.add_child(_btn_mode_node)
+	_btn_mode_runes = Button.new()
+	_btn_mode_runes.name = "SkillBoardModeRunesBtn"
+	_btn_mode_runes.text = "墨技符文(6)"
+	_btn_mode_runes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_mode_runes.custom_minimum_size = Vector2(0.0, 16.0)
+	_btn_mode_runes.focus_mode = Control.FOCUS_ALL
+	_btn_mode_runes.pressed.connect(func() -> void: set_right_mode("runes"))
+	mode_row.add_child(_btn_mode_runes)
+
+	_node_detail_box = VBoxContainer.new()
+	_node_detail_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_node_detail_box.add_theme_constant_override("separation", 3)
+	rvbox.add_child(_node_detail_box)
+
 	var legend: Label = Label.new()
 	legend.text = "点击点亮 · 滚轮或翻页键查看"
 	legend.add_theme_color_override("font_color", Color(0.68, 0.76, 0.78, 0.90))
-	rvbox.add_child(legend)
+	_node_detail_box.add_child(legend)
 
 	# 四大武器无关主动墨技图标总览（墨波 / 飞白掠 / 镇岳印 / 引魂障）
 	var core_icon_row: HBoxContainer = HBoxContainer.new()
 	core_icon_row.add_theme_constant_override("separation", 4)
 	core_icon_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	rvbox.add_child(core_icon_row)
+	_node_detail_box.add_child(core_icon_row)
 	for core_sid in ActiveSkillSystem.CORE_INK_ARTS:
 		var core_icon: TextureRect = TextureRect.new()
-		core_icon.custom_minimum_size = Vector2(24.0, 24.0)
+		core_icon.custom_minimum_size = Vector2(22.0, 22.0)
 		core_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		core_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		core_icon.texture = IconLibrary.get_skill_icon(core_sid)
@@ -456,7 +504,7 @@ func _build_ui() -> void:
 		core_icon_row.add_child(core_icon)
 
 	_skill_icon_rect = TextureRect.new()
-	_skill_icon_rect.custom_minimum_size = Vector2(24, 24)
+	_skill_icon_rect.custom_minimum_size = Vector2(22, 22)
 	_skill_icon_rect.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_skill_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_skill_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -469,20 +517,20 @@ func _build_ui() -> void:
 	_detail_rtl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detail_rtl.add_theme_font_size_override("normal_font_size", 12)
 	_detail_rtl.add_theme_color_override("default_color", COLOR_PAPER_WHITE)
-	rvbox.add_child(_detail_rtl)
+	_node_detail_box.add_child(_detail_rtl)
 
 	_btn_unlock = Button.new()
 	_btn_unlock.text = "点亮节点"
-	_btn_unlock.custom_minimum_size = Vector2(0.0, 20.0)
+	_btn_unlock.custom_minimum_size = Vector2(0.0, 18.0)
 	_btn_unlock.focus_mode = Control.FOCUS_ALL
 	_btn_unlock.pressed.connect(_on_unlock_button_pressed)
-	rvbox.add_child(_btn_unlock)
+	_node_detail_box.add_child(_btn_unlock)
 
 	_skill_slot_row = GridContainer.new()
 	_skill_slot_row.columns = 2
 	_skill_slot_row.visible = false
 	_skill_slot_row.add_theme_constant_override("v_separation", 2)
-	rvbox.add_child(_skill_slot_row)
+	_node_detail_box.add_child(_skill_slot_row)
 
 	_btn_bind_slots.clear()
 	for slot_i in range(4):
@@ -490,7 +538,7 @@ func _build_ui() -> void:
 		bind_btn.name = "SkillBindSlot_%d" % slot_i
 		bind_btn.text = "装配 %s" % InputConfigSystem.get_wheel_combo_label(slot_i)
 		bind_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bind_btn.custom_minimum_size = Vector2(0.0, 17.0)
+		bind_btn.custom_minimum_size = Vector2(0.0, 16.0)
 		bind_btn.focus_mode = Control.FOCUS_ALL
 		var captured_slot: int = slot_i
 		bind_btn.pressed.connect(func() -> void: _bind_selected_skill(captured_slot))
@@ -498,6 +546,20 @@ func _build_ui() -> void:
 		_btn_bind_slots[slot_i] = bind_btn
 	_btn_bind_q = _btn_bind_slots.get(0, null) as Button
 	_btn_bind_r = _btn_bind_slots.get(1, null) as Button
+
+	# 6 枚形态符文变体滚动区
+	_rune_scroll = ScrollContainer.new()
+	_rune_scroll.name = "SkillRuneScroll"
+	_rune_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_rune_scroll.follow_focus = true
+	_rune_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_rune_scroll.visible = false
+	rvbox.add_child(_rune_scroll)
+	_rune_vbox = VBoxContainer.new()
+	_rune_vbox.name = "SkillRuneList"
+	_rune_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rune_vbox.add_theme_constant_override("separation", 2)
+	_rune_scroll.add_child(_rune_vbox)
 
 	# 底部 3:1 跨色墨能兑换条
 	var ex_panel: PanelContainer = PanelContainer.new()
@@ -604,6 +666,85 @@ func _refresh_all() -> void:
 	_canvas.selected_node_id = _selected_node_id
 	_canvas.queue_redraw()
 	_render_node_detail(_selected_node_id)
+	_refresh_yinyang_and_runes()
+
+
+func set_right_mode(mode: String) -> void:
+	_right_mode = "runes" if mode == "runes" else "node"
+	var show_runes: bool = (_right_mode == "runes")
+	if _node_detail_box != null:
+		_node_detail_box.visible = not show_runes
+	if _rune_scroll != null:
+		_rune_scroll.visible = show_runes
+	if _btn_mode_node != null:
+		_btn_mode_node.add_theme_color_override("font_color", COLOR_AMBER if not show_runes else COLOR_PAPER_WHITE)
+	if _btn_mode_runes != null:
+		_btn_mode_runes.add_theme_color_override("font_color", COLOR_AMBER if show_runes else COLOR_PAPER_WHITE)
+
+
+func _refresh_yinyang_and_runes() -> void:
+	var yy: Dictionary = SkillBoardSystem.get_yin_yang_state()
+	var yin_v: int = int(yy.get("yin", 0))
+	var yang_v: int = int(yy.get("yang", 0))
+	var active_res: Array = yy.get("active_resonances", []) as Array
+	var res_names: Array[String] = []
+	for rv in active_res:
+		if typeof(rv) == TYPE_DICTIONARY:
+			res_names.append(str((rv as Dictionary).get("short_name", "")))
+	var res_txt: String = "·".join(res_names) if not res_names.is_empty() else "未共鸣"
+	if _yinyang_label != null:
+		_yinyang_label.text = "阴%d / 阳%d · %s" % [yin_v, yang_v, res_txt]
+
+	if _rune_vbox == null:
+		return
+	for c in _rune_vbox.get_children():
+		c.queue_free()
+	_rune_buttons.clear()
+	for r_v in DataLoader.get_all_skill_runes():
+		var rdef: Dictionary = r_v as Dictionary
+		var rid: String = str(rdef.get("id", ""))
+		var unlocked: bool = GameState.is_skill_rune_unlocked(rid)
+		var equipped: bool = GameState.is_skill_rune_equipped(rid)
+		var pol_txt: String = "阴" if str(rdef.get("polarity", "")) == "yin" else "阳"
+		var btn: Button = Button.new()
+		btn.name = "SkillRuneBtn_%s" % rid
+		var tag: String = "[已嵌]" if equipped else ("[可嵌]" if unlocked else "[未得]")
+		btn.text = "%s %s(%s) · %s" % [tag, str(rdef.get("name", rid)), pol_txt, str(rdef.get("short_tag", ""))]
+		btn.tooltip_text = str(rdef.get("description", ""))
+		btn.disabled = not unlocked
+		btn.custom_minimum_size = Vector2(0.0, 17.0)
+		btn.focus_mode = Control.FOCUS_ALL
+		UiThemeFactory.apply_button(btn, "tab")
+		btn.add_theme_color_override("font_color", COLOR_AMBER if equipped else (COLOR_PAPER_WHITE if unlocked else Color(0.56, 0.60, 0.64, 0.85)))
+		var cap_rid: String = rid
+		btn.pressed.connect(func() -> void: toggle_rune(cap_rid))
+		_rune_vbox.add_child(btn)
+		_rune_buttons[rid] = btn
+	set_right_mode(_right_mode)
+
+
+func toggle_rune(rune_id: String) -> bool:
+	var rdef: Dictionary = DataLoader.get_skill_rune(rune_id)
+	if rdef.is_empty():
+		return false
+	if GameState.is_skill_rune_equipped(rune_id):
+		var ok_u: bool = GameState.unequip_skill_rune(str(rdef.get("target_skill_id", "")), true)
+		AudioManager.play_sfx("ui_unequip", 0.04)
+		_refresh_all()
+		return ok_u
+	var ok_e: bool = GameState.equip_skill_rune(rune_id, true)
+	if ok_e:
+		AudioManager.play_sfx("ui_equip", 0.04)
+	_refresh_all()
+	return ok_e
+
+
+func get_rune_button_count() -> int:
+	return _rune_buttons.size()
+
+
+func get_yinyang_summary_text() -> String:
+	return _yinyang_label.text if _yinyang_label != null else ""
 
 
 func _render_node_detail(node_id: String) -> void:

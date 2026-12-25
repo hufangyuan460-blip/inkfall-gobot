@@ -187,7 +187,8 @@
       ],
       "visual_layer": "weapon",
       "palette_id": "unique",
-      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_bridge_remnant_pixel.png"
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_bridge_remnant_pixel.png",
+      "cinnabar_vault_only": true
     },
     {
       "id": "arm_ch1_grey_shirt",
@@ -1031,7 +1032,8 @@
       ],
       "visual_layer": "weapon",
       "palette_id": "unique",
-      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_hammer_pixel.png"
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_hammer_pixel.png",
+      "cinnabar_vault_only": true
     },
     {
       "id": "wpn_v9_bamboo_dart",
@@ -1219,7 +1221,8 @@
       ],
       "visual_layer": "weapon",
       "palette_id": "unique",
-      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_dart_pixel.png"
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_dart_pixel.png",
+      "cinnabar_vault_only": true
     },
     {
       "id": "wpn_v9_crimson_sword",
@@ -1266,7 +1269,8 @@
       ],
       "visual_layer": "weapon",
       "palette_id": "unique",
-      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_sword_pixel.png"
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_sword_pixel.png",
+      "cinnabar_vault_only": true
     },
     {
       "id": "wpn_v9_crimson_spear",
@@ -1313,7 +1317,8 @@
       ],
       "visual_layer": "weapon",
       "palette_id": "unique",
-      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_spear_pixel.png"
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_spear_pixel.png",
+      "cinnabar_vault_only": true
     },
     {
       "id": "boot_ch1_cloth_wraps",
@@ -1525,6 +1530,566 @@
       "visual_layer": "cloak",
       "palette_id": "mystic",
       "paperdoll_sheet": "res://assets/sprites/paperdoll/clk_ch1_ink_cloak.png"
+    },
+    {
+      "id": "key_seal_shard",
+      "chapter_id": "shared",
+      "category": "material",
+      "slot": "none",
+      "rarity": "mystic",
+      "name": "赤印钥碎片",
+      "icon_glyph": "钥碎",
+      "description": "渡口试炼与暗室隐藏精英所遗的朱砂断齿，集齐 3 枚可于失名铸匠处合炼为完整「赤印钥」。",
+      "stats": {},
+      "is_unique": false,
+      "icon_path": "res://assets/sprites/ui/icons/key_cinnabar_seal_pixel.png"
+    },
+    {
+      "id": "wpn_ch1_frost_sword",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "weapon_type": "sword",
+      "rarity": "rare",
+      "name": "寒溪古剑",
+      "icon_glyph": "寒剑",
+      "description": "浸过雾溪寒水的旧制长剑，挥斩利落，剑气带霜。",
+      "stats": {
+        "attack": 22,
+        "crit_chance": 0.06,
+        "attack_speed": 0.06
+      },
+      "mastery_max": 60,
+      "mastery_passive_id": "pas_ch1_steady_grip",
+      "mind_cost": 2,
+      "epitaph": "「剑鞘沉在溪底十年，拔出时滴的却是墨。」",
+      "is_unique": false,
+      "cinnabar_vault_only": false,
+      "dismantle_yield": {
+        "ink_crystal": 6,
+        "ink_jade_shard": 1
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_bamboo_blade.png",
+      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_bamboo_blade_pixel.png",
+      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_bamboo_blade_pixel.png",
+      "pixel_grip_pivot_px": [
+        8,
+        4
+      ],
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_bamboo_blade.png",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_bamboo_blade_pixel.png",
+      "visual_layer": "weapon",
+      "grip_pivot_px": [
+        69,
+        177
+      ],
+      "palette_id": "rare"
+    },
+    {
+      "id": "wpn_ch1_xuanmo_sword",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "weapon_type": "sword",
+      "rarity": "mystic",
+      "name": "玄墨听雨剑",
+      "icon_glyph": "玄剑",
+      "description": "玄墨淬锋的精良长剑，三段连斩迅疾连贯，攻守皆宜。",
+      "stats": {
+        "attack": 29,
+        "crit_chance": 0.08,
+        "cooldown_reduction": 0.06
+      },
+      "mastery_max": 85,
+      "mastery_passive_id": "pas_ch1_sweep_dust",
+      "mind_cost": 2,
+      "epitaph": "「雨打荒亭檐角时，这把剑自己哼了一声。」",
+      "is_unique": false,
+      "cinnabar_vault_only": false,
+      "dismantle_yield": {
+        "ink_crystal": 9,
+        "ink_jade_shard": 2
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_bamboo_blade.png",
+      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_bamboo_blade_pixel.png",
+      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_bamboo_blade_pixel.png",
+      "pixel_grip_pivot_px": [
+        8,
+        4
+      ],
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_bamboo_blade.png",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_bamboo_blade_pixel.png",
+      "visual_layer": "weapon",
+      "grip_pivot_px": [
+        69,
+        177
+      ],
+      "palette_id": "mystic"
+    },
+    {
+      "id": "wpn_ch1_reed_spear",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "weapon_type": "spear",
+      "rarity": "common",
+      "name": "芦苇竹枪",
+      "icon_glyph": "竹枪",
+      "description": "以老竹削尖绑铁簇而成的细杆长枪，胜在轻便趁手。",
+      "stats": {
+        "attack": 13,
+        "attack_speed": 0.04
+      },
+      "mastery_max": 35,
+      "mastery_passive_id": "pas_ch1_steady_grip",
+      "mind_cost": 1,
+      "epitaph": "「苇荡船夫挑雾用的竹竿，不知何时安上了铁头。」",
+      "is_unique": false,
+      "cinnabar_vault_only": false,
+      "dismantle_yield": {
+        "ink_crystal": 2
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c3.png",
+      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_patrol_spear_pixel.png",
+      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_patrol_spear_pixel.png",
+      "pixel_grip_pivot_px": [
+        14,
+        2
+      ],
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c3.png",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_patrol_spear_pixel.png",
+      "visual_layer": "weapon",
+      "grip_pivot_px": [
+        26,
+        3
+      ],
+      "palette_id": "common"
+    },
+    {
+      "id": "wpn_ch1_ferry_spear",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "weapon_type": "spear",
+      "rarity": "spirit",
+      "name": "渡口长矛",
+      "icon_glyph": "渡枪",
+      "description": "古渡巡卒留下的细杆长矛，突刺距离颇远，破招干脆。",
+      "stats": {
+        "attack": 18,
+        "crit_chance": 0.05
+      },
+      "mastery_max": 50,
+      "mastery_passive_id": "pas_ch1_sweep_dust",
+      "mind_cost": 1,
+      "epitaph": "「矛缨早已发黑，上面系着一张没填名姓的渡票。」",
+      "is_unique": false,
+      "cinnabar_vault_only": false,
+      "dismantle_yield": {
+        "ink_crystal": 4
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c3.png",
+      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_patrol_spear_pixel.png",
+      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_patrol_spear_pixel.png",
+      "pixel_grip_pivot_px": [
+        14,
+        2
+      ],
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c3.png",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_patrol_spear_pixel.png",
+      "visual_layer": "weapon",
+      "grip_pivot_px": [
+        26,
+        3
+      ],
+      "palette_id": "fine"
+    },
+    {
+      "id": "wpn_ch1_stone_greatsword",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "weapon_type": "greatsword",
+      "rarity": "spirit",
+      "name": "断碑石剑",
+      "icon_glyph": "石剑",
+      "description": "仿断碑形制打制的宽刃重剑，挥砍沉雄，削韧显著。",
+      "stats": {
+        "attack": 20,
+        "defense": 2,
+        "max_hp": 14
+      },
+      "mastery_max": 50,
+      "mastery_passive_id": "pas_ch1_xuanmo_weight",
+      "mind_cost": 1,
+      "epitaph": "「剑身原本刻着碑文，被人一凿一凿磨平了。」",
+      "is_unique": false,
+      "cinnabar_vault_only": false,
+      "dismantle_yield": {
+        "ink_crystal": 4
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_heavy_sword.png",
+      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_xuanmo_greatsword_pixel.png",
+      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_xuanmo_greatsword_pixel.png",
+      "pixel_grip_pivot_px": [
+        13,
+        7
+      ],
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_heavy_sword.png",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_xuanmo_greatsword_pixel.png",
+      "visual_layer": "weapon",
+      "grip_pivot_px": [
+        77,
+        170
+      ],
+      "palette_id": "common"
+    },
+    {
+      "id": "wpn_ch1_bell_greatsword",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "weapon_type": "greatsword",
+      "rarity": "rare",
+      "name": "裂钟重锋",
+      "icon_glyph": "钟剑",
+      "description": "熔铸断钟青铜片而成的重剑，每一击皆挟闷雷回震。",
+      "stats": {
+        "attack": 26,
+        "defense": 3,
+        "crit_damage": 0.14
+      },
+      "mastery_max": 65,
+      "mastery_passive_id": "pas_ch1_xuanmo_weight",
+      "mind_cost": 2,
+      "epitaph": "「斩下去会有半声哑钟响，连雾都跟着抖。」",
+      "is_unique": false,
+      "cinnabar_vault_only": false,
+      "dismantle_yield": {
+        "ink_crystal": 6,
+        "ink_jade_shard": 1
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_heavy_sword.png",
+      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_xuanmo_greatsword_pixel.png",
+      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_xuanmo_greatsword_pixel.png",
+      "pixel_grip_pivot_px": [
+        13,
+        7
+      ],
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_heavy_sword.png",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_xuanmo_greatsword_pixel.png",
+      "visual_layer": "weapon",
+      "grip_pivot_px": [
+        77,
+        170
+      ],
+      "palette_id": "fine"
+    },
+    {
+      "id": "wpn_ch1_bell_hammer",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "weapon_type": "hammer",
+      "rarity": "spirit",
+      "name": "铜铃铁锤",
+      "icon_glyph": "铃锤",
+      "description": "沉重浑圆的铜箍战锤，专克重甲墨壳，破盾势如破竹。",
+      "stats": {
+        "attack": 21,
+        "defense": 2,
+        "max_hp": 16
+      },
+      "mastery_max": 50,
+      "mastery_passive_id": "pas_ch1_xuanmo_weight",
+      "mind_cost": 1,
+      "epitaph": "「无面人敲钟不用槌，这柄铁锤是替他收尾的。」",
+      "is_unique": false,
+      "cinnabar_vault_only": false,
+      "dismantle_yield": {
+        "ink_crystal": 4
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c3.png",
+      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_iron_hammer_pixel.png",
+      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_iron_hammer_pixel.png",
+      "pixel_grip_pivot_px": [
+        11,
+        11
+      ],
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c3.png",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_iron_hammer_pixel.png",
+      "visual_layer": "weapon",
+      "grip_pivot_px": [
+        76,
+        73
+      ],
+      "palette_id": "fine"
+    },
+    {
+      "id": "wpn_ch1_shadow_dart",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "weapon",
+      "weapon_type": "ranged_dart",
+      "rarity": "mystic",
+      "name": "残页飞羽镖",
+      "icon_glyph": "羽镖",
+      "description": "折以禁书残页纹路的玄铁飞镖，出手无声且连发迅捷。",
+      "stats": {
+        "attack": 25,
+        "crit_chance": 0.09,
+        "attack_speed": 0.1
+      },
+      "mastery_max": 80,
+      "mastery_passive_id": "pas_ch1_cangqing_flow",
+      "mind_cost": 2,
+      "epitaph": "「每枚镖尾都裁着半行残字，凑不齐一整句。」",
+      "is_unique": false,
+      "cinnabar_vault_only": false,
+      "dismantle_yield": {
+        "ink_crystal": 9,
+        "ink_jade_shard": 2
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_dart_frost.png",
+      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_frost_dart_pixel.png",
+      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_frost_dart_pixel.png",
+      "pixel_grip_pivot_px": [
+        2,
+        10
+      ],
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_dart_frost.png",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_frost_dart_pixel.png",
+      "visual_layer": "weapon",
+      "grip_pivot_px": [
+        19,
+        121
+      ],
+      "palette_id": "mystic"
+    },
+    {
+      "id": "clk_ch1_cloud_cloak",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "cloak",
+      "rarity": "unique",
+      "name": "云纹残墨氅",
+      "icon_glyph": "云氅",
+      "description": "金线织云的绝世残墨大氅，身法轻灵，能吞纳外山劫雾。",
+      "stats": {
+        "defense": 9,
+        "max_hp": 46,
+        "move_speed": 0.06,
+        "crit_chance": 0.05
+      },
+      "mastery_max": 100,
+      "mastery_passive_id": "pas_ch1_cloud_veil",
+      "mind_cost": 2,
+      "epitaph": "「云纹只在暗处发亮，仿佛披着一卷合上的旧天。」",
+      "is_unique": true,
+      "cinnabar_vault_only": true,
+      "dismantle_yield": {
+        "ink_crystal": 14,
+        "crimson_ink_seal": 1
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_cinnabar_cloud_cloak.png",
+      "visual_layer": "cloak",
+      "palette_id": "unique",
+      "paperdoll_sheet": "res://assets/sprites/paperdoll/clk_ch1_cloud_cloak.png"
+    },
+    {
+      "id": "trk_ch1_dragon_jade_pendant",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "trinket",
+      "rarity": "unique",
+      "name": "盘龙古玉牌",
+      "icon_glyph": "龙玉",
+      "description": "朱砂绳结系的古玉盘龙牌，镇心聚墨，大幅增幅暴击与处决。",
+      "stats": {
+        "attack": 8,
+        "crit_chance": 0.08,
+        "crit_damage": 0.22,
+        "drop_rate": 0.12
+      },
+      "mastery_max": 100,
+      "mastery_passive_id": "pas_ch1_dragon_seal",
+      "mind_cost": 3,
+      "epitaph": "「背面本该刻着名讳，如今只剩一道朱砂指印。」",
+      "is_unique": true,
+      "cinnabar_vault_only": true,
+      "dismantle_yield": {
+        "ink_crystal": 14,
+        "crimson_ink_seal": 1
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_cinnabar_dragon_jade.png"
+    },
+    {
+      "id": "boot_ch1_cinnabar_greaves",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "boots",
+      "rarity": "unique",
+      "name": "玄铁朱砂胫甲",
+      "icon_glyph": "朱甲",
+      "description": "层铁护胫的绝世战靴，踏地稳如磐石，闪避与防御兼备。",
+      "stats": {
+        "defense": 10,
+        "max_hp": 42,
+        "move_speed": 0.05
+      },
+      "mastery_max": 100,
+      "mastery_passive_id": "pas_ch1_iron_stance",
+      "mind_cost": 2,
+      "epitaph": "「胫甲内侧刻着一行小字：步过禁渡，莫问来路。」",
+      "is_unique": true,
+      "cinnabar_vault_only": true,
+      "dismantle_yield": {
+        "ink_crystal": 14,
+        "crimson_ink_seal": 1
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_cinnabar_iron_greaves.png",
+      "visual_layer": "boots",
+      "palette_id": "unique",
+      "paperdoll_sheet": "res://assets/sprites/paperdoll/boot_ch1_cinnabar_greaves.png"
+    },
+    {
+      "id": "head_ch1_jade_crown",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "head",
+      "rarity": "unique",
+      "name": "裂翠玉冠",
+      "icon_glyph": "玉冠",
+      "description": "苍翠古玉雕就的裂纹束发冠，佩戴者神思清明，墨技调息更快。",
+      "stats": {
+        "attack": 6,
+        "defense": 6,
+        "cooldown_reduction": 0.12,
+        "crit_chance": 0.05
+      },
+      "mastery_max": 100,
+      "mastery_passive_id": "pas_ch1_jade_clarity",
+      "mind_cost": 2,
+      "epitaph": "「玉冠裂痕里渗出一缕青气，戴久了会听见翻书声。」",
+      "is_unique": true,
+      "cinnabar_vault_only": true,
+      "dismantle_yield": {
+        "ink_crystal": 14,
+        "crimson_ink_seal": 1
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_cinnabar_jade_crown.png",
+      "visual_layer": "head",
+      "palette_id": "unique",
+      "paperdoll_sheet": "res://assets/sprites/paperdoll/head_ch1_jade_crown.png"
+    },
+    {
+      "id": "arm_ch1_cinnabar_wraps",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "armor",
+      "rarity": "unique",
+      "name": "朱砂束腕衣",
+      "icon_glyph": "朱衣",
+      "description": "以朱砂浸染的密织战袍与束腕，刚柔并济，极增攻速与气血。",
+      "stats": {
+        "defense": 12,
+        "max_hp": 62,
+        "attack": 7,
+        "attack_speed": 0.08
+      },
+      "mastery_max": 100,
+      "mastery_passive_id": "pas_ch1_cinnabar_pulse",
+      "mind_cost": 3,
+      "epitaph": "「不是血染的红，是封缄禁书那盒朱砂倾倒留下的。」",
+      "is_unique": true,
+      "cinnabar_vault_only": true,
+      "dismantle_yield": {
+        "ink_crystal": 15,
+        "crimson_ink_seal": 1
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_cinnabar_wraps.png",
+      "visual_layer": "armor",
+      "palette_id": "unique",
+      "paperdoll_sheet": "res://assets/sprites/paperdoll/arm_ch1_cinnabar_wraps.png"
+    },
+    {
+      "id": "trk_ch1_bell_echo_charm",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "trinket",
+      "rarity": "rare",
+      "name": "断钟回声坠",
+      "icon_glyph": "钟坠",
+      "description": "断琴盲女赠予的残钟铜片，震音入骨，强化破韧与防御。",
+      "stats": {
+        "defense": 5,
+        "max_hp": 26,
+        "attack": 4
+      },
+      "mastery_max": 75,
+      "mastery_passive_id": "pas_ch1_bell_resonance",
+      "mind_cost": 2,
+      "epitaph": "「她说三声钟响之后，忘记自己名字的人会停步片刻。」",
+      "is_unique": true,
+      "cinnabar_vault_only": false,
+      "bounty_exclusive": true,
+      "dismantle_yield": {
+        "ink_crystal": 8
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_bridge_bell.png"
+    },
+    {
+      "id": "trk_ch1_ferry_lantern_jade",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "trinket",
+      "rarity": "mystic",
+      "name": "鬼渡青灯佩",
+      "icon_glyph": "灯佩",
+      "description": "苇荡幽灯凝就的冷玉佩饰，提振移速、闪避暴击与寻宝运势。",
+      "stats": {
+        "attack": 5,
+        "move_speed": 0.06,
+        "crit_chance": 0.06,
+        "drop_rate": 0.14
+      },
+      "mastery_max": 85,
+      "mastery_passive_id": "pas_ch1_ferry_light",
+      "mind_cost": 2,
+      "epitaph": "「幽灯照见的不是岸，是水下还抓着船舷的手。」",
+      "is_unique": true,
+      "cinnabar_vault_only": false,
+      "bounty_exclusive": true,
+      "dismantle_yield": {
+        "ink_crystal": 10
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_lone_lamp_shard.png"
+    },
+    {
+      "id": "trk_ch1_broken_string_pendant",
+      "chapter_id": "ch1",
+      "category": "equipment",
+      "slot": "trinket",
+      "rarity": "mystic",
+      "name": "断弦听雾玦",
+      "icon_glyph": "弦玦",
+      "description": "缠绕古琴断弦的缺口玉玦，显著缩减墨技调息并提升处决阈值。",
+      "stats": {
+        "attack": 6,
+        "cooldown_reduction": 0.1,
+        "crit_damage": 0.18
+      },
+      "mastery_max": 90,
+      "mastery_passive_id": "pas_ch1_string_echo",
+      "mind_cost": 2,
+      "epitaph": "「琴弦断在第七声，正好是《劫墨》撕掉的那一章。」",
+      "is_unique": true,
+      "cinnabar_vault_only": false,
+      "bounty_exclusive": true,
+      "dismantle_yield": {
+        "ink_crystal": 10
+      },
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_jade_ring.png"
     }
   ]
 }

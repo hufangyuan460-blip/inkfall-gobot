@@ -67,6 +67,7 @@ static func apply_skin(sprite: AnimatedSprite2D, skin_id: String) -> ShaderMater
 		_frames_cache[skin_id] = sf
 
 	sprite.sprite_frames = sf
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.centered = true
 	sprite.offset = Vector2(0.0, float(skin.get("foot_offset_y", -22.0)))
 	var sk_scale: float = float(skin.get("sprite_scale", 1.0))

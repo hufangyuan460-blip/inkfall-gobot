@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "chapter_id": "ch1",
+  "default_level": 0,
+  "tiers": [
+    {
+      "level": 0,
+      "id": "clear",
+      "name": "清明",
+      "hud_badge": "",
+      "color_hex": "#8c9a9e",
+      "enemy_hp_mult": 1.0,
+      "enemy_atk_mult": 1.0,
+      "drop_rate_bonus": 0.0,
+      "high_tier_weight_mult": 1.0,
+      "unlock_epitaph_affixes": false,
+      "gourd_heal_mult": 1.0,
+      "gourd_ink_restore": 0.0,
+      "description": "灯火清明，外山劫墨维持常态，敌势与掉落不作增减。"
+    },
+    {
+      "level": 1,
+      "id": "corrupt_1",
+      "name": "初蚀",
+      "hud_badge": "蚀度Ⅰ",
+      "color_hex": "#d49b4b",
+      "enemy_hp_mult": 1.25,
+      "enemy_atk_mult": 1.18,
+      "drop_rate_bonus": 0.18,
+      "high_tier_weight_mult": 1.25,
+      "unlock_epitaph_affixes": false,
+      "gourd_heal_mult": 0.9,
+      "gourd_ink_restore": 12.0,
+      "description": "拨亮焚灯引墨：敌血 +25% / 敌攻 +18%，掉率 +18%，饮灯油葫芦回血微降但额外回墨 12 点。"
+    },
+    {
+      "level": 2,
+      "id": "corrupt_2",
+      "name": "深蚀",
+      "hud_badge": "蚀度Ⅱ",
+      "color_hex": "#d86b3c",
+      "enemy_hp_mult": 1.55,
+      "enemy_atk_mult": 1.38,
+      "drop_rate_bonus": 0.35,
+      "high_tier_weight_mult": 1.55,
+      "unlock_epitaph_affixes": true,
+      "gourd_heal_mult": 0.8,
+      "gourd_ink_restore": 24.0,
+      "description": "劫墨入骨：敌血 +55% / 敌攻 +38%，掉率 +35% 并解锁【遗言词条】摹写池，饮葫芦回墨 24 点。"
+    },
+    {
+      "level": 3,
+      "id": "corrupt_3",
+      "name": "劫满",
+      "hud_badge": "蚀度Ⅲ",
+      "color_hex": "#d8382c",
+      "enemy_hp_mult": 1.9,
+      "enemy_atk_mult": 1.62,
+      "drop_rate_bonus": 0.55,
+      "high_tier_weight_mult": 1.9,
+      "unlock_epitaph_affixes": true,
+      "gourd_heal_mult": 0.7,
+      "gourd_ink_restore": 38.0,
+      "description": "焚灯极境：敌血 +90% / 敌攻 +62%，掉率 +55% 且全开高阶【遗言词条】池，饮葫芦回墨 38 点。"
+    }
+  ]
+}

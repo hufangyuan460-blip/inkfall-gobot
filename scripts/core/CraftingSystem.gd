@@ -14,25 +14,38 @@ func _ready() -> void:
 	_rng.randomize()
 
 
-func roll_affixes_for_item(item_id: String, chapter_id: String = "") -> Array:
+func roll_affixes_for_item(item_id: String, chapter_id: String = "", exclude_ids: Array = [], count_override: int = -1, force_epitaph: bool = false) -> Array:
 	var def: Dictionary = DataLoader.get_item(item_id)
 	if def.is_empty() or str(def.get("category", "")) != "equipment":
 		return []
 	var rarity: String = str(def.get("rarity", "common"))
 	var rules: Dictionary = DataLoader.get_affix_rules()
 	var counts: Dictionary = rules.get("count_by_rarity", {}) as Dictionary
-	var need: int = maxi(0, int(counts.get(rarity, 0)))
+	var need: int = count_override if count_override >= 0 else maxi(0, int(counts.get(rarity, 0)))
 	if need <= 0:
 		return []
 
-	var ch: String = chapter_id if not chapter_id.is_empty() else str(def.get("chapter_id", GameState.current_chapter_id))
-	var pool: Array[Dictionary] = DataLoader.get_affix_pool(ch)
-	if pool.is_empty():
-		pool = DataLoader.get_affix_pool("ch1")
-	if pool.is_empty():
+	var corr_lv: int = GameState.ink_corruption_level
+	var raw_pool: Array[Dictionary] = DataLoader.get_ch1_affix_pool(corr_lv)
+	if raw_pool.is_empty():
+		var ch: String = chapter_id if not chapter_id.is_empty() else str(def.get("chapter_id", GameState.current_chapter_id))
+		raw_pool = DataLoader.get_affix_pool(ch)
+	if raw_pool.is_empty():
 		return []
 
-	var remaining: Array[Dictionary] = pool.duplicate()
+	var remaining: Array[Dictionary] = []
+	for a in raw_pool:
+		var aid: String = str(a.get("id", ""))
+		if exclude_ids.has(aid):
+			continue
+		if force_epitaph and not bool(a.get("is_epitaph_affix", false)):
+			continue
+		remaining.append(a)
+	if remaining.is_empty():
+		for a2 in raw_pool:
+			if not exclude_ids.has(str(a2.get("id", ""))):
+				remaining.append(a2)
+
 	var rolled: Array = []
 	for _i in range(mini(need, remaining.size())):
 		var total_w: float = 0.0
@@ -48,11 +61,15 @@ func roll_affixes_for_item(item_id: String, chapter_id: String = "") -> Array:
 				break
 		var chosen: Dictionary = remaining[chosen_idx]
 		remaining.remove_at(chosen_idx)
-		rolled.append({
+		var entry: Dictionary = {
 			"id": str(chosen.get("id", "")),
 			"name": str(chosen.get("name", "")),
 			"stats": (chosen.get("stats", {}) as Dictionary).duplicate(true),
-		})
+		}
+		if bool(chosen.get("is_epitaph_affix", false)):
+			entry["is_epitaph_affix"] = true
+			entry["epitaph_note"] = str(chosen.get("epitaph_note", ""))
+		rolled.append(entry)
 	return rolled
 
 
@@ -182,3 +199,103 @@ func reforge_equipment(uid: String) -> Dictionary:
 		am.call("play_sfx", "ui_equip", 0.06)
 	item_reforged.emit(uid, new_affixes)
 	return {"ok": true, "uid": uid, "affixes": new_affixes}
+
+
+## T-040 阶段 3「残页摹写」：锁定 1 条心仪词条，仅重洗其余词条（支持高蚀度遗言词条池）
+func get_locked_reforge_cost(uid: String, locked_affix_index: int = -1) -> Dictionary:
+	var base: Dictionary = get_reforge_cost(uid)
+	if base.is_empty():
+		return {}
+	var cost: int = int(base.get("cost", 2))
+	if locked_affix_index >= 0:
+		cost += DataLoader.get_affix_lock_extra_cost()
+	base["cost"] = cost
+	base["locked_affix_index"] = locked_affix_index
+	return base
+
+
+func can_reforge_locked(uid: String, locked_affix_index: int = -1) -> Dictionary:
+	var inv: Node = get_node_or_null("/root/InventorySystem")
+	if inv == null:
+		return {"ok": false, "reason": "行囊未就绪"}
+	var inst: Dictionary = inv.call("get_equipment_instance", uid) as Dictionary
+	if inst.is_empty():
+		return {"ok": false, "reason": "装备不存在"}
+	var affixes: Array = inst.get("affixes", []) as Array
+	var info: Dictionary = get_locked_reforge_cost(uid, locked_affix_index)
+	if info.is_empty() or int(info.get("affix_count", 0)) <= 0:
+		return {"ok": false, "reason": "凡品装备无副词条可摹写"}
+	if locked_affix_index >= 0:
+		if locked_affix_index >= affixes.size():
+			return {"ok": false, "reason": "锁定词条序号无效"}
+		if affixes.size() <= 1:
+			return {"ok": false, "reason": "仅 1 条词条时不可锁定重洗，请取消锁定后重洗"}
+	var mat_id: String = str(info.get("material_id", "ink_crystal"))
+	var cost: int = int(info.get("cost", 2))
+	var owned: int = int(inv.call("get_stack_count", mat_id))
+	if owned < cost:
+		var mdef: Dictionary = DataLoader.get_item(mat_id)
+		return {"ok": false, "reason": "%s不足（需 %d，现有 %d）" % [str(mdef.get("name", mat_id)), cost, owned]}
+	return {"ok": true, "reason": "可摹写重洗", "cost_info": info}
+
+
+func reforge_equipment_locked(uid: String, locked_affix_index: int = -1) -> Dictionary:
+	if locked_affix_index < 0:
+		return reforge_equipment(uid)
+	var check: Dictionary = can_reforge_locked(uid, locked_affix_index)
+	if not bool(check.get("ok", false)):
+		return {"ok": false, "reason": str(check.get("reason", "无法摹写"))}
+	var info: Dictionary = check.get("cost_info", {}) as Dictionary
+	var inv: Node = get_node_or_null("/root/InventorySystem")
+	var mat_id: String = str(info.get("material_id", "ink_crystal"))
+	var cost: int = int(info.get("cost", 4))
+	if not bool(inv.call("remove_stack_item", mat_id, cost, true)):
+		return {"ok": false, "reason": "材料扣除失败"}
+
+	var inst: Dictionary = inv.call("get_equipment_instance", uid) as Dictionary
+	var iid: String = str(inst.get("item_id", ""))
+	var ch: String = str(inst.get("obtained_chapter", GameState.current_chapter_id))
+	var prev_affixes: Array = inst.get("affixes", []) as Array
+	var locked_entry: Dictionary = (prev_affixes[locked_affix_index] as Dictionary).duplicate(true)
+	var locked_id: String = str(locked_entry.get("id", ""))
+	var unlocked_count: int = maxi(1, prev_affixes.size() - 1)
+	var prev_unlocked_ids: Array = []
+	for idx in range(prev_affixes.size()):
+		if idx != locked_affix_index:
+			prev_unlocked_ids.append(str((prev_affixes[idx] as Dictionary).get("id", "")))
+
+	var exclude: Array = [locked_id]
+	var rolled_other: Array = roll_affixes_for_item(iid, ch, exclude, unlocked_count)
+	for _retry in range(6):
+		var same_other: bool = (rolled_other.size() == prev_unlocked_ids.size())
+		if same_other:
+			for k in range(rolled_other.size()):
+				if str((rolled_other[k] as Dictionary).get("id", "")) != str(prev_unlocked_ids[k]):
+					same_other = false
+					break
+		if not same_other:
+			break
+		rolled_other = roll_affixes_for_item(iid, ch, exclude, unlocked_count)
+
+	var final_affixes: Array = []
+	var other_ptr: int = 0
+	for i in range(prev_affixes.size()):
+		if i == locked_affix_index:
+			final_affixes.append(locked_entry)
+		elif other_ptr < rolled_other.size():
+			final_affixes.append(rolled_other[other_ptr])
+			other_ptr += 1
+
+	inv.call("set_instance_affixes", uid, final_affixes)
+	GameState.save_game()
+	var am: Node = get_node_or_null("/root/AudioManager")
+	if am != null:
+		am.call("play_sfx", "ui_equip", 0.06)
+	item_reforged.emit(uid, final_affixes)
+	return {
+		"ok": true,
+		"uid": uid,
+		"locked_affix_index": locked_affix_index,
+		"locked_affix_id": locked_id,
+		"affixes": final_affixes,
+	}

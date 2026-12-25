@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "chapter_id": "ch1",
+  "branch_polarity": {
+    "xuanmo": {
+      "yin": 2,
+      "yang": 0
+    },
+    "cangqing": {
+      "yin": 2,
+      "yang": 0
+    },
+    "hupo": {
+      "yin": 1,
+      "yang": 1
+    },
+    "feibai": {
+      "yin": 0,
+      "yang": 2
+    },
+    "zhusha": {
+      "yin": 0,
+      "yang": 2
+    }
+  },
+  "resonances": [
+    {
+      "id": "res_yin_surge",
+      "name": "阴极共鸣 · 沉渊止水",
+      "short_name": "阴极共鸣",
+      "condition": "yin_dominant",
+      "min_yin": 4,
+      "min_diff": 2,
+      "color_hex": "#5ba8a0",
+      "description": "阴脉 ≥ 4 且高于阳脉 2 点：防御 +6，墨技冷却 -10%，弹反破韧倍率 +20%。",
+      "effects": {
+        "defense": 6,
+        "cooldown_reduction": 0.1,
+        "parry_poise_bonus": 0.2
+      }
+    },
+    {
+      "id": "res_yang_surge",
+      "name": "阳极共鸣 · 朱砂破墨",
+      "short_name": "阳极共鸣",
+      "condition": "yang_dominant",
+      "min_yang": 4,
+      "min_diff": 2,
+      "color_hex": "#d84e3c",
+      "description": "阳脉 ≥ 4 且高于阴脉 2 点：攻击 +10%，暴击率 +8%，一笔绝墨伤害 +15%。",
+      "effects": {
+        "attack_pct": 0.1,
+        "crit_chance": 0.08,
+        "execute_dmg_bonus": 0.15
+      }
+    },
+    {
+      "id": "res_harmony",
+      "name": "阴阳和鸣 · 墨轮周天",
+      "short_name": "阴阳和鸣",
+      "condition": "balanced",
+      "min_yin": 3,
+      "min_yang": 3,
+      "max_diff": 2,
+      "color_hex": "#e2bd6a",
+      "description": "阴脉 ≥ 3、阳脉 ≥ 3 且极差 ≤ 2：气血上限 +12%，攻击 +6%，防御 +4，主动墨技伤害 +12%。",
+      "effects": {
+        "max_hp_pct": 0.12,
+        "attack_pct": 0.06,
+        "defense": 4,
+        "skill_dmg_bonus": 0.12
+      }
+    }
+  ],
+  "runes": [
+    {
+      "id": "rune_split_wave",
+      "chapter_id": "ch1",
+      "name": "裂浪分波",
+      "short_tag": "墨波 · 分波",
+      "target_skill_id": "skill_ink_wave",
+      "polarity": "yin",
+      "polarity_value": 2,
+      "morphology_key": "split_wave",
+      "description": "「墨波」由单道改化为前二后一三连裂浪分波，覆盖前后夹击。",
+      "params": {
+        "forward_waves": 2,
+        "backward_waves": 1,
+        "wave_dmg_mult": 0.72,
+        "offset_x": 18.0
+      }
+    },
+    {
+      "id": "rune_shadow_return",
+      "chapter_id": "ch1",
+      "name": "墨影折返",
+      "short_tag": "飞白 · 折返",
+      "target_skill_id": "skill_feibai_dash",
+      "polarity": "yang",
+      "polarity_value": 2,
+      "morphology_key": "shadow_return",
+      "description": "「飞白掠」突进末端留滞墨印并折返斩裂，延时引爆范围内敌势。",
+      "params": {
+        "detonate_delay": 0.28,
+        "detonate_radius": 78.0,
+        "detonate_dmg_mult": 0.85,
+        "poise_bonus": 22.0
+      }
+    },
+    {
+      "id": "rune_aftershock_seal",
+      "chapter_id": "ch1",
+      "name": "镇岳余震",
+      "short_tag": "镇岳 · 余震",
+      "target_skill_id": "skill_zhenyue_seal",
+      "polarity": "yin",
+      "polarity_value": 2,
+      "morphology_key": "aftershock_ring",
+      "description": "「镇岳印」重砸落地后触发二次外扩震荡圈，大范围追加伤害与破韧。",
+      "params": {
+        "aftershock_delay": 0.26,
+        "aftershock_radius": 138.0,
+        "aftershock_dmg_mult": 0.75,
+        "aftershock_poise": 36.0
+      }
+    },
+    {
+      "id": "rune_frost_ward",
+      "chapter_id": "ch1",
+      "name": "寒渊凝霜",
+      "short_tag": "引魂 · 霜环",
+      "target_skill_id": "skill_soul_ward",
+      "polarity": "yin",
+      "polarity_value": 2,
+      "morphology_key": "frost_slow_ring",
+      "description": "「引魂障」改化为大范围寒渊霜环，强力削韧并使周遭敌人移速大减。",
+      "params": {
+        "frost_radius": 152.0,
+        "slow_factor": 0.55,
+        "slow_duration": 3.2,
+        "poise_mult": 1.85,
+        "frost_dmg_mult": 0.7
+      }
+    },
+    {
+      "id": "rune_scatter_needles",
+      "chapter_id": "ch1",
+      "name": "散羽千针",
+      "short_tag": "墨波 · 千针",
+      "target_skill_id": "skill_ink_wave",
+      "polarity": "yang",
+      "polarity_value": 2,
+      "morphology_key": "fan_needles",
+      "description": "「墨波」改化为扇形五枚散射墨针齐发，中近距压制空中与成群墨怪。",
+      "params": {
+        "needle_count": 5,
+        "fan_angles_deg": [
+          -18.0,
+          -9.0,
+          0.0,
+          9.0,
+          18.0
+        ],
+        "needle_speed": 385.0,
+        "needle_dmg_mult": 0.55
+      }
+    },
+    {
+      "id": "rune_echo_verdict",
+      "chapter_id": "ch1",
+      "name": "绝墨回响",
+      "short_tag": "绝墨 · 回响",
+      "target_skill_id": "combat_echo",
+      "polarity": "yang",
+      "polarity_value": 2,
+      "morphology_key": "delayed_echo_slash",
+      "description": "完美弹反、终结斩击或施放主动墨技后，延时斩出一道追击墨弧回响。",
+      "params": {
+        "echo_delay": 0.22,
+        "echo_range": 116.0,
+        "echo_dmg_mult": 0.68,
+        "echo_poise": 20.0
+      }
+    }
+  ]
+}

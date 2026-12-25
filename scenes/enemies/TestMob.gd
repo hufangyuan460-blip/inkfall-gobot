@@ -7,6 +7,7 @@ class_name TestMob
 ## - 细韧性条 + 破韧「一笔绝墨」朱砂处决印（is_executable / receive_execution）；难度倍率在 configure() 统一结算。
 
 signal defeated(enemy_id: String, drop_item_id: String, drop_pos: Vector2)
+signal hp_updated(current_hp_val: int, max_hp_val: int, display_title: String)
 
 const GRAVITY: float = 820.0
 const DETECT_RANGE: float = 195.0
@@ -19,15 +20,31 @@ enum AiState { PATROL, CHASE, WINDUP, ATTACK, RECOVER, HURT, POISE_BROKEN, DEAD,
 @onready var attack_area: Area2D = $AttackArea
 
 var enemy_id: String = "test_mob"
+var enemy_def_id: String = ""
 var enemy_tier: String = "common"
 var archetype: String = "melee"
 var enemy_archetype: String = "sweep_servant"
 var _behavior: String = "melee"
 var is_permanent: bool = false
+var is_stage3_elite: bool = false
 var is_first_clear_kill: bool = false
 var mob_scale: float = 1.0
 var guaranteed_drops: Array = []
 var first_clear_drops: Array = []
+var mechanic_params: Dictionary = {}
+var elite_moves: Array = []
+var _elite_move_index: int = 0
+var _special_cd: float = 1.6
+var _ambush_disguised: bool = false
+var _drum_buff_timer: float = 0.0
+var _drum_buff_atk_mult: float = 1.0
+var _frost_slow_timer: float = 0.0
+var _frost_slow_factor: float = 1.0
+var _skin_native_facing: int = -1
+var _drum_ring_timer: float = 0.0
+var _drum_ring_radius: float = 96.0
+var _chain_visual_timer: float = 0.0
+var _chain_target_local: Vector2 = Vector2.ZERO
 var display_name: String = "墨瘴游魂"
 var skin_id: String = "enemy_ink_demon"
 var max_hp: int = 110
@@ -113,6 +130,10 @@ static func resolve_behavior(arch: String, enemy_arch: String) -> String:
 			return "heavy_guard"
 		"duanbei_zhishi", "elite_duanbei":
 			return "elite_duanbei"
+		"fire_thrower", "chain_pull", "kite_glider", "spear_lunge", "lantern_ambush", \
+		"armored_beetle", "scroll_wave", "drum_buffer", "oar_knockback", "page_teleporter", \
+		"elite_bell_ram", "elite_key_cleave", "elite_lantern_oar", "elite_stele_talisman":
+			return ea
 	return arch
 
 
@@ -126,43 +147,79 @@ func default_skin_for_archetype(ea: String) -> String:
 		"miasma_lantern_wraith": return "enemy_miasma_lantern_wraith"
 		"heavy_ink_guard": return "enemy_tablet_shield_guard"
 		"duanbei_zhishi": return "elite_duanbei_zhishi"
+		"fire_thrower": return "enemy_fire_puppet"
+		"chain_pull": return "enemy_chain_ferryman"
+		"kite_glider": return "enemy_kite_child"
+		"spear_lunge": return "enemy_bamboo_spear_corpse"
+		"lantern_ambush": return "enemy_lantern_mimic"
+		"armored_beetle": return "enemy_cinnabar_beetle"
+		"scroll_wave": return "enemy_weeping_scroll"
+		"drum_buffer": return "enemy_bronze_drummer"
+		"oar_knockback": return "enemy_drowned_oarsman"
+		"page_teleporter": return "enemy_forbidden_page_wraith"
+		"elite_bell_ram": return "elite_faceless_bellringer"
+		"elite_key_cleave": return "elite_well_warden"
+		"elite_lantern_oar": return "elite_marsh_helmsman"
+		"elite_stele_talisman": return "elite_stele_deacon_ex"
 	return "enemy_ink_demon"
 
 
 func configure(cfg: Dictionary, ground_y: float) -> void:
-	enemy_id = str(cfg.get("id", "test_mob"))
-	enemy_tier = str(cfg.get("tier", "common"))
-	archetype = str(cfg.get("archetype", "melee"))
-	enemy_archetype = str(cfg.get("enemy_archetype", archetype))
+	var merged: Dictionary = cfg.duplicate(true)
+	enemy_def_id = str(merged.get("enemy_def_id", ""))
+	if not enemy_def_id.is_empty():
+		var def: Dictionary = DataLoader.get_enemy_def(enemy_def_id)
+		if not def.is_empty():
+			for dk in def.keys():
+				if not merged.has(dk):
+					merged[dk] = def[dk]
+	enemy_id = str(merged.get("id", "test_mob"))
+	enemy_tier = str(merged.get("tier", "common"))
+	is_stage3_elite = bool(merged.get("is_elite", false))
+	if is_stage3_elite:
+		enemy_tier = "elite"
+	archetype = str(merged.get("archetype", "melee"))
+	enemy_archetype = str(merged.get("behavior_archetype", merged.get("enemy_archetype", archetype)))
 	_behavior = resolve_behavior(archetype, enemy_archetype)
-	is_permanent = bool(cfg.get("permanent", false))
+	is_permanent = bool(merged.get("permanent", merged.get("persist_defeat", false)))
 	is_first_clear_kill = is_permanent and not GameState.is_permanent_enemy_defeated(enemy_id)
-	mob_scale = clampf(float(cfg.get("scale", 1.0)), 0.8, 1.8)
-	guaranteed_drops = (cfg.get("guaranteed_drops", []) as Array).duplicate()
-	first_clear_drops = (cfg.get("first_clear_drops", []) as Array).duplicate()
-	display_name = str(cfg.get("name", "墨瘴游魂"))
-	skin_id = str(cfg.get("skin_id", ""))
+	mob_scale = clampf(float(merged.get("scale", 1.0)), 0.8, 1.8)
+	guaranteed_drops = (merged.get("guaranteed_drops", []) as Array).duplicate()
+	first_clear_drops = (merged.get("first_clear_drops", []) as Array).duplicate()
+	mechanic_params = (merged.get("mechanic_params", {}) as Dictionary).duplicate(true)
+	elite_moves = (merged.get("moves", []) as Array).duplicate()
+	_elite_move_index = 0
+	_special_cd = 1.4
+	_ambush_disguised = (_behavior == "lantern_ambush" and bool(mechanic_params.get("disguised_on_spawn", true)))
+	_drum_buff_timer = 0.0
+	_drum_buff_atk_mult = 1.0
+	_frost_slow_timer = 0.0
+	_frost_slow_factor = 1.0
+	display_name = str(merged.get("name", "墨瘴游魂"))
+	skin_id = str(merged.get("skin_id", ""))
 	if skin_id.is_empty() or DataLoader.get_skin(skin_id).is_empty():
 		skin_id = default_skin_for_archetype(enemy_archetype)
+	var sk_def: Dictionary = DataLoader.get_skin(skin_id)
+	_skin_native_facing = int(sk_def.get("native_facing", -1))
 
-	# 难度四档统一结算（normal 全 1.0）
-	var hp_mult: float = GameState.get_difficulty_mult("enemy_hp_mult", 1.0)
-	var atk_mult: float = GameState.get_difficulty_mult("enemy_attack_mult", 1.0)
+	# 难度四档 + 劫墨蚀度统一结算（normal 且蚀度 0 全 1.0）
+	var hp_mult: float = GameState.get_difficulty_mult("enemy_hp_mult", 1.0) * GameState.get_corruption_enemy_hp_mult()
+	var atk_mult: float = GameState.get_difficulty_mult("enemy_attack_mult", 1.0) * GameState.get_corruption_enemy_atk_mult()
 	var poise_mult: float = GameState.get_difficulty_mult("poise_mult", 1.0)
 	_attack_speed_mult = clampf(GameState.get_difficulty_mult("attack_speed_mult", 1.0), 0.5, 1.6)
-	max_hp = maxi(20, int(round(float(cfg.get("max_hp", 110)) * hp_mult)))
+	max_hp = maxi(20, int(round(float(merged.get("max_hp", 110)) * hp_mult)))
 	current_hp = max_hp
-	max_poise = maxf(20.0, float(cfg.get("max_poise", 100.0 if enemy_tier == "elite" else 65.0)) * poise_mult)
+	max_poise = maxf(20.0, float(merged.get("max_poise", 100.0 if enemy_tier == "elite" else 65.0)) * poise_mult)
 	current_poise = max_poise
-	attack_damage = maxi(4, int(round(float(cfg.get("attack_damage", 16)) * atk_mult)))
-	xp_reward = maxi(10, int(cfg.get("xp_reward", 120 if enemy_tier == "elite" else 42)))
-	patrol_range = float(cfg.get("patrol_range", 70.0))
-	drop_item_id = str(cfg.get("drop_item_id", "ink_jade_shard"))
-	_shield_intact = (_behavior == "shield_guard")
-	_spawn_x = float(cfg.get("x", 320.0))
-	var spawn_y: float = float(cfg.get("y", ground_y))
+	attack_damage = maxi(4, int(round(float(merged.get("attack_damage", 16)) * atk_mult)))
+	xp_reward = maxi(10, int(merged.get("xp_reward", 120 if enemy_tier == "elite" else 42)))
+	patrol_range = float(merged.get("patrol_range", 70.0))
+	drop_item_id = str(merged.get("drop_item_id", "ink_jade_shard"))
+	_shield_intact = (_behavior == "shield_guard" or _behavior == "armored_beetle")
+	_spawn_x = float(merged.get("x", 320.0))
+	var spawn_y: float = float(merged.get("y", ground_y))
 	global_position = Vector2(_spawn_x, spawn_y)
-	_is_floating = (_behavior == "wraith")
+	_is_floating = (_behavior in ["wraith", "kite_glider", "scroll_wave", "page_teleporter"])
 	posture_regen_delay_max = GameState.get_posture_regen_delay()
 	posture_regen_delay = posture_regen_delay_max
 	_poise_regen_delay = posture_regen_delay
@@ -238,7 +295,10 @@ func _build_ink_demon_trail() -> void:
 
 func _set_facing(dir: int) -> void:
 	_facing = 1 if dir >= 0 else -1
-	sprite.flip_h = (_facing > 0)
+	if _skin_native_facing > 0:
+		sprite.flip_h = (_facing < 0)
+	else:
+		sprite.flip_h = (_facing > 0)
 	if attack_area != null:
 		attack_area.position = Vector2(float(_facing) * clampf(_visual_height * 0.40, 18.0, 38.0), -_visual_height * 0.40)
 
@@ -272,7 +332,27 @@ func break_shield() -> void:
 
 
 func _is_elite_boss() -> bool:
-	return _behavior == "elite_duanbei"
+	return _behavior == "elite_duanbei" or is_stage3_elite or _behavior in ["elite_bell_ram", "elite_key_cleave", "elite_lantern_oar", "elite_stele_talisman"]
+
+
+func apply_drum_buff(mult: float = 1.25, duration: float = 5.0) -> void:
+	_drum_buff_atk_mult = maxf(_drum_buff_atk_mult, mult)
+	_drum_buff_timer = maxf(_drum_buff_timer, duration)
+
+
+func apply_frost_slow(factor: float = 0.55, duration: float = 3.0) -> void:
+	_frost_slow_factor = clampf(factor, 0.25, 1.0)
+	_frost_slow_timer = maxf(_frost_slow_timer, duration)
+	if sprite != null:
+		sprite.modulate = Color(0.72, 0.90, 1.0, 1.0)
+
+
+func is_frost_slowed() -> bool:
+	return _frost_slow_timer > 0.0
+
+
+func get_behavior_archetype() -> String:
+	return _behavior
 
 
 func _play_mob_audio(kind: String) -> void:
@@ -500,6 +580,22 @@ func _physics_process(delta: float) -> void:
 		_weapon_cd = maxf(0.0, _weapon_cd - delta)
 	if _afterimage_cd > 0.0:
 		_afterimage_cd = maxf(0.0, _afterimage_cd - delta)
+	if _special_cd > 0.0:
+		_special_cd = maxf(0.0, _special_cd - delta)
+	if _drum_buff_timer > 0.0:
+		_drum_buff_timer = maxf(0.0, _drum_buff_timer - delta)
+		if _drum_buff_timer <= 0.0:
+			_drum_buff_atk_mult = 1.0
+	if _frost_slow_timer > 0.0:
+		_frost_slow_timer = maxf(0.0, _frost_slow_timer - delta)
+		if _frost_slow_timer <= 0.0:
+			_frost_slow_factor = 1.0
+			if sprite != null and _flash_timer <= 0.0:
+				sprite.modulate = Color.WHITE
+	if _drum_ring_timer > 0.0:
+		_drum_ring_timer = maxf(0.0, _drum_ring_timer - delta)
+	if _chain_visual_timer > 0.0:
+		_chain_visual_timer = maxf(0.0, _chain_visual_timer - delta)
 	if _flash_timer > 0.0:
 		_flash_timer = maxf(0.0, _flash_timer - delta)
 		if _flash_timer <= 0.0:
@@ -545,46 +641,92 @@ func _physics_process(delta: float) -> void:
 		dy = player.global_position.y - global_position.y
 		dir_to_player = 1 if player.global_position.x >= global_position.x else -1
 
-	var detect_range: float = RANGED_DETECT_RANGE if _behavior == "ranged" else (170.0 if _behavior == "heavy_guard" else DETECT_RANGE)
+	var detect_range: float = RANGED_DETECT_RANGE if _behavior in ["ranged", "kite_glider", "scroll_wave", "page_teleporter"] else (170.0 if _behavior == "heavy_guard" else DETECT_RANGE)
 	var attack_range: float = 46.0
-	if _behavior == "heavy_guard":
-		attack_range = 62.0
-	elif _behavior == "elite_duanbei":
-		attack_range = 56.0
-	var patrol_spd: float = 22.0 if _behavior == "heavy_guard" else (30.0 if _behavior == "wraith" else 44.0)
-	var chase_spd: float = 56.0 if _behavior == "heavy_guard" else (74.0 if _behavior == "elite_duanbei" else (92.0 if _behavior == "eave_shadow" else (62.0 if _behavior == "wraith" else 84.0)))
+	if _behavior in ["heavy_guard", "oar_knockback"]:
+		attack_range = float(mechanic_params.get("sweep_reach", 68.0))
+	elif _behavior == "spear_lunge":
+		attack_range = float(mechanic_params.get("reach_px", 86.0))
+	elif _behavior == "elite_duanbei" or _is_elite_boss():
+		attack_range = 66.0
+	var slow_m: float = _frost_slow_factor if _frost_slow_timer > 0.0 else 1.0
+	var patrol_spd: float = (22.0 if _behavior == "heavy_guard" else (30.0 if _is_floating else 44.0)) * slow_m
+	var chase_spd: float = (56.0 if _behavior == "heavy_guard" else (78.0 if _is_elite_boss() else (94.0 if _behavior in ["eave_shadow", "spear_lunge", "armored_beetle"] else (64.0 if _is_floating else 84.0)))) * slow_m
 
 	match _state:
 		AiState.PATROL:
-			_move_speed_cur = patrol_spd
-			velocity.x = float(_facing) * patrol_spd * (0.65 if _behavior == "ranged" else 1.0)
-			if _is_floating:
-				velocity.y = 0.0
-			if not _is_floating and is_on_wall():
-				_set_facing(-_facing)
-			elif global_position.x <= _spawn_x - patrol_range:
-				_set_facing(1)
-			elif global_position.x >= _spawn_x + patrol_range:
-				_set_facing(-1)
-			_play_anim("run")
-			if dist_x <= detect_range and absf(dy) <= 145.0:
-				_alerted = true
-				_state = AiState.CHASE
-				GameState.request_prologue_guide("attack", "遇敌！{gc:light_attack} 挥剑斩击 · 破敌势", 2.8)
+			if _ambush_disguised:
+				velocity.x = 0.0
+				_play_anim("idle")
+				var amb_r: float = float(mechanic_params.get("ambush_range", 108.0))
+				if dist_x <= amb_r and absf(dy) <= 95.0:
+					_ambush_disguised = false
+					_alerted = true
+					_set_facing(dir_to_player)
+					velocity.x = float(dir_to_player) * float(mechanic_params.get("ambush_lunge_vx", 240.0))
+					state_force_windup(0.0)
+			else:
+				_move_speed_cur = patrol_spd
+				velocity.x = float(_facing) * patrol_spd * (0.65 if _behavior == "ranged" else 1.0)
+				if _is_floating:
+					velocity.y = 0.0
+				if not _is_floating and is_on_wall():
+					_set_facing(-_facing)
+				elif global_position.x <= _spawn_x - patrol_range:
+					_set_facing(1)
+				elif global_position.x >= _spawn_x + patrol_range:
+					_set_facing(-1)
+				_play_anim("run")
+				if dist_x <= detect_range and absf(dy) <= 145.0:
+					_alerted = true
+					_state = AiState.CHASE
+					GameState.request_prologue_guide("attack", "遇敌！{gc:light_attack} 挥剑斩击 · 破敌势", 2.8)
 
 		AiState.CHASE:
 			_set_facing(dir_to_player)
-			# 瘴灯游魂：浮空漂移 + 追踪墨火
-			if _behavior == "wraith":
+			# 瘴灯游魂 / 纸鸢道童 / 哭卷墨魂 / 禁书残页怨灵：浮空机制 AI
+			if _behavior in ["wraith", "kite_glider", "scroll_wave", "page_teleporter"]:
 				_move_speed_cur = chase_spd
-				velocity.x = float(_facing) * chase_spd if dist_x > 96.0 else move_toward(velocity.x, 0.0, 260.0 * delta)
-				velocity.y = clampf(dy * 1.6, -24.0, 24.0)
-				if _weapon_cd <= 0.0 and absf(dy) <= 140.0:
-					_weapon_cd = _scaled_time(2.1)
-					_fire_wraith_fire()
+				var ideal_dist: float = 128.0 if _behavior == "kite_glider" else (112.0 if _behavior == "page_teleporter" else 96.0)
+				velocity.x = float(_facing) * chase_spd if dist_x > ideal_dist else move_toward(velocity.x, 0.0, 260.0 * delta)
+				var hover_off: float = float(mechanic_params.get("hover_height", 36.0))
+				var target_y: float = (player.global_position.y - hover_off) if player != null else 170.0
+				velocity.y = clampf((target_y - global_position.y) * 2.2, -36.0, 36.0)
+				if _behavior == "page_teleporter" and _special_cd <= 0.0 and player != null and dist_x < 240.0:
+					_special_cd = _scaled_time(float(mechanic_params.get("blink_cooldown", 3.6)))
+					_spawn_afterimage(0.55, Color(0.18, 0.22, 0.28, 1.0))
+					var off_x: float = float(mechanic_params.get("blink_offset_x", 112.0)) * (-float(dir_to_player))
+					global_position.x = clampf(player.global_position.x + off_x, 40.0, 2320.0)
+					_set_facing(1 if player.global_position.x >= global_position.x else -1)
+					_fire_page_volley()
+				elif _weapon_cd <= 0.0 and absf(dy) <= 165.0:
+					_weapon_cd = _scaled_time(2.0 if _behavior == "kite_glider" else 2.2)
+					if _behavior == "kite_glider":
+						_fire_kite_darts()
+					elif _behavior == "scroll_wave":
+						_fire_scroll_waves()
+					elif _behavior == "page_teleporter":
+						_fire_page_volley()
+					else:
+						_fire_wraith_fire()
 				_play_anim("run")
 				if dist_x > detect_range * 1.6:
 					_state = AiState.PATROL
+			elif _behavior == "fire_thrower" and _special_cd <= 0.0 and dist_x > 74.0 and dist_x <= float(mechanic_params.get("throw_range", 230.0)) and absf(dy) <= 110.0:
+				_special_cd = _scaled_time(2.4)
+				_fire_ember_arc()
+				_play_anim("attack1", true)
+			elif _behavior == "chain_pull" and _special_cd <= 0.0 and dist_x > 72.0 and dist_x <= float(mechanic_params.get("pull_range", 205.0)) and absf(dy) <= 85.0:
+				_special_cd = _scaled_time(float(mechanic_params.get("chain_cd", 3.4)))
+				_execute_chain_pull(player)
+				state_force_windup(0.05)
+			elif _behavior == "drum_buffer" and _special_cd <= 0.0 and dist_x <= 230.0:
+				_special_cd = _scaled_time(float(mechanic_params.get("drum_cd", 4.2)))
+				_execute_drum_pulse(player)
+				_play_anim("attack1", true)
+			elif _is_elite_boss() and _behavior != "elite_duanbei" and _special_cd <= 0.0 and dist_x <= 240.0 and absf(dy) <= 120.0:
+				_special_cd = _scaled_time(3.0)
+				_execute_stage3_elite_special(player)
 			elif _behavior == "ranged":
 				velocity.x = move_toward(velocity.x, 0.0, 420.0 * delta)
 				if dist_x <= RANGED_DETECT_RANGE and absf(dy) <= 88.0:
@@ -658,10 +800,14 @@ func _physics_process(delta: float) -> void:
 					var lunge: float = 52.0
 					if _behavior == "heavy_guard":
 						lunge = 42.0
+					elif _behavior == "spear_lunge":
+						lunge = float(mechanic_params.get("lunge_speed", 240.0)) * 0.72
+					elif _behavior == "armored_beetle":
+						lunge = float(mechanic_params.get("charge_speed", 230.0)) * 0.72
 					elif _is_red_glint_windup:
 						lunge = 136.0
-					elif _behavior == "elite_duanbei":
-						lunge = 168.0
+					elif _is_elite_boss():
+						lunge = 175.0
 					velocity.x = float(_facing) * lunge
 					if _is_elite_boss():
 						_last_boss_audio_slot = "sweep"
@@ -681,12 +827,14 @@ func _physics_process(delta: float) -> void:
 			if not _attack_dealt and _state_timer <= 0.24 and _state_timer >= 0.06:
 				for body in attack_area.get_overlapping_bodies():
 					if body.is_in_group("player") and body.has_method("take_hit"):
-						var dmg: int = int(round(float(attack_damage) * (1.35 if _is_red_glint_windup else 1.0)))
+						var dmg: int = int(round(float(attack_damage) * _drum_buff_atk_mult * (1.35 if _is_red_glint_windup else 1.0)))
 						if _behavior == "heavy_guard":
 							dmg = int(round(float(dmg) * 1.15))
-						if _behavior == "elite_duanbei":
+						if _is_elite_boss():
 							dmg = int(round(float(dmg) * 1.2))
-						body.call("take_hit", dmg, global_position.x, self, _is_red_glint_windup or _behavior == "elite_duanbei")
+						body.call("take_hit", dmg, global_position.x, self, _is_red_glint_windup or _is_elite_boss())
+						if _behavior in ["oar_knockback", "elite_lantern_oar"] and body.has_method("apply_knockback"):
+							body.call("apply_knockback", global_position.x, float(mechanic_params.get("knockback_x", 280.0)) * 0.65)
 						_attack_dealt = true
 						break
 			if _state_timer <= 0.0:
@@ -750,7 +898,7 @@ func _physics_process(delta: float) -> void:
 func state_force_windup(extra_delay: float = 0.0) -> void:
 	_set_facing(1 if (_find_player() != null and _find_player().global_position.x >= global_position.x) else -1)
 	_state = AiState.WINDUP
-	_is_red_glint_windup = _behavior in ["red_glint_blade", "elite_duanbei"]
+	_is_red_glint_windup = _behavior in ["red_glint_blade", "elite_duanbei", "spear_lunge", "elite_bell_ram", "elite_key_cleave", "elite_lantern_oar", "elite_stele_talisman"]
 	var windup: float = 0.46 if _is_red_glint_windup else 0.28
 	if _behavior == "heavy_guard":
 		windup = 0.64
@@ -792,6 +940,127 @@ func _fire_wraith_fire() -> void:
 	var bolt: EnemyProjectile = EnemyProjectile.new()
 	bolt.setup_homing(global_position + Vector2(float(dir) * 12.0, -28.0), dir, attack_damage, self, "wraith_fire", 132.0)
 	parent_node.add_child(bolt)
+
+
+func _fire_ember_arc() -> void:
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return
+	AudioManager.play_sfx("swing_charge", 0.08, -2.5)
+	var spd: float = float(mechanic_params.get("ember_speed", 220.0))
+	var vy: float = float(mechanic_params.get("ember_arc_vy", -155.0))
+	var bolt: EnemyProjectile = EnemyProjectile.new()
+	bolt.setup_arc(global_position + Vector2(float(_facing) * 14.0, -34.0), float(_facing) * spd, vy, 420.0, attack_damage, self, "ember")
+	parent_node.add_child(bolt)
+
+
+func _fire_kite_darts() -> void:
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return
+	AudioManager.play_sfx("swing_light", 0.08, -2.5)
+	var cnt: int = maxi(1, int(mechanic_params.get("dart_count", 3)))
+	var spd: float = float(mechanic_params.get("dart_speed", 250.0))
+	var spread: float = float(mechanic_params.get("dart_spread_deg", 14.0))
+	for i in range(cnt):
+		var ang: float = 16.0 + (float(i) - float(cnt - 1) * 0.5) * spread
+		var bolt: EnemyProjectile = EnemyProjectile.new()
+		bolt.setup_angled(global_position + Vector2(float(_facing) * 12.0, -18.0), _facing, ang, spd, maxi(6, int(round(float(attack_damage) * 0.72))), self, "bolt")
+		parent_node.add_child(bolt)
+
+
+func _fire_scroll_waves() -> void:
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return
+	AudioManager.play_sfx("swing_charge", 0.08, -2.0)
+	var spd: float = float(mechanic_params.get("wave_speed", 215.0))
+	for ang in [-7.0, 7.0]:
+		var bolt: EnemyProjectile = EnemyProjectile.new()
+		bolt.setup_angled(global_position + Vector2(float(_facing) * 14.0, -24.0), _facing, ang, spd, attack_damage, self, "ink_wave")
+		parent_node.add_child(bolt)
+
+
+func _fire_page_volley() -> void:
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return
+	AudioManager.play_sfx("dash_whoosh", 0.08, -2.0)
+	var spd: float = float(mechanic_params.get("page_speed", 240.0))
+	for ang in [-12.0, 0.0, 12.0]:
+		var bolt: EnemyProjectile = EnemyProjectile.new()
+		bolt.setup_angled(global_position + Vector2(float(_facing) * 14.0, -24.0), _facing, ang, spd, maxi(6, int(round(float(attack_damage) * 0.78))), self, "page")
+		parent_node.add_child(bolt)
+
+
+func _execute_chain_pull(player: Node2D) -> void:
+	if player == null:
+		return
+	_chain_visual_timer = 0.28
+	_chain_target_local = to_local(player.global_position + Vector2(0.0, -24.0))
+	AudioManager.play_sfx("hit_crit_metal", 0.08, -2.5)
+	if player is CharacterBody2D:
+		var pull_dir: float = signf(global_position.x - player.global_position.x)
+		var pull_str: float = float(mechanic_params.get("pull_strength", 230.0))
+		(player as CharacterBody2D).velocity.x = pull_dir * pull_str
+	queue_redraw()
+
+
+func _execute_drum_pulse(player: Node2D) -> void:
+	var buff_r: float = float(mechanic_params.get("buff_radius", 240.0))
+	var shock_r: float = float(mechanic_params.get("shockwave_radius", 96.0))
+	_drum_ring_radius = shock_r
+	_drum_ring_timer = 0.45
+	AudioManager.play_sfx("level_up_gong", 0.08, -3.5)
+	GameState.trigger_screen_shake(3.0, Vector2(0.0, -1.0))
+	for en in get_tree().get_nodes_in_group("enemies"):
+		if en == self or not (en is Node2D):
+			continue
+		if (en as Node2D).global_position.distance_to(global_position) <= buff_r and en.has_method("apply_drum_buff"):
+			en.call("apply_drum_buff", float(mechanic_params.get("buff_atk_mult", 1.25)), float(mechanic_params.get("buff_duration", 5.0)))
+	if player != null and player.global_position.distance_to(global_position) <= shock_r and player.has_method("take_hit"):
+		player.call("take_hit", maxi(6, int(round(float(attack_damage) * 0.75))), global_position.x, self, false)
+	queue_redraw()
+
+
+func _execute_stage3_elite_special(player: Node2D) -> void:
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return
+	var move_name: String = str(elite_moves[_elite_move_index % maxi(1, elite_moves.size())]) if not elite_moves.is_empty() else ""
+	_elite_move_index += 1
+	match _behavior:
+		"elite_bell_ram":
+			if move_name == "bell_shockwave":
+				_execute_drum_pulse(player)
+			else:
+				velocity.x = float(_facing) * float(mechanic_params.get("ram_speed", 270.0))
+				state_force_windup(0.0)
+		"elite_key_cleave":
+			if move_name == "ink_snare_wave":
+				_fire_scroll_waves()
+			else:
+				state_force_windup(0.0)
+		"elite_lantern_oar":
+			if move_name == "ghost_lantern_volley":
+				AudioManager.play_sfx("swing_charge", 0.08, -2.0)
+				for ang in [-14.0, 0.0, 14.0]:
+					var orb: EnemyProjectile = EnemyProjectile.new()
+					orb.setup_angled(global_position + Vector2(float(_facing) * 18.0, -32.0), _facing, ang, float(mechanic_params.get("orb_speed", 230.0)), attack_damage, self, "ghost_orb")
+					parent_node.add_child(orb)
+			else:
+				velocity.x = float(_facing) * 210.0
+				state_force_windup(0.0)
+		"elite_stele_talisman":
+			if move_name == "talisman_barrage":
+				AudioManager.play_sfx("swing_charge", 0.08, -2.0)
+				for ang in [-18.0, -6.0, 6.0, 18.0]:
+					var tal: EnemyProjectile = EnemyProjectile.new()
+					tal.setup_angled(global_position + Vector2(float(_facing) * 18.0, -36.0), _facing, ang, 245.0, attack_damage, self, "talisman")
+					parent_node.add_child(tal)
+			else:
+				_execute_drum_pulse(player)
+				state_force_windup(0.0)
 
 
 func _update_procedural_pose(delta: float) -> void:
@@ -958,10 +1227,14 @@ func take_hit(damage: int, knockback: Vector2, is_crit: bool, hit_dir: int) -> b
 		return false
 	var effective_dmg: int = damage
 	var hit_from_front: bool = (hit_dir == -_facing)
+	if _ambush_disguised:
+		_ambush_disguised = false
 	if _shield_intact and hit_from_front and not is_crit:
-		effective_dmg = maxi(2, int(round(float(damage) * 0.45)))
+		var mult_cap: float = float(mechanic_params.get("carapace_dmg_mult", 0.45)) if _behavior == "armored_beetle" else 0.45
+		effective_dmg = maxi(2, int(round(float(damage) * mult_cap)))
 		AudioManager.play_sfx("hit_crit_metal", 0.08, -3.5)
 	current_hp = maxi(0, current_hp - effective_dmg)
+	hp_updated.emit(current_hp, max_hp, display_name)
 	_alerted = true
 	_reset_posture_regen_delay()
 	_set_facing(-hit_dir)
@@ -1002,6 +1275,20 @@ func _die() -> void:
 		GameState.mark_permanent_enemy_defeated(enemy_id)
 	else:
 		GameState.mark_enemy_defeated(enemy_id)
+	# T-040 阶段 3：引火墨俑亡语燃爆 + 断琴盲女悬赏事件推送
+	if _behavior == "fire_thrower":
+		var p_burst: Node2D = _find_player()
+		var br: float = float(mechanic_params.get("death_burst_radius", 72.0))
+		if p_burst != null and p_burst.global_position.distance_to(global_position) <= br and p_burst.has_method("take_hit"):
+			p_burst.call("take_hit", int(mechanic_params.get("death_burst_damage", 12)), global_position.x, self, false)
+	if not enemy_def_id.is_empty():
+		var ed: Dictionary = DataLoader.get_enemy_def(enemy_def_id)
+		if not ed.is_empty():
+			if bool(ed.get("is_elite", false)):
+				GameState.report_bounty_event("kill_enemy:%s" % enemy_def_id, 1)
+			else:
+				GameState.report_bounty_event("kill_ch1_new_mob", 1)
+	hp_updated.emit(0, max_hp, display_name)
 	GameState.add_xp(xp_reward * (2 if was_executed else 1))
 	GameState.add_ink_intent(14.0 if not was_executed else 28.0)
 	defeated.emit(enemy_id, drop_item_id, global_position + Vector2(0.0, -18.0))
@@ -1049,6 +1336,11 @@ func _draw() -> void:
 		draw_line(sc_pos + Vector2(-4.5, 0), sc_pos + Vector2(4.5, 0), Color(0.98, 0.94, 0.86, 0.96), 1.6)
 		draw_line(sc_pos + Vector2(0, -4.5), sc_pos + Vector2(0, 4.5), Color(0.98, 0.94, 0.86, 0.96), 1.6)
 
+	if _drum_ring_timer > 0.0:
+		var prog: float = 1.0 - clampf(_drum_ring_timer / 0.45, 0.0, 1.0)
+		draw_arc(Vector2(0.0, -24.0), lerpf(16.0, _drum_ring_radius, prog), 0.0, TAU, 28, Color(0.92, 0.48, 0.22, 0.85 * (1.0 - prog)), 2.6)
+	if _chain_visual_timer > 0.0:
+		draw_line(Vector2(0.0, -24.0), _chain_target_local, Color(0.56, 0.62, 0.66, 0.92), 2.4)
 	# 血条 + 细韧性条（按统一像素化后实际身高定位）
 	if current_hp < max_hp or current_poise < max_poise or _alerted or enemy_tier == "elite":
 		var bar_w: float = 42.0 if enemy_tier == "elite" else 30.0

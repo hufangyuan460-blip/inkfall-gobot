@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "title": "墨劫",
   "subtitle": "一剑入墨渊，残灯照归途",
   "chapters": [
@@ -23,8 +23,17 @@
       "rooms": [
         "camp_temple",
         "ch1_01",
+        "ch1_05_broken_bell_corridor",
+        "ch1_06_stone_stele_terrace",
         "ch1_02",
+        "ch1_07_sword_grave",
+        "ch1_08_dry_well_cavern",
+        "ch1_09_well_sluice_chamber",
         "ch1_03",
+        "ch1_10_sunken_reed_marsh",
+        "ch1_11_ghost_ferry_shoal",
+        "ch1_12_bridge_outpost",
+        "ch1_13_ink_vault_sanctum",
         "ch1_04"
       ]
     },
@@ -137,6 +146,27 @@
       ]
     },
     {
+      "room_id": "ch1_05_broken_bell_corridor",
+      "trigger": "on_enter",
+      "lines": [
+        "悬崖旧廊风过裂钟，三声残响，各有轻重。"
+      ]
+    },
+    {
+      "room_id": "ch1_05_broken_bell_corridor",
+      "trigger": "ch1_05_bell_clue",
+      "lines": [
+        "廊柱旧刻：先沉雷，再清磬，终以中韵收魂（大→小→中）。"
+      ]
+    },
+    {
+      "room_id": "ch1_06_stone_stele_terrace",
+      "trigger": "on_enter",
+      "lines": [
+        "观云台上残碑林立，碑面刻痕像是被重刃逐行刮去。"
+      ]
+    },
+    {
       "room_id": "ch1_02",
       "trigger": "on_enter",
       "lines": [
@@ -151,10 +181,73 @@
       ]
     },
     {
+      "room_id": "ch1_07_sword_grave",
+      "trigger": "on_enter",
+      "lines": [
+        "千柄残铁倒插竹丘，剑锋尽指山门方向。"
+      ]
+    },
+    {
+      "room_id": "ch1_08_dry_well_cavern",
+      "trigger": "on_enter",
+      "lines": [
+        "枯井之下并非净水，黑墨沿渠垂落，水闸久锈未启。"
+      ]
+    },
+    {
+      "room_id": "ch1_09_well_sluice_chamber",
+      "trigger": "on_enter",
+      "lines": [
+        "墨潮退尽，井底石阶露出旧日封库暗纹。"
+      ]
+    },
+    {
       "room_id": "ch1_03",
       "trigger": "on_enter",
       "lines": [
         "雾溪无水声，只有渡口旧钟在数过客。"
+      ]
+    },
+    {
+      "room_id": "ch1_10_sunken_reed_marsh",
+      "trigger": "on_enter",
+      "lines": [
+        "沉舟斜搁芦苇深处，幽青渡灯明灭如眼。"
+      ]
+    },
+    {
+      "room_id": "ch1_11_ghost_ferry_shoal",
+      "trigger": "on_enter",
+      "lines": [
+        "浅滩尽头系着半截空缆，似曾候过一场未归之渡。"
+      ]
+    },
+    {
+      "room_id": "ch1_11_ghost_ferry_shoal",
+      "trigger": "ch1_11_ferry_notice",
+      "lines": [
+        "渡口旧牌：夜潮起时，舟灯三明，唯持灯者可赴试渡。"
+      ]
+    },
+    {
+      "room_id": "ch1_12_bridge_outpost",
+      "trigger": "on_enter",
+      "lines": [
+        "断桥前哨残旗垂墨，侧壁旧砖隐约透出暗窟冷风。"
+      ]
+    },
+    {
+      "room_id": "ch1_13_ink_vault_sanctum",
+      "trigger": "on_enter",
+      "lines": [
+        "石墙之后别有秘窟，墨香未散，似有人匆匆封匣而去。"
+      ]
+    },
+    {
+      "room_id": "ch1_13_ink_vault_sanctum",
+      "trigger": "ch1_13_sanctum_tablet",
+      "lines": [
+        "秘窟残铭：断桥非拒外客，乃锁纸外之墨——守桥者知其半，未敢言其全。"
       ]
     },
     {

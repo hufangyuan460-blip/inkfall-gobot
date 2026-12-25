@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "chapter_id": "ch1",
+  "npc_id": "npc_blind_musician",
+  "bounties": [
+    {
+      "id": "bounty_ch1_new_mobs",
+      "chapter_id": "ch1",
+      "title": "清道除瘴",
+      "description": "外山新生的墨怪四处游荡，击破 6 名第一章新机制墨怪。",
+      "event_key": "kill_ch1_new_mob",
+      "target_count": 6,
+      "reward_item_id": "ink_crystal",
+      "reward_item_qty": 5,
+      "reward_rune_id": "rune_split_wave",
+      "reward_label": "符文「裂浪分波」 + 残墨晶 ×5"
+    },
+    {
+      "id": "bounty_ch1_bell_puzzle",
+      "chapter_id": "ch1",
+      "title": "断廊听钟",
+      "description": "前往断钟残廊，依小、中、大之序叩响三口裂钟，让残音落定。",
+      "event_key": "bell_puzzle_solved",
+      "target_count": 1,
+      "reward_item_id": "trk_ch1_bell_echo_charm",
+      "reward_item_qty": 1,
+      "reward_rune_id": "rune_shadow_return",
+      "reward_label": "唯一饰品「断钟回声坠」 + 符文「墨影折返」"
+    },
+    {
+      "id": "bounty_ch1_faceless_bellringer",
+      "chapter_id": "ch1",
+      "title": "折钟无面",
+      "description": "断钟残廊深处徘徊着无面敲钟人，讨伐此隐藏精英以息钟煞。",
+      "event_key": "kill_enemy:elite_faceless_bellringer",
+      "target_count": 1,
+      "reward_item_id": "key_seal_shard",
+      "reward_item_qty": 1,
+      "reward_rune_id": "rune_aftershock_seal",
+      "reward_label": "符文「镇岳余震」 + 赤印钥碎片 ×1"
+    },
+    {
+      "id": "bounty_ch1_well_warden",
+      "chapter_id": "ch1",
+      "title": "开闸镇井",
+      "description": "开启枯井水闸深入底室，击溃镇守暗井的「暗井守水吏」。",
+      "event_key": "kill_enemy:elite_well_warden",
+      "target_count": 1,
+      "reward_item_id": "key_seal_shard",
+      "reward_item_qty": 1,
+      "reward_rune_id": "rune_frost_ward",
+      "reward_label": "符文「寒渊凝霜」 + 赤印钥碎片 ×1"
+    },
+    {
+      "id": "bounty_ch1_marsh_helmsman",
+      "chapter_id": "ch1",
+      "title": "断桨幽渡",
+      "description": "鬼渡浅滩雾灯不灭，斩除操桨引迷魂的「苇荡鬼舵手」。",
+      "event_key": "kill_enemy:elite_marsh_helmsman",
+      "target_count": 1,
+      "reward_item_id": "trk_ch1_ferry_lantern_jade",
+      "reward_item_qty": 1,
+      "reward_rune_id": "rune_scatter_needles",
+      "reward_label": "唯一饰品「鬼渡青灯佩」 + 符文「散羽千针」"
+    },
+    {
+      "id": "bounty_ch1_lore_steles",
+      "chapter_id": "ch1",
+      "title": "拾墨断章",
+      "description": "在外山各处拓印 5 处残碑或残卷，拼出被抹去的名字。",
+      "event_key": "collect_lore",
+      "target_count": 5,
+      "reward_item_id": "trk_ch1_broken_string_pendant",
+      "reward_item_qty": 1,
+      "reward_rune_id": "rune_echo_verdict",
+      "reward_label": "唯一饰品「断弦听雾玦」 + 符文「绝墨回响」"
+    }
+  ]
+}

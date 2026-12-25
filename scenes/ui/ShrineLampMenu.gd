@@ -45,6 +45,8 @@ var _difficulty_buttons: Dictionary = {}
 var _difficulty_info: Label
 var _save_menu: SaveMenuPanel = null
 var _btn_save_menu: Button = null
+var _corruption_buttons: Dictionary = {}
+var _corruption_desc_label: Label = null
 
 
 func _ready() -> void:
@@ -54,6 +56,7 @@ func _ready() -> void:
 	_backdrop.visible = false
 	MasterySystem.passives_changed.connect(_on_data_changed)
 	InventorySystem.inventory_updated.connect(_on_data_changed)
+	GameState.corruption_level_changed.connect(_on_corruption_changed)
 
 
 func _exit_tree() -> void:
@@ -63,6 +66,8 @@ func _exit_tree() -> void:
 		MasterySystem.passives_changed.disconnect(_on_data_changed)
 	if InventorySystem.inventory_updated.is_connected(_on_data_changed):
 		InventorySystem.inventory_updated.disconnect(_on_data_changed)
+	if GameState.corruption_level_changed.is_connected(_on_corruption_changed):
+		GameState.corruption_level_changed.disconnect(_on_corruption_changed)
 
 
 func is_open() -> bool:
@@ -237,7 +242,7 @@ func _build_ui() -> void:
 	var btn_rest: Button = Button.new()
 	btn_rest.name = "ShrineRestButton"
 	btn_rest.text = "拨亮引魂灯 · 休整存盘（满血并刷新普通妖邪）"
-	btn_rest.custom_minimum_size = Vector2(0.0, 24.0)
+	btn_rest.custom_minimum_size = Vector2(0.0, 20.0)
 	btn_rest.focus_mode = Control.FOCUS_ALL
 	btn_rest.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_equip", 0.04)
@@ -247,10 +252,15 @@ func _build_ui() -> void:
 	)
 	rest_box.add_child(btn_rest)
 
+	var util_row: HBoxContainer = HBoxContainer.new()
+	util_row.add_theme_constant_override("separation", 4)
+	rest_box.add_child(util_row)
+
 	_btn_save_menu = Button.new()
 	_btn_save_menu.name = "ShrineSaveMenuButton"
-	_btn_save_menu.text = "存档 / 读档（3 槽位）"
-	_btn_save_menu.custom_minimum_size = Vector2(0.0, 20.0)
+	_btn_save_menu.text = "存档 / 读档（3 槽）"
+	_btn_save_menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_save_menu.custom_minimum_size = Vector2(0.0, 18.0)
 	_btn_save_menu.focus_mode = Control.FOCUS_ALL
 	_btn_save_menu.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", 0.04)
@@ -258,20 +268,49 @@ func _build_ui() -> void:
 			close_menu()
 			_save_menu.open_menu("shrine", GameState.active_save_slot)
 	)
-	rest_box.add_child(_btn_save_menu)
+	util_row.add_child(_btn_save_menu)
 
-	# 难度四档已收进「设置」面板（不再在引魂灯一级面板平铺难度按钮）
 	var btn_settings: Button = Button.new()
 	btn_settings.name = "LampSettingsButton"
-	btn_settings.text = "设置（难度四档 / 音量）"
-	btn_settings.custom_minimum_size = Vector2(0.0, 20.0)
+	btn_settings.text = "设置（难度 / 音量）"
+	btn_settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_settings.custom_minimum_size = Vector2(0.0, 18.0)
 	btn_settings.tooltip_text = "难度与音量调整已整合进设置面板（暂停菜单 / 标题页共用同一套设置）"
 	btn_settings.focus_mode = Control.FOCUS_ALL
 	btn_settings.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", 0.04)
 		settings_requested.emit()
 	)
-	rest_box.add_child(btn_settings)
+	util_row.add_child(btn_settings)
+
+	# 劫墨蚀度 0~3 档开关（紧凑融入 480×270 休整页签）
+	var corr_hdr: Label = Label.new()
+	corr_hdr.text = "劫墨蚀度（高风险高回报 · 解锁遗言词条与葫芦回墨）"
+	corr_hdr.add_theme_color_override("font_color", COLOR_AMBER)
+	rest_box.add_child(corr_hdr)
+
+	var corr_row: HBoxContainer = HBoxContainer.new()
+	corr_row.add_theme_constant_override("separation", 3)
+	rest_box.add_child(corr_row)
+	_corruption_buttons.clear()
+	for lv in range(4):
+		var tier: Dictionary = DataLoader.get_corruption_tier(lv)
+		var cbtn: Button = Button.new()
+		cbtn.name = "CorruptionTierBtn_%d" % lv
+		cbtn.text = "%d·%s" % [lv, str(tier.get("name", "蚀%d" % lv))]
+		cbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cbtn.custom_minimum_size = Vector2(0.0, 17.0)
+		cbtn.focus_mode = Control.FOCUS_ALL
+		var cap_lv: int = lv
+		cbtn.pressed.connect(func() -> void: set_corruption_tier(cap_lv))
+		corr_row.add_child(cbtn)
+		_corruption_buttons[lv] = cbtn
+
+	_corruption_desc_label = Label.new()
+	_corruption_desc_label.name = "CorruptionDescLabel"
+	_corruption_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_corruption_desc_label.add_theme_color_override("font_color", Color(0.84, 0.84, 0.78, 0.94))
+	rest_box.add_child(_corruption_desc_label)
 
 	# ---- Tab 2: Chapter Teleport ----
 	var tp_box: VBoxContainer = VBoxContainer.new()
@@ -412,10 +451,8 @@ func _refresh_all() -> void:
 func _refresh_rest_tab() -> void:
 	var room: Dictionary = DataLoader.get_room(GameState.current_room_id)
 	var rname: String = str(room.get("name", GameState.current_room_id))
-	_rest_info_label.text = "当前所在：%s
-气血 %d/%d · 灯油葫芦 %d/%d（%s） · 残卷 %d/%d
-标题页或 [Esc] 设置可调音量与难度，战斗中锁定难度。
-重伤和休整均保留战利品、灵盘与装备精通。" % [
+	_rest_info_label.text = "所在：%s · 气血 %d/%d · 灯油葫芦 %d/%d（%s） · 残卷 %d/%d
+重伤与休整均保留战利品、灵盘与精通；难度于设置调整。" % [
 		rname,
 		GameState.current_hp,
 		GameState.max_hp,
@@ -425,6 +462,39 @@ func _refresh_rest_tab() -> void:
 		GameState.get_collected_lore_count(),
 		GameState.get_lore_total(),
 	]
+	_refresh_corruption_controls()
+
+
+func _on_corruption_changed(_lv: int) -> void:
+	if is_open():
+		_refresh_corruption_controls()
+
+
+func _refresh_corruption_controls() -> void:
+	var cur_lv: int = GameState.ink_corruption_level
+	for lv_v in _corruption_buttons.keys():
+		var lv: int = int(lv_v)
+		var b: Button = _corruption_buttons[lv] as Button
+		if b == null:
+			continue
+		var active: bool = (lv == cur_lv)
+		var tier: Dictionary = DataLoader.get_corruption_tier(lv)
+		var col: Color = Color.from_string(str(tier.get("color_hex", "#d49b4b")), COLOR_AMBER)
+		b.add_theme_color_override("font_color", col if active else COLOR_PAPER_WHITE)
+	if _corruption_desc_label != null:
+		var t_cur: Dictionary = DataLoader.get_corruption_tier(cur_lv)
+		_corruption_desc_label.text = "当前【%s】：%s" % [str(t_cur.get("name", "清明")), str(t_cur.get("description", ""))]
+
+
+func set_corruption_tier(level: int) -> bool:
+	var lv: int = clampi(level, 0, 3)
+	GameState.set_ink_corruption_level(lv, true)
+	AudioManager.play_sfx("ui_click", 0.05)
+	_refresh_corruption_controls()
+	var btn: Button = _corruption_buttons.get(lv, null) as Button
+	if btn != null and is_instance_valid(btn):
+		btn.grab_focus()
+	return true
 
 
 func _refresh_teleport_tab() -> void:

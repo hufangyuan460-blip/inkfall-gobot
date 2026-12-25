@@ -97,6 +97,7 @@ var _toast_panel: PanelContainer
 var _toast_label: Label
 var _toast_tween: Tween = null
 var _difficulty_label: Label = null
+var _corruption_badge: Label = null
 var _gourd_label: Label = null
 var _gourd_icon: TextureRect = null
 var _gourd_keycap_label: Label = null
@@ -151,6 +152,7 @@ func _ready() -> void:
 	GameState.inventory_changed.connect(_on_inventory_changed)
 	GameState.toast_requested.connect(show_toast)
 	GameState.difficulty_changed.connect(_on_difficulty_changed)
+	GameState.corruption_level_changed.connect(_on_ink_corruption_changed)
 	GameState.gourd_changed.connect(_on_gourd_changed)
 	GameState.lore_collected.connect(_on_lore_changed)
 	if not GameState.prologue_guide_requested.is_connected(_on_prologue_guide_requested):
@@ -164,6 +166,7 @@ func _ready() -> void:
 	_on_inventory_changed(GameState.inventory)
 	_refresh_skill_badges()
 	_on_difficulty_changed(GameState.difficulty_id)
+	_on_ink_corruption_changed(GameState.ink_corruption_level)
 	_on_gourd_changed(GameState.gourd_charges, GameState.gourd_max_charges)
 	_on_lore_changed("")
 	if not InputConfigSystem.input_device_changed.is_connected(_on_input_device_changed):
@@ -192,6 +195,8 @@ func _exit_tree() -> void:
 		GameState.toast_requested.disconnect(show_toast)
 	if GameState.difficulty_changed.is_connected(_on_difficulty_changed):
 		GameState.difficulty_changed.disconnect(_on_difficulty_changed)
+	if GameState.corruption_level_changed.is_connected(_on_ink_corruption_changed):
+		GameState.corruption_level_changed.disconnect(_on_ink_corruption_changed)
 	if GameState.gourd_changed.is_connected(_on_gourd_changed):
 		GameState.gourd_changed.disconnect(_on_gourd_changed)
 	if GameState.lore_collected.is_connected(_on_lore_changed):
@@ -581,6 +586,21 @@ func _build_hud() -> void:
 	_room_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_dock.add_child(_room_label)
 
+	# 劫墨蚀度紧凑角标（位于左上状态坞正下方，12px 像素中文，0 档隐藏，与五区零重叠）
+	_corruption_badge = Label.new()
+	_corruption_badge.name = "CorruptionBadge"
+	_corruption_badge.position = Vector2(4.0, 55.0)
+	_corruption_badge.size = Vector2(54.0, 14.0)
+	_corruption_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_corruption_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_corruption_badge.add_theme_font_size_override("font_size", 12)
+	_corruption_badge.add_theme_color_override("font_color", Color(0.92, 0.42, 0.30, 1.0))
+	_corruption_badge.add_theme_color_override("font_outline_color", Color(0.04, 0.05, 0.06, 0.96))
+	_corruption_badge.add_theme_constant_override("outline_size", 1)
+	_corruption_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_corruption_badge.visible = false
+	root.add_child(_corruption_badge)
+
 	# ==================== 2. 右上贴边小地图 + 正下方紧凑资源小条 ====================
 	_minimap = MiniMapWidget.new()
 	_minimap.name = "MiniMapWidget"
@@ -887,6 +907,21 @@ func set_minimap_blocker(provider: Callable) -> void:
 
 func get_minimap() -> MiniMapWidget:
 	return _minimap
+
+
+func get_corruption_badge() -> Label:
+	return _corruption_badge
+
+
+func _on_ink_corruption_changed(level: int) -> void:
+	if _corruption_badge == null:
+		return
+	var tier: Dictionary = DataLoader.get_corruption_tier(level)
+	var badge_txt: String = str(tier.get("hud_badge", ""))
+	_corruption_badge.text = badge_txt
+	_corruption_badge.visible = level > 0 and not badge_txt.is_empty()
+	var col: Color = Color.from_string(str(tier.get("color_hex", "#d86b3c")), Color(0.85, 0.42, 0.24, 1.0))
+	_corruption_badge.add_theme_color_override("font_color", col)
 
 
 func _build_pause_overlay() -> void:

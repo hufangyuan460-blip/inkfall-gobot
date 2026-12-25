@@ -54,22 +54,39 @@ func roll_enemy_loot(chapter_id: String, enemy_tier: String = "common", drop_rat
 		var rate_mult: float = 5.0 if debug_mode == "5x" else 1.0
 		var force_chest: bool = guarantee_chest_and_key or (debug_mode == "100_chest")
 		var diff_drop_mult: float = GameState.get_difficulty_mult("drop_rate_mult", 1.0)
+		var corr_bonus: float = GameState.get_corruption_drop_rate_bonus()
+		var high_tier_mult: float = GameState.get_corruption_high_tier_weight_mult()
 
-		var chest_chance: float = clampf((float(table.get("chest_drop_chance", 0.35)) + drop_rate_bonus) * rate_mult * diff_drop_mult, 0.0, 1.0)
+		var chest_chance: float = clampf((float(table.get("chest_drop_chance", 0.35)) + drop_rate_bonus + corr_bonus) * rate_mult * diff_drop_mult, 0.0, 1.0)
 		if force_chest or _rng.randf() < chest_chance:
-			var cid: String = _pick_weighted(table.get("chest_weights", {}) as Dictionary)
+			var cw: Dictionary = (table.get("chest_weights", {}) as Dictionary).duplicate()
+			if high_tier_mult > 1.0:
+				for k_c in ["chest_cyan", "chest_amber"]:
+					if cw.has(k_c):
+						cw[k_c] = float(cw[k_c]) * high_tier_mult
+			var cid: String = _pick_weighted(cw)
 			if not cid.is_empty():
 				chests.append(cid)
 
-		var key_chance: float = clampf((float(table.get("key_drop_chance", 0.40)) + drop_rate_bonus) * rate_mult * diff_drop_mult, 0.0, 1.0)
+		var key_chance: float = clampf((float(table.get("key_drop_chance", 0.40)) + drop_rate_bonus + corr_bonus) * rate_mult * diff_drop_mult, 0.0, 1.0)
 		if force_chest or _rng.randf() < key_chance:
-			var kid: String = _pick_weighted(table.get("key_weights", {}) as Dictionary)
+			var kw: Dictionary = (table.get("key_weights", {}) as Dictionary).duplicate()
+			if high_tier_mult > 1.0:
+				for k_k in ["key_bronze", "key_gold"]:
+					if kw.has(k_k):
+						kw[k_k] = float(kw[k_k]) * high_tier_mult
+			var kid: String = _pick_weighted(kw)
 			if not kid.is_empty():
 				keys.append(kid)
 
-		var item_chance: float = clampf((float(table.get("item_drop_chance", 0.30)) + drop_rate_bonus) * rate_mult * diff_drop_mult, 0.0, 1.0)
+		var item_chance: float = clampf((float(table.get("item_drop_chance", 0.30)) + drop_rate_bonus + corr_bonus) * rate_mult * diff_drop_mult, 0.0, 1.0)
 		if _rng.randf() < item_chance:
-			var iid: String = _pick_weighted(table.get("item_weights", {}) as Dictionary)
+			var iw_clean: Dictionary = {}
+			var raw_iw: Dictionary = table.get("item_weights", {}) as Dictionary
+			for iid_k in raw_iw.keys():
+				if not DataLoader.is_cinnabar_vault_only(str(iid_k)):
+					iw_clean[iid_k] = raw_iw[iid_k]
+			var iid: String = _pick_weighted(iw_clean)
 			if not iid.is_empty():
 				items.append(iid)
 
@@ -140,29 +157,39 @@ func open_chest(chest_id: String, chapter_id: String = "") -> Dictionary:
 
 	var chosen_item_id: String = ""
 	if bool(chest_def.get("guaranteed_chapter_unique", false)):
-		var uniques: Array[Dictionary] = DataLoader.get_chapter_unique_items(ch)
-		if uniques.is_empty():
-			uniques = DataLoader.get_chapter_unique_items("ch1")
-		var unowned: Array[Dictionary] = []
-		var unowned_visible: Array[Dictionary] = []
-		for u in uniques:
+		# T4 朱砂匣（赤印钥开启）专属绝世朱砂顶级池：严格与 T1~T3 匣 / Boss / 精英 / 悬赏池隔离
+		var vault_pool: Array[Dictionary] = DataLoader.get_cinnabar_vault_items(ch)
+		if vault_pool.is_empty():
+			vault_pool = DataLoader.get_cinnabar_vault_items("ch1")
+		var unowned_weapons: Array[Dictionary] = []
+		var unowned_gear: Array[Dictionary] = []
+		for u in vault_pool:
 			var uid_str: String = str(u.get("id", ""))
 			if not bool(inv.call("has_owned_item_id", uid_str)):
-				unowned.append(u)
-				if not bool(u.get("hidden", false)):
-					unowned_visible.append(u)
-		var pool: Array[Dictionary] = unowned_visible if not unowned_visible.is_empty() else (unowned if not unowned.is_empty() else uniques)
+				if str(u.get("slot", "")) == "weapon":
+					unowned_weapons.append(u)
+				else:
+					unowned_gear.append(u)
+		var pool: Array[Dictionary] = unowned_weapons if not unowned_weapons.is_empty() else (unowned_gear if not unowned_gear.is_empty() else vault_pool)
 		if not pool.is_empty():
 			var pick_idx: int = _rng.randi_range(0, pool.size() - 1)
 			chosen_item_id = str(pool[pick_idx].get("id", ""))
 	else:
 		var rarity_weights: Dictionary = chest_def.get("equipment_rarity_weights", {"common": 100}) as Dictionary
 		var target_rarity: String = _pick_weighted(rarity_weights)
-		var candidates: Array[Dictionary] = DataLoader.get_equipment_items(ch, target_rarity)
+		var raw_candidates: Array[Dictionary] = DataLoader.get_equipment_items(ch, target_rarity)
+		if raw_candidates.is_empty():
+			raw_candidates = DataLoader.get_equipment_items("ch1", target_rarity)
+		var candidates: Array[Dictionary] = []
+		for cand in raw_candidates:
+			if bool(cand.get("cinnabar_vault_only", false)) or bool(cand.get("bounty_exclusive", false)) or bool(cand.get("is_unique", false)):
+				continue
+			candidates.append(cand)
 		if candidates.is_empty():
-			candidates = DataLoader.get_equipment_items(ch)
-		if candidates.is_empty():
-			candidates = DataLoader.get_equipment_items("ch1")
+			for cand2 in DataLoader.get_equipment_items("ch1"):
+				if bool(cand2.get("cinnabar_vault_only", false)) or bool(cand2.get("bounty_exclusive", false)) or bool(cand2.get("is_unique", false)):
+					continue
+				candidates.append(cand2)
 		if not candidates.is_empty():
 			var pick_idx2: int = _rng.randi_range(0, candidates.size() - 1)
 			chosen_item_id = str(candidates[pick_idx2].get("id", ""))
@@ -321,3 +348,40 @@ func craft_key(from_key_id: String) -> Dictionary:
 		"to_key": to_key,
 		"to_count": to_cnt,
 	}
+
+
+## T-040 阶段 3：3 枚赤印钥碎片合炼 1 把完整「赤印钥」（用于开启 T4 朱砂宝箱）
+func can_craft_key_from_shards() -> Dictionary:
+	var rec: Dictionary = DataLoader.get_key_shard_recipe()
+	var from_id: String = str(rec.get("from_item", "key_seal_shard"))
+	var need: int = maxi(1, int(rec.get("from_count", 3)))
+	var inv: Node = get_node_or_null("/root/InventorySystem")
+	if inv == null:
+		return {"ok": false, "reason": "行囊系统未就绪"}
+	var owned: int = int(inv.call("get_stack_count", from_id))
+	if owned < need:
+		return {"ok": false, "reason": "赤印钥碎片不足（需 %d，现有 %d）" % [need, owned], "owned": owned, "need": need}
+	return {"ok": true, "reason": "可合炼", "recipe": rec, "owned": owned, "need": need}
+
+
+func craft_key_from_shards() -> Dictionary:
+	var check: Dictionary = can_craft_key_from_shards()
+	if not bool(check.get("ok", false)):
+		return {"ok": false, "reason": str(check.get("reason", "赤印钥碎片不足"))}
+	var rec: Dictionary = check.get("recipe", {}) as Dictionary
+	var from_id: String = str(rec.get("from_item", "key_seal_shard"))
+	var need: int = maxi(1, int(rec.get("from_count", 3)))
+	var to_id: String = str(rec.get("to_item", "key_seal"))
+	var to_cnt: int = maxi(1, int(rec.get("to_count", 1)))
+	var inv: Node = get_node_or_null("/root/InventorySystem")
+	if not bool(inv.call("remove_stack_item", from_id, need, true)):
+		return {"ok": false, "reason": "扣除碎片失败"}
+	inv.call("add_item", to_id, to_cnt, false)
+	var am: Node = get_node_or_null("/root/AudioManager")
+	if am != null:
+		am.call("play_sfx", "ui_equip", 0.05)
+	key_crafted.emit(from_id, to_id)
+	var st: Node = get_node_or_null("/root/StoryToast")
+	if st != null:
+		st.call("show_lamp_tip", "碎齿合印：合炼获得【赤印钥】×%d" % to_cnt)
+	return {"ok": true, "from_item": from_id, "to_item": to_id, "to_count": to_cnt}

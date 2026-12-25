@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "chapter_id": "ch1",
+  "reforge_material_id": "ink_crystal",
+  "lock_extra_cost": 2,
+  "affixes": [
+    {
+      "id": "affix_ch1_sharp",
+      "chapter_id": "ch1",
+      "name": "锋锐",
+      "weight": 22,
+      "min_corruption_level": 0,
+      "is_epitaph_affix": false,
+      "stats": {
+        "attack": 5
+      }
+    },
+    {
+      "id": "affix_ch1_bulwark",
+      "chapter_id": "ch1",
+      "name": "沉岳",
+      "weight": 20,
+      "min_corruption_level": 0,
+      "is_epitaph_affix": false,
+      "stats": {
+        "defense": 3,
+        "max_hp": 18
+      }
+    },
+    {
+      "id": "affix_ch1_swift",
+      "chapter_id": "ch1",
+      "name": "逐风",
+      "weight": 18,
+      "min_corruption_level": 0,
+      "is_epitaph_affix": false,
+      "stats": {
+        "attack_speed": 0.05,
+        "move_speed": 0.04
+      }
+    },
+    {
+      "id": "affix_ch1_keen",
+      "chapter_id": "ch1",
+      "name": "灵瞳",
+      "weight": 18,
+      "min_corruption_level": 0,
+      "is_epitaph_affix": false,
+      "stats": {
+        "crit_chance": 0.05
+      }
+    },
+    {
+      "id": "affix_ch1_crimson",
+      "chapter_id": "ch1",
+      "name": "灼砂",
+      "weight": 14,
+      "min_corruption_level": 0,
+      "is_epitaph_affix": false,
+      "stats": {
+        "crit_damage": 0.16
+      }
+    },
+    {
+      "id": "affix_ch1_qi_flow",
+      "chapter_id": "ch1",
+      "name": "调息",
+      "weight": 14,
+      "min_corruption_level": 0,
+      "is_epitaph_affix": false,
+      "stats": {
+        "cooldown_reduction": 0.08
+      }
+    },
+    {
+      "id": "affix_ch1_fortune",
+      "chapter_id": "ch1",
+      "name": "寻宝",
+      "weight": 12,
+      "min_corruption_level": 0,
+      "is_epitaph_affix": false,
+      "stats": {
+        "drop_rate": 0.1
+      }
+    },
+    {
+      "id": "affix_epitaph_unsigned",
+      "chapter_id": "ch1",
+      "name": "遗言·未署绝笔",
+      "weight": 14,
+      "min_corruption_level": 2,
+      "is_epitaph_affix": true,
+      "epitaph_note": "「无名者落笔之处，血与墨不分。」",
+      "stats": {
+        "attack": 8,
+        "crit_chance": 0.06
+      }
+    },
+    {
+      "id": "affix_epitaph_ember_oath",
+      "chapter_id": "ch1",
+      "name": "遗言·劫火焚锋",
+      "weight": 12,
+      "min_corruption_level": 2,
+      "is_epitaph_affix": true,
+      "epitaph_note": "「灯灰未冷，刃先见红。」",
+      "stats": {
+        "attack": 7,
+        "crit_damage": 0.24
+      }
+    },
+    {
+      "id": "affix_epitaph_mold_ward",
+      "chapter_id": "ch1",
+      "name": "遗言·霉墨护心",
+      "weight": 12,
+      "min_corruption_level": 2,
+      "is_epitaph_affix": true,
+      "epitaph_note": "「被忘却之人，反倒不怕刀锋。」",
+      "stats": {
+        "defense": 6,
+        "max_hp": 32
+      }
+    },
+    {
+      "id": "affix_epitaph_ghost_ferry",
+      "chapter_id": "ch1",
+      "name": "遗言·幽渡断魂",
+      "weight": 10,
+      "min_corruption_level": 3,
+      "is_epitaph_affix": true,
+      "epitaph_note": "「船过雾溪三回，独留此誓。」",
+      "stats": {
+        "attack_speed": 0.08,
+        "cooldown_reduction": 0.1,
+        "execute_threshold": 0.04
+      }
+    },
+    {
+      "id": "affix_epitaph_ink_abyss",
+      "chapter_id": "ch1",
+      "name": "遗言·禁书余墨",
+      "weight": 10,
+      "min_corruption_level": 3,
+      "is_epitaph_affix": true,
+      "epitaph_note": "「撕下的那一页，仍在暗处渗墨。」",
+      "stats": {
+        "attack": 10,
+        "drop_rate": 0.16,
+        "crit_damage": 0.2
+      }
+    }
+  ]
+}

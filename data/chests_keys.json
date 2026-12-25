@@ -54,9 +54,9 @@
       "required_key": "key_gold",
       "guaranteed_chapter_unique": false,
       "equipment_rarity_weights": {
-        "spirit": 35,
-        "mystic": 55,
-        "unique": 10
+        "spirit": 25,
+        "rare": 35,
+        "mystic": 40
       },
       "bonus_energy_min": 4,
       "bonus_energy_max": 6,
@@ -87,9 +87,9 @@
       "bonus_energy_min": 6,
       "bonus_energy_max": 10,
       "chapter_id": "shared",
-      "unique_pool_source": "chapter_unique_equipment",
+      "unique_pool_source": "cinnabar_vault_only",
       "pity_no_duplicate": true,
-      "acquisition_hint": "Boss 必掉朱砂匣+赤印钥；钥匙 3:1 合炼；精英/Boss 掉落可持续刷取",
+      "acquisition_hint": "绝世朱砂顶级装唯一产出源（需赤印钥开启；暗室朱砂匣与渡口试炼碎片合钥皆可获取）",
       "bonus_items": [
         {
           "item_id": "ink_crystal",

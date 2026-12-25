@@ -25,6 +25,12 @@ var _selected_uid: String = ""
 var _btn_close: Button = null
 var _restore_focus_key: String = ""
 var _enhance_in_progress: bool = false
+var _reforge_uid: String = ""
+var _locked_affix_index: int = -1
+var _btn_reforge_select: Button = null
+var _affix_lock_vbox: VBoxContainer = null
+var _btn_reforge_execute: Button = null
+var _btn_shard_craft: Button = null
 
 
 func _ready() -> void:
@@ -192,25 +198,66 @@ func _build_ui() -> void:
 	_equip_vbox.add_theme_constant_override("separation", 2)
 	scroll.add_child(_equip_vbox)
 
-	# 右栏：钥匙合炼 + 分解 + 状态
+	# 右栏（可滚动）：残页摹写 + 钥匙合炼/碎片合炼 + 分解 + 状态
 	var right_panel: PanelContainer = PanelContainer.new()
-	right_panel.custom_minimum_size = Vector2(168.0, 0.0)
+	right_panel.custom_minimum_size = Vector2(194.0, 0.0)
 	UiThemeFactory.apply_panel(right_panel, "inset")
 	body.add_child(right_panel)
+	var right_scroll: ScrollContainer = ScrollContainer.new()
+	right_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_scroll.follow_focus = true
+	right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right_panel.add_child(right_scroll)
 	var right_v: VBoxContainer = VBoxContainer.new()
-	right_v.add_theme_constant_override("separation", 4)
-	right_panel.add_child(right_v)
+	right_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_v.add_theme_constant_override("separation", 3)
+	right_scroll.add_child(right_v)
+
+	var rh: Label = Label.new()
+	rh.text = "二、残页摹写（锁1词条重洗）"
+	rh.add_theme_color_override("font_color", COLOR_AMBER)
+	right_v.add_child(rh)
+
+	_btn_reforge_select = Button.new()
+	_btn_reforge_select.name = "SmithReforgeSelectBtn"
+	_btn_reforge_select.text = "切换摹写装备"
+	_btn_reforge_select.custom_minimum_size = Vector2(0.0, 17.0)
+	_btn_reforge_select.focus_mode = Control.FOCUS_ALL
+	_btn_reforge_select.pressed.connect(func() -> void: cycle_reforge_equipment(1))
+	right_v.add_child(_btn_reforge_select)
+
+	_affix_lock_vbox = VBoxContainer.new()
+	_affix_lock_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_affix_lock_vbox.add_theme_constant_override("separation", 2)
+	right_v.add_child(_affix_lock_vbox)
+
+	_btn_reforge_execute = Button.new()
+	_btn_reforge_execute.name = "SmithReforgeExecuteBtn"
+	_btn_reforge_execute.text = "摹写重洗"
+	_btn_reforge_execute.custom_minimum_size = Vector2(0.0, 18.0)
+	_btn_reforge_execute.focus_mode = Control.FOCUS_ALL
+	_btn_reforge_execute.pressed.connect(func() -> void: reforge_locked_current())
+	right_v.add_child(_btn_reforge_execute)
 
 	var kh: Label = Label.new()
-	kh.text = "二、钥匙 3 合 1"
+	kh.text = "三、钥匙 3 合 1 / 赤印碎片"
 	kh.add_theme_color_override("font_color", COLOR_AMBER)
 	right_v.add_child(kh)
 	_key_row = HBoxContainer.new()
 	_key_row.add_theme_constant_override("separation", 3)
 	right_v.add_child(_key_row)
 
+	_btn_shard_craft = Button.new()
+	_btn_shard_craft.name = "SmithShardCraftBtn"
+	_btn_shard_craft.text = "3 赤印碎片 → 1 赤印钥"
+	_btn_shard_craft.custom_minimum_size = Vector2(0.0, 17.0)
+	_btn_shard_craft.focus_mode = Control.FOCUS_ALL
+	_btn_shard_craft.pressed.connect(func() -> void: craft_key_from_shards())
+	right_v.add_child(_btn_shard_craft)
+
 	var dh: Label = Label.new()
-	dh.text = "三、分解凡品换墨晶"
+	dh.text = "四、分解凡品换墨晶"
 	dh.add_theme_color_override("font_color", COLOR_AMBER)
 	right_v.add_child(dh)
 
@@ -247,10 +294,11 @@ func _set_status(txt: String) -> void:
 func refresh() -> void:
 	if _equip_vbox == null:
 		return
-	_resource_label.text = "残墨晶 %d · 残墨玉片 %d · 渊墨玄丹 %d" % [
+	_resource_label.text = "残墨晶 %d · 残墨玉片 %d · 渊墨玄丹 %d · 赤印碎片 %d" % [
 		int(InventorySystem.get_stack_count("ink_crystal")),
 		int(InventorySystem.get_stack_count("ink_jade_shard")),
 		int(InventorySystem.get_stack_count("abyss_ink_core")),
+		int(InventorySystem.get_stack_count("key_seal_shard")),
 	]
 	var keep_focus_key: String = _restore_focus_key
 	if keep_focus_key.is_empty():
@@ -315,6 +363,12 @@ func refresh() -> void:
 		b.pressed.connect(func() -> void: craft_key(from_k))
 		vb.add_child(b)
 		_key_row.add_child(vb)
+	if _btn_shard_craft != null:
+		var shards_n: int = int(InventorySystem.get_stack_count("key_seal_shard"))
+		_btn_shard_craft.text = "碎片合赤印钥（%d/3）" % shards_n
+		UiThemeFactory.apply_button(_btn_shard_craft, "tab")
+		_btn_shard_craft.add_theme_color_override("font_color", COLOR_AMBER if shards_n >= 3 else COLOR_PAPER_WHITE)
+	_refresh_reforge_section()
 	_wire_smith_focus_chain()
 	if is_open() and not keep_focus_key.is_empty():
 		_focus_after_refresh(keep_focus_key)
@@ -470,3 +524,195 @@ func get_status_text() -> String:
 func get_lore_tip_text() -> String:
 	var tip: Label = find_child("SmithLoreTip", true, false) as Label
 	return tip.text if tip != null else ""
+
+
+func _get_affixed_equipment_uids() -> Array[String]:
+	var out: Array[String] = []
+	for uid in InventorySystem.get_all_equipment_uids():
+		var inst: Dictionary = InventorySystem.get_equipment_instance(uid)
+		var affixes: Array = inst.get("affixes", []) as Array
+		if not affixes.is_empty():
+			out.append(uid)
+	return out
+
+
+func _format_affix_stats_cn(stats: Dictionary) -> String:
+	var parts: Array[String] = []
+	for k in stats.keys():
+		var ks: String = str(k)
+		var v: float = float(stats[k])
+		match ks:
+			"attack":
+				parts.append("攻+%d" % int(round(v)))
+			"defense":
+				parts.append("防+%d" % int(round(v)))
+			"max_hp":
+				parts.append("血+%d" % int(round(v)))
+			"crit_chance":
+				parts.append("暴+%d%%" % int(round(v * 100.0)))
+			"crit_damage":
+				parts.append("暴伤+%d%%" % int(round(v * 100.0)))
+			"attack_speed":
+				parts.append("攻速+%d%%" % int(round(v * 100.0)))
+			"move_speed":
+				parts.append("移速+%d%%" % int(round(v * 100.0)))
+			"cooldown_reduction":
+				parts.append("冷却-%d%%" % int(round(v * 100.0)))
+			"drop_rate":
+				parts.append("掉率+%d%%" % int(round(v * 100.0)))
+			"execute_threshold":
+				parts.append("斩杀+%d%%" % int(round(v * 100.0)))
+			_:
+				parts.append("%s+%s" % [ks, str(v)])
+	return " ".join(parts)
+
+
+func _refresh_reforge_section() -> void:
+	if _affix_lock_vbox == null or _btn_reforge_select == null or _btn_reforge_execute == null:
+		return
+	for c in _affix_lock_vbox.get_children():
+		c.queue_free()
+	var affixed_uids: Array[String] = _get_affixed_equipment_uids()
+	if affixed_uids.is_empty():
+		_reforge_uid = ""
+		_locked_affix_index = -1
+		_btn_reforge_select.text = "暂无带词条装备"
+		_btn_reforge_select.disabled = true
+		_btn_reforge_execute.text = "无词条可摹写"
+		_btn_reforge_execute.disabled = true
+		UiThemeFactory.apply_button(_btn_reforge_select, "tab")
+		UiThemeFactory.apply_button(_btn_reforge_execute, "tab")
+		return
+	if not affixed_uids.has(_reforge_uid):
+		_reforge_uid = affixed_uids[0]
+		_locked_affix_index = -1
+	var inst: Dictionary = InventorySystem.get_equipment_instance(_reforge_uid)
+	var iid: String = str(inst.get("item_id", ""))
+	var def: Dictionary = DataLoader.get_item(iid)
+	var affixes: Array = inst.get("affixes", []) as Array
+	if _locked_affix_index >= affixes.size():
+		_locked_affix_index = -1
+	var idx_in_list: int = affixed_uids.find(_reforge_uid) + 1
+	var eq_mark: String = "[穿]" if InventorySystem.is_instance_equipped(_reforge_uid) else ""
+	_btn_reforge_select.disabled = false
+	_btn_reforge_select.text = "(%d/%d) %s%s" % [idx_in_list, affixed_uids.size(), eq_mark, str(def.get("name", iid))]
+	UiThemeFactory.apply_button(_btn_reforge_select, "tab")
+
+	for i in range(affixes.size()):
+		var af: Dictionary = affixes[i] as Dictionary
+		var aname: String = str(af.get("name", "词条"))
+		var stats_txt: String = _format_affix_stats_cn(af.get("stats", {}) as Dictionary)
+		var is_locked: bool = (i == _locked_affix_index)
+		var lock_tag: String = "[锁]" if is_locked else "[未锁]"
+		var abtn: Button = Button.new()
+		abtn.name = "SmithLockAffixBtn_%d" % i
+		abtn.text = "%s %s %s" % [lock_tag, aname, stats_txt]
+		abtn.custom_minimum_size = Vector2(0.0, 17.0)
+		abtn.focus_mode = Control.FOCUS_ALL
+		UiThemeFactory.apply_button(abtn, "tab")
+		abtn.add_theme_color_override("font_color", COLOR_AMBER if is_locked else (COLOR_VERMILION if bool(af.get("is_epitaph_affix", false)) else COLOR_PAPER_WHITE))
+		var cap_idx: int = i
+		abtn.pressed.connect(func() -> void: toggle_lock_affix(cap_idx))
+		_affix_lock_vbox.add_child(abtn)
+
+	var cost_info: Dictionary = CraftingSystem.get_locked_reforge_cost(_reforge_uid, _locked_affix_index)
+	var cost_val: int = int(cost_info.get("cost", 2))
+	var mode_txt: String = "锁词摹写重洗" if _locked_affix_index >= 0 else "全词摹写重洗"
+	_btn_reforge_execute.disabled = false
+	_btn_reforge_execute.text = "%s · 残墨晶×%d" % [mode_txt, cost_val]
+	UiThemeFactory.apply_button(_btn_reforge_execute, "tab")
+	_btn_reforge_execute.add_theme_color_override("font_color", COLOR_AMBER if _locked_affix_index >= 0 else COLOR_PAPER_WHITE)
+
+
+func select_reforge_uid(uid: String) -> bool:
+	var affixed_uids: Array[String] = _get_affixed_equipment_uids()
+	if not affixed_uids.has(uid):
+		return false
+	_reforge_uid = uid
+	_locked_affix_index = -1
+	_restore_focus_key = "name:SmithReforgeSelectBtn"
+	refresh()
+	return true
+
+
+func cycle_reforge_equipment(dir: int = 1) -> String:
+	var affixed_uids: Array[String] = _get_affixed_equipment_uids()
+	if affixed_uids.is_empty():
+		return ""
+	var cur: int = affixed_uids.find(_reforge_uid)
+	cur = posmod((cur if cur >= 0 else 0) + (1 if dir >= 0 else -1), affixed_uids.size())
+	_reforge_uid = affixed_uids[cur]
+	_locked_affix_index = -1
+	_restore_focus_key = "name:SmithReforgeSelectBtn"
+	AudioManager.play_sfx("ui_click", 0.04)
+	refresh()
+	return _reforge_uid
+
+
+func toggle_lock_affix(idx: int) -> int:
+	if _reforge_uid.is_empty():
+		return -1
+	var inst: Dictionary = InventorySystem.get_equipment_instance(_reforge_uid)
+	var affixes: Array = inst.get("affixes", []) as Array
+	if idx < 0 or idx >= affixes.size():
+		return _locked_affix_index
+	if _locked_affix_index == idx:
+		_locked_affix_index = -1
+		_set_status("已解除词条锁定")
+	else:
+		_locked_affix_index = idx
+		var aname: String = str((affixes[idx] as Dictionary).get("name", ""))
+		_set_status("已锁定词条「%s」，摹写仅重洗其余词条" % aname)
+	_restore_focus_key = "name:SmithLockAffixBtn_%d" % idx
+	AudioManager.play_sfx("ui_click", 0.04)
+	refresh()
+	return _locked_affix_index
+
+
+func reforge_locked_current() -> Dictionary:
+	# 红线：重洗后手柄焦点原地留在 SmithReforgeExecuteBtn，严禁跳去离开
+	_restore_focus_key = "name:SmithReforgeExecuteBtn"
+	if _reforge_uid.is_empty():
+		_set_status("暂无可摹写的装备")
+		_focus_after_refresh(_restore_focus_key)
+		return {"ok": false, "reason": "暂无可摹写的装备"}
+	_enhance_in_progress = true
+	var res: Dictionary = CraftingSystem.reforge_equipment_locked(_reforge_uid, _locked_affix_index)
+	_enhance_in_progress = false
+	if bool(res.get("ok", false)):
+		var af_names: Array[String] = []
+		for af_v in (res.get("affixes", []) as Array):
+			if typeof(af_v) == TYPE_DICTIONARY:
+				af_names.append(str((af_v as Dictionary).get("name", "")))
+		_set_status("残页摹写成章：【%s】" % "·".join(af_names))
+		refresh()
+		return res
+	_set_status("无法摹写：%s" % str(res.get("reason", "")))
+	var keep_key: String = _restore_focus_key
+	_restore_focus_key = ""
+	_focus_after_refresh(keep_key)
+	return res
+
+
+func craft_key_from_shards() -> bool:
+	_restore_focus_key = "name:SmithShardCraftBtn"
+	_enhance_in_progress = true
+	var res: Dictionary = LootChestSystem.craft_key_from_shards()
+	_enhance_in_progress = false
+	if bool(res.get("ok", false)):
+		_set_status("赤印钥碎片合炼成功：获得「赤印钥」×1")
+		refresh()
+		return true
+	_set_status("合炼失败：%s" % str(res.get("reason", "")))
+	var keep_key: String = _restore_focus_key
+	_restore_focus_key = ""
+	_focus_after_refresh(keep_key)
+	return false
+
+
+func get_reforge_uid() -> String:
+	return _reforge_uid
+
+
+func get_locked_affix_index() -> int:
+	return _locked_affix_index

@@ -26,6 +26,10 @@ signal difficulty_changed(difficulty_id: String)
 signal gourd_changed(charges: int, max_charges: int)
 signal lore_collected(lore_id: String)
 signal shortcut_unlocked(shortcut_id: String)
+signal corruption_level_changed(level: int)
+signal bounties_changed()
+signal skill_runes_changed()
+signal ferry_trial_updated(info: Dictionary)
 signal skill_wheel_changed(active: bool)
 signal quick_item_used(item_id: String, item_name: String, effect_text: String)
 signal skill_iframe_changed(active: bool)
@@ -205,6 +209,15 @@ var ink_energies: Dictionary = {
 var unlocked_mechanics: Dictionary = {}
 var unlocked_skills: Array[String] = []
 var unlocked_blueprints: Array[String] = []
+
+# T-040 阶段 3 持久化玩法状态（劫墨蚀度 / 断琴盲女微悬赏 / 阴阳墨盘符文变体 / 渡口试炼）
+var ink_corruption_level: int = 0
+var bounty_progress: Dictionary = {}
+var claimed_bounty_ids: Dictionary = {}
+var unlocked_skill_runes: Dictionary = {}
+var equipped_skill_runes: Dictionary = {}
+var ferry_trial_clears: int = 0
+var ferry_trial_best_wave: int = 0
 
 # 仅开发构建生效的 GM 调试开关（发布构建 OS.is_debug_build() == false 时自动忽略）
 var debug_god_mode: bool = false
@@ -398,6 +411,13 @@ func start_new_journey(start_room_id: String = "") -> void:
 	gourd_charges = 3
 	quick_consumable_index = 0
 	last_quick_item_result = {}
+	ink_corruption_level = 0
+	bounty_progress.clear()
+	claimed_bounty_ids.clear()
+	unlocked_skill_runes.clear()
+	equipped_skill_runes.clear()
+	ferry_trial_clears = 0
+	ferry_trial_best_wave = 0
 	if DataLoader.get_difficulty(difficulty_id).is_empty():
 		difficulty_id = DataLoader.get_default_difficulty()
 
@@ -557,6 +577,13 @@ func save_game(path: String = "", ignore_combat_guard: bool = false, pos_overrid
 		"unlocked_mechanics": unlocked_mechanics,
 		"unlocked_skills": unlocked_skills,
 		"unlocked_blueprints": unlocked_blueprints,
+		"ink_corruption_level": ink_corruption_level,
+		"bounty_progress": bounty_progress,
+		"claimed_bounty_ids": claimed_bounty_ids,
+		"unlocked_skill_runes": unlocked_skill_runes,
+		"equipped_skill_runes": equipped_skill_runes,
+		"ferry_trial_clears": ferry_trial_clears,
+		"ferry_trial_best_wave": ferry_trial_best_wave,
 		"skill_board": sb.call("serialize") if sb != null else {},
 		"inventory_system": inv.call("serialize") if inv != null else {},
 		"mastery_system": ms.call("serialize") if ms != null else {},
@@ -728,6 +755,13 @@ func load_game(path: String = "") -> bool:
 	unlocked_shortcuts = (data.get("unlocked_shortcuts", {}) as Dictionary).duplicate()
 	_sync_shortcut_dual_state()
 	chapter2_seal_opened = bool(data.get("chapter2_seal_opened", false))
+	ink_corruption_level = clampi(int(data.get("ink_corruption_level", 0)), 0, 3)
+	bounty_progress = (data.get("bounty_progress", {}) as Dictionary).duplicate(true)
+	claimed_bounty_ids = (data.get("claimed_bounty_ids", {}) as Dictionary).duplicate(true)
+	unlocked_skill_runes = (data.get("unlocked_skill_runes", {}) as Dictionary).duplicate(true)
+	equipped_skill_runes = (data.get("equipped_skill_runes", {}) as Dictionary).duplicate(true)
+	ferry_trial_clears = maxi(0, int(data.get("ferry_trial_clears", 0)))
+	ferry_trial_best_wave = maxi(0, int(data.get("ferry_trial_best_wave", 0)))
 	combat_active = false
 	stamina = max_stamina
 
@@ -1852,9 +1886,12 @@ func use_gourd() -> int:
 		return 0
 	gourd_charges -= 1
 	var before: int = current_hp
-	var ratio: float = get_gourd_heal_ratio()
+	var ratio: float = get_gourd_heal_ratio() * get_corruption_gourd_heal_mult()
 	var heal_amt: int = max_hp if ratio >= 0.999 else maxi(1, int(round(float(max_hp) * ratio)))
 	heal_player(heal_amt)
+	var ink_restore: float = get_corruption_gourd_ink_restore()
+	if ink_restore > 0.0:
+		add_ink_intent(ink_restore)
 	gourd_changed.emit(gourd_charges, gourd_max_charges)
 	save_game()
 	return current_hp - before
@@ -2012,6 +2049,7 @@ func collect_lore(lore_id: String) -> bool:
 		return false
 	collected_lore_ids[lore_id] = true
 	lore_collected.emit(lore_id)
+	report_bounty_event("collect_lore", 1)
 	save_game()
 	return true
 
@@ -2706,3 +2744,201 @@ func reset_debug_flags() -> void:
 	debug_loot_mode = "1x"
 	debug_mind_capacity_bonus = 0
 	recalculate_player_stats()
+
+
+# ---- T-040 阶段 3：劫墨蚀度 / 断琴盲女悬赏 / 阴阳墨盘符文变体 / 渡口试炼 ----
+
+func get_corruption_tier_def(level_override: int = -1) -> Dictionary:
+	var lv: int = ink_corruption_level if level_override < 0 else clampi(level_override, 0, 3)
+	return DataLoader.get_corruption_tier(lv)
+
+
+func set_ink_corruption_level(new_level: int, save_now: bool = true) -> bool:
+	var lv: int = clampi(new_level, 0, 3)
+	if lv == ink_corruption_level:
+		corruption_level_changed.emit(ink_corruption_level)
+		return true
+	ink_corruption_level = lv
+	corruption_level_changed.emit(ink_corruption_level)
+	var tdef: Dictionary = get_corruption_tier_def(lv)
+	var st: Node = _get_story_toast()
+	if st != null:
+		st.call("show_notice", "劫墨蚀度已调至【%s】· %s" % [str(tdef.get("name", "清明")), str(tdef.get("hud_badge", "常态"))], Color(0.88, 0.38, 0.28, 1.0))
+	if save_now:
+		save_game()
+	return true
+
+
+func get_corruption_enemy_hp_mult() -> float:
+	return maxf(1.0, float(get_corruption_tier_def().get("enemy_hp_mult", 1.0)))
+
+
+func get_corruption_enemy_atk_mult() -> float:
+	return maxf(1.0, float(get_corruption_tier_def().get("enemy_atk_mult", 1.0)))
+
+
+func get_corruption_drop_rate_bonus() -> float:
+	return maxf(0.0, float(get_corruption_tier_def().get("drop_rate_bonus", 0.0)))
+
+
+func get_corruption_high_tier_weight_mult() -> float:
+	return maxf(1.0, float(get_corruption_tier_def().get("high_tier_weight_mult", 1.0)))
+
+
+func is_epitaph_affix_unlocked() -> bool:
+	return bool(get_corruption_tier_def().get("unlock_epitaph_affixes", false))
+
+
+func get_corruption_gourd_heal_mult() -> float:
+	return clampf(float(get_corruption_tier_def().get("gourd_heal_mult", 1.0)), 0.4, 1.0)
+
+
+func get_corruption_gourd_ink_restore() -> float:
+	return maxf(0.0, float(get_corruption_tier_def().get("gourd_ink_restore", 0.0)))
+
+
+func report_bounty_event(event_key: String, amount: int = 1) -> void:
+	if event_key.is_empty() or amount <= 0:
+		return
+	var changed: bool = false
+	for b in DataLoader.get_ch1_bounties():
+		var bid: String = str(b.get("id", ""))
+		if bid.is_empty() or bool(claimed_bounty_ids.get(bid, false)):
+			continue
+		if str(b.get("event_key", "")) != event_key:
+			continue
+		var target_cnt: int = maxi(1, int(b.get("target_count", 1)))
+		var cur: int = int(bounty_progress.get(bid, 0))
+		var next_val: int = mini(target_cnt, cur + amount)
+		if next_val != cur:
+			bounty_progress[bid] = next_val
+			changed = true
+			if next_val >= target_cnt:
+				var st: Node = _get_story_toast()
+				if st != null:
+					st.call("show_lamp_tip", "悬赏达成【%s】· 可赴荒灯亭断琴盲女处领赏" % str(b.get("title", bid)))
+	if changed:
+		bounties_changed.emit()
+
+
+func get_bounty_progress(bounty_id: String) -> int:
+	var bdef: Dictionary = DataLoader.get_bounty_def(bounty_id)
+	if bdef.is_empty():
+		return 0
+	var target_cnt: int = maxi(1, int(bdef.get("target_count", 1)))
+	if str(bdef.get("event_key", "")) == "collect_lore":
+		return mini(target_cnt, maxi(int(bounty_progress.get(bounty_id, 0)), get_collected_lore_count()))
+	return mini(target_cnt, int(bounty_progress.get(bounty_id, 0)))
+
+
+func is_bounty_completed(bounty_id: String) -> bool:
+	var bdef: Dictionary = DataLoader.get_bounty_def(bounty_id)
+	if bdef.is_empty():
+		return false
+	return get_bounty_progress(bounty_id) >= maxi(1, int(bdef.get("target_count", 1)))
+
+
+func is_bounty_claimed(bounty_id: String) -> bool:
+	return bool(claimed_bounty_ids.get(bounty_id, false))
+
+
+func claim_bounty_reward(bounty_id: String) -> Dictionary:
+	var bdef: Dictionary = DataLoader.get_bounty_def(bounty_id)
+	if bdef.is_empty():
+		return {"ok": false, "reason": "悬赏不存在"}
+	if is_bounty_claimed(bounty_id):
+		return {"ok": false, "reason": "已领取该悬赏奖励"}
+	if not is_bounty_completed(bounty_id):
+		return {"ok": false, "reason": "悬赏尚未达成"}
+	claimed_bounty_ids[bounty_id] = true
+	var item_id: String = str(bdef.get("reward_item_id", ""))
+	var item_qty: int = maxi(1, int(bdef.get("reward_item_qty", 1)))
+	var rune_id: String = str(bdef.get("reward_rune_id", ""))
+	if not item_id.is_empty() and not DataLoader.is_cinnabar_vault_only(item_id):
+		var inv: Node = _get_inventory_system()
+		if inv != null:
+			inv.call("add_item", item_id, item_qty, true)
+	if not rune_id.is_empty():
+		unlock_skill_rune(rune_id, false)
+	bounties_changed.emit()
+	save_game()
+	var am: Node = get_node_or_null("/root/AudioManager")
+	if am != null:
+		am.call("play_sfx", "ui_equip", 0.05)
+	var st: Node = _get_story_toast()
+	if st != null:
+		st.call("show_notice", "断琴盲女悬赏领讫：%s" % str(bdef.get("reward_label", "")), Color(0.92, 0.78, 0.44, 1.0))
+	return {"ok": true, "bounty_id": bounty_id, "item_id": item_id, "rune_id": rune_id}
+
+
+func unlock_skill_rune(rune_id: String, save_now: bool = true) -> bool:
+	var rdef: Dictionary = DataLoader.get_skill_rune(rune_id)
+	if rdef.is_empty():
+		return false
+	unlocked_skill_runes[rune_id] = true
+	skill_runes_changed.emit()
+	if save_now:
+		save_game()
+	return true
+
+
+func is_skill_rune_unlocked(rune_id: String) -> bool:
+	return bool(unlocked_skill_runes.get(rune_id, false))
+
+
+func equip_skill_rune(rune_id: String, save_now: bool = true) -> bool:
+	var rdef: Dictionary = DataLoader.get_skill_rune(rune_id)
+	if rdef.is_empty():
+		return false
+	if not is_skill_rune_unlocked(rune_id):
+		return false
+	var target_skill: String = str(rdef.get("target_skill_id", ""))
+	if target_skill.is_empty():
+		return false
+	equipped_skill_runes[target_skill] = rune_id
+	recalculate_player_stats()
+	skill_runes_changed.emit()
+	if save_now:
+		save_game()
+	return true
+
+
+func unequip_skill_rune(target_skill_id: String, save_now: bool = true) -> bool:
+	if not equipped_skill_runes.has(target_skill_id):
+		return false
+	equipped_skill_runes.erase(target_skill_id)
+	recalculate_player_stats()
+	skill_runes_changed.emit()
+	if save_now:
+		save_game()
+	return true
+
+
+func get_equipped_rune_for_skill(target_skill_id: String) -> String:
+	return str(equipped_skill_runes.get(target_skill_id, ""))
+
+
+func get_equipped_rune_def_for_skill(target_skill_id: String) -> Dictionary:
+	var rid: String = get_equipped_rune_for_skill(target_skill_id)
+	if rid.is_empty():
+		return {}
+	return DataLoader.get_skill_rune(rid)
+
+
+func is_skill_rune_equipped(rune_id: String) -> bool:
+	for v in equipped_skill_runes.values():
+		if str(v) == rune_id:
+			return true
+	return false
+
+
+func record_ferry_trial_result(wave_reached: int, cleared: bool) -> void:
+	ferry_trial_best_wave = maxi(ferry_trial_best_wave, wave_reached)
+	if cleared:
+		ferry_trial_clears += 1
+	ferry_trial_updated.emit({
+		"best_wave": ferry_trial_best_wave,
+		"clears": ferry_trial_clears,
+		"cleared_now": cleared,
+	})
+	save_game()

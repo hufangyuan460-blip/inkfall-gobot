@@ -170,16 +170,73 @@ func exchange_energy(to_branch: String, from_sources: Dictionary = {}) -> bool:
 	return true
 
 
+func get_yin_yang_state() -> Dictionary:
+	var yin: int = 0
+	var yang: int = 0
+	for nid in unlocked_nodes.keys():
+		if not bool(unlocked_nodes[nid]):
+			continue
+		var nd: Dictionary = DataLoader.get_skill_node(str(nid))
+		if nd.is_empty():
+			continue
+		var pol: Dictionary = DataLoader.get_branch_polarity(str(nd.get("branch", "")))
+		yin += int(pol.get("yin", 0))
+		yang += int(pol.get("yang", 0))
+	for r_id_v in GameState.equipped_skill_runes.values():
+		var rdef: Dictionary = DataLoader.get_skill_rune(str(r_id_v))
+		if rdef.is_empty():
+			continue
+		var p_val: int = maxi(1, int(rdef.get("polarity_value", 2)))
+		var p_kind: String = str(rdef.get("polarity", ""))
+		if p_kind == "yin":
+			yin += p_val
+		elif p_kind == "yang":
+			yang += p_val
+	var active_resonances: Array[Dictionary] = []
+	var res_stats: Dictionary = {
+		"max_hp": 0, "max_hp_pct": 0.0, "attack": 0, "attack_pct": 0.0,
+		"defense": 0, "crit_chance": 0.0, "crit_damage": 0.0,
+		"cooldown_reduction": 0.0, "parry_poise_bonus": 0.0,
+		"execute_dmg_bonus": 0.0, "skill_dmg_bonus": 0.0,
+	}
+	for res_def in DataLoader.get_yin_yang_resonances():
+		var cond: String = str(res_def.get("condition", ""))
+		var matched: bool = false
+		if cond == "yin_dominant":
+			matched = yin >= int(res_def.get("min_yin", 4)) and (yin - yang) >= int(res_def.get("min_diff", 2))
+		elif cond == "yang_dominant":
+			matched = yang >= int(res_def.get("min_yang", 4)) and (yang - yin) >= int(res_def.get("min_diff", 2))
+		elif cond == "balanced":
+			matched = yin >= int(res_def.get("min_yin", 3)) and yang >= int(res_def.get("min_yang", 3)) and absi(yin - yang) <= int(res_def.get("max_diff", 2))
+		if matched:
+			active_resonances.append(res_def)
+			var eff: Dictionary = res_def.get("effects", {}) as Dictionary
+			for k in eff.keys():
+				if k in ["max_hp", "attack", "defense"]:
+					res_stats[k] = int(res_stats.get(k, 0)) + int(eff[k])
+				else:
+					res_stats[k] = float(res_stats.get(k, 0.0)) + float(eff[k])
+	return {
+		"yin": yin,
+		"yang": yang,
+		"active_resonances": active_resonances,
+		"resonance_stats": res_stats,
+	}
+
+
 func get_aggregated_bonuses() -> Dictionary:
 	var stats: Dictionary = {
 		"max_hp": 0,
+		"max_hp_pct": 0.0,
 		"attack": 0,
+		"attack_pct": 0.0,
 		"defense": 0,
 		"crit_chance": 0.0,
 		"crit_damage": 0.0,
 		"attack_speed": 0.0,
 		"move_speed": 0.0,
 		"drop_rate": 0.0,
+		"cooldown_reduction": 0.0,
 		"execute_threshold": 0.0,
 	}
 	var mechanics: Array[String] = []
@@ -219,6 +276,18 @@ func get_aggregated_bonuses() -> Dictionary:
 		if not bp.is_empty() and not blueprints.has(bp):
 			blueprints.append(bp)
 
+	# T-040 阶段 3：阴阳墨盘双极共鸣实时加成
+	var yy: Dictionary = get_yin_yang_state()
+	var rstats: Dictionary = yy.get("resonance_stats", {}) as Dictionary
+	stats["max_hp"] = int(stats["max_hp"]) + int(rstats.get("max_hp", 0))
+	stats["max_hp_pct"] = float(stats["max_hp_pct"]) + float(rstats.get("max_hp_pct", 0.0))
+	stats["attack"] = int(stats["attack"]) + int(rstats.get("attack", 0))
+	stats["attack_pct"] = float(stats["attack_pct"]) + float(rstats.get("attack_pct", 0.0))
+	stats["defense"] = int(stats["defense"]) + int(rstats.get("defense", 0))
+	stats["crit_chance"] = float(stats["crit_chance"]) + float(rstats.get("crit_chance", 0.0))
+	stats["crit_damage"] = float(stats["crit_damage"]) + float(rstats.get("crit_damage", 0.0))
+	stats["cooldown_reduction"] = float(stats["cooldown_reduction"]) + float(rstats.get("cooldown_reduction", 0.0))
+
 	return {
 		"stats": stats,
 		"mechanics": mechanics,
@@ -227,6 +296,7 @@ func get_aggregated_bonuses() -> Dictionary:
 		"trinket_slots_bonus": trinket_slots_bonus,
 		"mind_capacity_bonus": mind_capacity_bonus,
 		"gourd_max_bonus": gourd_max_bonus,
+		"yin_yang": yy,
 	}
 
 

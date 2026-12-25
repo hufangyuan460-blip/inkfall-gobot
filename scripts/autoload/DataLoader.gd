@@ -72,6 +72,22 @@ var _weapon_vfx_sheets_by_tag: Dictionary = {}
 var _weapon_rarity_fx: Dictionary = {}
 var _weapon_template_revision: int = 0
 
+# ---- T-040 阶段 3 外置玩法与内容池数据 ----
+var _enemies_doc: Dictionary = {}
+var _enemies_by_id: Dictionary = {}
+var _enemy_order: Array[String] = []
+var _affixes_ch1_doc: Dictionary = {}
+var _affixes_ch1_list: Array[Dictionary] = []
+var _corruption_doc: Dictionary = {}
+var _corruption_tiers: Array[Dictionary] = []
+var _bounties_doc: Dictionary = {}
+var _bounties_list: Array[Dictionary] = []
+var _bounties_by_id: Dictionary = {}
+var _ferry_trial_doc: Dictionary = {}
+var _skill_runes_doc: Dictionary = {}
+var _skill_runes_list: Array[Dictionary] = []
+var _skill_runes_by_id: Dictionary = {}
+
 
 func _ready() -> void:
 	reload_all()
@@ -92,6 +108,12 @@ func reload_all() -> void:
 	_load_difficulty()
 	_load_lore()
 	_load_npcs()
+	_load_enemies()
+	_load_affixes_ch1()
+	_load_corruption_tiers()
+	_load_bounties_ch1()
+	_load_ferry_trial()
+	_load_skill_runes()
 
 
 func _read_json(path: String) -> Dictionary:
@@ -825,6 +847,68 @@ func is_prologue_room(room_id: String) -> bool:
 	return get_room_chapter_id(rid) == "ch0_prologue"
 
 
+## T-040 阶段 2：数据驱动房间全部物理出口列表（左/右雾门 + rooms.json `exits` 分支入口），供小地图与连通性检查共用
+func get_room_exits(room_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var rid: String = resolve_room_id(room_id)
+	var r: Dictionary = get_room(rid)
+	if r.is_empty():
+		return out
+	var left_id: String = str(r.get("left_room", ""))
+	if not left_id.is_empty():
+		out.append({
+			"id": "left_edge",
+			"kind": "edge",
+			"direction": "left",
+			"target_room": resolve_room_id(left_id),
+			"target_spawn": "from_right",
+			"requires_consumed_id": "",
+		})
+	var right_id: String = str(r.get("right_room", ""))
+	if not right_id.is_empty():
+		out.append({
+			"id": "right_edge",
+			"kind": "edge",
+			"direction": "right",
+			"target_room": resolve_room_id(right_id),
+			"target_spawn": "from_left",
+			"requires_consumed_id": "",
+		})
+	var exits_v: Variant = r.get("exits", [])
+	if typeof(exits_v) == TYPE_ARRAY:
+		for ex_v in (exits_v as Array):
+			if typeof(ex_v) != TYPE_DICTIONARY:
+				continue
+			var ex: Dictionary = ex_v as Dictionary
+			var tr: String = resolve_room_id(str(ex.get("target_room", "")))
+			if tr.is_empty():
+				continue
+			out.append({
+				"id": str(ex.get("id", "portal")),
+				"kind": "portal",
+				"direction": str(ex.get("direction", "up")),
+				"target_room": tr,
+				"target_spawn": str(ex.get("target_spawn", "default")),
+				"label": str(ex.get("label", "")),
+				"x": float(ex.get("x", 0.0)),
+				"y": float(ex.get("y", float(r.get("ground_y", 230.0)))),
+				"requires_consumed_id": str(ex.get("requires_consumed_id", "")),
+				"locked_hint": str(ex.get("locked_hint", "")),
+			})
+	return out
+
+
+func get_chapter_subzones(chapter_id: String) -> Dictionary:
+	var out: Dictionary = {}
+	for rid in get_chapter_room_ids(chapter_id):
+		var r: Dictionary = get_room(rid)
+		var sz: String = str(r.get("subzone", "main"))
+		if not out.has(sz):
+			out[sz] = []
+		(out[sz] as Array).append(rid)
+	return out
+
+
 # ---- V9.1 配对双向便捷传送点（rooms.json 顶层 paired_warp_points） ----
 
 func _warp_room_chapter(room_id: String) -> String:
@@ -864,6 +948,10 @@ func validate_warp_pair(pair: Dictionary) -> bool:
 	# V9.2：允许同章内部配对（含序章内部 pro_02↔pro_03），仍硬拒任何序章↔第一章跨章配对
 	var pair_ch: String = str(pair.get("chapter_id", ca))
 	if not pair_ch.is_empty() and pair_ch != ca:
+		return false
+	# T-040 阶段 2 红线：所有配对石碑统一遵守先到后方 B 端激活才双向连通（unlock_order == "point_b_first"）
+	var uo: String = str(pair.get("unlock_order", "point_b_first"))
+	if uo != "point_b_first":
 		return false
 	return true
 
@@ -1282,3 +1370,217 @@ func get_enhance_cost_for_level(current_level: int) -> Dictionary:
 	if current_level >= 0 and current_level < costs.size() and typeof(costs[current_level]) == TYPE_DICTIONARY:
 		return ((costs[current_level] as Dictionary).get("materials", {}) as Dictionary).duplicate()
 	return {}
+
+
+# ---- T-040 Stage 3: Enemies, Cinnabar Vault Isolation, Affixes, Corruption, Bounties, Ferry Trial, Skill Runes ----
+
+func _load_enemies() -> void:
+	_enemies_doc = _read_json("res://data/enemies.json")
+	_enemies_by_id.clear()
+	_enemy_order.clear()
+	for entry in _enemies_doc.get("enemies", []):
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var d: Dictionary = entry as Dictionary
+		var eid: String = str(d.get("id", ""))
+		if not eid.is_empty():
+			_enemies_by_id[eid] = d
+			_enemy_order.append(eid)
+
+
+func get_enemy_def(enemy_def_id: String) -> Dictionary:
+	if _enemies_by_id.has(enemy_def_id):
+		return (_enemies_by_id[enemy_def_id] as Dictionary).duplicate(true)
+	return {}
+
+
+func get_all_enemy_defs(chapter_id: String = "") -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for eid in _enemy_order:
+		var d: Dictionary = _enemies_by_id[eid] as Dictionary
+		if not chapter_id.is_empty() and str(d.get("chapter_id", "")) != chapter_id:
+			continue
+		out.append(d.duplicate(true))
+	return out
+
+
+func get_ch1_new_mob_ids() -> Array[String]:
+	var out: Array[String] = []
+	for eid in _enemy_order:
+		var d: Dictionary = _enemies_by_id[eid] as Dictionary
+		if str(d.get("chapter_id", "")) == "ch1" and not bool(d.get("is_elite", false)):
+			out.append(eid)
+	return out
+
+
+func get_ch1_hidden_elite_ids() -> Array[String]:
+	var out: Array[String] = []
+	for eid in _enemy_order:
+		var d: Dictionary = _enemies_by_id[eid] as Dictionary
+		if str(d.get("chapter_id", "")) == "ch1" and bool(d.get("is_elite", false)):
+			out.append(eid)
+	return out
+
+
+func get_cinnabar_vault_items(chapter_id: String = "ch1") -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for iid in _item_order:
+		var item: Dictionary = _items_by_id[iid] as Dictionary
+		if str(item.get("category", "")) != "equipment":
+			continue
+		if not chapter_id.is_empty() and str(item.get("chapter_id", "")) != chapter_id:
+			continue
+		if bool(item.get("cinnabar_vault_only", false)):
+			out.append(item)
+	return out
+
+
+func is_cinnabar_vault_only(item_id: String) -> bool:
+	var item: Dictionary = get_item(item_id)
+	return bool(item.get("cinnabar_vault_only", false))
+
+
+func _load_affixes_ch1() -> void:
+	_affixes_ch1_doc = _read_json("res://data/affixes_ch1.json")
+	_affixes_ch1_list.clear()
+	for entry in _affixes_ch1_doc.get("affixes", []):
+		if typeof(entry) == TYPE_DICTIONARY:
+			_affixes_ch1_list.append(entry as Dictionary)
+
+
+func get_ch1_affix_pool(corruption_level: int = 0) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var src: Array[Dictionary] = _affixes_ch1_list if not _affixes_ch1_list.is_empty() else _affix_pool
+	for a in src:
+		var req_lv: int = int(a.get("min_corruption_level", 0))
+		if corruption_level >= req_lv:
+			out.append(a.duplicate(true))
+	return out
+
+
+func get_epitaph_affix_pool(corruption_level: int = 2) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for a in _affixes_ch1_list:
+		if bool(a.get("is_epitaph_affix", false)) and corruption_level >= int(a.get("min_corruption_level", 2)):
+			out.append(a.duplicate(true))
+	return out
+
+
+func get_affix_lock_extra_cost() -> int:
+	return maxi(1, int(_affixes_ch1_doc.get("lock_extra_cost", 2)))
+
+
+func _load_corruption_tiers() -> void:
+	_corruption_doc = _read_json("res://data/corruption_tiers.json")
+	_corruption_tiers.clear()
+	for entry in _corruption_doc.get("tiers", []):
+		if typeof(entry) == TYPE_DICTIONARY:
+			_corruption_tiers.append(entry as Dictionary)
+
+
+func get_corruption_tiers() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for t in _corruption_tiers:
+		out.append(t.duplicate(true))
+	return out
+
+
+func get_corruption_tier(level: int) -> Dictionary:
+	var lv: int = clampi(level, 0, maxi(0, _corruption_tiers.size() - 1))
+	for t in _corruption_tiers:
+		if int(t.get("level", -1)) == lv:
+			return t.duplicate(true)
+	if not _corruption_tiers.is_empty():
+		return _corruption_tiers[0].duplicate(true)
+	return {
+		"level": 0, "name": "清明", "hud_badge": "", "enemy_hp_mult": 1.0,
+		"enemy_atk_mult": 1.0, "drop_rate_bonus": 0.0, "high_tier_weight_mult": 1.0,
+		"unlock_epitaph_affixes": false, "gourd_heal_mult": 1.0, "gourd_ink_restore": 0.0,
+	}
+
+
+func _load_bounties_ch1() -> void:
+	_bounties_doc = _read_json("res://data/bounties_ch1.json")
+	_bounties_list.clear()
+	_bounties_by_id.clear()
+	for entry in _bounties_doc.get("bounties", []):
+		if typeof(entry) == TYPE_DICTIONARY:
+			var d: Dictionary = entry as Dictionary
+			var bid: String = str(d.get("id", ""))
+			if not bid.is_empty():
+				_bounties_list.append(d)
+				_bounties_by_id[bid] = d
+
+
+func get_ch1_bounties() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for b in _bounties_list:
+		out.append(b.duplicate(true))
+	return out
+
+
+func get_bounty_def(bounty_id: String) -> Dictionary:
+	if _bounties_by_id.has(bounty_id):
+		return (_bounties_by_id[bounty_id] as Dictionary).duplicate(true)
+	return {}
+
+
+func _load_ferry_trial() -> void:
+	_ferry_trial_doc = _read_json("res://data/ferry_trial.json")
+
+
+func get_ferry_trial_def() -> Dictionary:
+	return _ferry_trial_doc.duplicate(true)
+
+
+func get_key_shard_recipe() -> Dictionary:
+	var rec: Variant = _ferry_trial_doc.get("shard_craft_recipe", {})
+	if typeof(rec) == TYPE_DICTIONARY:
+		return (rec as Dictionary).duplicate(true)
+	return {"id": "craft_key_seal_from_shards", "from_item": "key_seal_shard", "from_count": 3, "to_item": "key_seal", "to_count": 1, "label": "3 赤印钥碎片 → 1 赤印钥"}
+
+
+func _load_skill_runes() -> void:
+	_skill_runes_doc = _read_json("res://data/skill_runes.json")
+	_skill_runes_list.clear()
+	_skill_runes_by_id.clear()
+	for entry in _skill_runes_doc.get("runes", []):
+		if typeof(entry) == TYPE_DICTIONARY:
+			var d: Dictionary = entry as Dictionary
+			var rid: String = str(d.get("id", ""))
+			if not rid.is_empty():
+				_skill_runes_list.append(d)
+				_skill_runes_by_id[rid] = d
+
+
+func get_skill_runes_doc() -> Dictionary:
+	return _skill_runes_doc.duplicate(true)
+
+
+func get_all_skill_runes() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for r in _skill_runes_list:
+		out.append(r.duplicate(true))
+	return out
+
+
+func get_skill_rune(rune_id: String) -> Dictionary:
+	if _skill_runes_by_id.has(rune_id):
+		return (_skill_runes_by_id[rune_id] as Dictionary).duplicate(true)
+	return {}
+
+
+func get_yin_yang_resonances() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for r in _skill_runes_doc.get("resonances", []):
+		if typeof(r) == TYPE_DICTIONARY:
+			out.append((r as Dictionary).duplicate(true))
+	return out
+
+
+func get_branch_polarity(branch_id: String) -> Dictionary:
+	var bp: Dictionary = _skill_runes_doc.get("branch_polarity", {}) as Dictionary
+	var entry: Variant = bp.get(branch_id, {"yin": 0, "yang": 0})
+	if typeof(entry) == TYPE_DICTIONARY:
+		return (entry as Dictionary).duplicate(true)
+	return {"yin": 0, "yang": 0}

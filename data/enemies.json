@@ -1,0 +1,425 @@
+{
+  "version": 1,
+  "chapter_id": "ch1",
+  "enemies": [
+    {
+      "id": "enemy_fire_puppet",
+      "chapter_id": "ch1",
+      "name": "引火墨俑",
+      "title": "焚阶灯俑",
+      "is_elite": false,
+      "persist_defeat": false,
+      "tier": "common",
+      "archetype": "fire_thrower",
+      "behavior_archetype": "fire_thrower",
+      "skin_id": "enemy_fire_puppet",
+      "sprite_path": "res://assets/sprites/enemies_ch1/enemy_fire_puppet.png",
+      "sprite_scale": 1.0,
+      "max_hp": 360,
+      "max_poise": 76,
+      "attack_damage": 32,
+      "xp_reward": 62,
+      "patrol_range": 78,
+      "drop_item_id": "ink_crystal",
+      "mechanic_params": {
+        "ember_speed": 230.0,
+        "ember_arc_vy": -155.0,
+        "death_burst_radius": 72.0,
+        "death_burst_damage": 14,
+        "throw_range": 230.0
+      }
+    },
+    {
+      "id": "enemy_chain_ferryman",
+      "chapter_id": "ch1",
+      "name": "铁索渡卒",
+      "title": "拖锚渡卫",
+      "is_elite": false,
+      "persist_defeat": false,
+      "tier": "common",
+      "archetype": "chain_pull",
+      "behavior_archetype": "chain_pull",
+      "skin_id": "enemy_chain_ferryman",
+      "sprite_path": "res://assets/sprites/enemies_ch1/enemy_chain_ferryman.png",
+      "sprite_scale": 1.0,
+      "max_hp": 440,
+      "max_poise": 96,
+      "attack_damage": 35,
+      "xp_reward": 74,
+      "patrol_range": 68,
+      "drop_item_id": "ink_jade_shard",
+      "mechanic_params": {
+        "pull_range": 205.0,
+        "pull_strength": 240.0,
+        "follow_damage_mult": 1.25,
+        "chain_cd": 3.4
+      }
+    },
+    {
+      "id": "enemy_kite_child",
+      "chapter_id": "ch1",
+      "name": "纸鸢道童",
+      "title": "浮风纸童",
+      "is_elite": false,
+      "persist_defeat": false,
+      "tier": "common",
+      "archetype": "kite_glider",
+      "behavior_archetype": "kite_glider",
+      "skin_id": "enemy_kite_child",
+      "sprite_path": "res://assets/sprites/enemies_ch1/enemy_kite_child.png",
+      "sprite_scale": 1.0,
+      "max_hp": 340,
+      "max_poise": 68,
+      "attack_damage": 30,
+      "xp_reward": 60,
+      "patrol_range": 110,
+      "drop_item_id": "ink_crystal",
+      "mechanic_params": {
+        "hover_height": 62.0,
+        "glide_speed": 105.0,
+        "dart_count": 3,
+        "dart_spread_deg": 14.0,
+        "dart_speed": 265.0
+      }
+    },
+    {
+      "id": "enemy_bamboo_spear_corpse",
+      "chapter_id": "ch1",
+      "name": "执枪竹尸",
+      "title": "竹林残兵",
+      "is_elite": false,
+      "persist_defeat": false,
+      "tier": "common",
+      "archetype": "spear_lunge",
+      "behavior_archetype": "spear_lunge",
+      "skin_id": "enemy_bamboo_spear_corpse",
+      "sprite_path": "res://assets/sprites/enemies_ch1/enemy_bamboo_spear_corpse.png",
+      "sprite_scale": 1.0,
+      "max_hp": 410,
+      "max_poise": 86,
+      "attack_damage": 34,
+      "xp_reward": 68,
+      "patrol_range": 86,
+      "drop_item_id": "ink_jade_shard",
+      "mechanic_params": {
+        "lunge_speed": 310.0,
+        "reach_px": 92.0,
+        "red_glint": true
+      }
+    },
+    {
+      "id": "enemy_lantern_mimic",
+      "chapter_id": "ch1",
+      "name": "石灯诡",
+      "title": "伪灯石怪",
+      "is_elite": false,
+      "persist_defeat": false,
+      "tier": "common",
+      "archetype": "lantern_ambush",
+      "behavior_archetype": "lantern_ambush",
+      "skin_id": "enemy_lantern_mimic",
+      "sprite_path": "res://assets/sprites/enemies_ch1/enemy_lantern_mimic.png",
+      "sprite_scale": 1.0,
+      "max_hp": 420,
+      "max_poise": 88,
+      "attack_damage": 35,
+      "xp_reward": 72,
+      "patrol_range": 48,
+      "drop_item_id": "ink_crystal",
+      "mechanic_params": {
+        "ambush_range": 108.0,
+        "ambush_lunge_vx": 270.0,
+        "disguised_on_spawn": true
+      }
+    },
+    {
+      "id": "enemy_cinnabar_beetle",
+      "chapter_id": "ch1",
+      "name": "朱砂墨甲虫",
+      "title": "重壳墨甲",
+      "is_elite": false,
+      "persist_defeat": false,
+      "tier": "common",
+      "archetype": "armored_beetle",
+      "behavior_archetype": "armored_beetle",
+      "skin_id": "enemy_cinnabar_beetle",
+      "sprite_path": "res://assets/sprites/enemies_ch1/enemy_cinnabar_beetle.png",
+      "sprite_scale": 1.0,
+      "max_hp": 460,
+      "max_poise": 102,
+      "attack_damage": 33,
+      "xp_reward": 76,
+      "patrol_range": 74,
+      "drop_item_id": "crimson_ink_seal",
+      "mechanic_params": {
+        "carapace_dmg_mult": 0.45,
+        "blunt_vuln_mult": 1.65,
+        "charge_speed": 265.0
+      }
+    },
+    {
+      "id": "enemy_weeping_scroll",
+      "chapter_id": "ch1",
+      "name": "哭卷墨魂",
+      "title": "残卷哀灵",
+      "is_elite": false,
+      "persist_defeat": false,
+      "tier": "common",
+      "archetype": "scroll_wave",
+      "behavior_archetype": "scroll_wave",
+      "skin_id": "enemy_weeping_scroll",
+      "sprite_path": "res://assets/sprites/enemies_ch1/enemy_weeping_scroll.png",
+      "sprite_scale": 1.0,
+      "max_hp": 350,
+      "max_poise": 72,
+      "attack_damage": 31,
+      "xp_reward": 64,
+      "patrol_range": 90,
+      "drop_item_id": "ink_crystal",
+      "mechanic_params": {
+        "hover_height": 34.0,
+        "wave_speed": 215.0,
+        "wave_count": 2
+      }
+    },
+    {
+      "id": "enemy_bronze_drummer",
+      "chapter_id": "ch1",
+      "name": "铜面鼓祝",
+      "title": "傩面战祝",
+      "is_elite": false,
+      "persist_defeat": false,
+      "tier": "common",
+      "archetype": "drum_buffer",
+      "behavior_archetype": "drum_buffer",
+      "skin_id": "enemy_bronze_drummer",
+      "sprite_path": "res://assets/sprites/enemies_ch1/enemy_bronze_drummer.png",
+      "sprite_scale": 1.0,
+      "max_hp": 390,
+      "max_poise": 82,
+      "attack_damage": 30,
+      "xp_reward": 70,
+      "patrol_range": 62,
+      "drop_item_id": "ink_jade_shard",
+      "mechanic_params": {
+        "buff_radius": 240.0,
+        "buff_atk_mult": 1.25,
+        "buff_duration": 5.0,
+        "shockwave_radius": 96.0,
+        "drum_cd": 4.2
+      }
+    },
+    {
+      "id": "enemy_drowned_oarsman",
+      "chapter_id": "ch1",
+      "name": "溺水骸骨桨手",
+      "title": "沉渡骨卒",
+      "is_elite": false,
+      "persist_defeat": false,
+      "tier": "common",
+      "archetype": "oar_knockback",
+      "behavior_archetype": "oar_knockback",
+      "skin_id": "enemy_drowned_oarsman",
+      "sprite_path": "res://assets/sprites/enemies_ch1/enemy_drowned_oarsman.png",
+      "sprite_scale": 1.0,
+      "max_hp": 470,
+      "max_poise": 98,
+      "attack_damage": 35,
+      "xp_reward": 78,
+      "patrol_range": 84,
+      "drop_item_id": "ink_jade_shard",
+      "mechanic_params": {
+        "sweep_reach": 84.0,
+        "knockback_x": 320.0
+      }
+    },
+    {
+      "id": "enemy_forbidden_page_wraith",
+      "chapter_id": "ch1",
+      "name": "禁书残页怨灵",
+      "title": "散页怨墨",
+      "is_elite": false,
+      "persist_defeat": false,
+      "tier": "common",
+      "archetype": "page_teleporter",
+      "behavior_archetype": "page_teleporter",
+      "skin_id": "enemy_forbidden_page_wraith",
+      "sprite_path": "res://assets/sprites/enemies_ch1/enemy_forbidden_page_wraith.png",
+      "sprite_scale": 1.0,
+      "max_hp": 370,
+      "max_poise": 78,
+      "attack_damage": 33,
+      "xp_reward": 72,
+      "patrol_range": 96,
+      "drop_item_id": "ink_crystal",
+      "mechanic_params": {
+        "hover_height": 28.0,
+        "blink_cooldown": 3.6,
+        "blink_offset_x": 118.0,
+        "page_count": 3,
+        "page_speed": 240.0
+      }
+    },
+    {
+      "id": "elite_faceless_bellringer",
+      "chapter_id": "ch1",
+      "name": "无面敲钟人",
+      "title": "断廊守钟精英",
+      "is_elite": true,
+      "persist_defeat": true,
+      "permanent": true,
+      "tier": "elite",
+      "archetype": "elite_bell_ram",
+      "behavior_archetype": "elite_bell_ram",
+      "skin_id": "elite_faceless_bellringer",
+      "sprite_path": "res://assets/sprites/enemies_ch1/elite_faceless_bellringer.png",
+      "sprite_scale": 1.0,
+      "max_hp": 1220,
+      "max_poise": 160,
+      "attack_damage": 44,
+      "xp_reward": 250,
+      "patrol_range": 100,
+      "drop_item_id": "key_seal_shard",
+      "guaranteed_drops": [
+        "ink_crystal",
+        "key_seal_shard",
+        "wpn_ch1_bell_hammer"
+      ],
+      "first_clear_drops": [
+        "chest_amber",
+        "key_gold",
+        "key_seal_shard"
+      ],
+      "moves": [
+        "ram_charge",
+        "bell_shockwave",
+        "chain_sweep"
+      ],
+      "mechanic_params": {
+        "ram_speed": 290.0,
+        "shockwave_radius": 115.0
+      }
+    },
+    {
+      "id": "elite_well_warden",
+      "chapter_id": "ch1",
+      "name": "暗井守水吏",
+      "title": "水闸镇井精英",
+      "is_elite": true,
+      "persist_defeat": true,
+      "permanent": true,
+      "tier": "elite",
+      "archetype": "elite_key_cleave",
+      "behavior_archetype": "elite_key_cleave",
+      "skin_id": "elite_well_warden",
+      "sprite_path": "res://assets/sprites/enemies_ch1/elite_well_warden.png",
+      "sprite_scale": 1.0,
+      "max_hp": 1340,
+      "max_poise": 175,
+      "attack_damage": 46,
+      "xp_reward": 275,
+      "patrol_range": 96,
+      "drop_item_id": "key_seal_shard",
+      "guaranteed_drops": [
+        "ink_crystal",
+        "key_seal_shard",
+        "wpn_ch1_frost_sword"
+      ],
+      "first_clear_drops": [
+        "chest_amber",
+        "key_gold",
+        "key_seal_shard"
+      ],
+      "moves": [
+        "key_overhead_slam",
+        "ink_snare_wave",
+        "chain_thrust"
+      ],
+      "mechanic_params": {
+        "wave_speed": 225.0,
+        "slam_radius": 105.0
+      }
+    },
+    {
+      "id": "elite_marsh_helmsman",
+      "chapter_id": "ch1",
+      "name": "苇荡鬼舵手",
+      "title": "残舟幽灯精英",
+      "is_elite": true,
+      "persist_defeat": true,
+      "permanent": true,
+      "tier": "elite",
+      "archetype": "elite_lantern_oar",
+      "behavior_archetype": "elite_lantern_oar",
+      "skin_id": "elite_marsh_helmsman",
+      "sprite_path": "res://assets/sprites/enemies_ch1/elite_marsh_helmsman.png",
+      "sprite_scale": 1.0,
+      "max_hp": 1280,
+      "max_poise": 165,
+      "attack_damage": 45,
+      "xp_reward": 265,
+      "patrol_range": 110,
+      "drop_item_id": "key_seal_shard",
+      "guaranteed_drops": [
+        "ink_crystal",
+        "key_seal_shard",
+        "wpn_ch1_ferry_spear"
+      ],
+      "first_clear_drops": [
+        "chest_amber",
+        "key_gold",
+        "key_seal_shard"
+      ],
+      "moves": [
+        "oar_sweep_knockback",
+        "ghost_lantern_volley",
+        "fog_dash"
+      ],
+      "mechanic_params": {
+        "knockback_x": 340.0,
+        "orb_count": 3,
+        "orb_speed": 230.0
+      }
+    },
+    {
+      "id": "elite_stele_deacon_ex",
+      "chapter_id": "ch1",
+      "name": "断碑执事 · 劫态",
+      "title": "墨窟秘境精英",
+      "is_elite": true,
+      "persist_defeat": true,
+      "permanent": true,
+      "tier": "elite",
+      "archetype": "elite_stele_talisman",
+      "behavior_archetype": "elite_stele_talisman",
+      "skin_id": "elite_stele_deacon_ex",
+      "sprite_path": "res://assets/sprites/enemies_ch1/elite_stele_deacon_ex.png",
+      "sprite_scale": 1.0,
+      "max_hp": 1460,
+      "max_poise": 185,
+      "attack_damage": 48,
+      "xp_reward": 310,
+      "patrol_range": 115,
+      "drop_item_id": "key_seal_shard",
+      "guaranteed_drops": [
+        "ink_crystal",
+        "key_seal_shard",
+        "wpn_ch1_bell_greatsword"
+      ],
+      "first_clear_drops": [
+        "chest_amber",
+        "key_gold",
+        "key_seal_shard"
+      ],
+      "moves": [
+        "stele_earthshaker",
+        "talisman_barrage",
+        "ink_guard_dash"
+      ],
+      "mechanic_params": {
+        "barrage_count": 4,
+        "quake_radius": 122.0
+      }
+    }
+  ]
+}

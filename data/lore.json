@@ -54,6 +54,87 @@
       "kind": "scroll",
       "title": "观内残卷 · 白纸",
       "text": "「若你读到此处，说明山外早已化为白纸。莫回头，把灯带进内观——藏讳之处，写着我们所有人的名字。」"
+    },
+    {
+      "id": "lore_ch1_05_bells",
+      "order": 9,
+      "chapter_id": "ch1",
+      "room_id": "ch1_05_broken_bell_corridor",
+      "kind": "stele",
+      "title": "断钟残廊 · 三声不渡",
+      "text": "「钟小声清，钟大声沉。守廊僧言：三口裂钟依次轻叩，不是为了唤人醒来，而是替被《劫墨》抹去姓名的人报丧。」"
+    },
+    {
+      "id": "lore_ch1_06_terrace",
+      "order": 10,
+      "chapter_id": "ch1",
+      "room_id": "ch1_06_stone_stele_terrace",
+      "kind": "stele",
+      "title": "观云台 · 失名碑",
+      "text": "「碑阴原本记着外山历代守灯人的生卒，如今只剩湿冷墨渍。每忘却一个名字，台边青苔便多生一寸霉斑。」"
+    },
+    {
+      "id": "lore_ch1_07_sword_grave",
+      "order": 11,
+      "chapter_id": "ch1",
+      "room_id": "ch1_07_sword_grave",
+      "kind": "scroll",
+      "title": "弃剑冢 · 残鞘录",
+      "text": "「插在此处的不是死人的剑，是走出雾林后发现自己已不在名册上的人，亲手折断留下的。」"
+    },
+    {
+      "id": "lore_ch1_08_dry_well",
+      "order": 12,
+      "chapter_id": "ch1",
+      "room_id": "ch1_08_dry_well_cavern",
+      "kind": "stele",
+      "title": "枯井墨窟 · 渗墨记",
+      "text": "「井水干涸那年，井壁反而淌出黑浆。有人在井底捡到半张浸胀的纸页，封皮只余半个『劫』字。」"
+    },
+    {
+      "id": "lore_ch1_09_sluice",
+      "order": 13,
+      "chapter_id": "ch1",
+      "room_id": "ch1_09_well_sluice_chamber",
+      "kind": "scroll",
+      "title": "水闸底室 · 闸吏遗笺",
+      "text": "「水闸落锁前，我把朱砂封匣藏进了暗墙后。若你拉起了绞盘，莫管我如今成了什么模样，先取走匣中未署名的旧器。」"
+    },
+    {
+      "id": "lore_ch1_10_marsh",
+      "order": 14,
+      "chapter_id": "ch1",
+      "room_id": "ch1_10_sunken_reed_marsh",
+      "kind": "stele",
+      "title": "沉船苇荡 · 霉舟",
+      "text": "「苇丛里搁浅的旧船载的不是米粮，而是一箱箱生了绿霉的空册子。风一吹，纸页自己翻回第一页。」"
+    },
+    {
+      "id": "lore_ch1_11_shoal",
+      "order": 15,
+      "chapter_id": "ch1",
+      "room_id": "ch1_11_ghost_ferry_shoal",
+      "kind": "scroll",
+      "title": "鬼渡浅滩 · 渡钱",
+      "text": "「浅滩的鬼舵手至今还举着青灯等客。他说，只要能在三波墨潮里站稳脚跟，渡口便认你还活着。」"
+    },
+    {
+      "id": "lore_ch1_12_outpost",
+      "order": 16,
+      "chapter_id": "ch1",
+      "room_id": "ch1_12_bridge_outpost",
+      "kind": "stele",
+      "title": "断桥前哨 · 封条灰",
+      "text": "「前哨火盆里的灰早已冷透，唯独暗墙背后隐约透出朱砂气味。守桥旧卒不敢破墙，只留下一道裂纹给后来者。」"
+    },
+    {
+      "id": "lore_ch1_13_vault",
+      "order": 17,
+      "chapter_id": "ch1",
+      "room_id": "ch1_13_ink_vault_sanctum",
+      "kind": "scroll",
+      "title": "墨窟秘境 · 朱砂藏缄",
+      "text": "「唯有赤印钥能启朱砂封匣。匣中兵刃从未落款，却比任何有名有姓的宝剑都记得如何斩破劫墨。」"
     }
   ]
 }

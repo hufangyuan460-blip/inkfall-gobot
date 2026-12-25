@@ -191,6 +191,90 @@
       "effects": {
         "max_hp_pct": 0.08
       }
+    },
+    {
+      "id": "pas_ch1_cloud_veil",
+      "chapter_id": "ch1",
+      "source_item_id": "clk_ch1_cloud_cloak",
+      "name": "云隐",
+      "description": "移速 +6%，防御 +5。",
+      "mind_cost": 2,
+      "effects": {
+        "move_speed": 0.06,
+        "defense": 5
+      }
+    },
+    {
+      "id": "pas_ch1_dragon_seal",
+      "chapter_id": "ch1",
+      "source_item_id": "trk_ch1_dragon_jade_pendant",
+      "name": "龙印",
+      "description": "暴击伤害 +20%，攻击 +6。",
+      "mind_cost": 3,
+      "effects": {
+        "crit_damage": 0.2,
+        "attack": 6
+      }
+    },
+    {
+      "id": "pas_ch1_jade_clarity",
+      "chapter_id": "ch1",
+      "source_item_id": "head_ch1_jade_crown",
+      "name": "翠明",
+      "description": "墨技冷却缩减 +10%，暴击率 +5%。",
+      "mind_cost": 2,
+      "effects": {
+        "cooldown_reduction": 0.1,
+        "crit_chance": 0.05
+      }
+    },
+    {
+      "id": "pas_ch1_cinnabar_pulse",
+      "chapter_id": "ch1",
+      "source_item_id": "arm_ch1_cinnabar_wraps",
+      "name": "朱脉",
+      "description": "气血上限 +12%，攻速 +8%。",
+      "mind_cost": 3,
+      "effects": {
+        "max_hp_pct": 0.12,
+        "attack_speed": 0.08
+      }
+    },
+    {
+      "id": "pas_ch1_bell_resonance",
+      "chapter_id": "ch1",
+      "source_item_id": "trk_ch1_bell_echo_charm",
+      "name": "钟鸣",
+      "description": "防御 +5，处决阈值 +4%。",
+      "mind_cost": 2,
+      "effects": {
+        "defense": 5,
+        "execute_threshold": 0.04
+      }
+    },
+    {
+      "id": "pas_ch1_ferry_light",
+      "chapter_id": "ch1",
+      "source_item_id": "trk_ch1_ferry_lantern_jade",
+      "name": "幽灯引",
+      "description": "全掉落率 +12%，冲刺暴击 +10%。",
+      "mind_cost": 2,
+      "effects": {
+        "drop_rate": 0.12,
+        "dash_crit_bonus": 0.1
+      }
+    },
+    {
+      "id": "pas_ch1_string_echo",
+      "chapter_id": "ch1",
+      "source_item_id": "trk_ch1_broken_string_pendant",
+      "name": "断弦余音",
+      "description": "冷却缩减 +8%，处决阈值 +5%。",
+      "mind_cost": 2,
+      "effects": {
+        "cooldown_reduction": 0.08,
+        "execute_threshold": 0.05
+      }
     }
   ]
 }
