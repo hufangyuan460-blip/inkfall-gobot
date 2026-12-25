@@ -1,12 +1,14 @@
 # 《墨劫》导演打磨 · inkfall
-- hufangyuan460-blip/inkfall-director-polish，从 b045856 继续。仅本地提交，未合并、未推送。
+- E:/项目/game/inkfall-godot 的 main 已从 6ac6151 快进合并 hufangyuan460-blip/inkfall-director-polish 至 edabb46，未推送、未发布。
+- 根目录双击「开始试玩_墨劫.bat」进入标题页，进入关卡后按 F1 打开调试面板。
+- 合并后原工程复验截图 E:/inkfall-review-a8b0/main/，看 gm.png、chapter.png、rooms.png 和 status.png。
 - F1 旧控件强制 7px，标题与弹窗用 9px。改用项目宋体 12px 点阵，保留 480×270、NEAREST、整数缩放。
 - GM 两栏与回执重排。房名显示全称，悬停可查 ID。实测 F1 开合、两级下拉、焦点、技能按键、满配与发放回执。
 - 修复弹反、暴击、无敌、轮盘、石碑、对话、序章引导、资源条、菜单与行囊对比度。长材料分行，灵盘可翻页。
 - Windows 实机 1440×810 为 3 倍，2247×1282 为 4 倍居中，前后 8 张窗口帧的像素块均匀。
-- Godot 4.8 导入和空启动退出 0，像素 57/57。原 29 套加导演 137 项与文字 110 项，共 31 套 3936 PASS、0 FAIL、0 ERROR。
+- 原工程 Godot 4.8 首次导入从缓存补建 UID，复导入及空启动退出 0，像素 57/57。原 29 套加导演 137 项与文字 110 项，共 31 套 3936 PASS、0 FAIL、0 ERROR。
 - 对照包 E:/inkfall-review-bcd4/delivery/Inkfall-Text-Review.zip，解压打开 Inkfall-Text/index.html，47 组对照及 5 张补图。
-- 最终原图在 Inkfall-Text/after，先看 gm.png、chapter.png、rooms.png、status.png、guide.png 和 iframe.png。
+- 合并前精修图在 Inkfall-Text/after，先看 gm.png、chapter.png、rooms.png、status.png、guide.png 和 iframe.png。
 - 隔离存档与独立桌面，未接管玩家窗口。长任务横幅为测试样例。未验实体手柄、跨平台字体与长玩。
 - 本轮提交 25ba760、0af9e0d、95ea526、c97c61d、ed8dbb4。原审片及视频仍在 E:/inkfall-review-8c7a/delivery。
 - 保留衣装灯光、脚边薄雾、受击与收背。五类武器双向各段共 30 组，含缓冲和攻击、格挡、技能打断。
