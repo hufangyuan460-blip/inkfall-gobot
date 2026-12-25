@@ -8,6 +8,7 @@ const STELE_TEX: String = "res://assets/sprites/tiles/stone_stele.png"
 var side: String = "right"
 var destination_label: String = ""
 var _time: float = 0.0
+var _sign: Label
 
 
 func setup(p_side: String, p_label: String, pos: Vector2) -> void:
@@ -46,15 +47,19 @@ func setup(p_side: String, p_label: String, pos: Vector2) -> void:
 	# 克制指引牌
 	var lbl: Label = Label.new()
 	lbl.text = ("%s ▶" % destination_label) if side == "right" else ("◀ %s" % destination_label)
-	lbl.position = Vector2(-78.0 if side == "right" else 8.0, -56.0)
-	lbl.size = Vector2(72.0, 14.0)
+	_sign = lbl
+	lbl.add_theme_constant_override("outline_size", 2)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if side == "right" else HORIZONTAL_ALIGNMENT_LEFT
-	lbl.add_theme_font_size_override("font_size", 8)
 	lbl.add_theme_color_override("font_color", Color(0.92, 0.87, 0.74, 0.92))
 	add_child(lbl)
 
 
 func _process(delta: float) -> void:
+	if _sign != null:
+		var width := _sign.get_combined_minimum_size().x
+		_sign.position = Vector2(-width - 8 if side == "right" else 8, -56)
+		var screen_x := _sign.get_global_transform_with_canvas().origin.x
+		_sign.visible = screen_x >= 2 and screen_x + width <= 478
 	_time += delta
 	queue_redraw()
 

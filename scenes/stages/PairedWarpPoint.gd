@@ -193,7 +193,6 @@ func _build_visuals() -> void:
 	_hint_label.name = "HintLabel"
 	_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint_label.add_theme_font_size_override("font_size", 8)
 	_hint_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.72, 1.0))
 	_hint.add_child(_hint_label)
 	add_child(_hint)

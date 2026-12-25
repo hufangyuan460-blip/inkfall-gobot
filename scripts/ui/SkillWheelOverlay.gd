@@ -10,12 +10,12 @@ class_name SkillWheelOverlay
 const SLOT_COUNT: int = 4
 const SLOT_DIR_NAMES: Array[String] = ["Up", "Right", "Down", "Left"]
 const SLOT_OFFSETS: Array[Vector2] = [
-	Vector2(0.0, -44.0),
-	Vector2(68.0, 0.0),
-	Vector2(0.0, 44.0),
-	Vector2(-68.0, 0.0),
+	Vector2(0.0, -54.0),
+	Vector2(90.0, 0.0),
+	Vector2(0.0, 54.0),
+	Vector2(-90.0, 0.0),
 ]
-const CARD_SIZE: Vector2 = Vector2(70.0, 32.0)
+const CARD_SIZE: Vector2 = Vector2(114.0, 46.0)
 
 var player_ref: Node2D = null
 var _root: Control = null
@@ -180,8 +180,6 @@ func _build_ui() -> void:
 		var name_lbl: Label = Label.new()
 		name_lbl.name = "SlotName"
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_lbl.clip_text = true
-		name_lbl.add_theme_font_size_override("font_size", 7)
 		name_lbl.add_theme_color_override("font_color", Color(0.94, 0.92, 0.84, 1.0))
 		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		top_row.add_child(name_lbl)
@@ -194,7 +192,6 @@ func _build_ui() -> void:
 
 		var cost_lbl: Label = Label.new()
 		cost_lbl.name = "SlotCost"
-		cost_lbl.add_theme_font_size_override("font_size", 6)
 		cost_lbl.add_theme_color_override("font_color", Color(0.52, 0.86, 0.84, 0.96))
 		cost_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		second_row.add_child(cost_lbl)
@@ -204,8 +201,6 @@ func _build_ui() -> void:
 		cd_lbl.name = "SlotCooldown"
 		cd_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cd_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		cd_lbl.clip_text = true
-		cd_lbl.add_theme_font_size_override("font_size", 6)
 		cd_lbl.add_theme_color_override("font_color", Color(0.78, 0.82, 0.82, 0.94))
 		cd_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		second_row.add_child(cd_lbl)
@@ -214,7 +209,6 @@ func _build_ui() -> void:
 		var key_lbl: Label = Label.new()
 		key_lbl.name = "SlotKey"
 		key_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		key_lbl.add_theme_font_size_override("font_size", 6)
 		key_lbl.add_theme_color_override("font_color", Color(0.96, 0.80, 0.46, 0.98))
 		key_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(key_lbl)
@@ -224,8 +218,8 @@ func _build_ui() -> void:
 	_item_hint_panel = PanelContainer.new()
 	_item_hint_panel.name = "WheelItemHintPanel"
 	_item_hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_item_hint_panel.position = Vector2(86.0, 214.0)
-	_item_hint_panel.custom_minimum_size = Vector2(308.0, 24.0)
+	_item_hint_panel.position = Vector2(35, 214)
+	_item_hint_panel.custom_minimum_size = Vector2(410, 24)
 	var item_sb: StyleBoxFlat = _style_card(Color(0.84, 0.63, 0.30, 0.90), false)
 	item_sb.bg_color = Color(0.035, 0.052, 0.065, 0.92)
 	item_sb.set_border_width_all(2)
@@ -238,13 +232,11 @@ func _build_ui() -> void:
 	_item_hint_panel.add_child(hint_hb)
 	_gourd_hint_label = Label.new()
 	_gourd_hint_label.name = "WheelGourdHint"
-	_gourd_hint_label.add_theme_font_size_override("font_size", 7)
 	_gourd_hint_label.add_theme_color_override("font_color", Color(0.98, 0.84, 0.54, 0.98))
 	_gourd_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hint_hb.add_child(_gourd_hint_label)
 	_consumable_hint_label = Label.new()
 	_consumable_hint_label.name = "WheelConsumableHint"
-	_consumable_hint_label.add_theme_font_size_override("font_size", 7)
 	_consumable_hint_label.add_theme_color_override("font_color", Color(0.62, 0.92, 0.84, 0.98))
 	_consumable_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hint_hb.add_child(_consumable_hint_label)
@@ -253,8 +245,8 @@ func _build_ui() -> void:
 	_feedback_panel = PanelContainer.new()
 	_feedback_panel.name = "WheelFeedbackPanel"
 	_feedback_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_feedback_panel.position = Vector2(96.0, 242.0)
-	_feedback_panel.custom_minimum_size = Vector2(288.0, 20.0)
+	_feedback_panel.position = Vector2(35, 242)
+	_feedback_panel.custom_minimum_size = Vector2(410, 21)
 	_feedback_panel.visible = false
 	var fb_sb: StyleBoxFlat = _style_card(Color(0.90, 0.74, 0.36, 0.95), false)
 	fb_sb.bg_color = Color(0.06, 0.075, 0.088, 0.94)
@@ -264,8 +256,6 @@ func _build_ui() -> void:
 	_feedback_label = Label.new()
 	_feedback_label.name = "WheelFeedbackLabel"
 	_feedback_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_feedback_label.clip_text = true
-	_feedback_label.add_theme_font_size_override("font_size", 7)
 	_feedback_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.72, 1.0))
 	_feedback_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_feedback_panel.add_child(_feedback_label)
@@ -337,7 +327,7 @@ func _update_center() -> void:
 		# 主角坐标位于脚下的世界点，稍微上移作为轮盘中心
 		sp.y -= 22.0
 		c = sp
-	_wheel_center = Vector2(clampf(c.x, 104.0, 376.0), clampf(c.y, 64.0, 146.0))
+	_wheel_center = Vector2(clampf(c.x, 152.0, 328.0), clampf(c.y, 82.0, 133.0))
 	if _canvas != null:
 		_canvas.set("center", _wheel_center)
 

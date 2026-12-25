@@ -11,7 +11,7 @@ const HUD_VIEW_SIZE: Vector2 = Vector2(480.0, 270.0)
 const STATUS_DOCK_POS: Vector2 = Vector2(4.0, 4.0)
 const STATUS_DOCK_SIZE: Vector2 = Vector2(136.0, 49.0)
 const RESOURCE_STRIP_POS: Vector2 = Vector2(372.0, 60.0)
-const RESOURCE_STRIP_SIZE: Vector2 = Vector2(104.0, 19.0)
+const RESOURCE_STRIP_SIZE: Vector2 = Vector2(104.0, 34.0)
 const GOURD_SLOT_POS: Vector2 = Vector2(4.0, 236.0)
 const GOURD_SLOT_SIZE: Vector2 = Vector2(30.0, 30.0)
 const SKILL_SLOT_SIZE: float = 28.0
@@ -370,11 +370,11 @@ func _protect_silhouette(delta: float) -> void:
 	if _prologue_guide_panel.visible:
 		var width := _prologue_guide_panel.size.x
 		var left := maxf(4.0,480.0 - width - 4.0)
-		var guide := Rect2(Vector2(clampf(128,4,left),199),_prologue_guide_panel.size)
+		var guide := Rect2(Vector2(clampf(89, 4, left), 184),_prologue_guide_panel.size)
 		if body.intersects(guide):
 			guide.position.x = 4 if feet.x > 240 else left
 		if body.intersects(guide):
-			guide.position = Vector2(128,235)
+			guide.position = Vector2(89, 98)
 		_prologue_guide_panel.position = guide.position
 
 func _process(_delta: float) -> void:
@@ -605,8 +605,8 @@ func _build_hud() -> void:
 
 	_lore_label = Label.new()
 	_lore_label.name = "LoreCount"
-	_lore_label.position = Vector2(12, 3)
-	_lore_label.size = Vector2(20, 13)
+	_lore_label.position = Vector2(16, 3)
+	_lore_label.size = Vector2(26, 13)
 	_lore_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_lore_label.clip_text = true
 	_lore_label.add_theme_font_size_override("font_size", 12)
@@ -615,7 +615,7 @@ func _build_hud() -> void:
 	_resource_strip.add_child(_lore_label)
 
 	var sep1: ColorRect = ColorRect.new()
-	sep1.position = Vector2(31, 5)
+	sep1.position = Vector2(47, 5)
 	sep1.size = Vector2(1.0, 8.0)
 	sep1.color = Color(0.62, 0.50, 0.30, 0.40)
 	sep1.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -623,7 +623,7 @@ func _build_hud() -> void:
 
 	_loot_icon = TextureRect.new()
 	_loot_icon.name = "LootIcon"
-	_loot_icon.position = Vector2(32, 4)
+	_loot_icon.position = Vector2(51, 4)
 	_loot_icon.size = Vector2(10.0, 10.0)
 	_loot_icon.texture = IconLibrary.get_gear_icon("icon_waist_tag")
 	_loot_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -635,8 +635,8 @@ func _build_hud() -> void:
 
 	_loot_label = Label.new()
 	_loot_label.name = "LootCount"
-	_loot_label.position = Vector2(43, 3)
-	_loot_label.size = Vector2(21, 13)
+	_loot_label.position = Vector2(64, 3)
+	_loot_label.size = Vector2(37, 13)
 	_loot_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_loot_label.clip_text = true
 	_loot_label.add_theme_font_size_override("font_size", 12)
@@ -645,7 +645,7 @@ func _build_hud() -> void:
 	_resource_strip.add_child(_loot_label)
 
 	var sep2: ColorRect = ColorRect.new()
-	sep2.position = Vector2(61, 5)
+	sep2.position = Vector2(47, 20)
 	sep2.size = Vector2(1.0, 8.0)
 	sep2.color = Color(0.62, 0.50, 0.30, 0.40)
 	sep2.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -653,27 +653,27 @@ func _build_hud() -> void:
 
 	_mute_icon = SpeakerGlyph.new()
 	_mute_icon.name = "MuteIcon"
-	_mute_icon.position = Vector2(62, 4)
+	_mute_icon.position = Vector2(5, 19)
 	_mute_icon.size = Vector2(10.0, 10.0)
 	_mute_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_resource_strip.add_child(_mute_icon)
 
 	_mute_label = Label.new()
 	_mute_label.name = "MuteCount"
-	_mute_label.position = Vector2(70, 3)
+	_mute_label.position = Vector2(18, 18)
 	_mute_label.size = Vector2(9, 13)
 	_mute_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_mute_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_mute_label.text = "M"
-	_mute_label.add_theme_font_size_override("font_size", 10)
+	_mute_label.add_theme_font_size_override("font_size", 12)
 	_mute_label.add_theme_color_override("font_color", Color(0.70, 0.68, 0.60, 0.85))
 	_mute_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_resource_strip.add_child(_mute_label)
 
 	_difficulty_label = Label.new()
 	_difficulty_label.name = "DifficultyBadge"
-	_difficulty_label.position = Vector2(77, 3)
-	_difficulty_label.size = Vector2(24, 13)
+	_difficulty_label.position = Vector2(51, 18)
+	_difficulty_label.size = Vector2(48, 13)
 	_difficulty_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_difficulty_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_difficulty_label.clip_text = true
@@ -705,11 +705,11 @@ func _build_hud() -> void:
 	_gourd_keycap_label = Label.new()
 	_gourd_keycap_label.name = "GourdKeycap"
 	_gourd_keycap_label.position = Vector2(1.0, 1.0)
-	_gourd_keycap_label.size = Vector2(12, 11)
+	_gourd_keycap_label.size = Vector2(15, 14)
 	_gourd_keycap_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_gourd_keycap_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_gourd_keycap_label.clip_text = true
-	_gourd_keycap_label.add_theme_font_size_override("font_size", 10)
+	_gourd_keycap_label.add_theme_font_size_override("font_size", 12)
 	_gourd_keycap_label.add_theme_color_override("font_color", Color(0.96, 0.84, 0.56, 0.98))
 	var ksb: StyleBoxFlat = StyleBoxFlat.new()
 	ksb.bg_color = Color(0.030, 0.040, 0.050, 0.86)
@@ -807,10 +807,11 @@ func _build_hud() -> void:
 	_toast_panel.name = "ToastPanel"
 	_toast_panel.visible = false
 	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast_panel.position = Vector2(125.0, 222.0)
-	_toast_panel.custom_minimum_size = Vector2(230.0, 18.0)
+	_toast_panel.position = Vector2(44, 230)
+	_toast_panel.custom_minimum_size = Vector2(302, 18)
 	UiThemeFactory.apply_panel(_toast_panel, "hint")
 	_toast_label = Label.new()
+	_toast_label.custom_minimum_size.x = 282
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -824,12 +825,13 @@ func _build_hud() -> void:
 	_prologue_guide_panel.name = "PrologueGuide"
 	_prologue_guide_panel.visible = false
 	_prologue_guide_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_prologue_guide_panel.position = Vector2(128.0, 199.0)
-	_prologue_guide_panel.custom_minimum_size = Vector2(224.0, 17.0)
+	_prologue_guide_panel.position = Vector2(46, 186)
+	_prologue_guide_panel.custom_minimum_size = Vector2(302, 17)
 	UiThemeFactory.apply_panel(_prologue_guide_panel, "hint")
 	_prologue_guide_label = Label.new()
 	_prologue_guide_label.name = "PrologueGuideLabel"
 	_prologue_guide_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prologue_guide_label.custom_minimum_size.x = 282
 	_prologue_guide_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prologue_guide_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_prologue_guide_label.add_theme_font_size_override("font_size", 12)
@@ -1422,6 +1424,7 @@ func show_toast(message: String) -> void:
 	if _toast_panel == null:
 		return
 	_toast_label.text = message
+	_toast_panel.reset_size.call_deferred()
 	_toast_panel.visible = true
 	_toast_panel.modulate.a = 1.0
 	if _toast_tween != null and _toast_tween.is_valid():
@@ -1447,6 +1450,7 @@ func show_prologue_guide(key: String, text: String, duration: float = 2.8) -> bo
 		return false
 	_prologue_guide_raw = text
 	_prologue_guide_label.text = InputConfigSystem.glyphize(text)
+	_prologue_guide_panel.reset_size.call_deferred()
 	_prologue_guide_visible_flag = true
 	_prologue_guide_panel.visible = true
 	_prologue_guide_panel.modulate.a = 1.0

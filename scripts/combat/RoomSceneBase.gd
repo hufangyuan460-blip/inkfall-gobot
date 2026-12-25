@@ -959,10 +959,10 @@ func _build_boss_hp_bar(boss_name: String, mx_hp: int) -> void:
 	root_c.add_child(_boss_hp_fill)
 
 	_boss_hp_label = Label.new()
-	_boss_hp_label.position = Vector2(40.0, 200.0)
+	_boss_hp_label.position = Vector2(40, 198)
+	_boss_hp_label.add_theme_constant_override("outline_size", 2)
 	_boss_hp_label.size = Vector2(400.0, 14.0)
 	_boss_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_boss_hp_label.add_theme_font_size_override("font_size", 8)
 	_boss_hp_label.add_theme_color_override("font_color", Color(0.95, 0.89, 0.80, 1.0))
 	_boss_hp_label.text = "%s  ·  一阶段  %d/%d" % [boss_name, mx_hp, mx_hp]
 	root_c.add_child(_boss_hp_label)

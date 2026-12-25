@@ -93,7 +93,6 @@ func _ready() -> void:
 	lbl.name = "HintLabel"
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 8)
 	lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.74, 1.0))
 	_hint.add_child(lbl)
 	add_child(_hint)

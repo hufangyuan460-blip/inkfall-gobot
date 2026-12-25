@@ -250,7 +250,6 @@ func _build_title_reveal_ui() -> void:
 	_title_sub.position = Vector2(0.0, 146.0)
 	_title_sub.size = Vector2(480.0, 22.0)
 	_title_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_sub.add_theme_font_size_override("font_size", 11)
 	_title_sub.add_theme_color_override("font_color", Color(0.86, 0.72, 0.46, 0.96))
 	_title_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title_root.add_child(_title_sub)
@@ -268,7 +267,6 @@ func _build_title_reveal_ui() -> void:
 	var sl: Label = Label.new()
 	sl.text = "执灯"
 	sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sl.add_theme_font_size_override("font_size", 8)
 	sl.add_theme_color_override("font_color", Color(0.97, 0.94, 0.88, 1.0))
 	_title_seal.add_child(sl)
 	_title_root.add_child(_title_seal)

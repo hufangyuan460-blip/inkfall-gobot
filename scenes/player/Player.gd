@@ -429,7 +429,7 @@ func _build_skill_iframe_fx() -> void:
 	_skill_iframe_tag_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_skill_iframe_tag_panel.position = Vector2(-28.0, -78.0)
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
-	sb.bg_color = Color(0.62, 0.78, 0.86, 0.32)
+	sb.bg_color = Color(0.035, 0.085, 0.12, 0.97)
 	sb.border_color = Color(0.92, 0.98, 1.0, 0.95)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(2)
@@ -443,7 +443,6 @@ func _build_skill_iframe_fx() -> void:
 	_skill_iframe_tag.text = "无敌中"
 	_skill_iframe_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_skill_iframe_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_skill_iframe_tag.add_theme_font_size_override("font_size", 7)
 	_skill_iframe_tag.add_theme_color_override("font_color", Color(0.95, 0.99, 1.0, 1.0))
 	_skill_iframe_tag_panel.add_child(_skill_iframe_tag)
 	add_child(_skill_iframe_tag_panel)
@@ -463,6 +462,13 @@ func _process(delta: float) -> void:
 			var k: float = clampf(_parry_screen_flash_timer / PARRY_FLASH_TIME, 0.0, 1.0)
 			_parry_flash_rect.color = Color(0.80, 0.92, 1.0, _parry_screen_flash_peak * k)
 			_parry_flash_rect.visible = _parry_screen_flash_timer > 0.0
+	if _skill_iframe_tag_panel != null and _skill_iframe_tag_panel.visible:
+		# Reserve the band between the 56 px body and the micro hint above it.
+		var xf := get_global_transform_with_canvas()
+		var tag_size := WorldHintClamp.measure(_skill_iframe_tag_panel)
+		var pos := WorldHintClamp.clamp_top_left(xf.origin - Vector2(tag_size.x * 0.5, 74), tag_size)
+		_skill_iframe_tag_panel.scale = Vector2.ONE / xf.get_scale()
+		_skill_iframe_tag_panel.position = xf.affine_inverse() * pos.round()
 	if _micro_hint_panel != null and _micro_hint_panel.visible:
 		WorldHintClamp.apply(_micro_hint_panel, self, Vector2(-46.0, -76.0))
 	if weapon_mount != null:
@@ -504,7 +510,6 @@ func _build_micro_hint() -> void:
 	_micro_hint_label = Label.new()
 	_micro_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_micro_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_micro_hint_label.add_theme_font_size_override("font_size", 7)
 	_micro_hint_label.add_theme_color_override("font_color", Color(0.96, 0.91, 0.80, 1.0))
 	_micro_hint_panel.add_child(_micro_hint_label)
 	add_child(_micro_hint_panel)

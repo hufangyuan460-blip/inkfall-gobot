@@ -8,6 +8,7 @@ var _is_crit: bool = false
 var _drops: Array[Dictionary] = []
 var _label: Label = null
 var _label_vel_y: float = -34.0
+var _offset: Vector2
 
 
 func setup(damage: int, is_crit: bool, hit_dir: int) -> void:
@@ -30,12 +31,14 @@ func setup(damage: int, is_crit: bool, hit_dir: int) -> void:
 	_label = Label.new()
 	_label.text = ("暴击 %d！" % damage) if is_crit else str(damage)
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label.position = Vector2(-34.0 + rng.randf_range(-4.0, 4.0), -38.0)
-	_label.size = Vector2(68.0, 16.0)
-	_label.add_theme_font_size_override("font_size", 11 if is_crit else 9)
+	_offset = Vector2(-46 + rng.randi_range(-4, 4), -38)
+	_label.position = _offset
+	_label.size = Vector2(92, 18)
+	_label.add_theme_constant_override("outline_size", 2)
+	_label.add_theme_color_override("font_outline_color", Color("110e12"))
 	_label.add_theme_color_override(
 		"font_color",
-		Color(0.88, 0.27, 0.24, 1.0) if is_crit else Color(0.93, 0.90, 0.84, 1.0),
+		Color("ff9c78") if is_crit else Color(0.93, 0.90, 0.84, 1.0),
 	)
 	add_child(_label)
 	queue_redraw()
@@ -51,7 +54,11 @@ func _process(delta: float) -> void:
 		d["pos"] = (d["pos"] as Vector2) + vel * delta
 		d["vel"] = vel * 0.90 + Vector2(0.0, 165.0 * delta)
 	if _label != null:
-		_label.position.y += _label_vel_y * delta
+		_offset.y += _label_vel_y * delta
+		var xf := get_global_transform_with_canvas()
+		var pos := WorldHintClamp.clamp_top_left(xf.origin + _offset, _label.size)
+		_label.scale = Vector2.ONE / xf.get_scale()
+		_label.position = xf.affine_inverse() * pos.round()
 		_label_vel_y *= 0.92
 		var t: float = clampf(_elapsed / _duration, 0.0, 1.0)
 		_label.modulate.a = 1.0 - maxf(0.0, (t - 0.55) / 0.45)

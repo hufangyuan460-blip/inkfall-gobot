@@ -36,8 +36,8 @@ func _build_ui() -> void:
 	_poem_panel.name = "RoomPoemPanel"
 	_poem_panel.visible = false
 	_poem_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_poem_panel.position = Vector2(96.0, 26.0)
-	_poem_panel.custom_minimum_size = Vector2(288.0, 22.0)
+	_poem_panel.position = Vector2(64, 57)
+	_poem_panel.custom_minimum_size = Vector2(300, 22)
 	var poem_sb: StyleBoxFlat = StyleBoxFlat.new()
 	poem_sb.bg_color = Color(0.055, 0.072, 0.090, 0.82)
 	poem_sb.border_color = Color(0.42, 0.52, 0.56, 0.65)
@@ -51,9 +51,9 @@ func _build_ui() -> void:
 
 	_poem_label = Label.new()
 	_poem_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_poem_label.custom_minimum_size.x = 280
 	_poem_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_poem_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_poem_label.add_theme_font_size_override("font_size", 8)
 	_poem_label.add_theme_color_override("font_color", Color(0.92, 0.89, 0.83, 1.0))
 	_poem_panel.add_child(_poem_label)
 	_root.add_child(_poem_panel)
@@ -63,8 +63,8 @@ func _build_ui() -> void:
 	_epitaph_panel.name = "EpitaphBanner"
 	_epitaph_panel.visible = false
 	_epitaph_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_epitaph_panel.position = Vector2(88.0, 56.0)
-	_epitaph_panel.custom_minimum_size = Vector2(304.0, 38.0)
+	_epitaph_panel.position = Vector2(64, 102)
+	_epitaph_panel.custom_minimum_size = Vector2(352, 38)
 	var epi_sb: StyleBoxFlat = StyleBoxFlat.new()
 	epi_sb.bg_color = Color(0.075, 0.062, 0.072, 0.92)
 	epi_sb.border_color = Color(0.84, 0.31, 0.24, 0.92)
@@ -77,14 +77,15 @@ func _build_ui() -> void:
 	_epitaph_panel.add_theme_stylebox_override("panel", epi_sb)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
+	vbox.custom_minimum_size.x = 332
 	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_theme_constant_override("separation", 2)
 	_epitaph_panel.add_child(vbox)
 
 	_epitaph_title = Label.new()
 	_epitaph_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_epitaph_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_epitaph_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_epitaph_title.add_theme_font_size_override("font_size", 8)
 	_epitaph_title.add_theme_color_override("font_color", Color(0.92, 0.68, 0.42, 1.0))
 	vbox.add_child(_epitaph_title)
 
@@ -92,7 +93,6 @@ func _build_ui() -> void:
 	_epitaph_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_epitaph_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_epitaph_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_epitaph_body.add_theme_font_size_override("font_size", 8)
 	_epitaph_body.add_theme_color_override("font_color", Color(0.95, 0.92, 0.86, 1.0))
 	vbox.add_child(_epitaph_body)
 
@@ -148,6 +148,7 @@ func show_epitaph(item_name: String, epitaph: String, passive_name: String) -> v
 	_epitaph_title.text = "【已精通 · %s】永久解锁被动「%s」" % [item_name, passive_name]
 	_epitaph_body.text = epitaph if not epitaph.is_empty() else "器魂归心，招意永存。"
 	_last_shown_text = "%s %s" % [_epitaph_title.text, _epitaph_body.text]
+	_epitaph_panel.reset_size.call_deferred()
 	_epitaph_panel.visible = true
 	_epitaph_panel.modulate.a = 0.0
 	if _epitaph_tween != null and _epitaph_tween.is_valid():
@@ -168,6 +169,7 @@ func _show_top_banner(text: String, color: Color, hold_sec: float, kind: String)
 		return
 	_last_shown_text = text
 	_poem_label.text = text
+	_poem_panel.reset_size.call_deferred()
 	_poem_label.add_theme_color_override("font_color", color)
 	_poem_panel.visible = true
 	_poem_panel.modulate.a = 0.0

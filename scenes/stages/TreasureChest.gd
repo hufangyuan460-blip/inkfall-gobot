@@ -62,7 +62,6 @@ func _build_visuals() -> void:
 	_hint_label.text = "[E] 开启宝匣"
 	_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint_label.add_theme_font_size_override("font_size", 8)
 	_hint_label.add_theme_color_override("font_color", Color(0.96, 0.90, 0.74, 1.0))
 	_hint.add_child(_hint_label)
 	add_child(_hint)

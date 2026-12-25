@@ -37,7 +37,6 @@ static func apply(hint: Control, owner_node: Node2D, base_offset: Vector2, margi
 		hint.position = base_offset
 		return base_offset
 	var canvas_xf: Transform2D = vp.get_canvas_transform()
-	var owner_screen: Vector2 = canvas_xf * owner_node.global_position
 	# V9.2：世界交互提示统一待在主角头顶上方（或主角自身微提示）；避免被角色身体遮挡/裁切
 	var anchor_node: Node2D = owner_node
 	if not owner_node.is_in_group("player") and owner_node.is_inside_tree():
@@ -48,7 +47,11 @@ static func apply(hint: Control, owner_node: Node2D, base_offset: Vector2, margi
 	var sz: Vector2 = measure(hint)
 	var desired_screen: Vector2 = Vector2(anchor_screen.x - sz.x * 0.5, anchor_screen.y - PLAYER_HEAD_H - HINT_GAP - sz.y)
 	var clamped_screen: Vector2 = clamp_top_left(desired_screen, sz, VIEWPORT_SIZE, margin)
-	var local_pos: Vector2 = clamped_screen - owner_screen
+	# Camera punch-in must not resample embedded bitmap glyphs. Position in
+	# viewport pixels, then map the anchor back to the owner's local space.
+	var owner_xf := owner_node.get_global_transform_with_canvas()
+	hint.scale = Vector2.ONE / owner_xf.get_scale()
+	var local_pos := owner_xf.affine_inverse() * clamped_screen.round()
 	hint.position = local_pos
 	if hint is CanvasItem:
 		(hint as CanvasItem).z_as_relative = false
@@ -59,8 +62,4 @@ static func apply(hint: Control, owner_node: Node2D, base_offset: Vector2, margi
 static func screen_rect(hint: Control, owner_node: Node2D) -> Rect2:
 	if hint == null or owner_node == null or not is_instance_valid(owner_node):
 		return Rect2()
-	var vp: Viewport = owner_node.get_viewport()
-	var canvas_xf: Transform2D = vp.get_canvas_transform() if vp != null else Transform2D.IDENTITY
-	var owner_screen: Vector2 = canvas_xf * owner_node.global_position
-	var sz: Vector2 = measure(hint)
-	return Rect2(owner_screen + hint.position, sz)
+	return hint.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, measure(hint))
