@@ -42,6 +42,62 @@ func _dress(index: int) -> void:
 		_equip(id,data.get_item(id).slot)
 
 
+func _headers() -> void:
+	var titles := Image.create(312,96,false,Image.FORMAT_RGBA8)
+	var index := 0
+	var rooms: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms.json")).rooms
+	for def in rooms:
+		gs.set_current_room(def.id)
+		var img := await _raw("header_" + def.id,2)
+		titles.blit_rect(img,Rect2i(372,4,104,16),Vector2i(index%3*104,floori(index/3.0)*16))
+		index += 1
+	gs.set_current_room("pro_03")
+	_save(titles,"headers",5)
+
+
+func _live_comparison() -> void:
+	# Keep the normal stage camera, controls and enemies. A second copy of
+	# each equipped ID makes the grid comparison possible without a mock UI.
+	room.queue_free()
+	await _frames(3)
+	gs.set_current_room("ch1_02")
+	gs.pending_spawn_key = "default"
+	room = load("res://scenes/stages/StageScene.tscn").instantiate()
+	root.add_child(room)
+	await _frames(8)
+	hero = room.player
+	gs.reset_all_time_scale_and_pause("review")
+	await _place(500)
+	root.get_node("StoryToast").dismiss_all()
+	_dress(2)
+	_equip("wpn_v9_crimson_hammer")
+	for id in ["wpn_v9_crimson_hammer"] + STYLES[2]:
+		inv.add_item(id,1,true)
+	await _frames(6)
+	print("LIVE camera=",root.get_camera_2d().zoom," controls=",hero.controls_enabled," enemies=",get_nodes_in_group("enemies").size())
+	var live := await _raw("same_live")
+	room.inventory_panel.open_panel()
+	await _frames(6)
+	var ids := []
+	for cell in room.inventory_panel._grid_cells:
+		var id: String = cell.entry.get("item_id","")
+		ids.append(id)
+		if id == "wpn_v9_crimson_hammer":
+			cell.grab_focus()
+	for id in ["wpn_v9_crimson_hammer"] + STYLES[2]:
+		if not id in ids:
+			push_error("Missing comparison ID "+id)
+			quit(5)
+			return
+	var bag := await _raw("same_bag")
+	var pair := Image.create(960,270,false,Image.FORMAT_RGBA8)
+	pair.blit_rect(bag,Rect2i(0,0,480,270),Vector2i.ZERO)
+	pair.blit_rect(live,Rect2i(0,0,480,270),Vector2i(480,0))
+	_save(pair,"05_same_ids",3)
+	room.inventory_panel.close_panel()
+	await _frames(4)
+
+
 func _run() -> void:
 	if not OS.get_user_data_dir().contains("inkfall-review") or DisplayServer.get_name()=="headless":
 		quit(2)
@@ -66,6 +122,12 @@ func _run() -> void:
 	input.simulate_device_input("gamepad")
 	await _raw("pad")
 	input.simulate_device_input("kb_mouse")
+	await _headers()
+	gs.start_new_journey()
+	gs.prologue_cleared = true
+	for id in data.get_chapter_room_ids("ch1"):
+		gs.visited_rooms[id] = true
+	await _live_comparison()
 	gs.start_new_journey()
 	gs.prologue_cleared = true
 	for id in data.get_chapter_room_ids("ch1"):
@@ -93,6 +155,15 @@ func _run() -> void:
 	for slot in ["armor","head","boots","cloak"]:
 		inv.unequip_slot(slot,true)
 	_equip("arm_ch1_grey_shirt","armor")
+	var normal := Image.create(300,176,false,Image.FORMAT_RGBA8)
+	for i in 3:
+		_equip(WEAPONS[i])
+		for row in 2:
+			hero.set_facing(1-2*row)
+			var pic := await _raw("normal_%d_%d" % [i,row])
+			var pos := Vector2i(hero.get_global_transform_with_canvas().origin.round())
+			normal.blit_rect(pic,Rect2i(pos-Vector2i(50,76),Vector2i(100,88)),Vector2i(i*100,row*88))
+	_save(normal,"normal_camera",5)
 	for child in room.get_children():
 		if child is CanvasLayer:
 			child.visible = false
@@ -101,20 +172,24 @@ func _run() -> void:
 	cam.zoom = Vector2(3,3)
 	cam.global_position = hero.global_position + Vector2(-6,-31)
 	cam.make_current()
-	var blades: Array[Image] = []
+	var blades := Image.create(480,540,false,Image.FORMAT_RGBA8)
 	for id in WEAPONS:
 		_equip(id)
-		hero.set_facing(1)
-		blades.append(await _raw(id))
-		hero.set_facing(-1)
-		await _raw(id + "_left")
-	_triptych(blades,"03_mounts")
+		for row in 2:
+			hero.set_facing(1-2*row)
+			var pic := await _raw(id + ("" if row==0 else "_left"))
+			if WEAPONS.find(id) < 3:
+				blades.blit_rect(pic,Rect2i(178,0,160,270),Vector2i(WEAPONS.find(id)*160,270*row))
+	_save(blades,"03_mounts",3)
 	hero.set_facing(1)
 	var styles: Array[Image] = []
 	for i in 3:
 		_dress(i)
 		_equip(WEAPONS[i])
 		styles.append(await _raw("outfit%d" % i))
+		hero.set_facing(-1)
+		await _raw("outfit%d_left" % i)
+		hero.set_facing(1)
 	_triptych(styles,"04_outfits")
 	_key(KEY_D,true)
 	await _raw("run",7)
