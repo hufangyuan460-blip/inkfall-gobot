@@ -37,6 +37,7 @@ var _feedback_label: Label = null
 var _wheel_center: Vector2 = Vector2(240.0, 135.0)
 var _active: bool = false
 var _time: float = 0.0
+var _last_tick_ms: int = 0
 var _ink_pulse: float = 0.0
 
 
@@ -289,6 +290,7 @@ func _on_device_changed(_device: String) -> void:
 
 func _open_visual() -> void:
 	_active = true
+	_last_tick_ms = Time.get_ticks_msec()
 	visible = true
 	if _vignette_mat != null:
 		_vignette_mat.set_shader_parameter("active", 1.0)
@@ -469,7 +471,10 @@ func _process(delta: float) -> void:
 	if not GameState.skill_wheel_active:
 		_close_visual()
 		return
-	_time += delta / maxf(0.05, Engine.time_scale)
+	var now_ms: int = Time.get_ticks_msec()
+	var real_dt: float = clampf(float(now_ms - _last_tick_ms) / 1000.0, 0.0, 0.1) if _last_tick_ms > 0 else delta
+	_last_tick_ms = now_ms
+	_time += real_dt
 	_update_center()
 	_layout_slots()
 	_refresh()

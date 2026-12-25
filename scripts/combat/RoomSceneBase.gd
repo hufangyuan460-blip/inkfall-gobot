@@ -42,6 +42,12 @@ var lore_tablets: Array[LoreTablet] = []
 var shortcut_gates: Array[ShortcutGate] = []
 ## V9.1 配对双向便捷传送点（双端实体石碑：point_a 前侧锁闭端 / point_b 后侧解锁端）
 var paired_warp_points: Array[PairedWarpPoint] = []
+## T-041：数据驱动房间环境机关、分支通路入口与渡口试炼
+var room_mechanics: Array[RoomMechanicBase] = []
+var room_portals: Array[RoomExitPortal] = []
+var ferry_trial_manager: FerryTrialManager = null
+var ferry_trial_beacon: FerryTrialBeacon = null
+var _active_elite_id: String = ""
 var chapter_gate: ChapterGate = null
 var boss_checkpoint_lamp: BossCheckpointLamp = null
 var save_menu: SaveMenuPanel = null
@@ -161,8 +167,81 @@ func _build_room_actors_first() -> void:
 	_build_prologue_elements()
 	_build_v7_room_elements()
 	_build_paired_warp_points()
+	_build_room_portals()
+	_build_room_mechanics()
 	_build_boss_checkpoint_if_needed()
 	_snap_camera_to_player()
+
+
+func _build_room_portals() -> void:
+	room_portals.clear()
+	var list_v: Variant = room_data.get("exits", [])
+	if typeof(list_v) != TYPE_ARRAY:
+		return
+	for ex_v in (list_v as Array):
+		if typeof(ex_v) != TYPE_DICTIONARY:
+			continue
+		var portal: RoomExitPortal = RoomExitPortal.new()
+		portal.name = "Portal_%s" % str((ex_v as Dictionary).get("id", "exit"))
+		portal.configure(ex_v as Dictionary)
+		add_child(portal)
+		room_portals.append(portal)
+
+
+func _build_room_mechanics() -> void:
+	room_mechanics.clear()
+	room_mechanics = RoomMechanicFactory.build_mechanics(self, room_data)
+	for m in room_mechanics:
+		if m != null and is_instance_valid(m) and m.has_signal("puzzle_solved"):
+			m.connect("puzzle_solved", func(_mid: String) -> void:
+				GameState.report_bounty_event("bell_puzzle_solved", 1)
+			)
+	_build_ferry_trial_if_needed()
+
+
+func _build_ferry_trial_if_needed() -> void:
+	ferry_trial_manager = null
+	ferry_trial_beacon = null
+	var ft_v: Variant = room_data.get("ferry_trial", {})
+	if typeof(ft_v) != TYPE_DICTIONARY or (ft_v as Dictionary).is_empty():
+		return
+	var ft: Dictionary = ft_v as Dictionary
+	ferry_trial_manager = FerryTrialManager.new()
+	ferry_trial_manager.name = "FerryTrialManager"
+	add_child(ferry_trial_manager)
+	ferry_trial_manager.setup(self, float(ft.get("x", 860.0)), ground_y, room_width)
+
+	ferry_trial_beacon = FerryTrialBeacon.new()
+	ferry_trial_beacon.name = "FerryTrialBeacon"
+	ferry_trial_beacon.z_index = 7
+	ferry_trial_beacon.configure(ft)
+	ferry_trial_beacon.trial_requested.connect(func() -> void:
+		if ferry_trial_manager != null and ferry_trial_manager.start_trial():
+			ferry_trial_beacon.set_trial_active(true)
+	)
+	ferry_trial_manager.trial_completed.connect(func(_r: Dictionary) -> void:
+		if ferry_trial_beacon != null and is_instance_valid(ferry_trial_beacon):
+			ferry_trial_beacon.set_trial_active(false)
+	)
+	ferry_trial_manager.trial_reset.connect(func(_reason: String) -> void:
+		if ferry_trial_beacon != null and is_instance_valid(ferry_trial_beacon):
+			ferry_trial_beacon.set_trial_active(false)
+	)
+	add_child(ferry_trial_beacon)
+
+
+func get_room_mechanics(mtype: String = "") -> Array[RoomMechanicBase]:
+	if mtype.is_empty():
+		return room_mechanics.duplicate()
+	var out: Array[RoomMechanicBase] = []
+	for m in room_mechanics:
+		if m != null and is_instance_valid(m) and m.mechanic_type == mtype:
+			out.append(m)
+	return out
+
+
+func get_room_portals() -> Array[RoomExitPortal]:
+	return room_portals.duplicate()
 
 
 func _build_room_actors_second() -> void:
@@ -229,7 +308,7 @@ func _finalize_room_setup() -> void:
 	else:
 		StoryToast.show_room_poem(GameState.current_room_id, "on_enter")
 
-	var arm_timer: SceneTreeTimer = get_tree().create_timer(0.28, false)
+	var arm_timer: SceneTreeTimer = get_tree().create_timer(0.28, false, false, true)
 	arm_timer.timeout.connect(func() -> void:
 		_transition_armed = true
 	)
@@ -660,9 +739,34 @@ func _spawn_enemies() -> void:
 		mob.z_index = 9
 		mob.configure(cfg, ground_y)
 		mob.defeated.connect(_on_enemy_defeated)
+		if mob.is_stage3_elite:
+			mob.hp_updated.connect(_on_stage3_elite_hp_updated.bind(eid))
 		add_child(mob)
 		_enemy_nodes_by_id[eid] = mob
 	_enemy_alive_count = _enemy_nodes_by_id.size()
+
+
+func _on_stage3_elite_hp_updated(cur_hp: int, mx_hp: int, title: String, eid: String) -> void:
+	if active_boss != null and _boss_fight_active:
+		return
+	if cur_hp <= 0:
+		if _active_elite_id == eid:
+			_active_elite_id = ""
+			if _boss_hud_layer != null and is_instance_valid(_boss_hud_layer):
+				_boss_hud_layer.queue_free()
+				_boss_hud_layer = null
+				_boss_hp_fill = null
+				_boss_hp_label = null
+		return
+	if _active_elite_id != eid or _boss_hud_layer == null or not is_instance_valid(_boss_hud_layer):
+		_active_elite_id = eid
+		_build_boss_hp_bar("隐藏精英 · %s" % title, mx_hp)
+	if _boss_hp_fill != null:
+		var ratio: float = clampf(float(cur_hp) / float(maxi(1, mx_hp)), 0.0, 1.0)
+		_boss_hp_fill.size.x = round(238.0 * ratio)
+		_boss_hp_fill.color = Color(0.84, 0.24, 0.18, 0.98)
+	if _boss_hp_label != null:
+		_boss_hp_label.text = "隐藏精英 · %s  %d/%d" % [title, maxi(0, cur_hp), maxi(1, mx_hp)]
 
 
 func _build_boss_checkpoint_if_needed() -> void:
@@ -726,6 +830,9 @@ func _spawn_boss_if_needed() -> void:
 	var ar: float = float(_boss_cfg.get("arena_right", 546.0))
 	_rebuild_boss_barriers(al, ar, false)
 	_build_bridge_rails(al, ar)
+	for m in room_mechanics:
+		if m != null and is_instance_valid(m):
+			m.reset_for_boss_retry()
 	_build_boss_hp_bar(str(_boss_cfg.get("name", "守桥人 · 墨蛟")), int(active_boss.get("max_hp")))
 	# V8.4 进入 Boss 房自动于门前灯台安全点存档（记录房间+近 Boss 坐标+玩家状态；战中手动存档仍禁）
 	var auto_safe: Vector2 = Vector2(clampf(float(_boss_cfg.get("x", 580.0)) - 120.0, 40.0, maxf(40.0, room_width - 40.0)), ground_y)
@@ -778,6 +885,9 @@ func debug_refresh_boss(boss_id: String = "") -> bool:
 	var ar: float = float(_boss_cfg.get("arena_right", 546.0))
 	_rebuild_boss_barriers(al, ar, false)
 	_build_bridge_rails(al, ar)
+	for m in room_mechanics:
+		if m != null and is_instance_valid(m):
+			m.reset_for_boss_retry()
 	_build_boss_hp_bar(str(_boss_cfg.get("name", "守桥人 · 墨蛟")), int(active_boss.get("max_hp")))
 	_on_boss_hp_updated(int(active_boss.get("current_hp")), int(active_boss.get("max_hp")), int(active_boss.get("phase")))
 	return true
@@ -1521,7 +1631,18 @@ func handle_modal_input(event: InputEvent) -> void:
 			if wp != null and is_instance_valid(wp) and wp.try_interact():
 				get_viewport().set_input_as_handled()
 				return
+		for m in room_mechanics:
+			if m != null and is_instance_valid(m) and m.try_interact():
+				get_viewport().set_input_as_handled()
+				return
+		for pt in room_portals:
+			if pt != null and is_instance_valid(pt) and pt.try_enter():
+				get_viewport().set_input_as_handled()
+				return
 		if boss_checkpoint_lamp != null and boss_checkpoint_lamp.try_interact():
+			get_viewport().set_input_as_handled()
+			return
+		if ferry_trial_beacon != null and ferry_trial_beacon.try_interact():
 			get_viewport().set_input_as_handled()
 			return
 		for npc in npcs:
@@ -1766,6 +1887,18 @@ func _process(delta: float) -> void:
 		var wdist: float = absf(player.global_position.x - wp.global_position.x)
 		wp.set_player_near(wdist <= PairedWarpPoint.INTERACT_RADIUS and not modal_open)
 
+	for m in room_mechanics:
+		if m == null or not is_instance_valid(m):
+			continue
+		var mdist: float = absf(player.global_position.x - m.global_position.x)
+		m.set_player_near(mdist <= m.get_interact_radius() and not modal_open)
+
+	for pt in room_portals:
+		if pt == null or not is_instance_valid(pt):
+			continue
+		var pdist: float = absf(player.global_position.x - pt.global_position.x)
+		pt.set_player_near(pdist <= RoomExitPortal.INTERACT_RADIUS and not modal_open)
+
 	if chapter_gate != null:
 		var cdist: float = absf(player.global_position.x - chapter_gate.global_position.x)
 		chapter_gate.set_player_near(cdist <= ChapterGate.INTERACT_RADIUS and not modal_open)
@@ -1777,6 +1910,10 @@ func _process(delta: float) -> void:
 	if boss_checkpoint_lamp != null:
 		var bnear: bool = absf(player.global_position.x - boss_checkpoint_lamp.global_position.x) <= BossCheckpointLamp.INTERACT_RADIUS
 		boss_checkpoint_lamp.set_player_near(bnear and not modal_open)
+
+	if ferry_trial_beacon != null and is_instance_valid(ferry_trial_beacon):
+		var fnear: bool = absf(player.global_position.x - ferry_trial_beacon.global_position.x) <= FerryTrialBeacon.INTERACT_RADIUS
+		ferry_trial_beacon.set_player_near(fnear and not modal_open)
 
 	if sword_in_stone != null:
 		var sdist: float = absf(player.global_position.x - sword_in_stone.global_position.x)

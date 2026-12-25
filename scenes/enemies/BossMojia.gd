@@ -84,6 +84,8 @@ var mist_submerge_count: int = 0
 var mist_ambush_count: int = 0
 var red_parry_lunge_count: int = 0
 var roar_knockback_count: int = 0
+var pillar_stun_count: int = 0
+var _pillar_stun_active: bool = false
 var _ripple_warning_active: bool = false
 var _ripple_timer: float = 0.0
 var _mist_ripple_pos: Vector2 = Vector2.ZERO
@@ -101,8 +103,8 @@ var hit_jitter_phase: int = 0
 func configure(cfg: Dictionary) -> void:
 	boss_id = str(cfg.get("id", "ch1_boss_mojia"))
 	display_name = str(cfg.get("name", "守桥人 · 墨蛟"))
-	var hp_mult: float = GameState.get_difficulty_mult("enemy_hp_mult", 1.0)
-	var atk_mult: float = GameState.get_difficulty_mult("enemy_attack_mult", 1.0)
+	var hp_mult: float = GameState.get_difficulty_mult("enemy_hp_mult", 1.0) * GameState.get_corruption_enemy_hp_mult()
+	var atk_mult: float = GameState.get_difficulty_mult("enemy_attack_mult", 1.0) * GameState.get_corruption_enemy_atk_mult()
 	var poise_mult: float = GameState.get_difficulty_mult("poise_mult", 1.0)
 	_spd_mult = clampf(GameState.get_difficulty_mult("attack_speed_mult", 1.0), 0.55, 1.5)
 	max_hp = maxi(120, int(round(float(cfg.get("max_hp", 6000)) * hp_mult)))
@@ -140,6 +142,8 @@ func configure(cfg: Dictionary) -> void:
 	mist_ambush_count = 0
 	red_parry_lunge_count = 0
 	roar_knockback_count = 0
+	pillar_stun_count = 0
+	_pillar_stun_active = false
 	_ripple_warning_active = false
 	_ripple_timer = 0.0
 	_attack_counter = 0
@@ -298,6 +302,7 @@ func force_recover_after_execution() -> void:
 	set_physics_process(true)
 	_reset_flash_state()
 	if _state == State.STAGGER or _state == State.PARRY_STAGGER:
+		_pillar_stun_active = false
 		_submerged = false
 		_ripple_warning_active = false
 		current_poise = max_poise
@@ -366,6 +371,8 @@ func get_boss_mechanic_state() -> Dictionary:
 		"mist_ambush_count": mist_ambush_count,
 		"red_parry_lunge_count": red_parry_lunge_count,
 		"roar_knockback_count": roar_knockback_count,
+		"pillar_stun_count": pillar_stun_count,
+		"pillar_stun_active": _pillar_stun_active,
 		"submerged": _submerged,
 		"ripple_active": _ripple_warning_active,
 		"ripple_pos": _mist_ripple_pos,
@@ -565,6 +572,43 @@ func _enter_poise_break() -> void:
 		_sprite.frame = 3
 
 
+## T-041：判断墨蛟是否处于二阶段及以上冲撞/扑击/横扫攻击态（可撞塌断桥石柱）
+func is_charging_pillar_attack() -> bool:
+	if _state == State.DEAD or not awake or _submerged or phase < 2:
+		return false
+	return _state == State.LUNGE_SWEEP or _state == State.SWEEP_WAVE or _state == State.MIST_AMBUSH
+
+
+## T-041：二阶段撞击断桥石柱触发眩晕破韧窗口（~2.5s 硬直 + 高额破韧）
+func on_pillar_crash_stun(duration: float = 2.5, poise_dmg: float = 260.0) -> bool:
+	if _state == State.DEAD or phase < 2:
+		return false
+	wake_up()
+	_reset_flash_state()
+	pillar_stun_count += 1
+	_pillar_stun_active = true
+	_submerged = false
+	_ripple_warning_active = false
+	_poise_immune_timer = 0.0
+	current_poise = 0.0 if current_poise <= poise_dmg else maxf(0.0, current_poise - poise_dmg)
+	current_poise = 0.0
+	_state = State.STAGGER
+	_state_timer = clampf(duration, 2.0, 2.8)
+	_stagger_hits = 0
+	_stagger_damage_taken = 0.0
+	_stagger_forced_reason = ""
+	_parry_chain = 0
+	velocity.x = -float(_facing) * 36.0
+	_attack_dealt = false
+	_reset_posture_regen_delay()
+	start_hit_jitter(0.0, 3.2)
+	_play_slot("stagger")
+	AudioManager.duck_bgm()
+	if _sprite != null:
+		_sprite.frame = 3
+	return true
+
+
 func take_poise_damage(amount: float) -> void:
 	if _state == State.DEAD or amount <= 0.0:
 		return
@@ -598,6 +642,7 @@ func receive_execution(exec_dir: int) -> void:
 		return
 	# 未秒杀：强制退出硬直、复位白闪、回满韧性 + 1.5s 霸体保护窗，随后恢复正常 AI
 	_reset_flash_state()
+	_pillar_stun_active = false
 	_submerged = false
 	_ripple_warning_active = false
 	current_poise = max_poise
@@ -941,9 +986,11 @@ func _physics_process(delta: float) -> void:
 		State.STAGGER:
 			_sprite.frame = 3
 			velocity.x = move_toward(velocity.x, 0.0, 420.0 * delta)
-			_state_timer = minf(_state_timer - delta, stagger_max_duration)
+			var max_stagger_cap: float = 2.8 if _pillar_stun_active else stagger_max_duration
+			_state_timer = minf(_state_timer - delta, max_stagger_cap)
 			if _state_timer <= 0.0:
 				# 破韧硬直（POISE_STAGGER）彻底结束：回满韧性 + 1.5s 起身霸体（免疫削韧），顺势进入反击起手
+				_pillar_stun_active = false
 				current_poise = max_poise
 				_poise_immune_timer = stagger_immune_duration
 				_stagger_hits = 0
@@ -1161,6 +1208,15 @@ func _draw() -> void:
 		draw_line(rel + Vector2(-14, 0), rel + Vector2(14, 0), Color(0.98, 0.34, 0.24, 0.72), 1.4)
 	if _submerged:
 		draw_arc(Vector2(0.0, -12.0), 28.0 + 5.0 * sin(_anim_clock * 8.0), 0.0, TAU, 30, Color(0.36, 0.46, 0.52, 0.42), 1.6)
+	if _state == State.STAGGER and _pillar_stun_active:
+		var stun_center: Vector2 = Vector2(float(_facing) * 6.0, -96.0)
+		var pulse_s: float = 0.78 + 0.22 * sin(_anim_clock * 14.0)
+		draw_arc(stun_center, 22.0, 0.0, TAU, 32, Color(0.98, 0.80, 0.36, 0.52 * pulse_s), 1.6)
+		draw_arc(stun_center + Vector2(0.0, 2.0), 15.0, 0.0, TAU, 28, Color(1.0, 0.92, 0.62, 0.72 * pulse_s), 1.2)
+		for star_i in range(3):
+			var ang: float = _anim_clock * 4.6 + float(star_i) * (TAU / 3.0)
+			var sp: Vector2 = stun_center + Vector2(cos(ang) * 20.0, sin(ang) * 6.5)
+			draw_circle(sp, 2.2, Color(1.0, 0.90, 0.56, 0.92))
 	if is_executable():
 		var ep: float = 0.75 + 0.25 * sin(_anim_clock * 12.0)
 		var sc: Vector2 = Vector2(0.0, -124.0)

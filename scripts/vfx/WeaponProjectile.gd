@@ -285,6 +285,22 @@ func _check_hits() -> void:
 		if body is StaticBody2D:
 			_expire()
 			return
+	# T-041：远程暗器同步可敲响三口裂钟与斩落悬墨灯笼（Area2D destructibles）
+	if _expired or not monitoring:
+		return
+	for area in get_overlapping_areas():
+		if _expired:
+			return
+		if area == null or not is_instance_valid(area):
+			continue
+		var aid: int = area.get_instance_id()
+		if _hit_targets.has(aid):
+			continue
+		if area.is_in_group("destructibles") and area.has_method("hit_by_player"):
+			_hit_targets[aid] = true
+			area.call("hit_by_player", _dir, false)
+			_expire()
+			return
 
 
 func _hit_enemy(body: Node) -> void:

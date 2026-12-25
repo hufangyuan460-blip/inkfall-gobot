@@ -11,6 +11,7 @@ const GEAR_ICON_DIR: String = "res://assets/sprites/ui/icons/gear/"
 const ENEMY_DIR: String = "res://assets/sprites/enemies_ch1/"
 const BOSS_NPC_DIR: String = "res://assets/sprites/bosses_npcs/"
 const ICON_DIR: String = "res://assets/sprites/ui/icons/"
+const CHEST_PIXEL_DIR: String = "res://assets/sprites/props/chests/"
 
 const SKILL_ICON_FILES: Dictionary = {
 	"skill_ink_wave": "skill_ink_wave.png",
@@ -28,7 +29,8 @@ const KEY_ICON_FILES: Dictionary = {
 	"key_iron": "key_iron.png",
 	"key_bronze": "key_bronze.png",
 	"key_gold": "key_gold.png",
-	"key_seal": "key_seal.png",
+	"key_seal": "key_cinnabar_seal_pixel.png",
+	"key_seal_shard": "key_cinnabar_seal_pixel.png",
 }
 const BRANCH_FALLBACK_SKILL: Dictionary = {
 	"xuanmo": "skill_zhenyue_seal",
@@ -88,6 +90,9 @@ static func get_skill_icon_for_node(node: Dictionary) -> Texture2D:
 
 static func get_chest_icon(chest_id: String) -> Texture2D:
 	if CHEST_ICON_FILES.has(chest_id):
+		var p_pix: String = CHEST_PIXEL_DIR + str(CHEST_ICON_FILES[chest_id])
+		if ResourceLoader.exists(p_pix):
+			return _load_tex(p_pix)
 		return _load_tex(ICON_DIR + str(CHEST_ICON_FILES[chest_id]))
 	return null
 

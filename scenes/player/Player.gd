@@ -108,6 +108,12 @@ var _is_blocking: bool = false
 var _parry_flash_timer: float = 0.0
 var _parry_stance_timer: float = 0.0
 var _parry_recover_timer: float = 0.0
+# T-041：阴阳墨盘符文变体形态实机追踪（纯 JSON 驱动，零硬编码武器种类）
+var last_skill_rune_morphology: Dictionary = {}
+var rune_echo_slash_count: int = 0
+var rune_aftershock_count: int = 0
+var rune_shadow_detonate_count: int = 0
+var rune_frost_ring_count: int = 0
 # V7.1 格挡/弹反三段状态机（外部测试可读）
 var parry_phase: String = "none" # none / raise / hold / recover
 var _parry_raise_timer: float = 0.0
@@ -244,9 +250,9 @@ var _skin_frame_h: int = 128
 ## ---- V9.7 纸娃娃分层驱动 + 双挂点（收背 Tween 0.16~0.24s，无滞留） ----
 const WEAPON_SOCKET_HAND: String = "hand"
 const WEAPON_SOCKET_BACK: String = "back"
-const STOW_TWEEN_DURATION: float = 0.20
-const STOW_TWEEN_MIN_DURATION: float = 0.16
-const STOW_TWEEN_MAX_DURATION: float = 0.24
+const STOW_TWEEN_DURATION: float = 0.18
+const STOW_TWEEN_MIN_DURATION: float = 0.15
+const STOW_TWEEN_MAX_DURATION: float = 0.20
 var paper_doll_rig: PaperDollRig = null
 var _weapon_socket_mode: String = WEAPON_SOCKET_BACK
 var _debug_hand_hold_until_ms: int = 0
@@ -265,7 +271,7 @@ var _back_sprite_visible: bool = false
 var _mount_pixel_pivot_px: Vector2 = Vector2.ZERO
 var _mount_sprite_size_px: Vector2 = Vector2.ZERO
 var _mount_edge_normal_local: Vector2 = Vector2(0.0, 1.0)
-var _mount_back_angle_deg: float = 135.0
+var _mount_back_angle_deg: float = 50.0
 var _mount_back_anchor_offset: Vector2 = Vector2.ZERO
 var _mount_stow_mode: String = "back"
 var _hand_edge_normal_world: Vector2 = Vector2(0.0, 1.0)
@@ -2292,11 +2298,24 @@ func try_cast_active_skill(slot_index: int) -> bool:
 		set_facing(axis)
 
 	var behavior: String = str(skill_def.get("behavior_type", "shockwave_slam"))
+	var skill_id_str: String = str(skill_def.get("id", ""))
 	var st: Dictionary = GameState.computed_stats
+	var yy_state: Dictionary = SkillBoardSystem.get_yin_yang_state()
+	var yy_stats: Dictionary = yy_state.get("resonance_stats", {}) as Dictionary
+	var skill_dmg_mult: float = 1.0 + float(yy_stats.get("skill_dmg_bonus", 0.0))
 	var atk_bonus: int = int(st.get("attack", 0))
-	var base_dmg: int = int(round(float(skill_def.get("flat_damage", 40)) + float(atk_bonus) * float(skill_def.get("attack_scaling", 1.0))))
+	var base_dmg: int = int(round((float(skill_def.get("flat_damage", 40)) + float(atk_bonus) * float(skill_def.get("attack_scaling", 1.0))) * skill_dmg_mult))
 	var crit_ch: float = clampf(0.20 + float(st.get("crit_chance", 0.0)) + float(skill_def.get("crit_bonus", 0.0)), 0.0, 0.95)
 	var crit_m: float = 1.65 + float(st.get("crit_damage", 0.0))
+	var rune_def: Dictionary = GameState.get_equipped_rune_def_for_skill(skill_id_str)
+	var morph_key: String = str(rune_def.get("morphology_key", ""))
+	var rune_params: Dictionary = rune_def.get("params", {}) as Dictionary
+	last_skill_rune_morphology = {
+		"skill_id": skill_id_str,
+		"rune_id": str(rune_def.get("id", "")),
+		"morphology_key": morph_key,
+		"spawned_count": 0,
+	}
 	var anim_name: String = str(skill_def.get("animation", "attack2"))
 	if anim_name != "idle":
 		_play_anim(anim_name, true)
@@ -2311,9 +2330,37 @@ func try_cast_active_skill(slot_index: int) -> bool:
 	match behavior:
 		"projectile_wave":
 			if parent_node != null:
-				var proj: InkSkillProjectile = InkSkillProjectile.new()
-				proj.setup(skill_def, facing, global_position + Vector2(facing * 18.0, -24.0), base_dmg, crit_ch, crit_m)
-				parent_node.add_child(proj)
+				if morph_key == "split_wave":
+					var fwd_cnt: int = maxi(1, int(rune_params.get("forward_waves", 2)))
+					var bwd_cnt: int = maxi(0, int(rune_params.get("backward_waves", 1)))
+					var w_dmg: int = maxi(4, int(round(float(base_dmg) * float(rune_params.get("wave_dmg_mult", 0.72)))))
+					var step_off: float = float(rune_params.get("offset_x", 18.0))
+					var total_spawned: int = 0
+					for i_f in range(fwd_cnt):
+						var p_f: InkSkillProjectile = InkSkillProjectile.new()
+						p_f.setup(skill_def, facing, global_position + Vector2(float(facing) * (18.0 + float(i_f) * step_off), -24.0 + float(i_f) * 3.0), w_dmg, crit_ch, crit_m)
+						parent_node.add_child(p_f)
+						total_spawned += 1
+					for i_b in range(bwd_cnt):
+						var p_b: InkSkillProjectile = InkSkillProjectile.new()
+						p_b.setup(skill_def, -facing, global_position + Vector2(float(-facing) * (18.0 + float(i_b) * step_off), -24.0), w_dmg, crit_ch, crit_m)
+						parent_node.add_child(p_b)
+						total_spawned += 1
+					last_skill_rune_morphology["spawned_count"] = total_spawned
+				elif morph_key == "fan_needles":
+					var angles: Array = rune_params.get("fan_angles_deg", [-18.0, -9.0, 0.0, 9.0, 18.0]) as Array
+					var n_spd: float = float(rune_params.get("needle_speed", 385.0))
+					var n_dmg: int = maxi(4, int(round(float(base_dmg) * float(rune_params.get("needle_dmg_mult", 0.55)))))
+					for ang_v in angles:
+						var p_n: InkSkillProjectile = InkSkillProjectile.new()
+						p_n.setup_angled(skill_def, facing, global_position + Vector2(float(facing) * 16.0, -24.0), float(ang_v), n_spd, n_dmg, crit_ch, crit_m, "needle")
+						parent_node.add_child(p_n)
+					last_skill_rune_morphology["spawned_count"] = angles.size()
+				else:
+					var proj: InkSkillProjectile = InkSkillProjectile.new()
+					proj.setup(skill_def, facing, global_position + Vector2(facing * 18.0, -24.0), base_dmg, crit_ch, crit_m)
+					parent_node.add_child(proj)
+					last_skill_rune_morphology["spawned_count"] = 1
 			_spawn_skill_vfx(behavior, skill_def, global_position)
 			GameState.trigger_screen_shake(float(skill_def.get("shake_px", 3.6)), Vector2(facing, 0.0))
 
@@ -2325,7 +2372,19 @@ func try_cast_active_skill(slot_index: int) -> bool:
 			if heal_amt > 0:
 				GameState.heal_player(heal_amt)
 			_spawn_skill_vfx(behavior, skill_def, global_position)
-			GameState.toast_requested.emit("%s · 魂盾 +%d · 受击反震破韧" % [str(skill_def.get("name", "引魂障")), shield_amt])
+			if morph_key == "frost_slow_ring":
+				var f_rad: float = float(rune_params.get("frost_radius", 152.0))
+				var f_slow: float = float(rune_params.get("slow_factor", 0.55))
+				var f_dur: float = float(rune_params.get("slow_duration", 3.2))
+				var f_poise: float = counter_poise * float(rune_params.get("poise_mult", 1.85))
+				var f_dmg: int = maxi(8, int(round(float(base_dmg) * float(rune_params.get("frost_dmg_mult", 0.7)))))
+				var frosted: int = _trigger_rune_frost_ring(global_position, f_rad, f_dmg, f_poise, f_slow, f_dur)
+				rune_frost_ring_count += 1
+				last_skill_rune_morphology["spawned_count"] = 1
+				last_skill_rune_morphology["affected_enemies"] = frosted
+				GameState.toast_requested.emit("寒渊凝霜 · 霜环扩散并滞缓敌势")
+			else:
+				GameState.toast_requested.emit("%s · 魂盾 +%d · 受击反震破韧" % [str(skill_def.get("name", "引魂障")), shield_amt])
 
 		"dash_flurry":
 			var dash_dist: float = float(skill_def.get("dash_distance", 96.0))
@@ -2339,6 +2398,16 @@ func try_cast_active_skill(slot_index: int) -> bool:
 			var range_y: float = float(skill_def.get("range_y", 54.0))
 			for _h in range(hits):
 				_apply_skill_aoe_damage(start_pos, range_x, range_y, base_dmg, crit_ch, crit_m, skill_def, 0.0)
+			if morph_key == "shadow_return":
+				var det_pos: Vector2 = global_position
+				var det_delay: float = maxf(0.08, float(rune_params.get("detonate_delay", 0.28)))
+				var det_rad: float = float(rune_params.get("detonate_radius", 78.0))
+				var det_dmg: int = maxi(8, int(round(float(base_dmg) * float(rune_params.get("detonate_dmg_mult", 0.85)))))
+				var det_poise: float = float(rune_params.get("poise_bonus", 22.0))
+				_skill_dash_translate(float(-facing) * dash_dist * 0.45)
+				_schedule_rune_shadow_detonation(det_pos, det_delay, det_rad, det_dmg, det_poise)
+				last_skill_rune_morphology["spawned_count"] = 1
+				last_skill_rune_morphology["detonate_pos"] = det_pos
 
 		"shockwave_slam":
 			_spawn_skill_vfx(behavior, skill_def, global_position)
@@ -2346,6 +2415,14 @@ func try_cast_active_skill(slot_index: int) -> bool:
 			var range_y2: float = float(skill_def.get("range_y", 64.0))
 			_apply_skill_aoe_damage(global_position, range_x2, range_y2, base_dmg, crit_ch, crit_m, skill_def, float(skill_def.get("stagger_sec", 0.75)))
 			GameState.trigger_screen_shake(float(skill_def.get("shake_px", 6.5)), Vector2(facing, 0.4))
+			if morph_key == "aftershock_ring":
+				var as_delay: float = maxf(0.08, float(rune_params.get("aftershock_delay", 0.26)))
+				var as_rad: float = float(rune_params.get("aftershock_radius", 138.0))
+				var as_dmg: int = maxi(10, int(round(float(base_dmg) * float(rune_params.get("aftershock_dmg_mult", 0.75)))))
+				var as_poise: float = float(rune_params.get("aftershock_poise", 36.0))
+				_schedule_rune_aftershock(global_position, as_delay, as_rad, as_dmg, as_poise)
+				last_skill_rune_morphology["spawned_count"] = 1
+				last_skill_rune_morphology["aftershock_radius"] = as_rad
 
 		"execute_verdict":
 			_spawn_skill_vfx(behavior, skill_def, global_position)
@@ -2354,8 +2431,116 @@ func try_cast_active_skill(slot_index: int) -> bool:
 			_apply_skill_aoe_damage(global_position, range_x3, range_y3, base_dmg, crit_ch, crit_m, skill_def, 0.35)
 			GameState.trigger_screen_shake(float(skill_def.get("shake_px", 6.8)), Vector2(facing, -0.3))
 
-	active_skill_used.emit(str(skill_def.get("id", "")), behavior)
+	_maybe_trigger_echo_verdict(base_dmg)
+	active_skill_used.emit(skill_id_str, behavior)
 	return true
+
+
+func _trigger_rune_frost_ring(center: Vector2, radius: float, dmg: int, poise_dmg: float, slow_factor: float, slow_dur: float) -> int:
+	var parent_node: Node = get_parent()
+	if parent_node != null:
+		var vfx: InkSkillVfx = InkSkillVfx.new()
+		vfx.global_position = center
+		vfx.setup("shockwave_slam", facing, "#5ba8a0", "#b8f6ff")
+		parent_node.add_child(vfx)
+	var hit_cnt: int = 0
+	for node in get_tree().get_nodes_in_group("enemies"):
+		if not (node is Node2D) or not is_instance_valid(node):
+			continue
+		var en: Node2D = node as Node2D
+		if en.global_position.distance_to(center) > radius:
+			continue
+		if en.has_method("take_hit"):
+			en.call("take_hit", dmg, Vector2(signf(en.global_position.x - center.x) * 85.0, -35.0), false, facing)
+		if en.has_method("take_poise_damage"):
+			en.call("take_poise_damage", poise_dmg)
+		if en.has_method("apply_frost_slow"):
+			en.call("apply_frost_slow", slow_factor, slow_dur)
+		hit_cnt += 1
+	return hit_cnt
+
+
+func _schedule_rune_shadow_detonation(pos: Vector2, delay_sec: float, radius: float, dmg: int, poise_dmg: float) -> void:
+	var tm: SceneTreeTimer = get_tree().create_timer(delay_sec, false)
+	tm.timeout.connect(func() -> void:
+		if not is_instance_valid(self) or get_parent() == null:
+			return
+		rune_shadow_detonate_count += 1
+		var vfx: InkSkillVfx = InkSkillVfx.new()
+		vfx.global_position = pos
+		vfx.setup("execute_verdict", facing, "#d84e3c", "#ffd6a0")
+		get_parent().add_child(vfx)
+		AudioManager.play_sfx("hit_heavy_thud", 0.08, -1.5)
+		GameState.trigger_screen_shake(4.5, Vector2(float(facing), -0.2))
+		for node in get_tree().get_nodes_in_group("enemies"):
+			if not (node is Node2D) or not is_instance_valid(node):
+				continue
+			var en: Node2D = node as Node2D
+			if en.global_position.distance_to(pos) <= radius:
+				if en.has_method("take_hit"):
+					en.call("take_hit", dmg, Vector2(float(facing) * 110.0, -45.0), true, facing)
+				if en.has_method("take_poise_damage"):
+					en.call("take_poise_damage", poise_dmg)
+	, CONNECT_ONE_SHOT)
+
+
+func _schedule_rune_aftershock(pos: Vector2, delay_sec: float, radius: float, dmg: int, poise_dmg: float) -> void:
+	var tm: SceneTreeTimer = get_tree().create_timer(delay_sec, false)
+	tm.timeout.connect(func() -> void:
+		if not is_instance_valid(self) or get_parent() == null:
+			return
+		rune_aftershock_count += 1
+		var vfx: InkSkillVfx = InkSkillVfx.new()
+		vfx.global_position = pos
+		vfx.setup("shockwave_slam", facing, "#d49b4b", "#ffe2a2")
+		get_parent().add_child(vfx)
+		AudioManager.play_sfx("hit_poise_break", 0.08, -2.0)
+		GameState.trigger_screen_shake(5.2, Vector2(0.0, 0.8))
+		for node in get_tree().get_nodes_in_group("enemies"):
+			if not (node is Node2D) or not is_instance_valid(node):
+				continue
+			var en: Node2D = node as Node2D
+			if en.global_position.distance_to(pos) <= radius:
+				if en.has_method("take_hit"):
+					en.call("take_hit", dmg, Vector2(signf(en.global_position.x - pos.x) * 135.0, -55.0), false, facing)
+				if en.has_method("take_poise_damage"):
+					en.call("take_poise_damage", poise_dmg)
+	, CONNECT_ONE_SHOT)
+
+
+func _maybe_trigger_echo_verdict(ref_dmg: int) -> void:
+	var echo_rune: Dictionary = GameState.get_equipped_rune_def_for_skill("combat_echo")
+	if echo_rune.is_empty() or str(echo_rune.get("morphology_key", "")) != "delayed_echo_slash":
+		return
+	var ep: Dictionary = echo_rune.get("params", {}) as Dictionary
+	var e_delay: float = maxf(0.08, float(ep.get("echo_delay", 0.22)))
+	var e_range: float = float(ep.get("echo_range", 116.0))
+	var e_dmg: int = maxi(8, int(round(float(ref_dmg) * float(ep.get("echo_dmg_mult", 0.68)))))
+	var e_poise: float = float(ep.get("echo_poise", 20.0))
+	var snap_pos: Vector2 = global_position
+	var snap_facing: int = facing
+	last_skill_rune_morphology["echo_scheduled"] = true
+	var tm: SceneTreeTimer = get_tree().create_timer(e_delay, false)
+	tm.timeout.connect(func() -> void:
+		if not is_instance_valid(self) or get_parent() == null:
+			return
+		rune_echo_slash_count += 1
+		var arc: InkSlashArc = InkSlashArc.new()
+		arc.global_position = snap_pos + Vector2(float(snap_facing) * 20.0, -24.0)
+		arc.setup(snap_facing, "slash_down", true, true)
+		get_parent().add_child(arc)
+		AudioManager.play_sfx("dash_whoosh", 0.08, -2.5)
+		for node in get_tree().get_nodes_in_group("enemies"):
+			if not (node is Node2D) or not is_instance_valid(node):
+				continue
+			var en: Node2D = node as Node2D
+			var dx: float = (en.global_position.x - snap_pos.x) * float(snap_facing)
+			if dx >= -18.0 and dx <= e_range and absf(en.global_position.y - snap_pos.y) <= 68.0:
+				if en.has_method("take_hit"):
+					en.call("take_hit", e_dmg, Vector2(float(snap_facing) * 90.0, -30.0), true, snap_facing)
+				if en.has_method("take_poise_damage"):
+					en.call("take_poise_damage", e_poise)
+	, CONNECT_ONE_SHOT)
 
 
 func _begin_skill_cast(skill_def: Dictionary, slot_index: int) -> void:
@@ -2766,7 +2951,7 @@ func _mount_default_config() -> Dictionary:
 		"guard_angle": -78.0,
 		"guard_offset": [0.0, 0.0],
 		"fx_anchors": [[0.42, 0.0], [0.64, 0.0], [0.82, 0.0]],
-		"back_angle": 135.0,
+		"back_angle": 50.0,
 		"back_anchor_offset": [0.0, 0.0],
 		"stow_mode": "back",
 		"edge_normal_local": [0.0, 1.0],
@@ -2784,7 +2969,7 @@ func _mount_dict_from_template(tpl: Dictionary) -> Dictionary:
 	if typeof(ov) == TYPE_DICTIONARY:
 		var o: Dictionary = ov as Dictionary
 		if o.has("back_angle"):
-			out["back_angle"] = float(o.get("back_angle", 135.0))
+			out["back_angle"] = float(o.get("back_angle", 50.0))
 		if o.has("back_anchor_offset"):
 			out["back_anchor_offset"] = o.get("back_anchor_offset", [0.0, 0.0])
 		if o.has("stow_mode"):
@@ -3918,7 +4103,16 @@ func _spawn_slash_arc(is_crit: bool) -> void:
 	parent_node.add_child(arc)
 
 
+func _is_heavy_structure_hit() -> bool:
+	if bool(_attack_data.get("breaks_shield", false)):
+		return true
+	if float(_attack_data.get("posture_mult", 1.0)) >= 1.75:
+		return true
+	return _attack_id == "light_4" or _attack_id == "plunge"
+
+
 func _check_attack_hits() -> void:
+	var heavy_hit: bool = _is_heavy_structure_hit()
 	var bodies: Array[Node2D] = attack_hitbox.get_overlapping_bodies()
 	for body in bodies:
 		var bid: int = body.get_instance_id()
@@ -3926,21 +4120,22 @@ func _check_attack_hits() -> void:
 			continue
 		if body.is_in_group("destructibles") and body.has_method("hit_by_player"):
 			_hit_targets[bid] = true
-			body.call("hit_by_player", facing, _attack_id == "light_4" or _attack_id == "plunge")
+			body.call("hit_by_player", facing, heavy_hit)
 			continue
 		if not body.is_in_group("enemies"):
 			continue
 		_hit_targets[bid] = true
 		_apply_attack_to_enemy(body)
 
-	# 兜底检测 Area2D 类可破坏物（陶罐/栅栏/裂墙）
-	for area in attack_hitbox.get_overlapping_areas():
-		var aid: int = area.get_instance_id()
-		if _hit_targets.has(aid):
-			continue
-		if area.is_in_group("destructibles") and area.has_method("hit_by_player"):
-			_hit_targets[aid] = true
-			area.call("hit_by_player", facing, _attack_id == "light_4" or _attack_id == "plunge")
+	# 兜底检测 Area2D 类可破坏物（陶罐/栅栏/裂墙/三口裂钟/悬墨灯笼）
+	if attack_hitbox != null and attack_hitbox.monitoring:
+		for area in attack_hitbox.get_overlapping_areas():
+			var aid: int = area.get_instance_id()
+			if _hit_targets.has(aid):
+				continue
+			if area.is_in_group("destructibles") and area.has_method("hit_by_player"):
+				_hit_targets[aid] = true
+				area.call("hit_by_player", facing, heavy_hit)
 
 	# 距离盒保底检测（避免贴墙静止时 Area2D 首帧未刷新导致漏判 StaticBody2D 裂墙）
 	var hsz: Array = _attack_data.get("hitbox_size", [42.0, 42.0])
@@ -3950,14 +4145,19 @@ func _check_attack_hits() -> void:
 
 
 func _check_destructibles_in_box(origin: Vector2, range_x: float, range_y: float) -> void:
+	var heavy_hit: bool = _is_heavy_structure_hit()
 	for node in get_tree().get_nodes_in_group("destructibles"):
 		if not (node is Node2D):
+			continue
+		var nid: int = node.get_instance_id()
+		if _hit_targets.has(nid):
 			continue
 		var n2d: Node2D = node as Node2D
 		var dx: float = (n2d.global_position.x - origin.x) * float(facing)
 		var dy: float = absf(n2d.global_position.y - origin.y)
 		if dx >= -20.0 and dx <= range_x and dy <= range_y and n2d.has_method("hit_by_player"):
-			n2d.call("hit_by_player", facing, true)
+			_hit_targets[nid] = true
+			n2d.call("hit_by_player", facing, heavy_hit)
 
 
 func _apply_attack_to_enemy(enemy: Node2D) -> void:
@@ -4081,6 +4281,8 @@ func _apply_attack_to_enemy(enemy: Node2D) -> void:
 		parent_node.add_child(burst)
 		if is_crit:
 			_spawn_slash_arc(true)
+	if finisher:
+		_maybe_trigger_echo_verdict(final_damage)
 
 
 ## V9.1 配对传送落点短无敌：落地后 ~0.45s 免疫伤害与击退，防止落点受击（复用受击无敌计时）
@@ -4325,7 +4527,7 @@ func _die() -> void:
 	if execution_active:
 		_end_execution()
 	_play_anim("death", true)
-	var timer: SceneTreeTimer = get_tree().create_timer(0.85, false)
+	var timer: SceneTreeTimer = get_tree().create_timer(0.85, false, false, true)
 	timer.timeout.connect(func() -> void:
 		GameState.handle_player_death()
 		var target_room: String = GameState.current_room_id

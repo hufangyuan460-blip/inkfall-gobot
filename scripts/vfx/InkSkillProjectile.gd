@@ -4,6 +4,8 @@ class_name InkSkillProjectile
 
 var _dir: int = 1
 var _speed: float = 285.0
+var _vel: Vector2 = Vector2(285.0, 0.0)
+var _visual_style: String = "wave"
 var _lifetime: float = 0.92
 var _elapsed: float = 0.0
 var _damage: int = 44
@@ -23,6 +25,8 @@ func setup(skill_def: Dictionary, facing: int, origin: Vector2, damage: int, cri
 	_rng.randomize()
 	_dir = 1 if facing >= 0 else -1
 	_speed = float(skill_def.get("projectile_speed", 285.0))
+	_vel = Vector2(float(_dir) * _speed, 0.0)
+	_visual_style = "wave"
 	_lifetime = float(skill_def.get("projectile_lifetime", 0.92))
 	_damage = maxi(1, damage)
 	_poise_damage = float(skill_def.get("poise_damage", 28.0))
@@ -49,9 +53,22 @@ func setup(skill_def: Dictionary, facing: int, origin: Vector2, damage: int, cri
 	queue_redraw()
 
 
+func setup_angled(skill_def: Dictionary, facing: int, origin: Vector2, angle_deg: float, speed_override: float, damage: int, crit_chance: float, crit_mult: float, visual_style: String = "needle") -> void:
+	setup(skill_def, facing, origin, damage, crit_chance, crit_mult)
+	_visual_style = visual_style
+	if speed_override > 0.0:
+		_speed = speed_override
+	var rad: float = deg_to_rad(angle_deg)
+	_vel = Vector2(cos(rad) * float(_dir), sin(rad)) * _speed
+	rotation = _vel.angle() if _dir > 0 else (_vel.angle() - PI)
+	if _visual_style == "needle":
+		_lifetime = 0.68
+	queue_redraw()
+
+
 func _physics_process(delta: float) -> void:
 	_elapsed += delta
-	global_position.x += float(_dir) * _speed * delta
+	global_position += _vel * delta
 	_check_hits()
 	queue_redraw()
 	if _elapsed >= _lifetime:
@@ -101,6 +118,11 @@ func _check_hits() -> void:
 func _draw() -> void:
 	var fade: float = clampf(1.0 - maxf(0.0, (_elapsed - _lifetime * 0.7) / (_lifetime * 0.3)), 0.0, 1.0)
 	var d: float = float(_dir)
+	if _visual_style == "needle":
+		draw_line(Vector2(-14.0 * d, 0.0), Vector2(10.0 * d, 0.0), Color(0.08, 0.12, 0.14, 0.90 * fade), 3.2)
+		draw_line(Vector2(-10.0 * d, 0.0), Vector2(12.0 * d, 0.0), Color(_color_core.r, _color_core.g, _color_core.b, 0.96 * fade), 1.8)
+		draw_circle(Vector2(12.0 * d, 0.0), 2.2, Color(0.96, 0.36, 0.26, 0.95 * fade))
+		return
 	# 外层深墨剑气月弧
 	var outer_pts: PackedVector2Array = PackedVector2Array([
 		Vector2(-12.0 * d, -22.0),

@@ -91,8 +91,8 @@ var hit_jitter_phase: int = 0
 func configure(cfg: Dictionary) -> void:
 	boss_id = str(cfg.get("id", "pro_boss_gatekeeper"))
 	display_name = str(cfg.get("name", "焚门守卫"))
-	var hp_mult: float = GameState.get_difficulty_mult("enemy_hp_mult", 1.0)
-	var atk_mult: float = GameState.get_difficulty_mult("enemy_attack_mult", 1.0)
+	var hp_mult: float = GameState.get_difficulty_mult("enemy_hp_mult", 1.0) * GameState.get_corruption_enemy_hp_mult()
+	var atk_mult: float = GameState.get_difficulty_mult("enemy_attack_mult", 1.0) * GameState.get_corruption_enemy_atk_mult()
 	var poise_mult: float = GameState.get_difficulty_mult("poise_mult", 1.0)
 	_spd_mult = clampf(GameState.get_difficulty_mult("attack_speed_mult", 1.0), 0.55, 1.5)
 	max_hp = maxi(120, int(round(float(cfg.get("max_hp", 4200)) * hp_mult)))

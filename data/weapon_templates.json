@@ -454,17 +454,17 @@
           0.0,
           1.0
         ],
-        "back_angle": 105.0,
+        "back_angle": 50.0,
         "back_anchor_offset": [
-          9.5,
-          2.0
+          -6.0,
+          -5.4
         ],
         "stow_mode": "back",
         "hilt_protrude_px": [
           6.0,
           10.0
         ],
-        "carry": "vertical_back"
+        "carry": "diagonal_back"
       }
     },
     {
@@ -821,13 +821,13 @@
           1.0,
           0.0
         ],
-        "back_angle": 105.0,
+        "back_angle": 50.0,
         "back_anchor_offset": [
-          -7.0,
-          -3.5
+          -2.9,
+          -1.5
         ],
         "stow_mode": "back",
-        "carry": "vertical_back"
+        "carry": "diagonal_back"
       }
     },
     {
@@ -1176,17 +1176,17 @@
           0.0,
           1.0
         ],
-        "back_angle": 105.0,
+        "back_angle": 50.0,
         "back_anchor_offset": [
-          10.0,
-          4.3
+          -7.4,
+          -0.8
         ],
         "stow_mode": "back",
         "hilt_protrude_px": [
           6.0,
           10.0
         ],
-        "carry": "vertical_back"
+        "carry": "diagonal_back"
       }
     },
     {
@@ -1564,13 +1564,13 @@
           1.0,
           0.0
         ],
-        "back_angle": 105.0,
+        "back_angle": 50.0,
         "back_anchor_offset": [
-          -8.0,
-          20.0
+          -5.4,
+          14.2
         ],
         "stow_mode": "waist",
-        "carry": "waist_tuck"
+        "carry": "diagonal_waist"
       }
     },
     {
@@ -1925,13 +1925,13 @@
           1.0,
           0.0
         ],
-        "back_angle": 105.0,
+        "back_angle": 50.0,
         "back_anchor_offset": [
-          -6.0,
-          5.0
+          -4.4,
+          -3.0
         ],
         "stow_mode": "back",
-        "carry": "vertical_back"
+        "carry": "diagonal_back"
       }
     }
   ],

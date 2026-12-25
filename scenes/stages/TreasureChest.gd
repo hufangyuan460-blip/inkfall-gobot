@@ -11,6 +11,7 @@ var chest_id: String = ""
 var item_id: String = "chest_wood"
 var bonus_items: Array = []
 var is_opened: bool = false
+var requires_consumed_id: String = ""
 
 var _sprite: Sprite2D
 var _hint: PanelContainer
@@ -24,24 +25,48 @@ func configure(cfg: Dictionary) -> void:
 	chest_id = str(cfg.get("id", "chest_1"))
 	item_id = str(cfg.get("item_id", "chest_wood"))
 	bonus_items = (cfg.get("bonus_items", []) as Array).duplicate()
+	requires_consumed_id = str(cfg.get("requires_consumed_id", ""))
 	global_position = Vector2(float(cfg.get("x", 600.0)), float(cfg.get("y", 150.0)))
 	is_opened = GameState.is_chest_opened(chest_id, GameState.current_room_id) or GameState.is_world_object_consumed("chest", chest_id, GameState.current_room_id)
 
 
+func is_unlocked() -> bool:
+	if requires_consumed_id.is_empty():
+		return true
+	return GameState.is_world_consumed(requires_consumed_id)
+
+
 func _ready() -> void:
 	_build_visuals()
+	if not GameState.world_object_consumed.is_connected(_on_world_object_consumed):
+		GameState.world_object_consumed.connect(_on_world_object_consumed)
 	_sync_opened_visual()
+
+
+func _exit_tree() -> void:
+	if GameState.world_object_consumed.is_connected(_on_world_object_consumed):
+		GameState.world_object_consumed.disconnect(_on_world_object_consumed)
+	if InputConfigSystem.input_device_changed.is_connected(_on_input_device_changed):
+		InputConfigSystem.input_device_changed.disconnect(_on_input_device_changed)
+
+
+func _on_world_object_consumed(wid: String) -> void:
+	if not requires_consumed_id.is_empty() and wid == requires_consumed_id:
+		_sync_opened_visual()
 
 
 func _build_visuals() -> void:
 	_glow = SoftGlowFlicker.new()
 	_glow.position = Vector2(0.0, -15.0)
-	_glow.configure_glow(0.34, VfxTextures.get_radial_glow(), Vector2(0.62, 0.50), Color(1.0, 0.82, 0.48, 1.0), 3.0, 0.18)
+	var glow_col: Color = Color(0.96, 0.34, 0.24, 1.0) if item_id == "chest_vermilion" else (Color(0.98, 0.80, 0.36, 1.0) if item_id == "chest_amber" else Color(1.0, 0.82, 0.48, 1.0))
+	var glow_alpha: float = 0.46 if item_id == "chest_vermilion" else 0.34
+	_glow.configure_glow(glow_alpha, VfxTextures.get_radial_glow(), Vector2(0.70, 0.54) if item_id == "chest_vermilion" else Vector2(0.62, 0.50), glow_col, 3.0, 0.18)
 	add_child(_glow)
 
 	_sprite = Sprite2D.new()
 	_sprite.name = "ChestSprite"
 	_sprite.centered = false
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_sprite)
 
 	_hint = PanelContainer.new()
@@ -86,11 +111,12 @@ func _sync_opened_visual() -> void:
 		tex = load("res://assets/sprites/tiles/chest_closed.png") as Texture2D
 	if _sprite != null and tex != null:
 		_sprite.texture = tex
-		var sc: float = TARGET_WIDTH / float(maxi(1, tex.get_width()))
-		_sprite.scale = Vector2(sc, sc)
-		_sprite.position = Vector2(-TARGET_WIDTH * 0.5, -float(tex.get_height()) * sc)
+		_sprite.scale = Vector2.ONE
+		_sprite.position = Vector2(-float(tex.get_width()) * 0.5, -float(tex.get_height()))
+	var unlocked_now: bool = is_unlocked()
+	visible = unlocked_now
 	if _glow != null:
-		_glow.visible = not is_opened
+		_glow.visible = unlocked_now and not is_opened
 	if _sprite != null:
 		_sprite.modulate = Color(0.52, 0.55, 0.58, 0.86) if is_opened else Color(1.0, 1.0, 1.0, 1.0)
 	_refresh_hint_text()
@@ -103,7 +129,7 @@ func get_visual_sprite() -> Sprite2D:
 
 
 func set_player_near(near: bool) -> void:
-	_player_near = near and not is_opened
+	_player_near = near and not is_opened and is_unlocked()
 	if _hint != null:
 		_hint.visible = _player_near
 		if _player_near:
@@ -118,7 +144,7 @@ func _clamp_hint() -> void:
 
 
 func try_open() -> bool:
-	if is_opened or not _player_near:
+	if is_opened or not _player_near or not is_unlocked():
 		return false
 	is_opened = true
 	GameState.mark_chest_opened(chest_id, GameState.current_room_id)

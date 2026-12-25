@@ -1,8 +1,8 @@
 {
-  "version": 5,
+  "version": 6,
   "default_hub_id": "camp_temple",
   "prologue_start_id": "pro_01",
-  "large_map_schema_notes": "V7 规范 9 图（pro_01..pro_04 / camp_temple / ch1_01..ch1_04），旧 ID 别名由 DataLoader 映射；每图 2~5 屏宽、2~3 层高程、裂墙暗室、回灯捷径铁门、NPC 与 8 块残碑/残卷。",
+  "large_map_schema_notes": "T-040 阶段 2：总计 18 图（序章 4 图 pro_01..pro_04 + 第一章 14 图 4 大子区立体互联，零 ch2_*），全量配对传送石碑统一 unlock_order=point_b_first，5 类数据驱动环境机关通过房间 mechanics 数组装配。",
   "aliases": {
     "prologue_act1": "pro_01",
     "prologue_act2": "pro_02",
@@ -31,7 +31,8 @@
         "y": 230,
         "label": "古渡渡碑",
         "landing_offset_x": 38
-      }
+      },
+      "unlock_order": "point_b_first"
     },
     {
       "pair_id": "pro_03_duanbi_pair",
@@ -50,7 +51,8 @@
         "y": 230,
         "label": "断墙回碑",
         "landing_offset_x": 30
-      }
+      },
+      "unlock_order": "point_b_first"
     },
     {
       "pair_id": "ch1_01_lamp_pair",
@@ -69,7 +71,8 @@
         "y": 230,
         "label": "驿道回灯碑",
         "landing_offset_x": -34
-      }
+      },
+      "unlock_order": "point_b_first"
     },
     {
       "pair_id": "ch1_03_ferry_pair",
@@ -88,6 +91,87 @@
         "y": 230,
         "label": "古渡残碑",
         "landing_offset_x": 36
+      },
+      "unlock_order": "point_b_first"
+    },
+    {
+      "pair_id": "ch1_bell_terrace_pair",
+      "chapter_id": "ch1",
+      "unlock_order": "point_b_first",
+      "label": "山阶古廊 · 观云回碑",
+      "point_a": {
+        "room_id": "ch1_01",
+        "x": 620,
+        "y": 230,
+        "label": "石阶回云碑",
+        "landing_offset_x": -34
+      },
+      "point_b": {
+        "room_id": "ch1_06_stone_stele_terrace",
+        "x": 240,
+        "y": 230,
+        "label": "观云台回碑",
+        "landing_offset_x": 34
+      }
+    },
+    {
+      "pair_id": "ch1_well_sluice_pair",
+      "chapter_id": "ch1",
+      "unlock_order": "point_b_first",
+      "label": "竹海暗井 · 水闸回碑",
+      "point_a": {
+        "room_id": "ch1_02",
+        "x": 960,
+        "y": 230,
+        "label": "止步坡井碑",
+        "landing_offset_x": -34
+      },
+      "point_b": {
+        "room_id": "ch1_09_well_sluice_chamber",
+        "x": 280,
+        "y": 230,
+        "label": "井底水闸碑",
+        "landing_offset_x": 34
+      }
+    },
+    {
+      "pair_id": "ch1_reed_shoal_pair",
+      "chapter_id": "ch1",
+      "unlock_order": "point_b_first",
+      "label": "雾溪苇荡 · 鬼渡回碑",
+      "point_a": {
+        "room_id": "ch1_03",
+        "x": 1180,
+        "y": 230,
+        "label": "残驿芦渡碑",
+        "landing_offset_x": -34
+      },
+      "point_b": {
+        "room_id": "ch1_11_ghost_ferry_shoal",
+        "x": 300,
+        "y": 230,
+        "label": "鬼渡浅滩碑",
+        "landing_offset_x": 34
+      }
+    },
+    {
+      "pair_id": "ch1_bridge_outpost_pair",
+      "chapter_id": "ch1",
+      "unlock_order": "point_b_first",
+      "label": "山阶前哨 · 断桥回碑",
+      "point_a": {
+        "room_id": "ch1_01",
+        "x": 456,
+        "y": 230,
+        "label": "下山前哨碑",
+        "landing_offset_x": 34
+      },
+      "point_b": {
+        "room_id": "ch1_12_bridge_outpost",
+        "x": 220,
+        "y": 230,
+        "label": "断桥前哨碑",
+        "landing_offset_x": 34
       }
     }
   ],
@@ -972,7 +1056,12 @@
           "y": 230
         }
       ],
-      "enemies": []
+      "enemies": [],
+      "subzone": "hub",
+      "minimap_grid": [
+        0,
+        1
+      ]
     },
     {
       "id": "ch1_01",
@@ -997,7 +1086,8 @@
       "spawns": {
         "default": 72,
         "from_left": 72,
-        "from_right": 1848
+        "from_right": 1848,
+        "from_ch1_05": 960
       },
       "spawn_y": {
         "default": 174,
@@ -1256,6 +1346,48 @@
           "xp_reward": 70,
           "enemy_archetype": "eave_ink_shadow",
           "drop_item_id": "ink_jade_shard"
+        },
+        {
+          "id": "ch1_01_fire_puppet",
+          "enemy_def_id": "enemy_fire_puppet",
+          "name": "引火墨俑",
+          "tier": "common",
+          "is_elite": false,
+          "persist_defeat": false,
+          "permanent": false,
+          "archetype": "fire_thrower",
+          "enemy_archetype": "fire_thrower",
+          "behavior_archetype": "fire_thrower",
+          "skin_id": "enemy_fire_puppet",
+          "x": 1160,
+          "y": 230,
+          "max_hp": 360,
+          "max_poise": 76,
+          "attack_damage": 32,
+          "xp_reward": 62,
+          "patrol_range": 78,
+          "drop_item_id": "ink_crystal"
+        },
+        {
+          "id": "ch1_01_lantern_mimic",
+          "enemy_def_id": "enemy_lantern_mimic",
+          "name": "石灯诡",
+          "tier": "common",
+          "is_elite": false,
+          "persist_defeat": false,
+          "permanent": false,
+          "archetype": "lantern_ambush",
+          "enemy_archetype": "lantern_ambush",
+          "behavior_archetype": "lantern_ambush",
+          "skin_id": "enemy_lantern_mimic",
+          "x": 1660,
+          "y": 230,
+          "max_hp": 420,
+          "max_poise": 88,
+          "attack_damage": 35,
+          "xp_reward": 72,
+          "patrol_range": 48,
+          "drop_item_id": "ink_crystal"
         }
       ],
       "skill_scrolls": [
@@ -1265,6 +1397,506 @@
           "y": 230,
           "skill_id": "skill_feibai_dash",
           "label": "残简 · 飞白掠"
+        }
+      ],
+      "subzone": "mountain_steps",
+      "minimap_grid": [
+        1,
+        1
+      ],
+      "exits": [
+        {
+          "id": "ch1_01_to_bell_corridor",
+          "x": 960,
+          "y": 230,
+          "target_room": "ch1_05_broken_bell_corridor",
+          "target_spawn": "from_ch1_01",
+          "direction": "up",
+          "label": "断钟残廊",
+          "requires_consumed_id": ""
+        }
+      ],
+      "mechanics": [
+        {
+          "id": "lantern_ch1_01_steps",
+          "type": "hanging_lantern",
+          "x": 706,
+          "y": 116,
+          "drop_ground_y": 230,
+          "blast_radius": 68,
+          "damage": 160,
+          "poise_damage": 95
+        }
+      ],
+      "stage3_anchors": {
+        "patrol_reinforce_x": 1160
+      }
+    },
+    {
+      "id": "ch1_05_broken_bell_corridor",
+      "chapter_id": "ch1",
+      "subzone": "mountain_steps",
+      "minimap_grid": [
+        1,
+        0
+      ],
+      "name": "第一章五 · 断钟残廊",
+      "subtitle": "三声叩钟 · 悬墨灯笼 · 悬崖古廊",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/bg_broken_bell_corridor.png",
+      "bgm": "battle",
+      "ground_y": 230,
+      "width": 1520,
+      "camera_top": -84,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": true,
+      "parallax": {
+        "far_scale": 0.24,
+        "mid_scale": 0.4,
+        "fg_scale": 1.25
+      },
+      "left_room": "ch1_06_stone_stele_terrace",
+      "right_room": "",
+      "spawns": {
+        "default": 1340,
+        "from_left": 74,
+        "from_right": 1440,
+        "from_ch1_01": 1340
+      },
+      "exits": [
+        {
+          "id": "ch1_05_back_to_ch1_01",
+          "x": 1360,
+          "y": 230,
+          "target_room": "ch1_01",
+          "target_spawn": "from_ch1_05",
+          "direction": "down",
+          "label": "下山驿道",
+          "requires_consumed_id": ""
+        }
+      ],
+      "notice_boards": [
+        {
+          "id": "ch1_05_bell_clue",
+          "x": 760,
+          "y": 230,
+          "trigger": "ch1_05_bell_clue",
+          "label": "残廊刻铭"
+        }
+      ],
+      "platforms": [
+        {
+          "x": 180,
+          "y": 194,
+          "w": 140,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 420,
+          "y": 162,
+          "w": 150,
+          "h": 12,
+          "style": "bamboo",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 820,
+          "y": 194,
+          "w": 180,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 1120,
+          "y": 166,
+          "w": 140,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        }
+      ],
+      "lanterns": [
+        {
+          "x": 140,
+          "y": 230
+        },
+        {
+          "x": 660,
+          "y": 230
+        },
+        {
+          "x": 1260,
+          "y": 230
+        }
+      ],
+      "props": [
+        {
+          "kind": "old_stele",
+          "x": 220,
+          "y": 230
+        },
+        {
+          "kind": "tattered_banner",
+          "x": 1080,
+          "y": 230
+        }
+      ],
+      "chests": [
+        {
+          "id": "ch1_05_bell_reward_chest",
+          "x": 1040,
+          "y": 230,
+          "item_id": "chest_amber",
+          "bonus_items": [
+            "key_bronze",
+            "ink_crystal"
+          ],
+          "requires_consumed_id": "mechanic:ch1_05_broken_bell_corridor:bell_puzzle_ch1_05"
+        }
+      ],
+      "mechanics": [
+        {
+          "id": "bell_puzzle_ch1_05",
+          "type": "bell_puzzle",
+          "x": 910,
+          "y": 112,
+          "sequence": [
+            2,
+            0,
+            1
+          ],
+          "pitches": [
+            1.38,
+            1.04,
+            0.74
+          ],
+          "reward_text": "三声定魂 · 残廊暗龛随钟声开启！"
+        },
+        {
+          "id": "lantern_ch1_05_west",
+          "type": "hanging_lantern",
+          "x": 490,
+          "y": 112,
+          "drop_ground_y": 230,
+          "blast_radius": 72,
+          "damage": 175,
+          "poise_damage": 105
+        },
+        {
+          "id": "lantern_ch1_05_east",
+          "type": "hanging_lantern",
+          "x": 1180,
+          "y": 112,
+          "drop_ground_y": 230,
+          "blast_radius": 72,
+          "damage": 175,
+          "poise_damage": 105
+        }
+      ],
+      "enemies": [
+        {
+          "id": "ch1_05_corridor_guard_1",
+          "name": "残廊红刃兵",
+          "tier": "common",
+          "archetype": "red_glint_blade",
+          "skin_id": "enemy_red_blade_soldier",
+          "x": 490,
+          "y": 230,
+          "patrol_range": 62,
+          "max_hp": 420,
+          "max_poise": 88,
+          "attack_damage": 32,
+          "xp_reward": 82,
+          "enemy_archetype": "red_blade_soldier",
+          "drop_item_id": "ink_jade_shard"
+        },
+        {
+          "id": "ch1_05_corridor_archer",
+          "name": "廊檐符弓手",
+          "tier": "common",
+          "archetype": "ranged",
+          "skin_id": "enemy_talisman_archer",
+          "x": 1180,
+          "y": 230,
+          "patrol_range": 54,
+          "max_hp": 310,
+          "max_poise": 54,
+          "attack_damage": 30,
+          "xp_reward": 70,
+          "enemy_archetype": "talisman_archer",
+          "drop_item_id": "ink_jade_shard"
+        },
+        {
+          "id": "elite_faceless_bellringer",
+          "enemy_def_id": "elite_faceless_bellringer",
+          "name": "无面敲钟人",
+          "tier": "elite",
+          "is_elite": true,
+          "persist_defeat": true,
+          "permanent": true,
+          "archetype": "elite_bell_ram",
+          "enemy_archetype": "elite_bell_ram",
+          "behavior_archetype": "elite_bell_ram",
+          "skin_id": "elite_faceless_bellringer",
+          "x": 540,
+          "y": 230,
+          "max_hp": 1220,
+          "max_poise": 160,
+          "attack_damage": 44,
+          "xp_reward": 250,
+          "patrol_range": 100,
+          "drop_item_id": "key_seal_shard",
+          "guaranteed_drops": [
+            "ink_crystal",
+            "key_seal_shard",
+            "wpn_ch1_bell_hammer"
+          ],
+          "first_clear_drops": [
+            "chest_amber",
+            "key_gold",
+            "key_seal_shard"
+          ]
+        },
+        {
+          "id": "ch1_05_bronze_drummer",
+          "enemy_def_id": "enemy_bronze_drummer",
+          "name": "铜面鼓祝",
+          "tier": "common",
+          "is_elite": false,
+          "persist_defeat": false,
+          "permanent": false,
+          "archetype": "drum_buffer",
+          "enemy_archetype": "drum_buffer",
+          "behavior_archetype": "drum_buffer",
+          "skin_id": "enemy_bronze_drummer",
+          "x": 1260,
+          "y": 230,
+          "max_hp": 390,
+          "max_poise": 82,
+          "attack_damage": 30,
+          "xp_reward": 70,
+          "patrol_range": 62,
+          "drop_item_id": "ink_jade_shard"
+        }
+      ],
+      "stage3_anchors": {
+        "elite_bell_monk_x": 540
+      },
+      "lore_tablets": [
+        {
+          "id": "lore_ch1_05_bells",
+          "x": 1110,
+          "y": 230,
+          "title": "断钟残廊 · 三声不渡"
+        }
+      ]
+    },
+    {
+      "id": "ch1_06_stone_stele_terrace",
+      "chapter_id": "ch1",
+      "subzone": "mountain_steps",
+      "minimap_grid": [
+        0,
+        0
+      ],
+      "name": "第一章六 · 残碑观云台",
+      "subtitle": "观云回碑 · 裂墙暗龛 · 悬灯破敌",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/bg_broken_bell_corridor.png",
+      "bgm": "battle",
+      "ground_y": 230,
+      "width": 1280,
+      "camera_top": -80,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": true,
+      "parallax": {
+        "far_scale": 0.22,
+        "mid_scale": 0.38,
+        "fg_scale": 1.25
+      },
+      "left_room": "",
+      "right_room": "ch1_05_broken_bell_corridor",
+      "spawns": {
+        "default": 1200,
+        "from_left": 74,
+        "from_right": 1200
+      },
+      "platforms": [
+        {
+          "x": 380,
+          "y": 194,
+          "w": 150,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 860,
+          "y": 182,
+          "w": 160,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        }
+      ],
+      "lanterns": [
+        {
+          "x": 150,
+          "y": 230
+        },
+        {
+          "x": 540,
+          "y": 230
+        },
+        {
+          "x": 1120,
+          "y": 230
+        }
+      ],
+      "props": [
+        {
+          "kind": "old_stele",
+          "x": 140,
+          "y": 230
+        },
+        {
+          "kind": "stele",
+          "x": 450,
+          "y": 194
+        },
+        {
+          "kind": "tattered_banner",
+          "x": 1060,
+          "y": 230
+        }
+      ],
+      "chests": [
+        {
+          "id": "ch1_06_terrace_alcove_chest",
+          "x": 840,
+          "y": 230,
+          "item_id": "chest_cyan",
+          "bonus_items": [
+            "ink_crystal",
+            "ink_crystal"
+          ]
+        }
+      ],
+      "mechanics": [
+        {
+          "id": "wall_ch1_06_terrace",
+          "type": "breakable_wall",
+          "x": 740,
+          "y": 230,
+          "hp": 3,
+          "heavy_damage": 2,
+          "reward_text": "残碑裂墙轰然坍落，暗龛宝匣显露！"
+        },
+        {
+          "id": "lantern_ch1_06_terrace",
+          "type": "hanging_lantern",
+          "x": 520,
+          "y": 114,
+          "drop_ground_y": 230,
+          "blast_radius": 72,
+          "damage": 170,
+          "poise_damage": 100
+        }
+      ],
+      "enemies": [
+        {
+          "id": "ch1_06_terrace_shield",
+          "name": "观云持碑卫",
+          "tier": "common",
+          "archetype": "shield_guard",
+          "skin_id": "enemy_tablet_shield_guard",
+          "x": 520,
+          "y": 230,
+          "patrol_range": 62,
+          "max_hp": 470,
+          "max_poise": 102,
+          "attack_damage": 33,
+          "xp_reward": 86,
+          "enemy_archetype": "tablet_shield_guard",
+          "drop_item_id": "ink_jade_shard"
+        },
+        {
+          "id": "ch1_06_terrace_shadow",
+          "name": "云台墨影",
+          "tier": "common",
+          "archetype": "eave_ink_shadow",
+          "skin_id": "enemy_eave_ink_shadow",
+          "x": 980,
+          "y": 230,
+          "patrol_range": 66,
+          "max_hp": 360,
+          "max_poise": 60,
+          "attack_damage": 32,
+          "xp_reward": 74,
+          "enemy_archetype": "eave_ink_shadow",
+          "drop_item_id": "ink_jade_shard"
+        },
+        {
+          "id": "ch1_06_kite_child",
+          "enemy_def_id": "enemy_kite_child",
+          "name": "纸鸢道童",
+          "tier": "common",
+          "is_elite": false,
+          "persist_defeat": false,
+          "permanent": false,
+          "archetype": "kite_glider",
+          "enemy_archetype": "kite_glider",
+          "behavior_archetype": "kite_glider",
+          "skin_id": "enemy_kite_child",
+          "x": 560,
+          "y": 168,
+          "max_hp": 340,
+          "max_poise": 68,
+          "attack_damage": 30,
+          "xp_reward": 60,
+          "patrol_range": 110,
+          "drop_item_id": "ink_crystal"
+        },
+        {
+          "id": "ch1_06_page_wraith",
+          "enemy_def_id": "enemy_forbidden_page_wraith",
+          "name": "禁书残页怨灵",
+          "tier": "common",
+          "is_elite": false,
+          "persist_defeat": false,
+          "permanent": false,
+          "archetype": "page_teleporter",
+          "enemy_archetype": "page_teleporter",
+          "behavior_archetype": "page_teleporter",
+          "skin_id": "enemy_forbidden_page_wraith",
+          "x": 1060,
+          "y": 200,
+          "max_hp": 370,
+          "max_poise": 78,
+          "attack_damage": 33,
+          "xp_reward": 72,
+          "patrol_range": 96,
+          "drop_item_id": "ink_crystal"
+        }
+      ],
+      "stage3_anchors": {
+        "elite_terrace_duelist_x": 560
+      },
+      "lore_tablets": [
+        {
+          "id": "lore_ch1_06_terrace",
+          "x": 380,
+          "y": 230,
+          "title": "观云台 · 失名碑"
         }
       ]
     },
@@ -1292,7 +1924,9 @@
       "spawns": {
         "default": 74,
         "from_left": 74,
-        "from_right": 2328
+        "from_right": 2328,
+        "from_ch1_07": 1080,
+        "from_ch1_08": 1320
       },
       "breakable_walls": [
         {
@@ -1613,6 +2247,48 @@
             "trk_ch1_lone_lamp_shard",
             "chest_amber"
           ]
+        },
+        {
+          "id": "ch1_02_kite_child",
+          "enemy_def_id": "enemy_kite_child",
+          "name": "纸鸢道童",
+          "tier": "common",
+          "is_elite": false,
+          "persist_defeat": false,
+          "permanent": false,
+          "archetype": "kite_glider",
+          "enemy_archetype": "kite_glider",
+          "behavior_archetype": "kite_glider",
+          "skin_id": "enemy_kite_child",
+          "x": 960,
+          "y": 168,
+          "max_hp": 340,
+          "max_poise": 68,
+          "attack_damage": 30,
+          "xp_reward": 60,
+          "patrol_range": 110,
+          "drop_item_id": "ink_crystal"
+        },
+        {
+          "id": "ch1_02_spear_corpse",
+          "enemy_def_id": "enemy_bamboo_spear_corpse",
+          "name": "执枪竹尸",
+          "tier": "common",
+          "is_elite": false,
+          "persist_defeat": false,
+          "permanent": false,
+          "archetype": "spear_lunge",
+          "enemy_archetype": "spear_lunge",
+          "behavior_archetype": "spear_lunge",
+          "skin_id": "enemy_bamboo_spear_corpse",
+          "x": 1460,
+          "y": 230,
+          "max_hp": 410,
+          "max_poise": 86,
+          "attack_damage": 34,
+          "xp_reward": 68,
+          "patrol_range": 86,
+          "drop_item_id": "ink_jade_shard"
         }
       ],
       "skill_scrolls": [
@@ -1628,7 +2304,691 @@
         "x": 1460,
         "y": 230,
         "label": "前哨灯台"
-      }
+      },
+      "subzone": "bamboo_well",
+      "minimap_grid": [
+        2,
+        1
+      ],
+      "exits": [
+        {
+          "id": "ch1_02_to_sword_grave",
+          "x": 1080,
+          "y": 230,
+          "target_room": "ch1_07_sword_grave",
+          "target_spawn": "from_ch1_02",
+          "direction": "up",
+          "label": "弃剑冢",
+          "requires_consumed_id": ""
+        },
+        {
+          "id": "ch1_02_to_dry_well",
+          "x": 1320,
+          "y": 230,
+          "target_room": "ch1_08_dry_well_cavern",
+          "target_spawn": "from_ch1_02",
+          "direction": "down",
+          "label": "枯井墨窟",
+          "requires_consumed_id": ""
+        }
+      ],
+      "mechanics": [
+        {
+          "id": "lantern_ch1_02_bamboo",
+          "type": "hanging_lantern",
+          "x": 782,
+          "y": 118,
+          "drop_ground_y": 230,
+          "blast_radius": 70,
+          "damage": 170,
+          "poise_damage": 100
+        }
+      ]
+    },
+    {
+      "id": "ch1_07_sword_grave",
+      "chapter_id": "ch1",
+      "subzone": "bamboo_well",
+      "minimap_grid": [
+        2,
+        0
+      ],
+      "name": "第一章七 · 弃剑冢",
+      "subtitle": "残铁如林 · 裂墙秘龛 · 悬灯奇袭",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/bamboo-mist-bg.jpg",
+      "bgm": "battle",
+      "ground_y": 230,
+      "width": 1360,
+      "camera_top": -84,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": true,
+      "parallax": {
+        "far_scale": 0.25,
+        "mid_scale": 0.4,
+        "fg_scale": 1.25
+      },
+      "left_room": "",
+      "right_room": "",
+      "spawns": {
+        "default": 180,
+        "from_ch1_02": 180
+      },
+      "exits": [
+        {
+          "id": "ch1_07_back_to_ch1_02",
+          "x": 180,
+          "y": 230,
+          "target_room": "ch1_02",
+          "target_spawn": "from_ch1_07",
+          "direction": "down",
+          "label": "止步坡",
+          "requires_consumed_id": ""
+        }
+      ],
+      "platforms": [
+        {
+          "x": 340,
+          "y": 192,
+          "w": 150,
+          "h": 12,
+          "style": "bamboo",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 580,
+          "y": 158,
+          "w": 160,
+          "h": 12,
+          "style": "bamboo",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 820,
+          "y": 192,
+          "w": 140,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        }
+      ],
+      "lanterns": [
+        {
+          "x": 140,
+          "y": 230
+        },
+        {
+          "x": 660,
+          "y": 230
+        },
+        {
+          "x": 1160,
+          "y": 230
+        }
+      ],
+      "props": [
+        {
+          "kind": "abandoned_sword",
+          "x": 290,
+          "y": 230
+        },
+        {
+          "kind": "abandoned_sword",
+          "x": 470,
+          "y": 230
+        },
+        {
+          "kind": "abandoned_sword",
+          "x": 740,
+          "y": 230
+        },
+        {
+          "kind": "old_stele",
+          "x": 860,
+          "y": 230
+        }
+      ],
+      "chests": [
+        {
+          "id": "ch1_07_sword_grave_chest",
+          "x": 1160,
+          "y": 230,
+          "item_id": "chest_amber",
+          "bonus_items": [
+            "ink_crystal",
+            "key_iron"
+          ]
+        }
+      ],
+      "mechanics": [
+        {
+          "id": "wall_ch1_07_grave",
+          "type": "breakable_wall",
+          "x": 1030,
+          "y": 230,
+          "hp": 3,
+          "heavy_damage": 2,
+          "reward_text": "剑冢暗墙碎裂，深处琥珀宝匣现世！"
+        },
+        {
+          "id": "lantern_ch1_07_west",
+          "type": "hanging_lantern",
+          "x": 520,
+          "y": 112,
+          "drop_ground_y": 230,
+          "blast_radius": 72,
+          "damage": 180,
+          "poise_damage": 110
+        },
+        {
+          "id": "lantern_ch1_07_east",
+          "type": "hanging_lantern",
+          "x": 820,
+          "y": 114,
+          "drop_ground_y": 230,
+          "blast_radius": 72,
+          "damage": 180,
+          "poise_damage": 110
+        }
+      ],
+      "enemies": [
+        {
+          "id": "ch1_07_grave_blade",
+          "name": "守冢红刃兵",
+          "tier": "common",
+          "archetype": "red_glint_blade",
+          "skin_id": "enemy_red_blade_soldier",
+          "x": 520,
+          "y": 230,
+          "patrol_range": 68,
+          "max_hp": 450,
+          "max_poise": 92,
+          "attack_damage": 34,
+          "xp_reward": 86,
+          "enemy_archetype": "red_blade_soldier",
+          "drop_item_id": "crimson_ink_seal"
+        },
+        {
+          "id": "ch1_07_grave_wraith",
+          "name": "冢雾游魂",
+          "tier": "common",
+          "archetype": "miasma_lantern_wraith",
+          "skin_id": "enemy_miasma_lantern_wraith",
+          "x": 820,
+          "y": 230,
+          "patrol_range": 64,
+          "max_hp": 360,
+          "max_poise": 60,
+          "attack_damage": 31,
+          "xp_reward": 74,
+          "enemy_archetype": "miasma_lantern_wraith",
+          "drop_item_id": "ink_jade_shard"
+        },
+        {
+          "id": "ch1_07_spear_corpse",
+          "enemy_def_id": "enemy_bamboo_spear_corpse",
+          "name": "执枪竹尸",
+          "tier": "common",
+          "is_elite": false,
+          "persist_defeat": false,
+          "permanent": false,
+          "archetype": "spear_lunge",
+          "enemy_archetype": "spear_lunge",
+          "behavior_archetype": "spear_lunge",
+          "skin_id": "enemy_bamboo_spear_corpse",
+          "x": 760,
+          "y": 230,
+          "max_hp": 410,
+          "max_poise": 86,
+          "attack_damage": 34,
+          "xp_reward": 68,
+          "patrol_range": 86,
+          "drop_item_id": "ink_jade_shard"
+        },
+        {
+          "id": "ch1_07_weeping_scroll",
+          "enemy_def_id": "enemy_weeping_scroll",
+          "name": "哭卷墨魂",
+          "tier": "common",
+          "is_elite": false,
+          "persist_defeat": false,
+          "permanent": false,
+          "archetype": "scroll_wave",
+          "enemy_archetype": "scroll_wave",
+          "behavior_archetype": "scroll_wave",
+          "skin_id": "enemy_weeping_scroll",
+          "x": 920,
+          "y": 196,
+          "max_hp": 350,
+          "max_poise": 72,
+          "attack_damage": 31,
+          "xp_reward": 64,
+          "patrol_range": 90,
+          "drop_item_id": "ink_crystal"
+        }
+      ],
+      "stage3_anchors": {
+        "elite_sword_revenant_x": 760
+      },
+      "lore_tablets": [
+        {
+          "id": "lore_ch1_07_sword_grave",
+          "x": 620,
+          "y": 230,
+          "title": "弃剑冢 · 残鞘录"
+        }
+      ]
+    },
+    {
+      "id": "ch1_08_dry_well_cavern",
+      "chapter_id": "ch1",
+      "subzone": "bamboo_well",
+      "minimap_grid": [
+        2,
+        2
+      ],
+      "name": "第一章八 · 枯井墨窟",
+      "subtitle": "暗井水闸绞盘 · 退水开道 · 墨瀑深窟",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/bg_dry_well_cavern.png",
+      "bgm": "battle",
+      "ground_y": 230,
+      "width": 1440,
+      "camera_top": -88,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": false,
+      "parallax": {
+        "far_scale": 0.2,
+        "mid_scale": 0.36,
+        "fg_scale": 1.15
+      },
+      "left_room": "",
+      "right_room": "",
+      "spawns": {
+        "default": 1240,
+        "from_ch1_02": 1240,
+        "from_ch1_09": 220,
+        "from_left": 220
+      },
+      "exits": [
+        {
+          "id": "ch1_08_back_to_ch1_02",
+          "x": 1240,
+          "y": 230,
+          "target_room": "ch1_02",
+          "target_spawn": "from_ch1_08",
+          "direction": "up",
+          "label": "返回止步坡",
+          "requires_consumed_id": ""
+        },
+        {
+          "id": "ch1_08_to_sluice_chamber",
+          "x": 200,
+          "y": 230,
+          "target_room": "ch1_09_well_sluice_chamber",
+          "target_spawn": "from_right",
+          "direction": "left",
+          "label": "井底水闸室",
+          "requires_consumed_id": "mechanic:ch1_08_dry_well_cavern:sluice_ch1_08_main",
+          "locked_hint": "墨水没道 · 需先绞开水闸退水"
+        }
+      ],
+      "platforms": [
+        {
+          "x": 480,
+          "y": 192,
+          "w": 150,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 640,
+          "y": 156,
+          "w": 160,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 920,
+          "y": 188,
+          "w": 160,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        }
+      ],
+      "lanterns": [
+        {
+          "x": 180,
+          "y": 230
+        },
+        {
+          "x": 720,
+          "y": 230
+        },
+        {
+          "x": 1220,
+          "y": 230
+        }
+      ],
+      "props": [
+        {
+          "kind": "brazier",
+          "x": 580,
+          "y": 230
+        },
+        {
+          "kind": "old_stele",
+          "x": 1120,
+          "y": 230
+        }
+      ],
+      "mechanics": [
+        {
+          "id": "sluice_ch1_08_main",
+          "type": "sluice_winch",
+          "x": 690,
+          "y": 230,
+          "flood_x": 360,
+          "flood_width": 150,
+          "flood_height": 118,
+          "drain_text": "绞盘轰鸣，黑墨潮水退尽，通往井底水闸室的暗道已开！"
+        },
+        {
+          "id": "lantern_ch1_08_cavern",
+          "type": "hanging_lantern",
+          "x": 960,
+          "y": 112,
+          "drop_ground_y": 230,
+          "blast_radius": 72,
+          "damage": 180,
+          "poise_damage": 110
+        }
+      ],
+      "enemies": [
+        {
+          "id": "ch1_08_well_shadow",
+          "name": "枯井墨影",
+          "tier": "common",
+          "archetype": "eave_ink_shadow",
+          "skin_id": "enemy_eave_ink_shadow",
+          "x": 960,
+          "y": 230,
+          "patrol_range": 68,
+          "max_hp": 390,
+          "max_poise": 66,
+          "attack_damage": 33,
+          "xp_reward": 78,
+          "enemy_archetype": "eave_ink_shadow",
+          "drop_item_id": "ink_jade_shard"
+        },
+        {
+          "id": "ch1_08_well_wraith",
+          "name": "井窟瘴灯魂",
+          "tier": "common",
+          "archetype": "miasma_lantern_wraith",
+          "skin_id": "enemy_miasma_lantern_wraith",
+          "x": 560,
+          "y": 230,
+          "patrol_range": 58,
+          "max_hp": 360,
+          "max_poise": 60,
+          "attack_damage": 32,
+          "xp_reward": 76,
+          "enemy_archetype": "miasma_lantern_wraith",
+          "drop_item_id": "ink_jade_shard"
+        },
+        {
+          "id": "ch1_08_cinnabar_beetle",
+          "enemy_def_id": "enemy_cinnabar_beetle",
+          "name": "朱砂墨甲虫",
+          "tier": "common",
+          "is_elite": false,
+          "persist_defeat": false,
+          "permanent": false,
+          "archetype": "armored_beetle",
+          "enemy_archetype": "armored_beetle",
+          "behavior_archetype": "armored_beetle",
+          "skin_id": "enemy_cinnabar_beetle",
+          "x": 920,
+          "y": 230,
+          "max_hp": 460,
+          "max_poise": 102,
+          "attack_damage": 33,
+          "xp_reward": 76,
+          "patrol_range": 74,
+          "drop_item_id": "crimson_ink_seal"
+        },
+        {
+          "id": "ch1_08_lantern_mimic",
+          "enemy_def_id": "enemy_lantern_mimic",
+          "name": "石灯诡",
+          "tier": "common",
+          "is_elite": false,
+          "persist_defeat": false,
+          "permanent": false,
+          "archetype": "lantern_ambush",
+          "enemy_archetype": "lantern_ambush",
+          "behavior_archetype": "lantern_ambush",
+          "skin_id": "enemy_lantern_mimic",
+          "x": 1180,
+          "y": 230,
+          "max_hp": 420,
+          "max_poise": 88,
+          "attack_damage": 35,
+          "xp_reward": 72,
+          "patrol_range": 48,
+          "drop_item_id": "ink_crystal"
+        }
+      ],
+      "stage3_anchors": {
+        "new_mob_ink_crawler_x": 920
+      },
+      "lore_tablets": [
+        {
+          "id": "lore_ch1_08_dry_well",
+          "x": 420,
+          "y": 230,
+          "title": "枯井墨窟 · 渗墨记"
+        }
+      ]
+    },
+    {
+      "id": "ch1_09_well_sluice_chamber",
+      "chapter_id": "ch1",
+      "subzone": "bamboo_well",
+      "minimap_grid": [
+        1,
+        2
+      ],
+      "name": "第一章九 · 井底水闸室",
+      "subtitle": "退水秘库 · 水闸回碑 · 裂墙封藏",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/bg_dry_well_cavern.png",
+      "bgm": "battle",
+      "ground_y": 230,
+      "width": 1240,
+      "camera_top": -80,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": false,
+      "parallax": {
+        "far_scale": 0.2,
+        "mid_scale": 0.36,
+        "fg_scale": 1.15
+      },
+      "left_room": "",
+      "right_room": "ch1_08_dry_well_cavern",
+      "spawns": {
+        "default": 1160,
+        "from_right": 1160
+      },
+      "platforms": [
+        {
+          "x": 420,
+          "y": 192,
+          "w": 150,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 660,
+          "y": 164,
+          "w": 150,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        }
+      ],
+      "lanterns": [
+        {
+          "x": 200,
+          "y": 230
+        },
+        {
+          "x": 640,
+          "y": 230
+        },
+        {
+          "x": 1080,
+          "y": 230
+        }
+      ],
+      "props": [
+        {
+          "kind": "brazier",
+          "x": 380,
+          "y": 230
+        },
+        {
+          "kind": "old_stele",
+          "x": 160,
+          "y": 230
+        }
+      ],
+      "chests": [
+        {
+          "id": "ch1_09_sluice_vault_chest",
+          "x": 1080,
+          "y": 230,
+          "item_id": "chest_vermilion",
+          "bonus_items": [
+            "key_seal_shard"
+          ]
+        }
+      ],
+      "mechanics": [
+        {
+          "id": "wall_ch1_09_vault",
+          "type": "breakable_wall",
+          "x": 900,
+          "y": 230,
+          "hp": 3,
+          "heavy_damage": 2,
+          "reward_text": "水闸暗壁洞开，旧库琥珀宝匣显露！"
+        },
+        {
+          "id": "lantern_ch1_09_chamber",
+          "type": "hanging_lantern",
+          "x": 580,
+          "y": 112,
+          "drop_ground_y": 230,
+          "blast_radius": 72,
+          "damage": 180,
+          "poise_damage": 110
+        }
+      ],
+      "enemies": [
+        {
+          "id": "ch1_09_chamber_guard",
+          "name": "水闸重盾卫",
+          "tier": "common",
+          "archetype": "shield_guard",
+          "skin_id": "enemy_tablet_shield_guard",
+          "x": 580,
+          "y": 230,
+          "patrol_range": 62,
+          "max_hp": 510,
+          "max_poise": 112,
+          "attack_damage": 35,
+          "xp_reward": 92,
+          "enemy_archetype": "tablet_shield_guard",
+          "drop_item_id": "key_iron"
+        },
+        {
+          "id": "elite_well_warden",
+          "enemy_def_id": "elite_well_warden",
+          "name": "暗井守水吏",
+          "tier": "elite",
+          "is_elite": true,
+          "persist_defeat": true,
+          "permanent": true,
+          "archetype": "elite_key_cleave",
+          "enemy_archetype": "elite_key_cleave",
+          "behavior_archetype": "elite_key_cleave",
+          "skin_id": "elite_well_warden",
+          "x": 680,
+          "y": 230,
+          "max_hp": 1340,
+          "max_poise": 175,
+          "attack_damage": 46,
+          "xp_reward": 275,
+          "patrol_range": 96,
+          "drop_item_id": "key_seal_shard",
+          "guaranteed_drops": [
+            "ink_crystal",
+            "key_seal_shard",
+            "wpn_ch1_frost_sword"
+          ],
+          "first_clear_drops": [
+            "chest_amber",
+            "key_gold",
+            "key_seal_shard"
+          ]
+        },
+        {
+          "id": "ch1_09_cinnabar_beetle",
+          "enemy_def_id": "enemy_cinnabar_beetle",
+          "name": "朱砂墨甲虫",
+          "tier": "common",
+          "is_elite": false,
+          "persist_defeat": false,
+          "permanent": false,
+          "archetype": "armored_beetle",
+          "enemy_archetype": "armored_beetle",
+          "behavior_archetype": "armored_beetle",
+          "skin_id": "enemy_cinnabar_beetle",
+          "x": 430,
+          "y": 230,
+          "max_hp": 460,
+          "max_poise": 102,
+          "attack_damage": 33,
+          "xp_reward": 76,
+          "patrol_range": 74,
+          "drop_item_id": "crimson_ink_seal"
+        }
+      ],
+      "stage3_anchors": {
+        "cinnabar_chest_x": 1080
+      },
+      "lore_tablets": [
+        {
+          "id": "lore_ch1_09_sluice",
+          "x": 360,
+          "y": 230,
+          "title": "水闸底室 · 闸吏遗笺"
+        }
+      ]
     },
     {
       "id": "ch1_03",
@@ -1649,11 +3009,12 @@
         "fg_scale": 1.25
       },
       "left_room": "ch1_02",
-      "right_room": "ch1_04",
+      "right_room": "ch1_12_bridge_outpost",
       "spawns": {
         "default": 74,
         "from_left": 74,
-        "from_right": 1608
+        "from_right": 1608,
+        "from_ch1_10": 940
       },
       "platforms": [
         {
@@ -1930,6 +3291,48 @@
             "ink_crystal",
             "ink_crystal"
           ]
+        },
+        {
+          "id": "ch1_03_chain_ferryman",
+          "enemy_def_id": "enemy_chain_ferryman",
+          "name": "铁索渡卒",
+          "tier": "common",
+          "is_elite": false,
+          "persist_defeat": false,
+          "permanent": false,
+          "archetype": "chain_pull",
+          "enemy_archetype": "chain_pull",
+          "behavior_archetype": "chain_pull",
+          "skin_id": "enemy_chain_ferryman",
+          "x": 780,
+          "y": 230,
+          "max_hp": 440,
+          "max_poise": 96,
+          "attack_damage": 35,
+          "xp_reward": 74,
+          "patrol_range": 68,
+          "drop_item_id": "ink_jade_shard"
+        },
+        {
+          "id": "ch1_03_drowned_oarsman",
+          "enemy_def_id": "enemy_drowned_oarsman",
+          "name": "溺水骸骨桨手",
+          "tier": "common",
+          "is_elite": false,
+          "persist_defeat": false,
+          "permanent": false,
+          "archetype": "oar_knockback",
+          "enemy_archetype": "oar_knockback",
+          "behavior_archetype": "oar_knockback",
+          "skin_id": "enemy_drowned_oarsman",
+          "x": 960,
+          "y": 230,
+          "max_hp": 470,
+          "max_poise": 98,
+          "attack_damage": 35,
+          "xp_reward": 78,
+          "patrol_range": 84,
+          "drop_item_id": "ink_jade_shard"
         }
       ],
       "skill_scrolls": [
@@ -1939,6 +3342,883 @@
           "y": 230,
           "skill_id": "skill_soul_ward",
           "label": "残简 · 引魂障"
+        }
+      ],
+      "subzone": "ferry_marsh",
+      "minimap_grid": [
+        3,
+        1
+      ],
+      "exits": [
+        {
+          "id": "ch1_03_to_reed_marsh",
+          "x": 940,
+          "y": 230,
+          "target_room": "ch1_10_sunken_reed_marsh",
+          "target_spawn": "from_ch1_03",
+          "direction": "down",
+          "label": "沉船苇荡",
+          "requires_consumed_id": ""
+        }
+      ],
+      "mechanics": [
+        {
+          "id": "lantern_ch1_03_ferry",
+          "type": "hanging_lantern",
+          "x": 520,
+          "y": 118,
+          "drop_ground_y": 230,
+          "blast_radius": 72,
+          "damage": 180,
+          "poise_damage": 105
+        }
+      ],
+      "stage3_anchors": {
+        "ferry_npc_x": 860
+      },
+      "ferry_trial": {
+        "x": 860,
+        "y": 230,
+        "trial_id": "ch1_ferry_trial"
+      }
+    },
+    {
+      "id": "ch1_10_sunken_reed_marsh",
+      "chapter_id": "ch1",
+      "subzone": "ferry_marsh",
+      "minimap_grid": [
+        3,
+        2
+      ],
+      "name": "第一章十 · 沉船苇荡",
+      "subtitle": "幽青渡灯 · 沉舟栈道 · 暗墙藏匣",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/bg_sunken_reed_marsh.png",
+      "bgm": "battle",
+      "ground_y": 230,
+      "width": 1520,
+      "camera_top": -84,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": true,
+      "parallax": {
+        "far_scale": 0.24,
+        "mid_scale": 0.4,
+        "fg_scale": 1.25
+      },
+      "left_room": "",
+      "right_room": "ch1_11_ghost_ferry_shoal",
+      "spawns": {
+        "default": 180,
+        "from_ch1_03": 180,
+        "from_right": 1440
+      },
+      "exits": [
+        {
+          "id": "ch1_10_back_to_ch1_03",
+          "x": 180,
+          "y": 230,
+          "target_room": "ch1_03",
+          "target_spawn": "from_ch1_10",
+          "direction": "up",
+          "label": "返回雾溪古渡",
+          "requires_consumed_id": ""
+        }
+      ],
+      "platforms": [
+        {
+          "x": 320,
+          "y": 194,
+          "w": 160,
+          "h": 12,
+          "style": "bamboo",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 560,
+          "y": 164,
+          "w": 170,
+          "h": 12,
+          "style": "bamboo",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 860,
+          "y": 194,
+          "w": 160,
+          "h": 12,
+          "style": "bamboo",
+          "one_way": true,
+          "moss": true
+        }
+      ],
+      "lanterns": [
+        {
+          "x": 160,
+          "y": 230
+        },
+        {
+          "x": 680,
+          "y": 230
+        },
+        {
+          "x": 1340,
+          "y": 230
+        }
+      ],
+      "props": [
+        {
+          "kind": "tattered_banner",
+          "x": 300,
+          "y": 230
+        },
+        {
+          "kind": "old_stele",
+          "x": 920,
+          "y": 230
+        }
+      ],
+      "chests": [
+        {
+          "id": "ch1_10_sunken_boat_chest",
+          "x": 1240,
+          "y": 230,
+          "item_id": "chest_cyan",
+          "bonus_items": [
+            "ink_crystal",
+            "ink_crystal"
+          ]
+        }
+      ],
+      "mechanics": [
+        {
+          "id": "wall_ch1_10_reed_hulk",
+          "type": "breakable_wall",
+          "x": 1120,
+          "y": 230,
+          "hp": 3,
+          "heavy_damage": 2,
+          "reward_text": "沉船朽壁破开，苍青秘匣现于苇丛之中！"
+        },
+        {
+          "id": "lantern_ch1_10_west",
+          "type": "hanging_lantern",
+          "x": 520,
+          "y": 114,
+          "drop_ground_y": 230,
+          "blast_radius": 72,
+          "damage": 185,
+          "poise_damage": 110
+        },
+        {
+          "id": "lantern_ch1_10_east",
+          "type": "hanging_lantern",
+          "x": 840,
+          "y": 114,
+          "drop_ground_y": 230,
+          "blast_radius": 72,
+          "damage": 185,
+          "poise_damage": 110
+        }
+      ],
+      "enemies": [
+        {
+          "id": "ch1_10_marsh_blade",
+          "name": "苇荡红刃客",
+          "tier": "common",
+          "archetype": "red_glint_blade",
+          "skin_id": "enemy_red_blade_soldier",
+          "x": 520,
+          "y": 230,
+          "patrol_range": 68,
+          "max_hp": 460,
+          "max_poise": 94,
+          "attack_damage": 34,
+          "xp_reward": 88,
+          "enemy_archetype": "red_blade_soldier",
+          "drop_item_id": "ink_jade_shard"
+        },
+        {
+          "id": "ch1_10_marsh_wraith",
+          "name": "沉舟瘴灯魂",
+          "tier": "common",
+          "archetype": "miasma_lantern_wraith",
+          "skin_id": "enemy_miasma_lantern_wraith",
+          "x": 840,
+          "y": 230,
+          "patrol_range": 64,
+          "max_hp": 380,
+          "max_poise": 62,
+          "attack_damage": 32,
+          "xp_reward": 78,
+          "enemy_archetype": "miasma_lantern_wraith",
+          "drop_item_id": "ink_jade_shard"
+        },
+        {
+          "id": "ch1_10_drowned_oarsman",
+          "enemy_def_id": "enemy_drowned_oarsman",
+          "name": "溺水骸骨桨手",
+          "tier": "common",
+          "is_elite": false,
+          "persist_defeat": false,
+          "permanent": false,
+          "archetype": "oar_knockback",
+          "enemy_archetype": "oar_knockback",
+          "behavior_archetype": "oar_knockback",
+          "skin_id": "enemy_drowned_oarsman",
+          "x": 680,
+          "y": 230,
+          "max_hp": 470,
+          "max_poise": 98,
+          "attack_damage": 35,
+          "xp_reward": 78,
+          "patrol_range": 84,
+          "drop_item_id": "ink_jade_shard"
+        },
+        {
+          "id": "ch1_10_chain_ferryman",
+          "enemy_def_id": "enemy_chain_ferryman",
+          "name": "铁索渡卒",
+          "tier": "common",
+          "is_elite": false,
+          "persist_defeat": false,
+          "permanent": false,
+          "archetype": "chain_pull",
+          "enemy_archetype": "chain_pull",
+          "behavior_archetype": "chain_pull",
+          "skin_id": "enemy_chain_ferryman",
+          "x": 980,
+          "y": 230,
+          "max_hp": 440,
+          "max_poise": 96,
+          "attack_damage": 35,
+          "xp_reward": 74,
+          "patrol_range": 68,
+          "drop_item_id": "ink_jade_shard"
+        }
+      ],
+      "stage3_anchors": {
+        "new_mob_marsh_lurker_x": 680
+      },
+      "lore_tablets": [
+        {
+          "id": "lore_ch1_10_marsh",
+          "x": 390,
+          "y": 230,
+          "title": "沉船苇荡 · 霉舟"
+        }
+      ]
+    },
+    {
+      "id": "ch1_11_ghost_ferry_shoal",
+      "chapter_id": "ch1",
+      "subzone": "ferry_marsh",
+      "minimap_grid": [
+        4,
+        2
+      ],
+      "name": "第一章十一 · 鬼渡浅滩",
+      "subtitle": "鬼渡回碑 · 试渡残缆 · 苇岸守卫",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/bg_sunken_reed_marsh.png",
+      "bgm": "battle",
+      "ground_y": 230,
+      "width": 1240,
+      "camera_top": -80,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": true,
+      "parallax": {
+        "far_scale": 0.24,
+        "mid_scale": 0.4,
+        "fg_scale": 1.25
+      },
+      "left_room": "ch1_10_sunken_reed_marsh",
+      "right_room": "",
+      "spawns": {
+        "default": 84,
+        "from_left": 84,
+        "from_right": 1140
+      },
+      "notice_boards": [
+        {
+          "id": "ch1_11_ferry_notice",
+          "x": 880,
+          "y": 230,
+          "trigger": "ch1_11_ferry_notice",
+          "label": "试渡旧牌"
+        }
+      ],
+      "platforms": [
+        {
+          "x": 460,
+          "y": 192,
+          "w": 160,
+          "h": 12,
+          "style": "bamboo",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 740,
+          "y": 164,
+          "w": 150,
+          "h": 12,
+          "style": "bamboo",
+          "one_way": true,
+          "moss": true
+        }
+      ],
+      "lanterns": [
+        {
+          "x": 150,
+          "y": 230
+        },
+        {
+          "x": 560,
+          "y": 230
+        },
+        {
+          "x": 1020,
+          "y": 230
+        }
+      ],
+      "props": [
+        {
+          "kind": "old_stele",
+          "x": 960,
+          "y": 230
+        },
+        {
+          "kind": "tattered_banner",
+          "x": 1090,
+          "y": 230
+        }
+      ],
+      "chests": [
+        {
+          "id": "ch1_11_shoal_amber_chest",
+          "x": 1060,
+          "y": 230,
+          "item_id": "chest_amber",
+          "bonus_items": [
+            "key_bronze"
+          ]
+        }
+      ],
+      "mechanics": [
+        {
+          "id": "lantern_ch1_11_shoal",
+          "type": "hanging_lantern",
+          "x": 640,
+          "y": 114,
+          "drop_ground_y": 230,
+          "blast_radius": 72,
+          "damage": 190,
+          "poise_damage": 115
+        }
+      ],
+      "enemies": [
+        {
+          "id": "ch1_11_shoal_heavy",
+          "name": "鬼渡重甲卫",
+          "tier": "common",
+          "archetype": "heavy_ink_guard",
+          "skin_id": "enemy_tablet_shield_guard",
+          "x": 640,
+          "y": 230,
+          "patrol_range": 66,
+          "max_hp": 720,
+          "max_poise": 135,
+          "attack_damage": 42,
+          "xp_reward": 116,
+          "enemy_archetype": "heavy_ink_guard",
+          "scale": 1.18,
+          "drop_item_id": "key_bronze"
+        },
+        {
+          "id": "elite_marsh_helmsman",
+          "enemy_def_id": "elite_marsh_helmsman",
+          "name": "苇荡鬼舵手",
+          "tier": "elite",
+          "is_elite": true,
+          "persist_defeat": true,
+          "permanent": true,
+          "archetype": "elite_lantern_oar",
+          "enemy_archetype": "elite_lantern_oar",
+          "behavior_archetype": "elite_lantern_oar",
+          "skin_id": "elite_marsh_helmsman",
+          "x": 720,
+          "y": 230,
+          "max_hp": 1280,
+          "max_poise": 165,
+          "attack_damage": 45,
+          "xp_reward": 265,
+          "patrol_range": 110,
+          "drop_item_id": "key_seal_shard",
+          "guaranteed_drops": [
+            "ink_crystal",
+            "key_seal_shard",
+            "wpn_ch1_ferry_spear"
+          ],
+          "first_clear_drops": [
+            "chest_amber",
+            "key_gold",
+            "key_seal_shard"
+          ]
+        },
+        {
+          "id": "ch1_11_weeping_scroll",
+          "enemy_def_id": "enemy_weeping_scroll",
+          "name": "哭卷墨魂",
+          "tier": "common",
+          "is_elite": false,
+          "persist_defeat": false,
+          "permanent": false,
+          "archetype": "scroll_wave",
+          "enemy_archetype": "scroll_wave",
+          "behavior_archetype": "scroll_wave",
+          "skin_id": "enemy_weeping_scroll",
+          "x": 420,
+          "y": 196,
+          "max_hp": 350,
+          "max_poise": 72,
+          "attack_damage": 31,
+          "xp_reward": 64,
+          "patrol_range": 90,
+          "drop_item_id": "ink_crystal"
+        }
+      ],
+      "stage3_anchors": {
+        "ferry_trial_entry_x": 880,
+        "elite_ferryman_x": 720
+      },
+      "lore_tablets": [
+        {
+          "id": "lore_ch1_11_shoal",
+          "x": 340,
+          "y": 230,
+          "title": "鬼渡浅滩 · 渡钱"
+        }
+      ],
+      "ferry_trial": {
+        "x": 880,
+        "y": 230,
+        "trial_id": "ch1_ferry_trial"
+      }
+    },
+    {
+      "id": "ch1_12_bridge_outpost",
+      "chapter_id": "ch1",
+      "subzone": "broken_bridge",
+      "minimap_grid": [
+        4,
+        1
+      ],
+      "name": "第一章十二 · 断桥前哨",
+      "subtitle": "前哨回碑 · 裂墙暗径 · 断桥将至",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/stone-bridge-bg.jpg",
+      "bgm": "battle",
+      "ground_y": 230,
+      "width": 1360,
+      "camera_top": -80,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": true,
+      "parallax": {
+        "far_scale": 0.25,
+        "mid_scale": 0.4,
+        "fg_scale": 1.25
+      },
+      "left_room": "ch1_03",
+      "right_room": "ch1_04",
+      "spawns": {
+        "default": 84,
+        "from_left": 84,
+        "from_right": 1276,
+        "from_ch1_13": 850
+      },
+      "exits": [
+        {
+          "id": "ch1_12_to_ink_vault",
+          "x": 850,
+          "y": 230,
+          "target_room": "ch1_13_ink_vault_sanctum",
+          "target_spawn": "from_ch1_12",
+          "direction": "secret",
+          "label": "墨窟秘境",
+          "requires_consumed_id": "mechanic:ch1_12_bridge_outpost:wall_ch1_12_sanctum",
+          "locked_hint": "裂墙封秘 · 需击碎前哨暗墙"
+        }
+      ],
+      "platforms": [
+        {
+          "x": 360,
+          "y": 192,
+          "w": 150,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 620,
+          "y": 162,
+          "w": 150,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        },
+        {
+          "x": 1000,
+          "y": 192,
+          "w": 150,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        }
+      ],
+      "lanterns": [
+        {
+          "x": 140,
+          "y": 230
+        },
+        {
+          "x": 540,
+          "y": 230
+        },
+        {
+          "x": 1220,
+          "y": 230
+        }
+      ],
+      "props": [
+        {
+          "kind": "tattered_banner",
+          "x": 160,
+          "y": 230
+        },
+        {
+          "kind": "brazier",
+          "x": 1140,
+          "y": 230
+        },
+        {
+          "kind": "old_stele",
+          "x": 1250,
+          "y": 230
+        }
+      ],
+      "mechanics": [
+        {
+          "id": "wall_ch1_12_sanctum",
+          "type": "breakable_wall",
+          "x": 770,
+          "y": 230,
+          "hp": 3,
+          "heavy_damage": 2,
+          "reward_text": "前哨暗墙崩塌，通往「墨窟秘境」的隐秘石门现身！"
+        },
+        {
+          "id": "lantern_ch1_12_outpost",
+          "type": "hanging_lantern",
+          "x": 520,
+          "y": 114,
+          "drop_ground_y": 230,
+          "blast_radius": 74,
+          "damage": 190,
+          "poise_damage": 115
+        },
+        {
+          "id": "lantern_ch1_12_east",
+          "type": "hanging_lantern",
+          "x": 1060,
+          "y": 114,
+          "drop_ground_y": 230,
+          "blast_radius": 74,
+          "damage": 190,
+          "poise_damage": 115
+        }
+      ],
+      "enemies": [
+        {
+          "id": "ch1_12_outpost_blade",
+          "name": "断桥前哨刀卫",
+          "tier": "common",
+          "archetype": "red_glint_blade",
+          "skin_id": "enemy_red_blade_soldier",
+          "x": 520,
+          "y": 230,
+          "patrol_range": 68,
+          "max_hp": 480,
+          "max_poise": 96,
+          "attack_damage": 36,
+          "xp_reward": 92,
+          "enemy_archetype": "red_blade_soldier",
+          "drop_item_id": "crimson_ink_seal"
+        },
+        {
+          "id": "ch1_12_outpost_archer",
+          "name": "断桥前哨符弓",
+          "tier": "common",
+          "archetype": "ranged",
+          "skin_id": "enemy_talisman_archer",
+          "x": 1060,
+          "y": 230,
+          "patrol_range": 56,
+          "max_hp": 340,
+          "max_poise": 58,
+          "attack_damage": 32,
+          "xp_reward": 80,
+          "enemy_archetype": "talisman_archer",
+          "drop_item_id": "ink_jade_shard"
+        },
+        {
+          "id": "ch1_12_fire_puppet",
+          "enemy_def_id": "enemy_fire_puppet",
+          "name": "引火墨俑",
+          "tier": "common",
+          "is_elite": false,
+          "persist_defeat": false,
+          "permanent": false,
+          "archetype": "fire_thrower",
+          "enemy_archetype": "fire_thrower",
+          "behavior_archetype": "fire_thrower",
+          "skin_id": "enemy_fire_puppet",
+          "x": 540,
+          "y": 230,
+          "max_hp": 360,
+          "max_poise": 76,
+          "attack_damage": 32,
+          "xp_reward": 62,
+          "patrol_range": 78,
+          "drop_item_id": "ink_crystal"
+        },
+        {
+          "id": "ch1_12_bronze_drummer",
+          "enemy_def_id": "enemy_bronze_drummer",
+          "name": "铜面鼓祝",
+          "tier": "common",
+          "is_elite": false,
+          "persist_defeat": false,
+          "permanent": false,
+          "archetype": "drum_buffer",
+          "enemy_archetype": "drum_buffer",
+          "behavior_archetype": "drum_buffer",
+          "skin_id": "enemy_bronze_drummer",
+          "x": 920,
+          "y": 230,
+          "max_hp": 390,
+          "max_poise": 82,
+          "attack_damage": 30,
+          "xp_reward": 70,
+          "patrol_range": 62,
+          "drop_item_id": "ink_jade_shard"
+        },
+        {
+          "id": "ch1_12_cinnabar_beetle",
+          "enemy_def_id": "enemy_cinnabar_beetle",
+          "name": "朱砂墨甲虫",
+          "tier": "common",
+          "is_elite": false,
+          "persist_defeat": false,
+          "permanent": false,
+          "archetype": "armored_beetle",
+          "enemy_archetype": "armored_beetle",
+          "behavior_archetype": "armored_beetle",
+          "skin_id": "enemy_cinnabar_beetle",
+          "x": 1180,
+          "y": 230,
+          "max_hp": 460,
+          "max_poise": 102,
+          "attack_damage": 33,
+          "xp_reward": 76,
+          "patrol_range": 74,
+          "drop_item_id": "crimson_ink_seal"
+        }
+      ],
+      "stage3_anchors": {
+        "elite_bridge_vanguard_x": 540
+      },
+      "lore_tablets": [
+        {
+          "id": "lore_ch1_12_outpost",
+          "x": 380,
+          "y": 230,
+          "title": "断桥前哨 · 封条灰"
+        }
+      ]
+    },
+    {
+      "id": "ch1_13_ink_vault_sanctum",
+      "chapter_id": "ch1",
+      "subzone": "broken_bridge",
+      "minimap_grid": [
+        4,
+        0
+      ],
+      "name": "第一章十三 · 墨窟秘境",
+      "subtitle": "断桥密室 · 冰山残铭 · 秘藏玄台",
+      "is_hub": false,
+      "bg_path": "res://assets/bg/bg_dry_well_cavern.png",
+      "bgm": "camp",
+      "ground_y": 230,
+      "width": 1040,
+      "camera_top": -76,
+      "has_shrine_lamp": false,
+      "has_bamboo_fg": false,
+      "parallax": {
+        "far_scale": 0.2,
+        "mid_scale": 0.36,
+        "fg_scale": 1.15
+      },
+      "left_room": "",
+      "right_room": "",
+      "spawns": {
+        "default": 160,
+        "from_ch1_12": 160
+      },
+      "exits": [
+        {
+          "id": "ch1_13_back_to_ch1_12",
+          "x": 160,
+          "y": 230,
+          "target_room": "ch1_12_bridge_outpost",
+          "target_spawn": "from_ch1_13",
+          "direction": "down",
+          "label": "返回断桥前哨",
+          "requires_consumed_id": ""
+        }
+      ],
+      "notice_boards": [
+        {
+          "id": "ch1_13_sanctum_tablet",
+          "x": 460,
+          "y": 230,
+          "trigger": "ch1_13_sanctum_tablet",
+          "label": "秘窟残铭"
+        }
+      ],
+      "platforms": [
+        {
+          "x": 640,
+          "y": 192,
+          "w": 220,
+          "h": 14,
+          "style": "stone",
+          "one_way": true,
+          "moss": true
+        }
+      ],
+      "lanterns": [
+        {
+          "x": 240,
+          "y": 230
+        },
+        {
+          "x": 520,
+          "y": 230
+        },
+        {
+          "x": 840,
+          "y": 230
+        }
+      ],
+      "props": [
+        {
+          "kind": "old_stele",
+          "x": 380,
+          "y": 230
+        },
+        {
+          "kind": "brazier",
+          "x": 620,
+          "y": 230
+        },
+        {
+          "kind": "brazier",
+          "x": 880,
+          "y": 230
+        }
+      ],
+      "chests": [
+        {
+          "id": "ch1_13_sanctum_vault_chest",
+          "x": 760,
+          "y": 192,
+          "item_id": "chest_vermilion",
+          "bonus_items": [
+            "key_seal_shard"
+          ]
+        }
+      ],
+      "mechanics": [],
+      "enemies": [
+        {
+          "id": "elite_stele_deacon_ex",
+          "enemy_def_id": "elite_stele_deacon_ex",
+          "name": "断碑执事 · 劫态",
+          "tier": "elite",
+          "is_elite": true,
+          "persist_defeat": true,
+          "permanent": true,
+          "archetype": "elite_stele_talisman",
+          "enemy_archetype": "elite_stele_talisman",
+          "behavior_archetype": "elite_stele_talisman",
+          "skin_id": "elite_stele_deacon_ex",
+          "x": 520,
+          "y": 230,
+          "max_hp": 1460,
+          "max_poise": 185,
+          "attack_damage": 48,
+          "xp_reward": 310,
+          "patrol_range": 115,
+          "drop_item_id": "key_seal_shard",
+          "guaranteed_drops": [
+            "ink_crystal",
+            "key_seal_shard",
+            "wpn_ch1_bell_greatsword"
+          ],
+          "first_clear_drops": [
+            "chest_amber",
+            "key_gold",
+            "key_seal_shard"
+          ]
+        },
+        {
+          "id": "ch1_13_page_wraith",
+          "enemy_def_id": "enemy_forbidden_page_wraith",
+          "name": "禁书残页怨灵",
+          "tier": "common",
+          "is_elite": false,
+          "persist_defeat": false,
+          "permanent": false,
+          "archetype": "page_teleporter",
+          "enemy_archetype": "page_teleporter",
+          "behavior_archetype": "page_teleporter",
+          "skin_id": "enemy_forbidden_page_wraith",
+          "x": 640,
+          "y": 200,
+          "max_hp": 370,
+          "max_poise": 78,
+          "attack_damage": 33,
+          "xp_reward": 72,
+          "patrol_range": 96,
+          "drop_item_id": "ink_crystal"
+        }
+      ],
+      "stage3_anchors": {
+        "cinnabar_vault_chest_x": 760,
+        "elite_vault_keeper_x": 520
+      },
+      "lore_tablets": [
+        {
+          "id": "lore_ch1_13_vault",
+          "x": 340,
+          "y": 230,
+          "title": "墨窟秘境 · 朱砂藏缄"
         }
       ]
     },
@@ -1961,7 +4241,7 @@
         "mid_scale": 0.4,
         "fg_scale": 1.25
       },
-      "left_room": "ch1_03",
+      "left_room": "ch1_12_bridge_outpost",
       "right_room": "",
       "spawns": {
         "default": 92,
@@ -2069,7 +4349,34 @@
         "x": 66,
         "y": 230,
         "label": "前哨灯台"
-      }
+      },
+      "subzone": "broken_bridge",
+      "minimap_grid": [
+        5,
+        1
+      ],
+      "mechanics": [
+        {
+          "id": "pillar_ch1_04_left",
+          "type": "boss_stun_pillar",
+          "x": 296,
+          "y": 230,
+          "stun_duration": 2.5,
+          "poise_damage": 260,
+          "phase_required": 2,
+          "hit_radius": 44
+        },
+        {
+          "id": "pillar_ch1_04_right",
+          "type": "boss_stun_pillar",
+          "x": 664,
+          "y": 230,
+          "stun_duration": 2.5,
+          "poise_damage": 260,
+          "phase_required": 2,
+          "hit_radius": 44
+        }
+      ]
     }
   ]
 }
