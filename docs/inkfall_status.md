@@ -1,17 +1,17 @@
 # 《墨劫》导演打磨 · inkfall
-- 独立分支 hufangyuan460-blip/inkfall-director-polish，基线 main V9.8 6ac6151。未合并、未推送。
-- 480×270 viewport 整数缩放，NEAREST。实测 Windows 宋体 12px 点阵，行高 13px，禁子像素定位和二次放大。
-- 行囊五槽、实穿预览、页签、属性对比重排。每页五行，可用滚轮、翻页键或右摇杆查看。修正长枪图标消失。
-- HUD 地名与血量分区，重排行囊操作、开箱、暂停、标题、按键与存档菜单。保持血墨受损残影。
-- 前景薄雾降到脚边。衣装内侧接冷灰天光和近灯暖光，命中白闪优先，保留受伤暗角与无敌闪烁。
-- 五类武器双向各段共 30 组，含缓冲及攻击、格挡、技能打断。无名剑第 179 物理帧恢复末尾，180 起弧，192 挂背。
-- V9.8 LoadingTransition 保留分帧开局。场景脚本改用独立线程编译并回收，贴图仍走线程池。未再报 ObjectDB 泄漏。
-- 预热 9.10 秒，期间最大帧 51ms。预热命中后首次反馈 28ms，可操作 668ms，二次 421ms。基线 v9_8-loading.png、v9_8-newgame-ready.png。
-- Godot 4.8 导入、空启动均退出 0，像素 57/57。原 29 套 3689 项与导演专项 137 项合计 3826 PASS，0 FAIL，0 ERROR。唯一警告为 90ms 主动超时演练。
-- 审片 E:/inkfall-review-8c7a/showcase/index.html，78 组前后对照与 5 张补图。原生图在 after，三倍图在 zoom3。
-- 附件见 E:/inkfall-review-8c7a/delivery，Inkfall-01-Review.zip 与 Inkfall-02-Keyframes.zip 解压到同一目录。
-- Inkfall-03-Playthrough.mp4 为 18.47 秒实录剪辑，仅游戏音效，真峰值 −2.9 dBTP。隔离存档、脚本输入、固定试招敌人，未验实体手柄、长玩与其他平台字体。
+- hufangyuan460-blip/inkfall-director-polish，从 b045856 继续。仅本地提交，未合并、未推送。
+- F1 旧控件强制 7px，标题与弹窗用 9px。改用项目宋体 12px 点阵，保留 480×270、NEAREST、整数缩放。
+- GM 两栏与回执重排。房名显示全称，悬停可查 ID。实测 F1 开合、两级下拉、焦点、技能按键、满配与发放回执。
+- 修复弹反、暴击、无敌、轮盘、石碑、对话、序章引导、资源条、菜单与行囊对比度。长材料分行，灵盘可翻页。
+- Windows 实机 1440×810 为 3 倍，2247×1282 为 4 倍居中，前后 8 张窗口帧的像素块均匀。
+- Godot 4.8 导入和空启动退出 0，像素 57/57。原 29 套加导演 137 项与文字 110 项，共 31 套 3936 PASS、0 FAIL、0 ERROR。
+- 对照包 E:/inkfall-review-bcd4/delivery/Inkfall-Text-Review.zip，解压打开 Inkfall-Text/index.html，47 组对照及 5 张补图。
+- 最终原图在 Inkfall-Text/after，先看 gm.png、chapter.png、rooms.png、status.png、guide.png 和 iframe.png。
+- 隔离存档与独立桌面，未接管玩家窗口。长任务横幅为测试样例。未验实体手柄、跨平台字体与长玩。
+- 本轮提交 25ba760、0af9e0d、95ea526、c97c61d、ed8dbb4。原审片及视频仍在 E:/inkfall-review-8c7a/delivery。
+- 保留衣装灯光、脚边薄雾、受击与收背。五类武器双向各段共 30 组，含缓冲和攻击、格挡、技能打断。
+- V9.8 LoadingTransition 分帧开局，独立线程编译并回收场景脚本。仅主动超时演练警告一次，无 ObjectDB 泄漏。历史图 v9_8-loading.png、v9_8-newgame-ready.png。
+- 上轮预热 9.10 秒，预热命中后首次反馈 28ms，可操作 668ms，二次 421ms。
 - V9.7 PaperDoll、palette_swap、weapons_pixel、greatsword、hammer-whoosh、execute-ink-whoosh 保留。
 - 历史图 v9_7-zoom-idle-back.png、v9_7-zoom-paperdoll-gear.png、v9_7-zoom-iron-spear.png、v9_7-zoom-hammer-bag.png。
 - V9.4 / V9.5 WeaponMount 契约保留。历史工具见 .agents/skills/engine-guide、assets/vfx/weapons、tests/capture_acceptance.gd。
-- 本轮提交 66e661a、61aa4d1、e6d2b6b、4f99e9e。待确认雾量、刃光和手感。
