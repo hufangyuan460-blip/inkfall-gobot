@@ -164,7 +164,7 @@ func _menus() -> void:
 	await _frames(8)
 	var guide: Rect2 = hud._prologue_guide_panel.get_global_rect()
 	var reward: Rect2 = hud._toast_panel.get_global_rect()
-	_check(SCREEN.encloses(guide) and SCREEN.encloses(reward) and not guide.intersects(reward) and _fits_height(hud._prologue_guide_label) and _fits_height(hud._toast_label), "simultaneous tutorial and reward")
+	_check(guide.position.y >= 190 and SCREEN.encloses(guide) and SCREEN.encloses(reward) and not guide.intersects(reward) and _fits_height(hud._prologue_guide_label) and _fits_height(hud._toast_label), "simultaneous tutorial and reward")
 
 
 func _run() -> void:

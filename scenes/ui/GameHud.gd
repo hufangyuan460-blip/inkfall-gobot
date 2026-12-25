@@ -367,15 +367,21 @@ func _protect_silhouette(delta: float) -> void:
 	for dock in _docks:
 		var overlap := body.intersects(dock.get_global_rect())
 		dock.modulate.a = move_toward(dock.modulate.a,0.21 if overlap else 1.0,delta * (16 if overlap else 6))
+	var reward_pos := Vector2(44, 230)
 	if _prologue_guide_panel.visible:
 		var width := _prologue_guide_panel.size.x
 		var left := maxf(4.0,480.0 - width - 4.0)
-		var guide := Rect2(Vector2(clampf(89, 4, left), 184),_prologue_guide_panel.size)
+		var guide := Rect2(Vector2(clampf(89, 4, left), 192),_prologue_guide_panel.size)
 		if body.intersects(guide):
 			guide.position.x = 4 if feet.x > 240 else left
 		if body.intersects(guide):
-			guide.position = Vector2(89, 98)
+			# Keep the guide in the lower band, between the gourd and skill slots.
+			guide.position = Vector2(44, minf(236, 266 - guide.size.y))
 		_prologue_guide_panel.position = guide.position
+		if _toast_panel.visible and guide.intersects(Rect2(reward_pos, _toast_panel.size)):
+			reward_pos = Vector2(89, 98)
+	if _toast_panel.visible:
+		_toast_panel.position = reward_pos
 
 func _process(_delta: float) -> void:
 	if not get_tree().paused:
@@ -825,7 +831,7 @@ func _build_hud() -> void:
 	_prologue_guide_panel.name = "PrologueGuide"
 	_prologue_guide_panel.visible = false
 	_prologue_guide_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_prologue_guide_panel.position = Vector2(46, 186)
+	_prologue_guide_panel.position = Vector2(89, 192)
 	_prologue_guide_panel.custom_minimum_size = Vector2(302, 17)
 	UiThemeFactory.apply_panel(_prologue_guide_panel, "hint")
 	_prologue_guide_label = Label.new()
