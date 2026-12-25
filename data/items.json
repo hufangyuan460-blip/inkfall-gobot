@@ -32,7 +32,7 @@
         17
       ],
       "grip_pivot_px": [
-        8,
+        9,
         21
       ],
       "base_orient_deg": 0.0,
@@ -1161,7 +1161,7 @@
       ],
       "grip_pivot_px": [
         8,
-        23
+        21
       ],
       "base_orient_deg": 0.0,
       "native_length_px": 22.0,
@@ -1580,7 +1580,7 @@
       "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_frost_sword_pixel.png",
       "visual_layer": "weapon",
       "grip_pivot_px": [
-        8,
+        9,
         21
       ],
       "palette_id": "rare",
@@ -1629,7 +1629,7 @@
       "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_xuanmo_sword_pixel.png",
       "visual_layer": "weapon",
       "grip_pivot_px": [
-        9,
+        10,
         23
       ],
       "palette_id": "mystic",

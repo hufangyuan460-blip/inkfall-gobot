@@ -2988,14 +2988,14 @@ func _build_weapon_mount_fx() -> void:
 	weapon_sprite.centered = false
 	weapon_sprite.region_enabled = false
 	if back_socket != null:
-		back_socket.z_index = 2
+		back_socket.z_index = 3
 		back_socket.position = Vector2.ZERO
 	if back_weapon_sprite != null:
 		back_weapon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		back_weapon_sprite.centered = false
 		back_weapon_sprite.region_enabled = false
 		back_weapon_sprite.z_as_relative = true
-		back_weapon_sprite.z_index = 0
+		back_weapon_sprite.z_index = -1
 		back_weapon_sprite.visible = false
 	if hand_grip_overlay != null:
 		hand_grip_overlay.texture = _build_hand_grip_overlay_texture()
@@ -3252,10 +3252,11 @@ func get_hand_socket_global_pos() -> Vector2:
 
 
 func _effective_weapon_z(node: CanvasItem) -> int:
-	if node == null:
+	# Equipment diagnostics are relative to the player, independent of room depth.
+	if node == null or node == self:
 		return 0
 	if node.z_as_relative and node.get_parent() is CanvasItem:
-		return int((node.get_parent() as CanvasItem).z_index) + int(node.z_index)
+		return _effective_weapon_z(node.get_parent() as CanvasItem) + node.z_index
 	return int(node.z_index)
 
 
@@ -3307,7 +3308,7 @@ func get_back_socket_global_pos() -> Vector2:
 
 func get_back_weapon_grip_global_pos() -> Vector2:
 	if back_weapon_sprite != null:
-		return back_weapon_sprite.to_global(Vector2.ZERO)
+		return back_weapon_sprite.to_global(back_weapon_sprite.offset + _mount_pixel_pivot_px)
 	if back_socket != null:
 		return back_socket.global_position
 	return global_position
@@ -3508,17 +3509,17 @@ func _setup_paper_doll_rig() -> void:
 	paper_doll_rig = PaperDollRig.new()
 	paper_doll_rig.setup(sprite, layers, _skin_def)
 	# 层序：BackEquip(-2) < Base(0) < Boots(1) < Armor(2) < Head(3) < WeaponHand(4)
-	back_equip_layer.z_index = -3
+	back_equip_layer.z_index = -4
 	sprite.z_index = 0
 	boots_layer.z_index = 1
 	armor_layer.z_index = 2
 	head_acc_layer.z_index = 3
 	weapon_hand_layer.z_index = 4
 	weapon_hand_layer.z_as_relative = true
-	cloak_sprite.z_index = -2
+	cloak_sprite.z_index = -3
 	# The sling passes over the cloth but stays behind the body.
-	back_weapon_sprite.z_index = 0
-	back_socket.z_index = 2
+	back_weapon_sprite.z_index = -1
+	back_socket.z_index = 3
 
 
 func refresh_paperdoll_layers() -> void:
@@ -3902,7 +3903,7 @@ func get_weapon_mount_state() -> Dictionary:
 		"back_z": back_z,
 		"hand_z": hand_z,
 		"char_z": char_z,
-		"back_socket_z": back_socket.z_index if back_socket != null else -99,
+		"back_socket_z": _effective_weapon_z(back_socket),
 		"back_socket_pos": back_socket.position if back_socket != null else Vector2.ZERO,
 		"back_socket_global_pos": back_socket.global_position if back_socket != null else Vector2.ZERO,
 		"expected_back_socket_global_pos": back_global,
@@ -4571,7 +4572,7 @@ func _update_locomotion_animation() -> void:
 func _play_anim(anim_name: String, restart: bool = false) -> void:
 	if sprite.sprite_frames == null or not sprite.sprite_frames.has_animation(anim_name):
 		return
-	if restart or sprite.animation != anim_name:
+	if restart or sprite.animation != anim_name or (anim_name == "idle" and not sprite.is_playing()):
 		if restart and sprite.animation == anim_name:
 			sprite.set_frame_and_progress(0, 0.0)
 		sprite.play(anim_name)

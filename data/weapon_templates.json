@@ -443,7 +443,7 @@
           ]
         ],
         "back_pivot": [
-          6,
+          7,
           3
         ],
         "back_angle_deg": 133,
@@ -462,7 +462,7 @@
         ],
         "back_angle": 133,
         "back_anchor_offset": [
-          6,
+          7,
           3
         ],
         "stow_mode": "back",
@@ -1938,7 +1938,7 @@
           ]
         ],
         "back_pivot": [
-          4,
+          5,
           4
         ],
         "back_angle_deg": 128,
@@ -1957,7 +1957,7 @@
         ],
         "back_angle": 128,
         "back_anchor_offset": [
-          4,
+          5,
           4
         ],
         "stow_mode": "back",

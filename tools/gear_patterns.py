@@ -10,9 +10,9 @@ BONE, MOSS, VIOLET = '#d7caaa','#939957','#907296'
 
 # Grip in source pixels, offset from the animated shoulder, signed rotation in Godot.
 MOUNTS = {
-    'sword': ((9, 8), (6, 3), 133),
+    'sword': ((9, 8), (7, 3), 133),
     'greatsword': ((11, 10), (6, 4), 135),
-    'hammer': ((10, 12), (4, 4), 128),
+    'hammer': ((10, 12), (5, 4), 128),
     'spear': ((32, 7), (-2, 10), -45),
     'ranged_dart': ((4, 10), (-7, 17), 131),
 }
@@ -50,13 +50,17 @@ def weapon(item):
                       reed_spear=MOSS, ferry_spear=ICE)[name]
         line(IRON if name=='ferry_spear' else BLUE,1,0,60,0)
         line(IRON,12,0,45,0)
+        line(STEEL,6,0,9,0)
         line(STEEL,1,0,4,0)
         for x in [5,26,28,30,32,34,36,50,51]:
             line(accent,x,0,x,0)
         if name == 'patrol_spear':
             face(IRON,53,0,55,-1,60,-1,66,0,58,1,55,1)
             line(SILVER,55,0,66,0)
-            line(accent,45,1,48,1,52,0,49,-1,46,-1)
+            line(accent,43,1,48,1,52,0,49,-1,46,-1)
+            line(IRON,55,1,62,1)
+            line(STEEL,56,-1,62,-1)
+            line(JADE,47,0,50,0)
         elif name == 'halberd':
             face(BLUE,50,0,55,-3,60,-4,57,-2,54,0,56,3,60,4,55,4)
             line(IRON,52,-1,56,-4,61,-5)
@@ -85,7 +89,7 @@ def weapon(item):
         'nameless_sword':GOLD, 'bamboo_blade':MOSS, 'frost_sword':ICE, 'xuanmo_sword':JADE,
         'xuanmo_greatsword':JADE, 'stone_greatsword':HONEY, 'iron_greatsword':IRON,
         'bell_greatsword':GOLD, 'warhammer':HONEY, 'mountain_hammer':GOLD,
-        'iron_hammer':STEEL, 'breaker_hammer':JADE, 'bell_hammer':GOLD,
+        'iron_hammer':ICE, 'breaker_hammer':JADE, 'bell_hammer':GOLD,
         'bamboo_dart':MOSS, 'ink_dart':JADE, 'frost_dart':ICE, 'shadow_dart':VIOLET
     }.get(name,RED)
     guard = gx+4
@@ -93,11 +97,28 @@ def weapon(item):
     line(IRON,2,-1,guard,-1)
     for x in range(4,guard,3):
         line(accent,x,1,x+1,-1)
-    stud(3,0,2,accent)
+    if kind in ('sword','greatsword','hammer'):
+        # Filigree, a flat end cap and a threaded toggled pommel remain visible
+        # above the shoulder even when the guard is covered by the body.
+        line(DARK,1,0,6,0)
+        line(accent,2,-1,2,1)
+        line(STEEL,1,-1,1,1)
+        line(accent,5,-1,5,1)
+        if kind=='hammer':
+            line(IRON,2,-2,3,-2,3,2,2,2)
+            line(ICE if name=='iron_hammer' else HONEY,2,-1,2,0)
+        elif kind=='greatsword':
+            stud(3,0,2,accent)
+            stud(3,0,1,DARK)
+        else:
+            line(accent,3,-1,3,-3,6,-5)
+            line(accent,4,-2,6,-3)
+    else:
+        stud(3,0,2,accent)
     if kind in ('sword','greatsword'):
         # Each point describes a distinct spine, bevel, break or fuller.
         profiles = {
-            'nameless_sword': (13,-1,35,-1,40,0,35,1,13,1),
+            'nameless_sword': (13,-1,32,-1,40,0,32,1,13,1),
             'bamboo_blade': (13,0,31,-1,40,-4,37,0,28,2,13,2),
             'frost_sword': (13,-2,17,-3,20,-1,29,-1,33,-2,40,0,32,3,29,1,19,1,16,3,13,2),
             'xuanmo_sword': (13,-1,20,-2,25,0,33,-1,40,-4,35,1,24,3,18,1,13,2),
@@ -160,7 +181,7 @@ def weapon(item):
                     line(IRON,x,-2,x+1,0)
         stud(guard,0,1,accent)
     elif kind=='hammer':
-        line(BROWN,12,0,40,0,width=3)
+        line(BLUE if name=='iron_hammer' else BROWN,12,0,40,0,width=3)
         line(IRON,12,-1,40,-1)
         line(accent,13,-1,13,1,width=2)
         line(accent,28,-2,28,2,width=2)
@@ -209,21 +230,27 @@ def weapon(item):
                 face(VIOLET,5,0,13,v-2,20,v,13,v+1)
                 line(STEEL,6,0,19,v)
         elif name=='ink_dart':
-            face(BROWN,1,-3,9,-4,13,0,9,5,1,3)
+            face(BLUE,1,-3,9,-4,13,0,9,5,1,3)
             for v in (-5,-2,2):
                 line(JADE,9,v+2,18,v,width=2)
                 line(SILVER,14,v+1,20,v)
-            line(GOLD,7,-4,7,4)
-        else:
+            line(ICE,7,-4,7,4)
+        elif name=='frost_dart':
+            # Half-open folding fan, scalloped ice edge and three exposed ribs.
+            face(BLUE,3,0,10,-8,17,-6,19,0,16,4,9,2)
+            face(ICE,9,-7,10,-9,14,-7,17,-8,18,-4,20,0,16,4,15,1,16,-3,13,-5)
+            for x,v in [(10,-8),(16,-6),(19,0),(16,4)]:
+                line(SILVER,5,0,x,v)
+            line(JADE,5,1,4,4,1,6)
+        elif name=='crimson_dart':
             for v in range(-8,9,4):
                 tip=20-abs(v)//2
                 face(accent,3,0,tip-3,v-1,tip,v,tip-4,min(9,v+2))
-                line(SILVER if name=='frost_dart' else ROSE,6,0,tip,v)
-            if name=='crimson_dart':
-                line(RED,4,1,2,6,6,8,5,5,3,4,width=2)
-                line(GOLD,9,-3,11,0,9,3)
-            else:
-                line(ICE,14,-7,16,0,14,7)
+                line(ROSE,6,0,tip,v)
+            line(RED,4,1,2,6,6,8,5,5,3,4,width=2)
+            line(GOLD,9,-3,11,0,9,3)
+        else:
+            raise ValueError(name)
         stud(4,0,1,accent)
     return outline(im)
 
@@ -367,7 +394,10 @@ def garment(item_id, body, frame):
         seam(STEEL,[2,-9,-3,0,-5,9],1)
         seam(IRON,[1,1,4,12],1)
         seam(DARK,[0,3,-2,11,-5,15,-3,8])
-        seam(IRON,[-4,-9,-3,-2,-1,-6])
+        seam(BLUE,[-4,-9,-3,-2,-1,-6])
+        seam(BLUE,[-7,-11,-4,-12,-2,-8,-5,-10])
+        seam(STEEL,[-7,-10,-5,-11,-4,-10],1)
+        seam(DARK,[-1,-6,-4,0,-4,4],1)
         seam(STEEL,[-8,-10,-5,-12],1)
         seam(BROWN,[-4,-1,3,-2,4,0,0,1,-4,0])
         seam(HONEY,[2,0,2,2],1)
@@ -429,7 +459,11 @@ def garment(item_id, body, frame):
         seam(BROWN,[-6,-14,-2,-12,2,-8,5,-13,4,-3,-2,1,-5,-2])
         seam(RED,[-9,-12,-5,-16,2,-11,5,-14,6,-11,-2,-6,-6,-7])
         seam(ROSE,[-8,-12,-4,-14,1,-10,4,-12],1)
+        seam(BROWN,[-8,-11,-5,-12,0,-9,-3,-9])
+        seam(ROSE,[-5,-9,-2,-8,-4,-5],1)
         seam(HONEY,[4,-11,-4,-2],2)
+        seam(GOLD,[4,-8,-1,-3],1)
+        seam(ROSE,[3,-6,4,-5,3,-4],1)
         seam(RED,[5,-3,3,1,-4,4,-9,13,-16,16,-10,10,-5,1])
         seam(ROSE,[-4,2,-11,13,-15,15],1)
         seam(RED,[1,1,5,2,4,14,2,18])
@@ -536,7 +570,15 @@ def icon_for(item, source):
     x,y=((32-v)//2 for v in size)
     icon=Image.new('RGBA',(32,32))
     icon.alpha_composite(small.resize(size,0),(x,y))
+    # For the 16-dot slot, select a real highlight from each 2x2 footprint.
+    # This prevents a thin spine or tassel landing between nearest samples.
     if item['slot']=='weapon':
+        for j in range(0,32,2):
+            for i in range(0,32,2):
+                pixels=[icon.getpixel((i+u,j+v)) for v in (0,1) for u in (0,1)]
+                pixel=max(pixels,key=lambda rgba:sum(rgba[:3]))
+                if pixel[3] and max(pixel[:3])>25:
+                    icon.paste(pixel,(i,j,i+2,j+2))
         grip=list(min(((i,j) for i in range(32) for j in range(32) if icon.getpixel((i,j))[3]),
                       key=lambda q:(q[0]-x-px*scale+.5)**2+(q[1]-y-py*scale+.5)**2))
     return icon,grip

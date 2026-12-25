@@ -78,7 +78,7 @@ def generate(write=False):
         for key,a in masks.items():
             overlap,near=max((len(a&b)/len(a|b),other) for other,b in masks.items() if other!=key)
             lines.append(','.join(manifest[key]+[near,f'{overlap:.4f}']))
-            assert overlap<.90,(key,near,overlap)
+            assert overlap<.85,(key,near,overlap)
     if write:
         atlas.resize((2304,1470),0).save(OUT/'atlas.png')
         (OUT/'coverage.csv').write_text('\n'.join(lines)+'\n',encoding='utf8')

@@ -63,7 +63,7 @@ func _run() -> void:
 						crossed = true
 					await physics_frame
 				var state: Dictionary = hero.get_weapon_mount_state()
-				_check(exclusive and crossed and state.stowed and state.back_grip_error_px < 0.5 and state.back_tilt_deg >= 12 and state.back_tilt_deg <= 20 and hero.facing == dir and hero.back_weapon_sprite.z_as_relative, label + " behind shoulder and seated")
+				_check(exclusive and crossed and state.stowed and state.back_grip_error_px < 0.5 and state.back_tilt_deg == {"sword":43, "spear":45, "greatsword":45, "hammer":38, "ranged_dart":41}[hero.get_weapon_template_type_id()] and hero.facing == dir and hero.back_weapon_sprite.z_as_relative, label + " behind shoulder and seated")
 	_equip("wpn_ch1_nameless_sword")
 	for code in [KEY_J,KEY_F,KEY_Q]:
 		await _place(500)

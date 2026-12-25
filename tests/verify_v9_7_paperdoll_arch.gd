@@ -1,7 +1,7 @@
 extends SceneTree
 ## 《墨劫》V9.7 / T-038 纸娃娃底层架构 + 两层武器模板 + 唯一时间缩放 + 纯配置音频 + 门禁真理源验收
 ## 覆盖：
-## 1. 6 层 2D 像素纸娃娃（BackEquipLayer/BaseBodyLayer/BootsLayer/ArmorLayer/HeadAccLayer/WeaponHandLayer）同网格 128×128/8 动画 20 帧、
+## 1. 7 层 2D 像素纸娃娃（BackEquipLayer/CapeLayer/BaseBodyLayer/BootsLayer/ArmorLayer/HeadAccLayer/WeaponHandLayer）同网格 128×128/8 动画 20 帧、
 ##    NEAREST、脚底基准一致、Base 驱动同步、换装仅替换对应层贴图零重载、palette_swap 品质色板、临时新装备配置零代码驱动；
 ## 2. 5 类武器模板（sword/spear/greatsword/hammer/ranged_dart）精确 3 段数值、旧重兵 ID/类型别名映射 hammer、命名全量收口、零硬编码分支；
 ## 3. 收背 Tween：无 1.5s 滞留、尾段无续招立即 0.16~0.24s 收背、buffered 续招不收背、攻击/弹反/技能瞬间打断、全武器近竖直 12~20°、镜像、刃口朝外；
@@ -245,27 +245,28 @@ func _run_all() -> void:
 		quit(1)
 
 
-# ==================== 1. 纸娃娃 6 层架构 ====================
+# ==================== 1. 纸娃娃 7 层架构 ====================
 func _test_1_paperdoll() -> void:
-	print("--- 1. 2D 像素纸娃娃 6 层同网格/同步/换装/palette_swap/配置扩展 ---")
+	print("--- 1. 2D 像素纸娃娃 7 层同网格/同步/换装/palette_swap/配置扩展 ---")
 	await _open_room("camp_temple", true)
 	var pds: Dictionary = player.call("get_paper_doll_state") as Dictionary
 	var struct: Dictionary = pds.get("structure", {}) as Dictionary
-	var layer_names: Array[String] = ["BackEquipLayer", "BaseBodyLayer", "BootsLayer", "ArmorLayer", "HeadAccLayer", "WeaponHandLayer"]
+	var layer_names: Array[String] = ["BackEquipLayer", "CapeLayer", "BaseBodyLayer", "BootsLayer", "ArmorLayer", "HeadAccLayer", "WeaponHandLayer"]
 	var all_exist: bool = true
 	for ln in layer_names:
 		if not struct.has(ln) or not bool((struct[ln] as Dictionary).get("exists", false)):
 			all_exist = false
 			_failures.append("缺少纸娃娃层 " + ln)
-	_check(bool(pds.get("rig_ready", false)) and all_exist, "PaperDoll 六层节点齐备：BackEquipLayer/BaseBodyLayer/BootsLayer/ArmorLayer/HeadAccLayer/WeaponHandLayer")
+	_check(bool(pds.get("rig_ready", false)) and all_exist, "PaperDoll 七层节点齐备：BackEquipLayer/CapeLayer/BaseBodyLayer/BootsLayer/ArmorLayer/HeadAccLayer/WeaponHandLayer")
 	var z_back: int = int((struct.get("BackEquipLayer", {}) as Dictionary).get("z_index", 99))
+	var z_cape: int = int((struct.get("CapeLayer", {}) as Dictionary).get("z_index", 99))
 	var z_base: int = int((struct.get("BaseBodyLayer", {}) as Dictionary).get("z_index", -99))
 	var z_boots: int = int((struct.get("BootsLayer", {}) as Dictionary).get("z_index", -99))
 	var z_armor: int = int((struct.get("ArmorLayer", {}) as Dictionary).get("z_index", -99))
 	var z_head: int = int((struct.get("HeadAccLayer", {}) as Dictionary).get("z_index", -99))
 	var z_hand: int = int((struct.get("WeaponHandLayer", {}) as Dictionary).get("z_index", -99))
-	_check(z_back < z_base and z_base < z_boots and z_boots < z_armor and z_armor < z_head and z_head < z_hand,
-		"层序严格：BackEquip(%d) < Base(%d) < Boots(%d) < Armor(%d) < Head(%d) < WeaponHand(%d)" % [z_back, z_base, z_boots, z_armor, z_head, z_hand])
+	_check(z_back < z_cape and z_cape < z_base and z_base < z_boots and z_boots < z_armor and z_armor < z_head and z_head < z_hand,
+		"层序严格：BackEquip(%d) < Cape(%d) < Base(%d) < Boots(%d) < Armor(%d) < Head(%d) < WeaponHand(%d)" % [z_back, z_cape, z_base, z_boots, z_armor, z_head, z_hand])
 	var nearest_ok: bool = true
 	for ln in ["BaseBodyLayer", "BootsLayer", "ArmorLayer", "HeadAccLayer", "CapeLayer"]:
 		var ld: Dictionary = struct.get(ln, {}) as Dictionary
@@ -302,7 +303,7 @@ func _test_1_paperdoll() -> void:
 					grid_ok = false
 		if not node.offset.is_equal_approx(base_off) or int(node.texture_filter) != CanvasItem.TEXTURE_FILTER_NEAREST:
 			grid_ok = false
-	_check(grid_ok, "六层装备后全部同画布 128×128 / 同 8 套动画 20 帧 / 同 offset 脚底基准（foot_y=%.1f）/ NEAREST" % base_foot)
+	_check(grid_ok, "七层装备后全部同画布 128×128 / 同 8 套动画 20 帧 / 同 offset 脚底基准（foot_y=%.1f）/ NEAREST" % base_foot)
 	# Base 主驱动同步：全动画/全帧 + 左右翻转
 	var sync_ok: bool = true
 	var armor_node: AnimatedSprite2D = player.get_node("PaperDoll/ArmorLayer") as AnimatedSprite2D
@@ -885,7 +886,7 @@ func _test_3_stow_geometry() -> void:
 			mirror_ok = false
 			_failures.append("%s 左右背负镜像异常" % wid)
 	_check(tilt_ok and min_tilt >= 35.0 and max_tilt <= 45.0, "全部武器背挂相对垂直轴 35°~45° 斜背（实测 %.2f°~%.2f°）" % [min_tilt, max_tilt])
-	_check(anchor_ok and max_err < 0.5, "全部 18 把武器背挂锚点/握点误差 %.3fpx < 0.5px，BackEquipLayer z 在身体/披风后" % max_err)
+	_check(anchor_ok and max_err < 0.5, "全部 18 把武器背挂锚点/握点误差 %.3fpx < 0.5px，背负贴图位于身体后、披风外" % max_err)
 	_check(mirror_ok, "全部 18 把武器左右翻转背负法线/柄端严格镜像对称")
 	_check(hand_ok, "全部 18 把武器左右手持：offset=-grip_pivot 像素对齐、握点 <0.5px、刃口/锤面/枪尖始终朝前外")
 	# 动态 z 调度：按帧在手前/手后

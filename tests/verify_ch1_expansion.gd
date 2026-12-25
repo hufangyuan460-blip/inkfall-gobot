@@ -918,11 +918,11 @@ func _audit_8_hd_ui_sling_sheath_timescale() -> void:
 		var px0: float = float((player as Node2D).global_position.x)
 		if str(sr_st.get("socket", "")) != "back" or not bool(sr_st.get("back_sprite_visible", false)) \
 			or bool(sr_st.get("weapon_sprite_visible", true)) or tilt_r < 35.0 or tilt_r > 45.0 \
-			or float(sr_st.get("back_grip_error_px", 99.0)) >= 0.5 or hr.y >= tr.y \
+			or float(sr_st.get("back_grip_error_px", 99.0)) >= 0.5 or (hr.y <= tr.y if tid == "spear" else hr.y >= tr.y) \
 			or absf((hr.x - px0) + (hl.x - px0)) >= 0.05 or absf(hr.y - hl.y) >= 0.05:
 			sling_all_ok = false
 			printerr("  back sling failed for %s tilt=%.2f" % [tid, tilt_r])
-	_check(sling_all_ok, "5 类武器左右朝向实机均为 35°~45° 斜背（柄上刃斜下、误差 <0.5px、镜像对称 <0.05px）")
+	_check(sling_all_ok, "5 类武器左右朝向实机均为 35°~45° 斜背（枪尖朝上，剑锤朝下、误差 <0.5px、镜像对称 <0.05px）")
 
 	# 平 A 结束 0.15~0.20s 收背，+0.25s 必已回背
 	_equip_weapon("wpn_ch1_nameless_sword")

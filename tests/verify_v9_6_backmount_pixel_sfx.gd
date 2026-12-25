@@ -1,9 +1,9 @@
 extends SceneTree
 ## 《墨劫》V9.6 / T-037 双挂点背负收刀 + 全武器统一像素化 + 锤斧剑声清除 + 大剑开刃朝向验收
 ## 硬断言覆盖：
-## 1. BackSocket/HandSocket 双挂点状态机：脱战 >=1.5s 自动背负（z 在角色后）、攻击/弹反瞬间切手、连招结束 1.5s 收回、
+## 1. BackSocket/HandSocket 双挂点状态机：脱战自动背负（z 在角色后）、攻击/弹反瞬间切手、连招结束立即收回、
 ##    待机/走/跑/跳/左右 flip 背挂锚点误差 <0.5px、暗器腰侧收挂不浮空、手/背互斥不双显；
-## 2. 18 把武器 pixel_sprite_path 全在 res://assets/sprites/weapons_pixel/*_pixel.png，由背包 icon_path 经 normalize_pixel_art.py 派生
+## 2. 26 把武器 pixel_sprite_path 全在 res://assets/sprites/weapons_pixel/*_pixel.png，与背包 icon_path 均由 gear_patterns.py 生成
 ##    （尺寸区间/硬边 alpha/统一 1px 深墨描边/≤28 色/冷灰水墨+标志色相保留/非换武器），两 Sprite 均 NEAREST + 1:1 整数缩放；
 ## 3. hammer/axe 3 段真实普攻（命中/落空/强制暴击）捕获 AudioManager 实际播放事件：绝无 sword/blade/slash/swing-light/hit-crit-metal/
 ##    hit_heavy_thud 额外层；仅各自 swing+hit 槽；axe 回退专属重型 whoosh；sword 正常仍播 sword 槽；零合成波；
@@ -405,7 +405,7 @@ func _test_1_dual_socket_state_machine() -> void:
 	await _physics(3)
 	player.call("debug_expire_hand_hold")
 
-	# 按下攻击瞬间切 HandSocket；出招全程 Hand 锁手 0 浮空；结束后 <1.5s 仍 Hand、>=1.5s 回 Back
+	# 按下攻击瞬间切 HandSocket；出招全程 Hand 锁手 0 浮空；结束后立即启动回背
 	player.set("controls_enabled", true)
 	player.set("combat_enabled", true)
 	player.call("clear_all_inputs")
@@ -538,7 +538,7 @@ func _test_1_dual_socket_state_machine() -> void:
 
 
 func _test_2_pixel_pipeline_and_sprites() -> void:
-	print("--- 2. 统一像素化管线：18 把 weapons_pixel/*_pixel.png（含 V9.7 精修细长铁枪）尺寸/硬边/描边/色板/源图标派生 + 双 Sprite NEAREST 1:1 ---")
+	print("--- 2. 统一像素化管线：26 把 weapons_pixel/*_pixel.png（含 V9.7 精修细长铁枪）尺寸/硬边/描边/色板/源图标派生 + 双 Sprite NEAREST 1:1 ---")
 	var items_txt: String = FileAccess.get_file_as_string("res://data/items.json")
 	var p_src: String = FileAccess.get_file_as_string("res://scenes/player/Player.gd")
 	var legacy_refs: bool = false
@@ -548,7 +548,7 @@ func _test_2_pixel_pipeline_and_sprites() -> void:
 	_check(not legacy_refs, "旧资产 assets/sprites/weapons/mount_*.png 已移除且 items.json / Player.gd 零引用")
 
 	var weapons: Array = _weapon_items()
-	_check(weapons.size() >= 18, "data/items.json 共 >=18 把武器（实测 %d）" % weapons.size())
+	_check(weapons.size() >= 26, "data/items.json 共 >=26 把武器（实测 %d）" % weapons.size())
 	var path_ok: bool = true
 	var size_ok: bool = true
 	var alpha_ok: bool = true
@@ -671,19 +671,19 @@ func _test_2_pixel_pipeline_and_sprites() -> void:
 		elif str(by_icon_md5[_file_md5(pixel_path)]) != icon_path:
 			identity_ok = false
 			_failures.append("%s 与其它图标共用同一 _pixel 文件（疑似换武器）" % wid)
-	_check(path_ok, "全部 18 把武器 pixel_sprite_path/mount_sprite_path 指向 weapons_pixel/<id>_pixel.png 且 pixel_source_icon == icon_path（图标源保留）")
-	_check(size_ok, "18 把 _pixel.png 1:1 世界像素尺寸均落区间：剑 34~42 / 枪 56~68（V9.7 枪杆 1~2px 细长铁枪）/ 大剑 48~56 / 锤 38~46 / 暗器 16~24 且长兵横置")
-	_check(alpha_ok, "18 把 _pixel.png 全部硬边 alpha（仅 0/255，无抗锯齿/半透明）")
+	_check(path_ok, "全部 26 把武器 pixel_sprite_path/mount_sprite_path 指向 weapons_pixel/<id>_pixel.png 且 pixel_source_icon == icon_path（图标源保留）")
+	_check(size_ok, "26 把 _pixel.png 1:1 世界像素尺寸均落区间：剑 34~42 / 枪 56~68（V9.7 枪杆 1~2px 细长铁枪）/ 大剑 48~56 / 锤 38~46 / 暗器 16~24 且长兵横置")
+	_check(alpha_ok, "26 把 _pixel.png 全部硬边 alpha（仅 0/255，无抗锯齿/半透明）")
 	if total_color_px <= 0 or float(neutral_px) / float(total_color_px) < 0.60 or max_sat_seen > 0.85 or max_val_seen > 0.85:
 		palette_ok = false
 		_failures.append("调色板越界：neutral=%d/%d maxS=%.2f maxV=%.2f" % [neutral_px, total_color_px, max_sat_seen, max_val_seen])
-	_check(outline_ok and palette_ok, "18 把 _pixel.png 统一 1px 深墨 #0d1014 外描边 + ≤28 色冷灰水墨量化（低饱和冷墨基色占比 %.0f%% / maxS=%.2f / maxV=%.2f）" % [
+	_check(outline_ok and palette_ok, "26 把 _pixel.png 统一 1px 深墨 #0d1014 外描边 + ≤28 色冷灰水墨量化（低饱和冷墨基色占比 %.0f%% / maxS=%.2f / maxV=%.2f）" % [
 		100.0 * float(neutral_px) / float(maxi(1, total_color_px)), max_sat_seen, max_val_seen])
-	_check(hue_ok, "18 把 _pixel.png 保留各自背包图标标志色相（朱砂/琥珀/竹青/霜蓝等，色相差 < 0.16）")
-	_check(pivot_ok, "18 把 pixel_grip_pivot_px 均落在 _pixel.png 实心像素（握柄近端）")
+	_check(hue_ok, "26 把 _pixel.png 保留各自背包图标标志色相（朱砂/琥珀/竹青/霜蓝等，色相差 ≤ 0.10）")
+	_check(pivot_ok, "26 把 pixel_grip_pivot_px 均落在 _pixel.png 实心像素（握柄近端）")
 	_check(identity_ok, "图标→_pixel 派生关系一一对应（同源图标共享同像素图、不同图标不共用，绝不换成另一把武器）")
 
-	# 确定性同源渲染 + 清单校验（normalize --check 57 项 ALL PASS，含 18 把 _pixel）
+	# 确定性同源渲染 + 清单校验（normalize --check 109 项 ALL PASS，含 26 把 _pixel）
 	var tool_abs: String = ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py")
 	var out: Array = []
 	var rc: int = OS.execute("python", [tool_abs, "--check"], out, true)
@@ -696,9 +696,9 @@ func _test_2_pixel_pipeline_and_sprites() -> void:
 			all_lines = false
 			_failures.append("normalize --check 清单缺少 %s" % needle)
 	_check(rc == 0 and norm_txt.contains("SUMMARY: 109 items, ALL PASS") and all_lines,
-		"normalize_pixel_art.py --check 57 项 ALL PASS 且清单含全部 18 把 weapons_pixel/*_pixel.png（由背包 icon 确定性同源渲染校验）")
+		"normalize_pixel_art.py --check 109 项 ALL PASS 且清单含全部 26 把 weapons_pixel/*_pixel.png（同源像素图确定性渲染校验）")
 
-	# 运行时 18 把武器双 Sprite NEAREST + 1:1 整数缩放 + 源路径即时刷新
+	# 运行时 26 把武器双 Sprite NEAREST + 1:1 整数缩放 + 源路径即时刷新
 	await _open_room("camp_temple")
 	var hand_sprite: Sprite2D = player.get_node_or_null("PaperDoll/WeaponHandLayer/HandSocket/WeaponSprite") as Sprite2D
 	var back_sprite: Sprite2D = player.get_node_or_null("PaperDoll/BackEquipLayer/BackSocket/BackWeaponSprite") as Sprite2D
@@ -722,7 +722,7 @@ func _test_2_pixel_pipeline_and_sprites() -> void:
 				wid3, (hand_sprite.texture.resource_path if hand_sprite.texture != null else "null"),
 				(back_sprite.texture.resource_path if back_sprite.texture != null else "null"),
 				str(hand_sprite.scale), str(back_sprite.scale), float(st.get("grip_error_px", 99.0)), float(st.get("back_grip_error_px", 99.0))])
-	_check(runtime_ok, "运行时逐把切换全部 18 把武器：WeaponSprite/BackWeaponSprite 均加载 _pixel.png、TEXTURE_FILTER_NEAREST、scale=1:1 整数、手/背握点误差 < 0.5px")
+	_check(runtime_ok, "运行时逐把切换全部 26 把武器：WeaponSprite/BackWeaponSprite 均加载 _pixel.png、TEXTURE_FILTER_NEAREST、scale=1:1 整数、手/背握点误差 < 0.5px")
 	await _close_room()
 
 
@@ -1080,7 +1080,7 @@ func _test_4_orientation_geometry() -> void:
 	_check(geo_ok, "全部武器 35°~45° 斜背：柄端在上露前肩、尖端/锤头/枪尖斜向后下方")
 	_check(hand_geo_ok, "全部武器左右手持待机：握点在手掌、刃口/锤面/枪尖朝前外、尖端远端超前、Back 隐藏零双显")
 	_check(protrude_ok, "长剑/大剑斜背柄端自然露出前肩上方 4~14px 且位于前肩外上侧")
-	_check(mirror_ok, "18 把武器左右朝向翻转：刃口外法线 x 严格取反 y 同号、背挂柄端相对角色严格镜像、不镜像错刃")
+	_check(mirror_ok, "26 把武器左右朝向翻转：刃口外法线 x 严格取反 y 同号、背挂柄端相对角色严格镜像、不镜像错刃")
 
 	# 5 类代表武器左右挥砍帧：真实攻击 pose + 握点锁死 + 刃口/锤面/枪尖朝外
 	var swing_ok: bool = true
