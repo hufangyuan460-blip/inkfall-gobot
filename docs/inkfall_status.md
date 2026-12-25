@@ -1,14 +1,14 @@
-# 《墨劫》T-041 方案 A · 统一 480×270 像素美术 + 第一章全量扩展
-- 工作分支 `hufangyuan460-blip/T-041-main-art-ch1-content`（基于 `main @ f3a2d4d`）已 `--ff-only` 合入 `E:/项目/game/inkfall-godot` 本地 `main` 并推送 `origin/main`。
-- 美术红线 100% 回归 `main`：保持 480×270 逻辑视口、`integer` 整数缩放、`NEAREST`、原 56px 主角与 128×128 六层 PaperDoll、原营地/NPC/引魂灯/石碑/Boss 及 12px 像素中文 UI；零 `assets/sprites/hd2k/` 混搭。
-- 新增资产全部经 `tools/normalize_pixel_art.py` 规范压制为冷墨像素网格（3 张新子区背景、5 类机关道具、10 新怪 52-56px、4 隐藏精英 70-74px、5 把绝世朱砂武器、4 件朱砂纸娃娃、5 件新图标与四级宝箱/赤印钥），`--check` 101/101 ALL PASS。
-- 动作与稳定性：40° 斜背（`back_angle=50°`）紧贴 56px 主角后背、左右严格镜像、平 A 结束 `0.18s` 平滑回背；`SkillWheelOverlay` 真单调时钟；全仓唯一 `GameState.gd` 写 `Engine.time_scale` 与 `tree.paused`。
-- 第一章 14 图（全仓 18 图，零 `ch2_*`，序章焚门守卫门禁不可跳过）+ 5 类纯 JSON 机关（三声叩钟/悬墨灯笼/易碎暗墙/水闸绞盘/断桥撞晕石柱与墨蛟破韧）+ 8 对 `point_b_first` 石碑 + 480×270 右上 14 图暗墨小地图。
-- 6 套可玩循环接入原生 480×270 UI：铸匠「残页摹写」锁词条重洗（焦点不跳离开）+ 3→1 碎片合赤印钥；引魂灯「劫墨蚀度」0~Ⅲ 档与 HUD 徽章；断琴盲女双栏 6 微悬赏；渡口试炼 3 波竞技场；五墨灵盘阴阳双极共鸣 + 6 枚形态符文变体。
-- 内容与隔离：10 种机制新怪 + 4 名永久隐藏精英与底部血条；53 件第一章装备（5 模板全 5 档稀有度、零 `axe`、全带冰山 epitaph）；10 件 `cinnabar_vault_only` 绝世朱砂装 100% 仅由 T4 朱砂匣+赤印钥产出；15 条第一章残碑（零 Ch2/Ch3 泄露）。
-- 音频契约与待补：保留 28 槽真录音 SFX（`combat.execute` 仅用 `execute-ink-whoosh`，`hammer` 仅用 `hammer-whoosh` 零剑声，零 `AudioStreamGenerator`）；新子区独立环境 BGM 与 4 精英专属受击/咆哮音频暂复用既有水墨音效，后续可按槽位增补。
-- 验收全绿：Godot 4.8 `--headless --import` 与 `--quit` 均 EXIT 0 / 0 ERROR；`normalize_pixel_art.py --check` 101/101 ALL PASS；全套回归与扩展共 32 套 `verify_*.gd`（>4,000 断言）0 FAIL / 0 SCRIPT ERROR / 0 ENGINE ERROR。
-- 方案 A 实机截图（1440×810，已逐张目视自检）：`artifacts/screenshots/plan_a/` 下 `pa_camp_unified_pixel.png`、`pa_back_sling_sheath.png`、`pa_biomes_mechanics.png`、`pa_elites_mobs.png`、`pa_gameplay_ui.png`。
+# 《墨劫》inkfall 群 · 装备、行囊与小地图
+- 本地分支 `hufangyuan460-blip/inkfall-equipment-art` 基于本地 main 的 T-041 方案 A `513cf0b`，未合并、推送或开 PR。进入本工作区运行 `开始试玩_墨劫.bat`。
+- 保留第一章 14 图、全仓 18 图、五类机关、八对石碑、十种新怪、四名隐藏精英、六套玩法和 15 条残碑。10 件绝世朱砂装仍限朱砂匣与赤印钥。
+- 480×270、整数缩放、NEAREST、56px 标准身体。七层从背挂、披风、底身、靴履、甲袍、头饰到手持，逐姿势定位。
+- 71 条物品中有 53 件装备。26 把武器、17 件服装和 10 件饰品独立绘制，同类剪影最大 IoU 0.8388。饰品沿用六槽展示。
+- 行囊网格和左槽共用图标，五处主槽保留全名。预览与实机共享装备帧、材质和挂点。用 `python tools/build_equipment.py` 复核同源。
+- 相对竖直方向，剑 43°、枪 45°、锤 38°、大剑 45°、腰镖 41°。左右镜像，随呼吸起伏，平 A 结束立即启动 0.18 秒回背。
+- 小地图按已探索范围居中，标题由 12px 调至 9px。15/15、六位数、静音 M 与葫芦 H 分开排版，切换手柄时更新提示。
+- 证据在 `artifacts/screenshots/equipment/` 下，含 before、raw、01_hud.png、02_inventory.png、03_mounts.png、04_outfits.png、atlas.png 和 coverage.csv。
+- Godot 4.8 隔离导入、空启、窗口截图均退出 0。像素检查 109/109。根目录 32 套和子目录 3 套全部退出 0，4,222 PASS、0 ERROR、0 FAIL。V9.8 主动触发超时警告 1 次，详见上述证据目录 verification.md。
+- 未收到图 1–5，按文字与本项目实机原图验收。手柄经输入系统模拟，未用实体手柄。新区域和精英仍复用既有环境音乐与音效。
 - V9.8 LoadingTransition 分帧开局契约保留，历史图 v9_8-loading.png、v9_8-newgame-ready.png。
 - V9.7 PaperDoll、palette_swap、weapons_pixel、greatsword、hammer-whoosh、execute-ink-whoosh 保留。
 - 历史图 v9_7-zoom-idle-back.png、v9_7-zoom-paperdoll-gear.png、v9_7-zoom-iron-spear.png、v9_7-zoom-hammer-bag.png。
