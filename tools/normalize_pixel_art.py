@@ -131,6 +131,107 @@ SINGLE_TARGETS = {
         "target": 56, "tol": 3, "luma_cap": 250, "desat": 0.05, "shadow": 0.10, "warm": True,
         "optional": True,
     },
+    # ---- T-041 方案 A：第一章 5 类新机关道具（1:1 480×270 逻辑像素硬标尺） ----
+    "props/mechanics/prop_bell_beam.png": {
+        "target": 16, "tol": 2, "luma_cap": 182, "desat": 0.34, "shadow": 0.40,
+    },
+    "props/mechanics/prop_bell_small.png": {
+        "target": 24, "tol": 2, "luma_cap": 188, "desat": 0.30, "shadow": 0.38,
+    },
+    "props/mechanics/prop_bell_mid.png": {
+        "target": 29, "tol": 2, "luma_cap": 188, "desat": 0.30, "shadow": 0.38,
+    },
+    "props/mechanics/prop_bell_large.png": {
+        "target": 34, "tol": 2, "luma_cap": 188, "desat": 0.30, "shadow": 0.38,
+    },
+    "props/mechanics/prop_hanging_lantern.png": {
+        "target": 24, "tol": 2, "luma_cap": 220, "desat": 0.14, "shadow": 0.22, "warm": True,
+    },
+    "props/mechanics/prop_cracked_wall.png": {
+        "target": 64, "tol": 2, "luma_cap": 186, "desat": 0.32, "shadow": 0.40,
+    },
+    "props/mechanics/prop_sluice_winch.png": {
+        "target": 34, "tol": 2, "luma_cap": 184, "desat": 0.34, "shadow": 0.40,
+    },
+    "props/mechanics/prop_bridge_pillar.png": {
+        "target": 64, "tol": 2, "luma_cap": 186, "desat": 0.32, "shadow": 0.40,
+    },
+    # ---- T-041 方案 A：10 种机制新怪（52~56px，对齐 main 普通小怪 55px 标尺） ----
+    "enemies_ch1/enemy_fire_puppet.png": {
+        "target": 54, "tol": 2, "luma_cap": 202, "desat": 0.26, "shadow": 0.36,
+    },
+    "enemies_ch1/enemy_chain_ferryman.png": {
+        "target": 55, "tol": 2, "luma_cap": 194, "desat": 0.30, "shadow": 0.38,
+    },
+    "enemies_ch1/enemy_kite_child.png": {
+        "target": 54, "tol": 2, "luma_cap": 196, "desat": 0.28, "shadow": 0.36,
+    },
+    "enemies_ch1/enemy_bamboo_spear_corpse.png": {
+        "target": 56, "tol": 2, "luma_cap": 194, "desat": 0.30, "shadow": 0.38,
+    },
+    "enemies_ch1/enemy_lantern_mimic.png": {
+        "target": 54, "tol": 2, "luma_cap": 198, "desat": 0.28, "shadow": 0.38,
+    },
+    "enemies_ch1/enemy_cinnabar_beetle.png": {
+        "target": 52, "tol": 2, "luma_cap": 198, "desat": 0.22, "shadow": 0.36,
+    },
+    "enemies_ch1/enemy_weeping_scroll.png": {
+        "target": 54, "tol": 2, "luma_cap": 196, "desat": 0.30, "shadow": 0.38,
+    },
+    "enemies_ch1/enemy_bronze_drummer.png": {
+        "target": 55, "tol": 2, "luma_cap": 196, "desat": 0.28, "shadow": 0.38,
+    },
+    "enemies_ch1/enemy_drowned_oarsman.png": {
+        "target": 56, "tol": 2, "luma_cap": 192, "desat": 0.32, "shadow": 0.40,
+    },
+    "enemies_ch1/enemy_forbidden_page_wraith.png": {
+        "target": 55, "tol": 2, "luma_cap": 196, "desat": 0.28, "shadow": 0.38,
+    },
+    # ---- T-041 方案 A：4 名隐藏精英（68~74px，对齐 main 重甲精英 68px 标尺） ----
+    "enemies_ch1/elite_faceless_bellringer.png": {
+        "target": 72, "tol": 2, "luma_cap": 194, "desat": 0.28, "shadow": 0.38,
+    },
+    "enemies_ch1/elite_well_warden.png": {
+        "target": 72, "tol": 2, "luma_cap": 192, "desat": 0.30, "shadow": 0.40,
+    },
+    "enemies_ch1/elite_marsh_helmsman.png": {
+        "target": 70, "tol": 2, "luma_cap": 194, "desat": 0.28, "shadow": 0.38,
+    },
+    "enemies_ch1/elite_stele_deacon_ex.png": {
+        "target": 74, "tol": 2, "luma_cap": 194, "desat": 0.28, "shadow": 0.38,
+    },
+    # ---- T-041 方案 A：5 件新绝世朱砂防具/饰品图标（32px 硬边像素） ----
+    "ui/icons/gear/icon_cinnabar_cloud_cloak.png": {
+        "target": 32, "tol": 2, "luma_cap": 208, "desat": 0.18, "shadow": 0.28,
+    },
+    "ui/icons/gear/icon_cinnabar_dragon_jade.png": {
+        "target": 32, "tol": 2, "luma_cap": 212, "desat": 0.16, "shadow": 0.26,
+    },
+    "ui/icons/gear/icon_cinnabar_iron_greaves.png": {
+        "target": 32, "tol": 2, "luma_cap": 204, "desat": 0.22, "shadow": 0.30,
+    },
+    "ui/icons/gear/icon_cinnabar_jade_crown.png": {
+        "target": 32, "tol": 2, "luma_cap": 212, "desat": 0.16, "shadow": 0.26,
+    },
+    "ui/icons/gear/icon_cinnabar_wraps.png": {
+        "target": 32, "tol": 2, "luma_cap": 212, "desat": 0.16, "shadow": 0.26,
+    },
+    # ---- T-041 方案 A：四级宝箱（24~28px 世界与图标同源）+ 赤印钥 ----
+    "props/chests/chest_wood.png": {
+        "target": 24, "tol": 2, "luma_cap": 192, "desat": 0.26, "shadow": 0.34,
+    },
+    "props/chests/chest_cyan.png": {
+        "target": 24, "tol": 2, "luma_cap": 198, "desat": 0.22, "shadow": 0.32,
+    },
+    "props/chests/chest_amber.png": {
+        "target": 25, "tol": 2, "luma_cap": 210, "desat": 0.16, "shadow": 0.26,
+    },
+    "props/chests/chest_vermilion.png": {
+        "target": 28, "tol": 2, "luma_cap": 216, "desat": 0.12, "shadow": 0.22,
+    },
+    "ui/icons/key_cinnabar_seal_pixel.png": {
+        "target": 24, "tol": 2, "luma_cap": 216, "desat": 0.12, "shadow": 0.22,
+    },
 }
 
 # ---- V9.6 手持/背负武器统一像素化管线 ----
@@ -159,6 +260,23 @@ WEAPON_PIXEL_SPECS = [
     ("wpn_v9_crimson_dart", "ui/icons/gear/icon_dart_crimson.png", 20, 1, 0),
     ("wpn_v9_crimson_sword", "ui/icons/gear/weapon_sheet_r1_c2.png", 38, 1, 0),
     ("wpn_v9_crimson_spear", "ui/icons/gear/weapon_sheet_r1_c4.png", 62, 1, 0, 205.0),
+]
+
+# ---- T-041 方案 A：3 张新子区 480×270 统一像素背景 + 5 把绝世朱砂武器像素化规范 ----
+BG_DIR = ROOT / "assets" / "bg"
+BG_PIXEL_TARGETS = [
+    ("bg_broken_bell_corridor.png", {"luma_cap": 176.0, "desat": 0.28, "shadow": 0.34}),
+    ("bg_dry_well_cavern.png", {"luma_cap": 168.0, "desat": 0.30, "shadow": 0.38}),
+    ("bg_sunken_reed_marsh.png", {"luma_cap": 174.0, "desat": 0.26, "shadow": 0.34}),
+]
+
+CINNABAR_WEAPON_PIXEL_SPECS = [
+    # (out_stem, source rel to assets/sprite_sources, target long-axis px, tol, src_grip_pivot, light_cap)
+    ("cinnabar_sword", "weapons_cinnabar/weapon_cinnabar_sword.png", 38, 1, [16, 12], 188.0),
+    ("cinnabar_spear", "weapons_cinnabar/weapon_cinnabar_spear.png", 62, 1, [70, 11], 205.0),
+    ("cinnabar_greatsword", "weapons_cinnabar/weapon_cinnabar_greatsword.png", 52, 1, [24, 26], 188.0),
+    ("cinnabar_hammer", "weapons_cinnabar/weapon_cinnabar_hammer.png", 44, 1, [37, 27], 188.0),
+    ("cinnabar_dart", "weapons_cinnabar/weapon_cinnabar_dart.png", 20, 1, [10, 15], 188.0),
 ]
 
 # 墨蛟 4 帧横向 sheet：只读源（原 sheet 的只读副本）→ 输出新的运行期像素 sheet
@@ -880,6 +998,95 @@ def process_mojia(write: bool) -> dict:
     }
 
 
+def process_bg_pixel(filename: str, cfg: dict, write: bool) -> dict:
+    """将 3 张新子区背景压至 480×270 统一像素网格与 ≤28 色冷墨色板（无模糊/无拼贴）。"""
+    rel = f"bg/{filename}"
+    src_path = SOURCES / "bg" / filename
+    runtime = BG_DIR / filename
+    reasons = []
+    if write:
+        if not src_path.exists():
+            return {"path": rel, "size": "-", "actual": "missing_source", "target": "480x270", "tol": 0, "ok": False, "colors": 0, "reason": "missing_source"}
+        im = Image.open(src_path).convert("RGB")
+        # 先 BOX 像素平均缩至 480×270（清晰边缘且无高频杂点），再中位切分 ≤28 色冷墨量化
+        scaled = im.resize((480, 270), Image.Resampling.BOX).convert("RGBA")
+        final_rgba = quantize_and_tint(
+            scaled,
+            PALETTE_COLORS,
+            float(cfg.get("luma_cap", 174.0)),
+            float(cfg.get("desat", 0.28)),
+            float(cfg.get("shadow", 0.36)),
+            False,
+        )
+        runtime.parent.mkdir(parents=True, exist_ok=True)
+        final_rgba.convert("RGB").save(runtime, format="PNG", optimize=False)
+    if not runtime.exists():
+        return {"path": rel, "size": "-", "actual": "missing", "target": "480x270", "tol": 0, "ok": False, "colors": 0, "reason": "missing_runtime"}
+    im = Image.open(runtime).convert("RGB")
+    cols = im.getcolors(maxcolors=65536) or []
+    color_count = len(cols)
+    ok = (im.size == (480, 270)) and (color_count <= PALETTE_COLORS)
+    if im.size != (480, 270):
+        reasons.append(f"size:{im.size}")
+    if color_count > PALETTE_COLORS:
+        reasons.append(f"colors>{PALETTE_COLORS}:{color_count}")
+    return {"path": rel, "size": im.size, "actual": f"{im.width}x{im.height}", "target": "480x270", "tol": 0, "ok": ok, "colors": color_count, "reason": ",".join(reasons)}
+
+
+def process_cinnabar_weapon_pixel(stem: str, source_rel: str, target: int, tol: int, grip_src: list, light_cap: float, write: bool) -> dict:
+    """将 5 把绝世朱砂武器压至与 main 原武器完全一致的 480×270 像素长度、1px 深墨描边、≤28 色与实心 grip_pivot_px。"""
+    rel = f"weapons_pixel/{stem}_pixel.png"
+    runtime = SPRITES / rel
+    src_path = SOURCES / source_rel
+    reasons = []
+    rendered = None
+    pivot_expected = None
+    if not src_path.exists():
+        reasons.append(f"missing_source:{source_rel}")
+    else:
+        try:
+            rendered = _weapon_render(src_path, target, 0, light_cap)
+            pivot_expected = _weapon_map_grip_pivot(src_path, grip_src, 0, rendered)
+        except Exception as exc:
+            reasons.append(f"render_error:{exc}")
+    if write and rendered is not None:
+        runtime.parent.mkdir(parents=True, exist_ok=True)
+        rendered.save(runtime, format="PNG", optimize=False)
+    if not runtime.exists():
+        return {"path": rel, "size": "-", "actual": "missing", "target": target, "tol": tol, "ok": False, "colors": 0, "reason": ",".join(reasons) or "missing_runtime", "pivot": pivot_expected}
+    im = Image.open(runtime).convert("RGBA")
+    bb = im.getchannel("A").getbbox()
+    actual = max(im.size) if bb is not None else 0
+    px = im.load()
+    opaque_colors = set()
+    alpha_ok = True
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a not in (0, 255):
+                alpha_ok = False
+            if a == 255:
+                opaque_colors.add((r, g, b))
+    color_count = len(opaque_colors)
+    ok = abs(int(actual) - int(target)) <= int(tol)
+    if color_count > PALETTE_COLORS:
+        ok = False
+        reasons.append(f"colors>{PALETTE_COLORS}:{color_count}")
+    if not alpha_ok:
+        ok = False
+        reasons.append("non_hard_alpha")
+    if not _weapon_outline_ok(im, WEAPON_PIXEL_OUTLINE):
+        ok = False
+        reasons.append("outline_invalid")
+    if rendered is not None and (rendered.size != im.size or rendered.mode != im.mode or rendered.tobytes() != im.tobytes()):
+        ok = False
+        reasons.append("not_derived_from_source")
+    if pivot_expected is None or not (0 <= pivot_expected[0] < im.width and 0 <= pivot_expected[1] < im.height and px[pivot_expected[0], pivot_expected[1]][3] == 255):
+        ok = False
+        reasons.append("pivot_not_opaque")
+    return {"path": rel, "size": im.size, "actual": actual, "target": target, "tol": tol, "ok": ok, "colors": color_count, "reason": ",".join(reasons), "pivot": pivot_expected}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Normalize Inkfall character/enemy/prop pixel art")
     ap.add_argument("--check", action="store_true", help="only verify runtime PNG heights/colors, do not write")
@@ -890,10 +1097,15 @@ def main() -> int:
     for rel, cfg in SINGLE_TARGETS.items():
         results.append(process_single(rel, cfg, write))
     results.append(process_mojia(write))
+    for bg_name, bg_cfg in BG_PIXEL_TARGETS:
+        results.append(process_bg_pixel(bg_name, bg_cfg, write))
     for spec in WEAPON_PIXEL_SPECS:
         wid, source_rel, target, tol, rotate_cw = spec[:5]
         light_cap = float(spec[5]) if len(spec) > 5 else 172.0
         results.append(process_weapon_pixel(wid, source_rel, target, tol, rotate_cw, write, light_cap))
+    for cspec in CINNABAR_WEAPON_PIXEL_SPECS:
+        stem, csrc, ctgt, ctol, cgrip, clcap = cspec
+        results.append(process_cinnabar_weapon_pixel(stem, csrc, ctgt, ctol, cgrip, clcap, write))
     # V9.7 纸娃娃同网格分层资源（由 tools/gen_paperdoll_assets.py 从主角母版确定性派生）
     try:
         sys.path.insert(0, str(ROOT / "tools"))
