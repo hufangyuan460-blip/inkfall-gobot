@@ -695,7 +695,7 @@ func _test_2_pixel_pipeline_and_sprites() -> void:
 		if needle.is_empty() or not norm_txt.contains(needle):
 			all_lines = false
 			_failures.append("normalize --check 清单缺少 %s" % needle)
-	_check(rc == 0 and norm_txt.contains("SUMMARY: 101 items, ALL PASS") and all_lines,
+	_check(rc == 0 and norm_txt.contains("SUMMARY: 109 items, ALL PASS") and all_lines,
 		"normalize_pixel_art.py --check 57 项 ALL PASS 且清单含全部 18 把 weapons_pixel/*_pixel.png（由背包 icon 确定性同源渲染校验）")
 
 	# 运行时 18 把武器双 Sprite NEAREST + 1:1 整数缩放 + 源路径即时刷新
@@ -1027,20 +1027,21 @@ func _test_4_orientation_geometry() -> void:
 				or str(stb.get("layer", "")) != "BackEquipLayer":
 				back_geo_ok = false
 				_failures.append("%s dir=%d 背挂状态/误差异常 err=%.3f layer=%s" % [wid, dir, float(stb.get("back_grip_error_px", 99.0)), str(stb.get("layer", ""))])
-			# 35°~45° 斜背：柄端在上（y 更小）露后肩、尖端/锤头在下；斜背纵横比合理
-			if not (hilt_from_socket.y < -0.5 and tip_from_socket.y > 1.0):
+			# 35°~45° 斜背：柄端在上（y 更小）露前肩、尖端/锤头在下；斜背纵横比合理
+			var sign_y: float = -1.0 if tid_w == "spear" else 1.0
+			if not (hilt_from_socket.y * sign_y < -0.5 and tip_from_socket.y * sign_y > 1.0 and tip_from_socket.x * dir * sign_y < 0.0):
 				geo_ok = false
 				_failures.append("%s dir=%d 背挂斜背方向异常 hilt=%s tip=%s" % [wid, dir, str(hilt_from_socket), str(tip_from_socket)])
 			if absf(tip_from_socket.x) > absf(tip_from_socket.y) * 1.15:
 				geo_ok = false
 				_failures.append("%s dir=%d 背挂倾角过大 tip=%s" % [wid, dir, str(tip_from_socket)])
-			if wid in ["wpn_ch1_nameless_sword", "wpn_ch1_xuanmo_greatsword", "wpn_ch1_bridge_remnant", "wpn_v9_iron_greatsword"]:
+			if tid_w in ["sword", "greatsword", "hammer"]:
 				var shoulder_w: Vector2 = (player as Node2D).to_global(Vector2(-3.0 * float(dir), -43.5))
 				var body_cx_w: float = float((player as Node2D).global_position.x) + 4.9 * float(dir)
 				var vert_up: float = shoulder_w.y - back_hilt.y
-				if vert_up < 4.0 or vert_up > 14.0 or (back_hilt.x - body_cx_w) * float(dir) >= 0.0:
+				if vert_up < 4.0 or vert_up > 14.0 or (back_hilt.x - body_cx_w) * float(dir) <= 0.0:
 					protrude_ok = false
-					_failures.append("%s dir=%d 柄端露后肩异常：vert=%.2fpx hilt=%s shoulder=%s" % [wid, dir, vert_up, str(back_hilt), str(shoulder_w)])
+					_failures.append("%s dir=%d 柄端露前肩异常：vert=%.2fpx hilt=%s shoulder=%s" % [wid, dir, vert_up, str(back_hilt), str(shoulder_w)])
 			# 手持待机几何：握点在手掌、刃口/锤面/枪尖朝外、尖端超前
 			player.call("debug_hold_weapon_in_hand_ms", 5000)
 			player.call("_update_weapon_mount_passive")
@@ -1076,9 +1077,9 @@ func _test_4_orientation_geometry() -> void:
 			_failures.append("%s 左右朝向镜像错刃/错位：edge(+)=%s edge(-)=%s" % [wid, str(er_p), str(er_n)])
 	_check(tilt_ok and min_tilt >= 35.0 and max_tilt <= 45.0, "全部武器背挂相对垂直轴夹角严格 35°~45° 斜背（实测 %.2f°~%.2f°）" % [min_tilt, max_tilt])
 	_check(back_geo_ok, "全部武器左右背挂（暗器腰侧收挂除外）：BackEquipLayer 后层、握点/锚点误差 < 0.5px、手/背互斥")
-	_check(geo_ok, "全部武器 35°~45° 斜背：柄端在上露后肩、尖端/锤头/枪尖斜向后下方")
+	_check(geo_ok, "全部武器 35°~45° 斜背：柄端在上露前肩、尖端/锤头/枪尖斜向后下方")
 	_check(hand_geo_ok, "全部武器左右手持待机：握点在手掌、刃口/锤面/枪尖朝前外、尖端远端超前、Back 隐藏零双显")
-	_check(protrude_ok, "长剑/大剑斜背柄端自然露出后肩上方 4~14px 且位于后肩外上侧")
+	_check(protrude_ok, "长剑/大剑斜背柄端自然露出前肩上方 4~14px 且位于前肩外上侧")
 	_check(mirror_ok, "18 把武器左右朝向翻转：刃口外法线 x 严格取反 y 同号、背挂柄端相对角色严格镜像、不镜像错刃")
 
 	# 5 类代表武器左右挥砍帧：真实攻击 pose + 握点锁死 + 刃口/锤面/枪尖朝外

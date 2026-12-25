@@ -256,7 +256,7 @@ func _test_1_static_and_visual() -> void:
 	var out_norm: Array = []
 	var rc_norm: int = OS.execute("python", [ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py"), "--check"], out_norm, true)
 	var nt: String = str(out_norm[0]) if not out_norm.is_empty() else ""
-	_check(rc_norm == 0 and nt.contains("SUMMARY: 101 items, ALL PASS"),
+	_check(rc_norm == 0 and nt.contains("SUMMARY: 109 items, ALL PASS"),
 		"normalize_pixel_art.py --check 57 项 ALL PASS（未新增未规范化图片）")
 
 

@@ -57,7 +57,7 @@ const HITSTOP_HEAVY_MAX: int = 70
 @onready var boots_layer: AnimatedSprite2D = $PaperDoll/BootsLayer
 @onready var armor_layer: AnimatedSprite2D = $PaperDoll/ArmorLayer
 @onready var head_acc_layer: AnimatedSprite2D = $PaperDoll/HeadAccLayer
-@onready var cloak_sprite: AnimatedSprite2D = $PaperDoll/BackEquipLayer/CloakSprite
+@onready var cloak_sprite: AnimatedSprite2D = $PaperDoll/CapeLayer
 @onready var weapon_hand_layer: Node2D = $PaperDoll/WeaponHandLayer
 @onready var attack_hitbox: Area2D = $AttackHitbox
 @onready var attack_shape: CollisionShape2D = $AttackHitbox/CollisionShape2D
@@ -2988,14 +2988,14 @@ func _build_weapon_mount_fx() -> void:
 	weapon_sprite.centered = false
 	weapon_sprite.region_enabled = false
 	if back_socket != null:
-		back_socket.z_index = -1
+		back_socket.z_index = 2
 		back_socket.position = Vector2.ZERO
 	if back_weapon_sprite != null:
 		back_weapon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		back_weapon_sprite.centered = false
 		back_weapon_sprite.region_enabled = false
 		back_weapon_sprite.z_as_relative = true
-		back_weapon_sprite.z_index = -1
+		back_weapon_sprite.z_index = 0
 		back_weapon_sprite.visible = false
 	if hand_grip_overlay != null:
 		hand_grip_overlay.texture = _build_hand_grip_overlay_texture()
@@ -3054,7 +3054,7 @@ func _refresh_weapon_mount_sprite() -> void:
 				iid = str(def.get("id", ""))
 	else:
 		def = DataLoader.get_item(iid)
-	# V9.6 唯一来源：items.json pixel_sprite_path（由背包 icon_path 经 normalize_pixel_art.py 像素化派生）
+	# V9.6 唯一来源：items.json pixel_sprite_path（由 gear_patterns 与背包图标同源生成）
 	# 严格禁止直接复用未像素化的高清背包图标 / 旧 mount_*.png 作为手持或背负贴图。
 	var path: String = str(def.get("pixel_sprite_path", ""))
 	if path.is_empty():
@@ -3077,7 +3077,7 @@ func _refresh_weapon_mount_sprite() -> void:
 	_mount_sprite_size_px = tex_size
 	_mount_used_rect = Rect2(Vector2.ZERO, tex_size)
 	var gp_px: Vector2 = Vector2(tex_size.x * 0.25, tex_size.y * 0.50)
-	var gp_v: Variant = def.get("pixel_grip_pivot_px", null)
+	var gp_v: Variant = _mount_config.get("grip_pivot", def.get("pixel_grip_pivot_px"))
 	if typeof(gp_v) == TYPE_ARRAY and (gp_v as Array).size() >= 2:
 		gp_px = _vec2_from_variant(gp_v, gp_px)
 	_mount_grip_pivot_px = gp_px
@@ -3100,9 +3100,9 @@ func _refresh_weapon_mount_sprite() -> void:
 		back_weapon_sprite.position = Vector2.ZERO
 		back_weapon_sprite.offset = -gp_px
 		back_weapon_sprite.rotation = 0.0
-		back_weapon_sprite.scale = Vector2.ONE
-	_mount_back_angle_deg = float(_mount_config.get("back_angle", 135.0))
-	_mount_back_anchor_offset = _vec2_from_variant(_mount_config.get("back_anchor_offset", [0.0, 0.0]), Vector2.ZERO)
+		back_weapon_sprite.scale = Vector2.ONE * float(_mount_config.get("back_scale", 1.0))
+	_mount_back_angle_deg = float(_mount_config.get("back_angle_deg", 135.0))
+	_mount_back_anchor_offset = _vec2_from_variant(_mount_config.get("back_pivot", [0.0, 0.0]), Vector2.ZERO)
 	_mount_stow_mode = str(_mount_config.get("stow_mode", "back"))
 	_mount_edge_normal_local = _vec2_from_variant(_mount_config.get("edge_normal_local", [0.0, 1.0]), Vector2(0.0, 1.0))
 	if _mount_edge_normal_local.length() < 0.001:
@@ -3269,8 +3269,19 @@ func _basis_normal(node: Node2D, local_n: Vector2) -> Vector2:
 
 
 func get_current_back_socket_local() -> Vector2:
+	return _back_anchor(false)
+
+
+func idle_back_transform() -> Transform2D:
+	return Transform2D(deg_to_rad(_mount_back_angle_deg), _back_anchor(true))
+
+
+func _back_anchor(preview: bool) -> Vector2:
 	var anim_name: String = str(sprite.animation) if sprite != null else "idle"
 	var frame_idx: int = sprite.frame if sprite != null else 0
+	if preview:
+		anim_name = "idle"
+		frame_idx = 0
 	var px: float = 64.1
 	var py: float = 67.0
 	var arr_v: Variant = _skin_back_sockets.get(anim_name, _skin_back_sockets.get("idle", null))
@@ -3281,6 +3292,8 @@ func get_current_back_socket_local() -> Vector2:
 		px = pt.x
 		py = pt.y
 	var flip_sign: float = -1.0 if (sprite != null and sprite.flip_h) else 1.0
+	if preview:
+		return Vector2(px, py) - Vector2(_skin_frame_w, _skin_frame_h) * 0.5 + sprite.offset + _mount_back_anchor_offset
 	var raw_x: float = (px - float(_skin_frame_w) * 0.5) * flip_sign + _mount_back_anchor_offset.x * float(facing)
 	var raw_y: float = (py - float(_skin_frame_h) * 0.5) + (sprite.offset.y if sprite != null else -48.0) + _mount_back_anchor_offset.y
 	if sprite != null:
@@ -3495,15 +3508,17 @@ func _setup_paper_doll_rig() -> void:
 	paper_doll_rig = PaperDollRig.new()
 	paper_doll_rig.setup(sprite, layers, _skin_def)
 	# 层序：BackEquip(-2) < Base(0) < Boots(1) < Armor(2) < Head(3) < WeaponHand(4)
-	back_equip_layer.z_index = -2
+	back_equip_layer.z_index = -3
 	sprite.z_index = 0
 	boots_layer.z_index = 1
 	armor_layer.z_index = 2
 	head_acc_layer.z_index = 3
 	weapon_hand_layer.z_index = 4
 	weapon_hand_layer.z_as_relative = true
-	cloak_sprite.z_index = 0
-	back_socket.z_index = 1
+	cloak_sprite.z_index = -2
+	# The sling passes over the cloth but stays behind the body.
+	back_weapon_sprite.z_index = 0
+	back_socket.z_index = 2
 
 
 func refresh_paperdoll_layers() -> void:
@@ -3548,7 +3563,7 @@ func get_paper_doll_state() -> Dictionary:
 		"ArmorLayer": armor_layer,
 		"HeadAccLayer": head_acc_layer,
 		"WeaponHandLayer": weapon_hand_layer,
-		"CloakSprite": cloak_sprite,
+		"CapeLayer": cloak_sprite,
 	}
 	var structure: Dictionary = {}
 	for nm in nodes.keys():

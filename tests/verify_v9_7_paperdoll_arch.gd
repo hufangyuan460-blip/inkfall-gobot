@@ -267,7 +267,7 @@ func _test_1_paperdoll() -> void:
 	_check(z_back < z_base and z_base < z_boots and z_boots < z_armor and z_armor < z_head and z_head < z_hand,
 		"层序严格：BackEquip(%d) < Base(%d) < Boots(%d) < Armor(%d) < Head(%d) < WeaponHand(%d)" % [z_back, z_base, z_boots, z_armor, z_head, z_hand])
 	var nearest_ok: bool = true
-	for ln in ["BaseBodyLayer", "BootsLayer", "ArmorLayer", "HeadAccLayer", "CloakSprite"]:
+	for ln in ["BaseBodyLayer", "BootsLayer", "ArmorLayer", "HeadAccLayer", "CapeLayer"]:
 		var ld: Dictionary = struct.get(ln, {}) as Dictionary
 		if ld.get("is_animated", false) and int(ld.get("texture_filter", -1)) != CanvasItem.TEXTURE_FILTER_NEAREST:
 			nearest_ok = false
@@ -288,8 +288,8 @@ func _test_1_paperdoll() -> void:
 	var base_off: Vector2 = base_spr.offset
 	var base_foot: float = float(pds.get("foot_baseline_y", 0.0))
 	var grid_ok: bool = true
-	for ln in ["ArmorLayer", "BootsLayer", "HeadAccLayer", "CloakSprite"]:
-		var node: AnimatedSprite2D = player.get_node("PaperDoll/" + ("BackEquipLayer/" if ln == "CloakSprite" else "") + ln) as AnimatedSprite2D
+	for ln in ["ArmorLayer", "BootsLayer", "HeadAccLayer", "CapeLayer"]:
+		var node: AnimatedSprite2D = player.get_node("PaperDoll/" + ln) as AnimatedSprite2D
 		if node == null or not node.visible or node.sprite_frames == null:
 			grid_ok = false
 			continue
@@ -609,14 +609,16 @@ func _test_2_templates_contract() -> void:
 			if col_has_bright:
 				head_bright_cols += 1
 			head_max_rows = maxi(head_max_rows, col_rows)
+		# The crescent and fork require transverse room around the 5px willow point.
+		var width_range: Array = {"wpn_ch1_patrol_spear":[4,5], "wpn_ch1_halberd":[11,13], "wpn_v9_crimson_spear":[8,13]}[sid]
 		var this_ok: bool = shaft_rows >= 3 and shaft_rows <= 4 and head_bright_cols >= 10 and head_bright_cols <= 13 \
-			and head_max_rows >= 4 and head_max_rows <= 5 and head_max_luma >= shaft_max_luma + 0.30 \
-			and accent_n >= 3 and float(sdef.get("pixel_grip_pivot_px", [0, 0])[1]) == 2
+			and head_max_rows >= width_range[0] and head_max_rows <= width_range[1] and head_max_luma >= shaft_max_luma + 0.30 \
+			and accent_n >= 3 and float(sdef.get("pixel_grip_pivot_px", [0, 0])[1]) == 7
 		if not this_ok:
 			spear_ok = false
 			_failures.append("铁枪像素复核失败 %s：shaft_rows=%d bright_cols=%d head_rows=%d head_luma=%.2f shaft_luma=%.2f accent=%d" % [sid, shaft_rows, head_bright_cols, head_max_rows, head_max_luma, shaft_max_luma, accent_n])
 		spear_accent_hues.append(fposmod(atan2(hue_y, hue_x) / TAU, 1.0))
-	_check(spear_ok, "3 把长枪 _pixel.png 精修复核：枪杆 ≤4 行（1px 实体直线+1px 描边）、枪头亮钢段 10~13px、轮廓宽 4~5px、冷钢亮脊 luma 明显高于枪杆、小枪缨色相保留")
+	_check(spear_ok, "3 把长枪 _pixel.png 精修复核：枪杆 ≤4 行（1px 实体直线+1px 描边）、枪头亮钢段 10~13px、柳叶 4~5px / 月牙 11~13px / 分叉 8~13px、冷钢亮脊 luma 明显高于枪杆、小枪缨色相保留")
 	var hue_distinct: bool = true
 	if spear_accent_hues.size() == 3:
 		for i in range(3):
@@ -857,7 +859,7 @@ func _test_3_stow_geometry() -> void:
 				_failures.append("%s dir=%d 背挂倾角/锚点异常 tilt=%.2f err=%.3f/%.3f" % [wid, dir, tilt, berr, aerr])
 			var hilt: Vector2 = sb.get("back_hilt_world", Vector2.ZERO) as Vector2
 			var tip: Vector2 = sb.get("back_tip_world", Vector2.ZERO) as Vector2
-			if not (hilt.y < tip.y) or int(sb.get("back_z", 99)) >= int(sb.get("char_z", -99)):
+			if not ((hilt.y > tip.y) if w_v.weapon_type == "spear" else (hilt.y < tip.y)) or int(sb.get("back_z", 99)) >= int(sb.get("char_z", -99)):
 				anchor_ok = false
 				_failures.append("%s dir=%d 背负方向/z 异常" % [wid, dir])
 			# 手持待机朝外（握柄像素对齐 + 刃口/锤面/枪尖朝前外）
@@ -1304,8 +1306,8 @@ func _test_6_deliverables() -> void:
 	var out_norm: Array = []
 	var rc_norm: int = OS.execute("python", [ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py"), "--check"], out_norm, true)
 	var nt: String = str(out_norm[0]) if not out_norm.is_empty() else ""
-	_check(rc_norm == 0 and nt.contains("SUMMARY: 101 items, ALL PASS"),
-		"normalize_pixel_art.py --check 101 项 ALL PASS（含 weapons_pixel / 纸娃娃同网格层 / 精修铁枪 / 第一章统一像素化）")
+	_check(rc_norm == 0 and nt.contains("SUMMARY: 109 items, ALL PASS"),
+		"normalize_pixel_art.py --check 109 项 ALL PASS（含 weapons_pixel / 纸娃娃同网格层 / 精修铁枪 / 第一章统一像素化）")
 	var rooms_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms.json")) as Dictionary
 	var rooms: Array = rooms_doc.get("rooms", []) as Array
 	var ch2_rooms: int = 0

@@ -1082,7 +1082,7 @@ func _audit_9_content_gameplay_and_2k_slices() -> void:
 
 # ==================== 10. 套件数量守卫与像素规范核验 ====================
 func _audit_10_suite_guard_and_pixel_norm() -> void:
-	print("--- [10/10] 32 套回归数量守卫与 101 项像素规范检查 ---")
+	print("--- [10/10] 32 套回归数量守卫与 109 项像素规范检查 ---")
 	var vcount: int = 0
 	var da: DirAccess = DirAccess.open("res://tests")
 	if da != null:
@@ -1098,8 +1098,8 @@ func _audit_10_suite_guard_and_pixel_norm() -> void:
 	var out_norm: Array = []
 	var rc_norm: int = OS.execute("python", [ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py"), "--check"], out_norm, true)
 	var nt: String = str(out_norm[0]) if not out_norm.is_empty() else ""
-	_check(rc_norm == 0 and nt.contains("SUMMARY: 101 items, ALL PASS"),
-		"tools/normalize_pixel_art.py --check 101 项 ALL PASS（rc=%d）" % rc_norm)
+	_check(rc_norm == 0 and nt.contains("SUMMARY: 109 items, ALL PASS"),
+		"tools/normalize_pixel_art.py --check 109 项 ALL PASS（rc=%d）" % rc_norm)
 
 
 func _run_all() -> void:

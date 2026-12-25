@@ -1,7 +1,7 @@
 extends RefCounted
 class_name PaperDollRig
 ## 《墨劫》V9.7 2D 像素纸娃娃分层驱动器（对标《神之天平》Paper-Doll Layering）。
-## - BaseBodyLayer 为主帧表驱动器；BackEquipLayer / BootsLayer / ArmorLayer / HeadAccLayer / CloakSprite
+## - BaseBodyLayer 为主帧表驱动器；BackEquipLayer / BootsLayer / ArmorLayer / HeadAccLayer / CapeLayer
 ##   共用与主角完全一致的单帧画布（128×128）、8 套动画、20 帧顺序、offset/脚底基准线；
 ## - 每帧由本 rig 统一 copy base 的 animation / frame / transform / flip，禁止各层自行播放导致错帧；
 ## - 穿/脱装备只替换对应层 Texture（重建该层同网格 SpriteFrames），不重载场景、不移动角色；

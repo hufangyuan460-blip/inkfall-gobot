@@ -22,26 +22,26 @@
       "dismantle_yield": {
         "ink_crystal": 2
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_iron_sword.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_ch1_nameless_sword.png",
       "weapon_type": "sword",
       "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_nameless_sword_pixel.png",
       "mount_used_rect": [
-        31,
-        28,
-        184,
-        190
+        0,
+        0,
+        42,
+        17
       ],
       "grip_pivot_px": [
-        73,
-        170
+        8,
+        21
       ],
-      "base_orient_deg": 45.0,
-      "native_length_px": 255.97,
+      "base_orient_deg": 0.0,
+      "native_length_px": 42.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_nameless_sword_pixel.png",
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_iron_sword.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_ch1_nameless_sword.png",
       "pixel_grip_pivot_px": [
         9,
-        5
+        8
       ],
       "visual_layer": "weapon",
       "palette_id": "common",
@@ -69,26 +69,26 @@
       "dismantle_yield": {
         "ink_crystal": 5
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_bamboo_blade.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_ch1_bamboo_blade.png",
       "weapon_type": "sword",
       "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_bamboo_blade_pixel.png",
       "mount_used_rect": [
-        29,
-        29,
-        179,
-        189
+        0,
+        0,
+        42,
+        17
       ],
       "grip_pivot_px": [
-        69,
-        177
+        10,
+        20
       ],
-      "base_orient_deg": 45.0,
-      "native_length_px": 251.02,
+      "base_orient_deg": 0.0,
+      "native_length_px": 42.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_bamboo_blade_pixel.png",
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_bamboo_blade.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_ch1_bamboo_blade.png",
       "pixel_grip_pivot_px": [
-        8,
-        4
+        9,
+        8
       ],
       "visual_layer": "weapon",
       "palette_id": "fine",
@@ -116,26 +116,26 @@
       "dismantle_yield": {
         "ink_crystal": 9
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_heavy_sword.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_ch1_xuanmo_greatsword.png",
       "weapon_type": "greatsword",
       "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_xuanmo_greatsword_pixel.png",
       "mount_used_rect": [
-        28,
-        29,
-        189,
-        189
+        0,
+        0,
+        54,
+        21
       ],
       "grip_pivot_px": [
-        77,
-        170
+        8,
+        22
       ],
-      "base_orient_deg": 45.0,
-      "native_length_px": 260.92,
+      "base_orient_deg": 0.0,
+      "native_length_px": 54.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_xuanmo_greatsword_pixel.png",
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_heavy_sword.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_ch1_xuanmo_greatsword.png",
       "pixel_grip_pivot_px": [
-        13,
-        7
+        11,
+        10
       ],
       "visual_layer": "weapon",
       "palette_id": "mystic",
@@ -164,26 +164,26 @@
       "dismantle_yield": {
         "ink_crystal": 15
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_bridge_remnant.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_ch1_bridge_remnant.png",
       "weapon_type": "greatsword",
       "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_bridge_remnant_pixel.png",
       "mount_used_rect": [
-        33,
-        27,
-        177,
-        191
+        0,
+        0,
+        54,
+        21
       ],
       "grip_pivot_px": [
-        74,
-        180
+        9,
+        19
       ],
-      "base_orient_deg": 45.0,
-      "native_length_px": 249.61,
+      "base_orient_deg": 0.0,
+      "native_length_px": 54.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_bridge_remnant_pixel.png",
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_bridge_remnant.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_ch1_bridge_remnant.png",
       "pixel_grip_pivot_px": [
-        12,
-        7
+        11,
+        10
       ],
       "visual_layer": "weapon",
       "palette_id": "unique",
@@ -211,7 +211,7 @@
       "dismantle_yield": {
         "ink_crystal": 2
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_grey_robe.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/arm_ch1_grey_shirt.png",
       "visual_layer": "armor",
       "palette_id": "common",
       "paperdoll_sheet": "res://assets/sprites/paperdoll/arm_ch1_grey_shirt.png"
@@ -239,7 +239,7 @@
       "dismantle_yield": {
         "ink_crystal": 9
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_straw_cloak.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/arm_ch1_stop_raincoat.png",
       "visual_layer": "armor",
       "palette_id": "mystic",
       "paperdoll_sheet": "res://assets/sprites/paperdoll/arm_ch1_stop_raincoat.png"
@@ -265,7 +265,7 @@
       "dismantle_yield": {
         "ink_crystal": 5
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_waist_tag.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/trk_ch1_blank_tag.png"
     },
     {
       "id": "trk_ch1_cangqing_jade_ring",
@@ -289,7 +289,7 @@
       "dismantle_yield": {
         "ink_crystal": 9
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_jade_ring.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/trk_ch1_cangqing_jade_ring.png"
     },
     {
       "id": "trk_ch1_lone_lamp_shard",
@@ -314,7 +314,7 @@
       "dismantle_yield": {
         "ink_crystal": 15
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_lone_lamp_shard.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/trk_ch1_lone_lamp_shard.png"
     },
     {
       "id": "wpn_ch1_patrol_spear",
@@ -338,26 +338,26 @@
       "dismantle_yield": {
         "ink_crystal": 6
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c3.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_ch1_patrol_spear.png",
       "weapon_type": "spear",
       "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_patrol_spear_pixel.png",
       "mount_used_rect": [
         0,
-        2,
-        319,
-        72
+        0,
+        68,
+        15
       ],
       "grip_pivot_px": [
-        26,
-        3
+        15,
+        16
       ],
       "base_orient_deg": 0.0,
-      "native_length_px": 319.0,
+      "native_length_px": 68.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_patrol_spear_pixel.png",
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c3.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_ch1_patrol_spear.png",
       "pixel_grip_pivot_px": [
-        14,
-        2
+        32,
+        7
       ],
       "visual_layer": "weapon",
       "palette_id": "rare",
@@ -385,26 +385,26 @@
       "dismantle_yield": {
         "ink_crystal": 10
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c1.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_ch1_halberd.png",
       "weapon_type": "spear",
       "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_halberd_pixel.png",
       "mount_used_rect": [
         0,
         0,
-        323,
-        128
+        68,
+        15
       ],
       "grip_pivot_px": [
-        26,
-        3
+        14,
+        17
       ],
       "base_orient_deg": 0.0,
-      "native_length_px": 323.0,
+      "native_length_px": 68.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_halberd_pixel.png",
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c1.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_ch1_halberd.png",
       "pixel_grip_pivot_px": [
-        14,
-        2
+        32,
+        7
       ],
       "visual_layer": "weapon",
       "palette_id": "mystic",
@@ -432,26 +432,26 @@
       "dismantle_yield": {
         "ink_crystal": 10
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c3.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_ch1_warhammer.png",
       "weapon_type": "hammer",
       "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_warhammer_pixel.png",
       "mount_used_rect": [
         0,
-        1,
-        292,
-        145
+        0,
+        46,
+        25
       ],
       "grip_pivot_px": [
-        76,
-        73
+        8,
+        24
       ],
       "base_orient_deg": 0.0,
-      "native_length_px": 292.0,
+      "native_length_px": 46.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_warhammer_pixel.png",
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c3.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_ch1_warhammer.png",
       "pixel_grip_pivot_px": [
-        11,
-        11
+        10,
+        12
       ],
       "visual_layer": "weapon",
       "palette_id": "mystic",
@@ -478,7 +478,7 @@
       "dismantle_yield": {
         "ink_crystal": 5
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_night_vest.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/arm_ch1_night_vest.png",
       "visual_layer": "armor",
       "palette_id": "rare",
       "paperdoll_sheet": "res://assets/sprites/paperdoll/arm_ch1_night_vest.png"
@@ -506,7 +506,7 @@
       "dismantle_yield": {
         "ink_crystal": 14
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_old_guard_armor.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/arm_ch1_old_guard_armor.png",
       "visual_layer": "armor",
       "palette_id": "unique",
       "paperdoll_sheet": "res://assets/sprites/paperdoll/arm_ch1_old_guard_armor.png"
@@ -533,7 +533,7 @@
       "dismantle_yield": {
         "ink_crystal": 9
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_ink_heavy_armor.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/arm_ch1_ink_heavy_armor.png",
       "visual_layer": "armor",
       "palette_id": "mystic",
       "paperdoll_sheet": "res://assets/sprites/paperdoll/arm_ch1_ink_heavy_armor.png"
@@ -559,7 +559,7 @@
       "dismantle_yield": {
         "ink_crystal": 4
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_jade_ring.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/trk_ch1_ink_jade_ring.png"
     },
     {
       "id": "trk_ch1_broken_stele_charm",
@@ -582,7 +582,7 @@
       "dismantle_yield": {
         "ink_crystal": 5
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_scroll.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/trk_ch1_broken_stele_charm.png"
     },
     {
       "id": "trk_ch1_bridge_bell",
@@ -606,7 +606,7 @@
       "dismantle_yield": {
         "ink_crystal": 7
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_bridge_bell.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/trk_ch1_bridge_bell.png"
     },
     {
       "id": "chest_wood",
@@ -823,25 +823,25 @@
       "dismantle_yield": {
         "ink_crystal": 3
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c1.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_v9_iron_greatsword.png",
       "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_iron_greatsword_pixel.png",
       "mount_used_rect": [
         0,
         0,
-        259,
-        68
+        54,
+        21
       ],
       "grip_pivot_px": [
-        44,
-        33
+        8,
+        21
       ],
       "base_orient_deg": 0.0,
-      "native_length_px": 259.0,
+      "native_length_px": 54.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_iron_greatsword_pixel.png",
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c1.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_v9_iron_greatsword.png",
       "pixel_grip_pivot_px": [
-        9,
-        7
+        11,
+        10
       ],
       "visual_layer": "weapon",
       "palette_id": "common",
@@ -873,21 +873,21 @@
       "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_mountain_hammer_pixel.png",
       "mount_used_rect": [
         0,
-        1,
-        292,
-        145
+        0,
+        46,
+        25
       ],
       "grip_pivot_px": [
-        76,
-        73
+        8,
+        23
       ],
       "base_orient_deg": 0.0,
-      "native_length_px": 292.0,
+      "native_length_px": 46.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_mountain_hammer_pixel.png",
       "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_hammer_mountain.png",
       "pixel_grip_pivot_px": [
-        12,
-        11
+        10,
+        12
       ],
       "visual_layer": "weapon",
       "palette_id": "common",
@@ -916,25 +916,25 @@
       "dismantle_yield": {
         "ink_crystal": 3
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c3.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_v9_iron_hammer.png",
       "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_iron_hammer_pixel.png",
       "mount_used_rect": [
         0,
-        1,
-        292,
-        145
+        0,
+        46,
+        25
       ],
       "grip_pivot_px": [
-        76,
-        73
+        7,
+        23
       ],
       "base_orient_deg": 0.0,
-      "native_length_px": 292.0,
+      "native_length_px": 46.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_iron_hammer_pixel.png",
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c3.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_v9_iron_hammer.png",
       "pixel_grip_pivot_px": [
-        11,
-        11
+        10,
+        12
       ],
       "visual_layer": "weapon",
       "palette_id": "common",
@@ -967,21 +967,21 @@
       "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_breaker_hammer_pixel.png",
       "mount_used_rect": [
         0,
-        1,
-        292,
-        145
+        0,
+        46,
+        25
       ],
       "grip_pivot_px": [
-        76,
-        73
+        8,
+        24
       ],
       "base_orient_deg": 0.0,
-      "native_length_px": 292.0,
+      "native_length_px": 46.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_breaker_hammer_pixel.png",
       "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_hammer_breaker.png",
       "pixel_grip_pivot_px": [
-        12,
-        11
+        10,
+        12
       ],
       "visual_layer": "weapon",
       "palette_id": "rare",
@@ -1014,21 +1014,21 @@
       "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_hammer_pixel.png",
       "mount_used_rect": [
         0,
-        1,
-        292,
-        145
+        0,
+        46,
+        25
       ],
       "grip_pivot_px": [
-        76,
-        73
+        7,
+        24
       ],
       "base_orient_deg": 0.0,
-      "native_length_px": 292.0,
+      "native_length_px": 46.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_hammer_pixel.png",
       "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_hammer_crimson.png",
       "pixel_grip_pivot_px": [
-        12,
-        11
+        10,
+        12
       ],
       "visual_layer": "weapon",
       "palette_id": "unique",
@@ -1057,24 +1057,24 @@
       "dismantle_yield": {
         "ink_crystal": 2
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c4.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_v9_bamboo_dart.png",
       "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_bamboo_dart_pixel.png",
       "mount_used_rect": [
         0,
         0,
-        160,
-        243
+        22,
+        21
       ],
       "grip_pivot_px": [
-        19,
-        121
+        9,
+        20
       ],
       "base_orient_deg": 0.0,
-      "native_length_px": 160.0,
+      "native_length_px": 22.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_bamboo_dart_pixel.png",
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c4.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_v9_bamboo_dart.png",
       "pixel_grip_pivot_px": [
-        2,
+        4,
         10
       ],
       "visual_layer": "weapon",
@@ -1104,24 +1104,24 @@
       "dismantle_yield": {
         "ink_crystal": 5
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_dart_ink.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_v9_ink_dart.png",
       "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_ink_dart_pixel.png",
       "mount_used_rect": [
         0,
         0,
-        160,
-        243
+        22,
+        21
       ],
       "grip_pivot_px": [
-        19,
-        121
+        9,
+        22
       ],
       "base_orient_deg": 0.0,
-      "native_length_px": 160.0,
+      "native_length_px": 22.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_ink_dart_pixel.png",
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_dart_ink.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_v9_ink_dart.png",
       "pixel_grip_pivot_px": [
-        2,
+        4,
         10
       ],
       "visual_layer": "weapon",
@@ -1151,24 +1151,24 @@
       "dismantle_yield": {
         "ink_crystal": 6
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_dart_frost.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_v9_frost_dart.png",
       "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_frost_dart_pixel.png",
       "mount_used_rect": [
         0,
         0,
-        160,
-        243
+        22,
+        21
       ],
       "grip_pivot_px": [
-        19,
-        121
+        8,
+        23
       ],
       "base_orient_deg": 0.0,
-      "native_length_px": 160.0,
+      "native_length_px": 22.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_frost_dart_pixel.png",
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_dart_frost.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_v9_frost_dart.png",
       "pixel_grip_pivot_px": [
-        2,
+        4,
         10
       ],
       "visual_layer": "weapon",
@@ -1199,24 +1199,24 @@
       "dismantle_yield": {
         "ink_crystal": 14
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_dart_crimson.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_v9_crimson_dart.png",
       "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_dart_pixel.png",
       "mount_used_rect": [
         0,
         0,
-        160,
-        243
+        22,
+        21
       ],
       "grip_pivot_px": [
-        19,
-        121
+        8,
+        21
       ],
       "base_orient_deg": 0.0,
-      "native_length_px": 160.0,
+      "native_length_px": 22.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_dart_pixel.png",
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_dart_crimson.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_v9_crimson_dart.png",
       "pixel_grip_pivot_px": [
-        2,
+        4,
         10
       ],
       "visual_layer": "weapon",
@@ -1247,25 +1247,25 @@
       "dismantle_yield": {
         "ink_crystal": 15
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c2.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_v9_crimson_sword.png",
       "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_sword_pixel.png",
       "mount_used_rect": [
         0,
         0,
-        292,
-        84
+        42,
+        17
       ],
       "grip_pivot_px": [
-        47,
-        50
+        9,
+        19
       ],
       "base_orient_deg": 0.0,
-      "native_length_px": 292.0,
+      "native_length_px": 42.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_sword_pixel.png",
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c2.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_v9_crimson_sword.png",
       "pixel_grip_pivot_px": [
-        7,
-        7
+        9,
+        8
       ],
       "visual_layer": "weapon",
       "palette_id": "unique",
@@ -1295,25 +1295,25 @@
       "dismantle_yield": {
         "ink_crystal": 15
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c4.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_v9_crimson_spear.png",
       "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_spear_pixel.png",
       "mount_used_rect": [
         0,
         0,
-        267,
-        135
+        68,
+        15
       ],
       "grip_pivot_px": [
-        26,
-        3
+        15,
+        16
       ],
       "base_orient_deg": 0.0,
-      "native_length_px": 267.0,
+      "native_length_px": 68.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_spear_pixel.png",
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c4.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_v9_crimson_spear.png",
       "pixel_grip_pivot_px": [
-        14,
-        2
+        32,
+        7
       ],
       "visual_layer": "weapon",
       "palette_id": "unique",
@@ -1341,7 +1341,7 @@
       "dismantle_yield": {
         "ink_crystal": 2
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_boot_cloth_wraps.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/boot_ch1_cloth_wraps.png",
       "visual_layer": "boots",
       "palette_id": "common",
       "paperdoll_sheet": "res://assets/sprites/paperdoll/boot_ch1_cloth_wraps.png"
@@ -1368,7 +1368,7 @@
       "dismantle_yield": {
         "ink_crystal": 6
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_boot_ink_treads.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/boot_ch1_ink_treads.png",
       "visual_layer": "boots",
       "palette_id": "rare",
       "paperdoll_sheet": "res://assets/sprites/paperdoll/boot_ch1_ink_treads.png"
@@ -1395,7 +1395,7 @@
       "dismantle_yield": {
         "ink_crystal": 9
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_boot_iron_greaves.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/boot_ch1_iron_greaves.png",
       "visual_layer": "boots",
       "palette_id": "mystic",
       "paperdoll_sheet": "res://assets/sprites/paperdoll/boot_ch1_iron_greaves.png"
@@ -1421,7 +1421,7 @@
       "dismantle_yield": {
         "ink_crystal": 2
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_head_cloth_band.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/head_ch1_cloth_band.png",
       "visual_layer": "head",
       "palette_id": "common",
       "paperdoll_sheet": "res://assets/sprites/paperdoll/head_ch1_cloth_band.png"
@@ -1447,7 +1447,7 @@
       "dismantle_yield": {
         "ink_crystal": 6
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_head_bamboo_hat.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/head_ch1_bamboo_hat.png",
       "visual_layer": "head",
       "palette_id": "rare",
       "paperdoll_sheet": "res://assets/sprites/paperdoll/head_ch1_bamboo_hat.png"
@@ -1473,7 +1473,7 @@
       "dismantle_yield": {
         "ink_crystal": 9
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_head_ink_crown.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/head_ch1_ink_crown.png",
       "visual_layer": "head",
       "palette_id": "mystic",
       "paperdoll_sheet": "res://assets/sprites/paperdoll/head_ch1_ink_crown.png"
@@ -1499,7 +1499,7 @@
       "dismantle_yield": {
         "ink_crystal": 2
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_cloak_tattered.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/clk_ch1_tattered_cloak.png",
       "visual_layer": "cloak",
       "palette_id": "common",
       "paperdoll_sheet": "res://assets/sprites/paperdoll/clk_ch1_tattered_cloak.png"
@@ -1526,7 +1526,7 @@
       "dismantle_yield": {
         "ink_crystal": 9
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_cloak_ink.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/clk_ch1_ink_cloak.png",
       "visual_layer": "cloak",
       "palette_id": "mystic",
       "paperdoll_sheet": "res://assets/sprites/paperdoll/clk_ch1_ink_cloak.png"
@@ -1569,21 +1569,29 @@
         "ink_crystal": 6,
         "ink_jade_shard": 1
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_bamboo_blade.png",
-      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_bamboo_blade_pixel.png",
-      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_bamboo_blade_pixel.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_ch1_frost_sword.png",
+      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_frost_sword_pixel.png",
+      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_frost_sword_pixel.png",
       "pixel_grip_pivot_px": [
-        8,
-        4
+        9,
+        8
       ],
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_bamboo_blade.png",
-      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_bamboo_blade_pixel.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_ch1_frost_sword.png",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_frost_sword_pixel.png",
       "visual_layer": "weapon",
       "grip_pivot_px": [
-        69,
-        177
+        8,
+        21
       ],
-      "palette_id": "rare"
+      "palette_id": "rare",
+      "mount_used_rect": [
+        0,
+        0,
+        42,
+        17
+      ],
+      "base_orient_deg": 0.0,
+      "native_length_px": 42.0
     },
     {
       "id": "wpn_ch1_xuanmo_sword",
@@ -1610,21 +1618,29 @@
         "ink_crystal": 9,
         "ink_jade_shard": 2
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_bamboo_blade.png",
-      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_bamboo_blade_pixel.png",
-      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_bamboo_blade_pixel.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_ch1_xuanmo_sword.png",
+      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_xuanmo_sword_pixel.png",
+      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_xuanmo_sword_pixel.png",
       "pixel_grip_pivot_px": [
-        8,
-        4
+        9,
+        8
       ],
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_bamboo_blade.png",
-      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_bamboo_blade_pixel.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_ch1_xuanmo_sword.png",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_xuanmo_sword_pixel.png",
       "visual_layer": "weapon",
       "grip_pivot_px": [
-        69,
-        177
+        9,
+        23
       ],
-      "palette_id": "mystic"
+      "palette_id": "mystic",
+      "mount_used_rect": [
+        0,
+        0,
+        42,
+        17
+      ],
+      "base_orient_deg": 0.0,
+      "native_length_px": 42.0
     },
     {
       "id": "wpn_ch1_reed_spear",
@@ -1649,21 +1665,29 @@
       "dismantle_yield": {
         "ink_crystal": 2
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c3.png",
-      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_patrol_spear_pixel.png",
-      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_patrol_spear_pixel.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_ch1_reed_spear.png",
+      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_reed_spear_pixel.png",
+      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_reed_spear_pixel.png",
       "pixel_grip_pivot_px": [
-        14,
-        2
+        32,
+        7
       ],
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c3.png",
-      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_patrol_spear_pixel.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_ch1_reed_spear.png",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_reed_spear_pixel.png",
       "visual_layer": "weapon",
       "grip_pivot_px": [
-        26,
-        3
+        15,
+        16
       ],
-      "palette_id": "common"
+      "palette_id": "common",
+      "mount_used_rect": [
+        0,
+        0,
+        68,
+        15
+      ],
+      "base_orient_deg": 0.0,
+      "native_length_px": 68.0
     },
     {
       "id": "wpn_ch1_ferry_spear",
@@ -1688,21 +1712,29 @@
       "dismantle_yield": {
         "ink_crystal": 4
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c3.png",
-      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_patrol_spear_pixel.png",
-      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_patrol_spear_pixel.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_ch1_ferry_spear.png",
+      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_ferry_spear_pixel.png",
+      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_ferry_spear_pixel.png",
       "pixel_grip_pivot_px": [
-        14,
-        2
+        32,
+        7
       ],
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/weapon_sheet_r1_c3.png",
-      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_patrol_spear_pixel.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_ch1_ferry_spear.png",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_ferry_spear_pixel.png",
       "visual_layer": "weapon",
       "grip_pivot_px": [
-        26,
-        3
+        15,
+        16
       ],
-      "palette_id": "fine"
+      "palette_id": "fine",
+      "mount_used_rect": [
+        0,
+        0,
+        68,
+        15
+      ],
+      "base_orient_deg": 0.0,
+      "native_length_px": 68.0
     },
     {
       "id": "wpn_ch1_stone_greatsword",
@@ -1728,21 +1760,29 @@
       "dismantle_yield": {
         "ink_crystal": 4
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_heavy_sword.png",
-      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_xuanmo_greatsword_pixel.png",
-      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_xuanmo_greatsword_pixel.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_ch1_stone_greatsword.png",
+      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_stone_greatsword_pixel.png",
+      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_stone_greatsword_pixel.png",
       "pixel_grip_pivot_px": [
-        13,
-        7
+        11,
+        10
       ],
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_heavy_sword.png",
-      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_xuanmo_greatsword_pixel.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_ch1_stone_greatsword.png",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_stone_greatsword_pixel.png",
       "visual_layer": "weapon",
       "grip_pivot_px": [
-        77,
-        170
+        7,
+        22
       ],
-      "palette_id": "common"
+      "palette_id": "common",
+      "mount_used_rect": [
+        0,
+        0,
+        54,
+        21
+      ],
+      "base_orient_deg": 0.0,
+      "native_length_px": 54.0
     },
     {
       "id": "wpn_ch1_bell_greatsword",
@@ -1769,21 +1809,29 @@
         "ink_crystal": 6,
         "ink_jade_shard": 1
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_heavy_sword.png",
-      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_xuanmo_greatsword_pixel.png",
-      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_xuanmo_greatsword_pixel.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_ch1_bell_greatsword.png",
+      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_bell_greatsword_pixel.png",
+      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_bell_greatsword_pixel.png",
       "pixel_grip_pivot_px": [
-        13,
-        7
+        11,
+        10
       ],
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_heavy_sword.png",
-      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_xuanmo_greatsword_pixel.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_ch1_bell_greatsword.png",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_bell_greatsword_pixel.png",
       "visual_layer": "weapon",
       "grip_pivot_px": [
-        77,
-        170
+        8,
+        23
       ],
-      "palette_id": "fine"
+      "palette_id": "fine",
+      "mount_used_rect": [
+        0,
+        0,
+        54,
+        21
+      ],
+      "base_orient_deg": 0.0,
+      "native_length_px": 54.0
     },
     {
       "id": "wpn_ch1_bell_hammer",
@@ -1809,21 +1857,29 @@
       "dismantle_yield": {
         "ink_crystal": 4
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c3.png",
-      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_iron_hammer_pixel.png",
-      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_iron_hammer_pixel.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_ch1_bell_hammer.png",
+      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_bell_hammer_pixel.png",
+      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_bell_hammer_pixel.png",
       "pixel_grip_pivot_px": [
-        11,
-        11
+        10,
+        12
       ],
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/weapon_sheet_r2_c3.png",
-      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_iron_hammer_pixel.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_ch1_bell_hammer.png",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_bell_hammer_pixel.png",
       "visual_layer": "weapon",
       "grip_pivot_px": [
-        76,
-        73
+        7,
+        24
       ],
-      "palette_id": "fine"
+      "palette_id": "fine",
+      "mount_used_rect": [
+        0,
+        0,
+        46,
+        25
+      ],
+      "base_orient_deg": 0.0,
+      "native_length_px": 46.0
     },
     {
       "id": "wpn_ch1_shadow_dart",
@@ -1850,21 +1906,29 @@
         "ink_crystal": 9,
         "ink_jade_shard": 2
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_dart_frost.png",
-      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_frost_dart_pixel.png",
-      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_frost_dart_pixel.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/wpn_ch1_shadow_dart.png",
+      "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_shadow_dart_pixel.png",
+      "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_shadow_dart_pixel.png",
       "pixel_grip_pivot_px": [
-        2,
+        4,
         10
       ],
-      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_dart_frost.png",
-      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_v9_frost_dart_pixel.png",
+      "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_ch1_shadow_dart.png",
+      "paperdoll_sheet": "res://assets/sprites/weapons_pixel/wpn_ch1_shadow_dart_pixel.png",
       "visual_layer": "weapon",
       "grip_pivot_px": [
-        19,
-        121
+        7,
+        23
       ],
-      "palette_id": "mystic"
+      "palette_id": "mystic",
+      "mount_used_rect": [
+        0,
+        0,
+        22,
+        21
+      ],
+      "base_orient_deg": 0.0,
+      "native_length_px": 22.0
     },
     {
       "id": "clk_ch1_cloud_cloak",
@@ -1891,7 +1955,7 @@
         "ink_crystal": 14,
         "crimson_ink_seal": 1
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_cinnabar_cloud_cloak.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/clk_ch1_cloud_cloak.png",
       "visual_layer": "cloak",
       "palette_id": "unique",
       "paperdoll_sheet": "res://assets/sprites/paperdoll/clk_ch1_cloud_cloak.png"
@@ -1921,7 +1985,7 @@
         "ink_crystal": 14,
         "crimson_ink_seal": 1
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_cinnabar_dragon_jade.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/trk_ch1_dragon_jade_pendant.png"
     },
     {
       "id": "boot_ch1_cinnabar_greaves",
@@ -1947,7 +2011,7 @@
         "ink_crystal": 14,
         "crimson_ink_seal": 1
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_cinnabar_iron_greaves.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/boot_ch1_cinnabar_greaves.png",
       "visual_layer": "boots",
       "palette_id": "unique",
       "paperdoll_sheet": "res://assets/sprites/paperdoll/boot_ch1_cinnabar_greaves.png"
@@ -1977,7 +2041,7 @@
         "ink_crystal": 14,
         "crimson_ink_seal": 1
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_cinnabar_jade_crown.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/head_ch1_jade_crown.png",
       "visual_layer": "head",
       "palette_id": "unique",
       "paperdoll_sheet": "res://assets/sprites/paperdoll/head_ch1_jade_crown.png"
@@ -2007,7 +2071,7 @@
         "ink_crystal": 15,
         "crimson_ink_seal": 1
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_cinnabar_wraps.png",
+      "icon_path": "res://assets/sprites/ui/icons/gear/arm_ch1_cinnabar_wraps.png",
       "visual_layer": "armor",
       "palette_id": "unique",
       "paperdoll_sheet": "res://assets/sprites/paperdoll/arm_ch1_cinnabar_wraps.png"
@@ -2036,7 +2100,7 @@
       "dismantle_yield": {
         "ink_crystal": 8
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_bridge_bell.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/trk_ch1_bell_echo_charm.png"
     },
     {
       "id": "trk_ch1_ferry_lantern_jade",
@@ -2063,7 +2127,7 @@
       "dismantle_yield": {
         "ink_crystal": 10
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_lone_lamp_shard.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/trk_ch1_ferry_lantern_jade.png"
     },
     {
       "id": "trk_ch1_broken_string_pendant",
@@ -2089,7 +2153,7 @@
       "dismantle_yield": {
         "ink_crystal": 10
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_jade_ring.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/trk_ch1_broken_string_pendant.png"
     }
   ]
 }

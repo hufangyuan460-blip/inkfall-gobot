@@ -240,27 +240,9 @@ SINGLE_TARGETS = {
 # 冷灰水墨色板量化（保留标志色相）+ 1px 深墨外描边 → assets/sprites/weapons_pixel/<weapon_id>_pixel.png
 WEAPON_PIXEL_OUTLINE = (13, 16, 20)  # #0d1014 深墨外描边
 WEAPON_PIXEL_BASE_COLORS = 23        # + 1 描边色 = ≤24 色（≤ PALETTE_COLORS 28）
-WEAPON_PIXEL_SPECS = [
-    # (weapon_id, source rel to assets/sprites, target long-axis px, tol, source diagonal->horizontal cw deg)
-    ("wpn_ch1_nameless_sword", "ui/icons/gear/icon_iron_sword.png", 38, 1, 45),
-    ("wpn_ch1_bamboo_blade", "ui/icons/gear/icon_bamboo_blade.png", 38, 1, 45),
-    ("wpn_ch1_xuanmo_greatsword", "ui/icons/gear/icon_heavy_sword.png", 52, 1, 45),
-    ("wpn_ch1_bridge_remnant", "ui/icons/gear/icon_bridge_remnant.png", 52, 1, 45),
-    ("wpn_ch1_patrol_spear", "ui/icons/gear/weapon_sheet_r1_c3.png", 62, 1, 0, 205.0),
-    ("wpn_ch1_halberd", "ui/icons/gear/weapon_sheet_r2_c1.png", 62, 1, 0, 205.0),
-    ("wpn_ch1_warhammer", "ui/icons/gear/weapon_sheet_r2_c3.png", 42, 1, 0),
-    ("wpn_v9_iron_greatsword", "ui/icons/gear/weapon_sheet_r1_c1.png", 52, 1, 0),
-    ("wpn_v9_mountain_hammer", "ui/icons/gear/icon_hammer_mountain.png", 44, 1, 0),
-    ("wpn_v9_iron_hammer", "ui/icons/gear/weapon_sheet_r2_c3.png", 42, 1, 0),
-    ("wpn_v9_breaker_hammer", "ui/icons/gear/icon_hammer_breaker.png", 44, 1, 0),
-    ("wpn_v9_crimson_hammer", "ui/icons/gear/icon_hammer_crimson.png", 44, 1, 0),
-    ("wpn_v9_bamboo_dart", "ui/icons/gear/weapon_sheet_r2_c4.png", 20, 1, 0),
-    ("wpn_v9_ink_dart", "ui/icons/gear/icon_dart_ink.png", 20, 1, 0),
-    ("wpn_v9_frost_dart", "ui/icons/gear/icon_dart_frost.png", 20, 1, 0),
-    ("wpn_v9_crimson_dart", "ui/icons/gear/icon_dart_crimson.png", 20, 1, 0),
-    ("wpn_v9_crimson_sword", "ui/icons/gear/weapon_sheet_r1_c2.png", 38, 1, 0),
-    ("wpn_v9_crimson_spear", "ui/icons/gear/weapon_sheet_r1_c4.png", 62, 1, 0, 205.0),
-]
+# Primary equipment drawings supersede icon downsampling. Keep the separate
+# T-041 source archive checks below for all five original cinnabar references.
+WEAPON_WIDTH = dict(sword=42, greatsword=54, spear=68, hammer=46, ranged_dart=22)
 
 # ---- T-041 方案 A：3 张新子区 480×270 统一像素背景 + 5 把绝世朱砂武器像素化规范 ----
 BG_DIR = ROOT / "assets" / "bg"
@@ -646,31 +628,23 @@ def _weapon_outline_ok(im: Image.Image, outline_rgb: tuple[int, int, int]) -> bo
     return outline_found > 0
 
 
-def process_weapon_pixel(wid: str, source_rel: str, target: int, tol: int, rotate_cw: int, write: bool, light_cap: float = 172.0) -> dict:
+def process_weapon_pixel(item: dict, write: bool) -> dict:
+    from gear_patterns import weapon, icon_for, MOUNTS
+    wid = item["id"]
     rel = f"weapons_pixel/{wid}_pixel.png"
     runtime = SPRITES / rel
-    src_path = SPRITES / source_rel
-    items_map = _weapon_items_by_id()
-    item = items_map.get(wid, {})
-    expected_icon = "res://assets/sprites/" + source_rel
+    target, tol = WEAPON_WIDTH[item["weapon_type"]], 0
     expected_pixel = "res://assets/sprites/" + rel
     reasons = []
-    rendered = None
-    if not src_path.exists():
-        reasons.append(f"missing_source:{source_rel}")
-    else:
-        try:
-            rendered = _weapon_render(src_path, target, rotate_cw, light_cap)
-        except Exception as exc:
-            reasons.append(f"render_error:{exc}")
-    if write and rendered is not None:
-        runtime.parent.mkdir(parents=True, exist_ok=True)
-        rendered.save(runtime, format="PNG", optimize=False)
-    pivot_expected = None
-    if rendered is not None:
-        grip_src = item.get("grip_pivot_px", None)
-        if isinstance(grip_src, list) and len(grip_src) >= 2:
-            pivot_expected = _weapon_map_grip_pivot(src_path, grip_src, rotate_cw, rendered)
+    rendered = weapon(item)
+    icon, grip = icon_for(item, rendered)
+    expected_icon = item["pixel_source_icon"]
+    if write:
+        rendered.save(runtime)
+    pivot_expected = MOUNTS[item["weapon_type"]][0]
+    if (grip != item["grip_pivot_px"] or
+            Image.open(ROOT / expected_icon.removeprefix("res://")).convert("RGBA").tobytes() != icon.tobytes()):
+        reasons.append("icon_or_grip_mismatch")
     if not runtime.exists():
         return {
             "path": rel, "size": "-", "actual": "missing", "target": target, "tol": tol,
@@ -691,7 +665,7 @@ def process_weapon_pixel(wid: str, source_rel: str, target: int, tol: int, rotat
             if a == 255:
                 opaque_colors.add((r, g, b))
     color_count = len(opaque_colors)
-    ok = abs(int(actual) - int(target)) <= int(tol)
+    ok = not reasons and abs(int(actual) - int(target)) <= int(tol)
     if color_count > PALETTE_COLORS:
         ok = False
         reasons.append(f"colors>{PALETTE_COLORS}:{color_count}")
@@ -701,7 +675,7 @@ def process_weapon_pixel(wid: str, source_rel: str, target: int, tol: int, rotat
     if not _weapon_outline_ok(im, WEAPON_PIXEL_OUTLINE):
         ok = False
         reasons.append("outline_invalid")
-    # 确定性同源校验：_pixel.png 必须与源图标重新渲染的结果像素级一致
+    # 确定性同源校验：_pixel.png 必须与独立版型重新渲染的结果像素级一致
     if rendered is not None and (rendered.size != im.size or rendered.mode != im.mode or rendered.tobytes() != im.tobytes()):
         ok = False
         reasons.append("not_derived_from_source")
@@ -1099,10 +1073,10 @@ def main() -> int:
     results.append(process_mojia(write))
     for bg_name, bg_cfg in BG_PIXEL_TARGETS:
         results.append(process_bg_pixel(bg_name, bg_cfg, write))
-    for spec in WEAPON_PIXEL_SPECS:
-        wid, source_rel, target, tol, rotate_cw = spec[:5]
-        light_cap = float(spec[5]) if len(spec) > 5 else 172.0
-        results.append(process_weapon_pixel(wid, source_rel, target, tol, rotate_cw, write, light_cap))
+    from build_equipment import generate
+    generate(write)
+    for item in _weapon_items_by_id().values():
+        results.append(process_weapon_pixel(item, write))
     for cspec in CINNABAR_WEAPON_PIXEL_SPECS:
         stem, csrc, ctgt, ctol, cgrip, clcap = cspec
         results.append(process_cinnabar_weapon_pixel(stem, csrc, ctgt, ctol, cgrip, clcap, write))
@@ -1112,7 +1086,7 @@ def main() -> int:
         import gen_paperdoll_assets as pd_gen
         pd_frames = pd_gen.load_frames()
         results.append(process_paperdoll_asset("base_body", pd_gen.build_base_sheet(pd_frames), write))
-        for item_id in pd_gen.PALETTES.keys():
+        for item_id in pd_gen.LAYERS:
             results.append(process_paperdoll_asset(item_id, pd_gen.build_for_item(item_id, pd_frames), write))
     except Exception as exc:
         results.append({"path": "paperdoll/*", "size": "-", "actual": "error", "target": "512x1024", "tol": 0,

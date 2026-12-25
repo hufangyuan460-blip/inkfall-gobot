@@ -1154,7 +1154,7 @@ func _test_6_static_and_delivery() -> void:
 			no_lits = false
 	_check(no_wt and no_lits, "静态守卫：Player.gd 零 weapon_type 分支/零六种武器名字面量（新 hammer 逻辑同样数据驱动）")
 	var norm_txt: String = _run_normalize_check()
-	_check(norm_txt.contains("SUMMARY: 101 items, ALL PASS") and norm_txt.contains("weapons_pixel/wpn_ch1_warhammer_pixel.png") and norm_txt.contains("weapons_pixel/wpn_ch1_patrol_spear_pixel.png"),
+	_check(norm_txt.contains("SUMMARY: 109 items, ALL PASS") and norm_txt.contains("weapons_pixel/wpn_ch1_warhammer_pixel.png") and norm_txt.contains("weapons_pixel/wpn_ch1_patrol_spear_pixel.png"),
 		"normalize_pixel_art.py --check 57 项 ALL PASS（含 5 类手持武器像素化 _pixel.png 与纸娃娃分层资源）")
 	var rooms_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms.json")) as Dictionary
 	var rooms_arr: Array = rooms_doc.get("rooms", []) as Array

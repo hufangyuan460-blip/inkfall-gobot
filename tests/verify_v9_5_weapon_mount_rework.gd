@@ -196,9 +196,7 @@ func _test_1_same_source_all_18_weapons() -> void:
 		for cp in [Vector2i(0, 0), Vector2i(img.get_width() - 1, 0), Vector2i(0, img.get_height() - 1), Vector2i(img.get_width() - 1, img.get_height() - 1)]:
 			if img.get_pixel(cp.x, cp.y).a < 0.05:
 				trans_corners += 1
-		var is_cleaned_sword: bool = ip.ends_with("icon_iron_sword.png") or ip.ends_with("icon_bamboo_blade.png") \
-			or ip.ends_with("icon_heavy_sword.png") or ip.ends_with("icon_bridge_remnant.png")
-		var c_ok: bool = (trans_corners == 4) if is_cleaned_sword else (trans_corners >= 3)
+		var c_ok: bool = trans_corners == 4
 		if not c_ok:
 			corners_ok = false
 			_failures.append("%s icon_path 背景非透明（透明角数=%d/4）" % [wid, trans_corners])
@@ -590,7 +588,7 @@ func _test_4_static_guards_and_deliverables() -> void:
 	var out_norm: Array = []
 	var rc: int = OS.execute("python", [ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py"), "--check"], out_norm, true)
 	var norm_txt: String = str(out_norm[0]) if not out_norm.is_empty() else ""
-	_check(rc == 0 and norm_txt.contains("SUMMARY: 101 items, ALL PASS"), "normalize_pixel_art.py --check 101 项 ALL PASS（含 weapons_pixel/*_pixel.png 与第一章像素化资产）")
+	_check(rc == 0 and norm_txt.contains("SUMMARY: 109 items, ALL PASS"), "normalize_pixel_art.py --check 109 项 ALL PASS（含 weapons_pixel/*_pixel.png 与第一章像素化资产）")
 
 	var shots: Array[String] = [
 		"v9_5-zoom-sword-idle-vs-bag.png",

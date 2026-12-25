@@ -421,8 +421,8 @@
           -26.5
         ],
         "grip_pivot": [
-          0.23,
-          0.75
+          9,
+          8
         ],
         "fx_anchors": [
           [
@@ -441,7 +441,13 @@
             0.92,
             0.0
           ]
-        ]
+        ],
+        "back_pivot": [
+          6,
+          3
+        ],
+        "back_angle_deg": 133,
+        "back_scale": 1.0
       },
       "sfx_guard_tag": "sfx.weapon.sword.swing",
       "sfx_fallback_pool": "swing_light",
@@ -454,10 +460,10 @@
           0.0,
           1.0
         ],
-        "back_angle": 50.0,
+        "back_angle": 133,
         "back_anchor_offset": [
-          -6.0,
-          -5.4
+          6,
+          3
         ],
         "stow_mode": "back",
         "hilt_protrude_px": [
@@ -788,8 +794,8 @@
           -26.5
         ],
         "grip_pivot": [
-          0.3,
-          0.5
+          32,
+          7
         ],
         "fx_anchors": [
           [
@@ -808,7 +814,13 @@
             0.96,
             0.0
           ]
-        ]
+        ],
+        "back_pivot": [
+          -2,
+          10
+        ],
+        "back_angle_deg": -45,
+        "back_scale": 1.0
       },
       "sfx_guard_tag": "sfx.weapon.spear.swing",
       "sfx_fallback_pool": "swing_light",
@@ -821,10 +833,10 @@
           1.0,
           0.0
         ],
-        "back_angle": 50.0,
+        "back_angle": -45,
         "back_anchor_offset": [
-          -2.9,
-          -1.5
+          -2,
+          10
         ],
         "stow_mode": "back",
         "carry": "diagonal_back"
@@ -1143,8 +1155,8 @@
           -26.5
         ],
         "grip_pivot": [
-          0.26,
-          0.75
+          11,
+          10
         ],
         "fx_anchors": [
           [
@@ -1163,7 +1175,13 @@
             0.9,
             0.0
           ]
-        ]
+        ],
+        "back_pivot": [
+          6,
+          4
+        ],
+        "back_angle_deg": 135,
+        "back_scale": 1.0
       },
       "sfx_guard_tag": "sfx.weapon.greatsword.swing",
       "sfx_fallback_pool": "swing_heavy",
@@ -1176,10 +1194,10 @@
           0.0,
           1.0
         ],
-        "back_angle": 50.0,
+        "back_angle": 135,
         "back_anchor_offset": [
-          -7.4,
-          -0.8
+          6,
+          4
         ],
         "stow_mode": "back",
         "hilt_protrude_px": [
@@ -1531,8 +1549,8 @@
           -26.5
         ],
         "grip_pivot": [
-          0.12,
-          0.5
+          4,
+          10
         ],
         "fx_anchors": [
           [
@@ -1551,7 +1569,13 @@
             0.84,
             -0.12
           ]
-        ]
+        ],
+        "back_pivot": [
+          -7,
+          17
+        ],
+        "back_angle_deg": 131,
+        "back_scale": 1.0
       },
       "sfx_guard_tag": "sfx.weapon.ranged_dart.cast",
       "sfx_fallback_pool": "dash_whoosh",
@@ -1564,10 +1588,10 @@
           1.0,
           0.0
         ],
-        "back_angle": 50.0,
+        "back_angle": 131,
         "back_anchor_offset": [
-          -5.4,
-          14.2
+          -7,
+          17
         ],
         "stow_mode": "waist",
         "carry": "diagonal_waist"
@@ -1892,8 +1916,8 @@
           -26.5
         ],
         "grip_pivot": [
-          0.26,
-          0.5
+          10,
+          12
         ],
         "fx_anchors": [
           [
@@ -1912,7 +1936,13 @@
             0.68,
             0.0
           ]
-        ]
+        ],
+        "back_pivot": [
+          4,
+          4
+        ],
+        "back_angle_deg": 128,
+        "back_scale": 1.0
       },
       "sfx_guard_tag": "sfx.weapon.hammer.swing",
       "sfx_fallback_pool": "swing_charge",
@@ -1925,10 +1955,10 @@
           1.0,
           0.0
         ],
-        "back_angle": 50.0,
+        "back_angle": 128,
         "back_anchor_offset": [
-          -4.4,
-          -3.0
+          4,
+          4
         ],
         "stow_mode": "back",
         "carry": "diagonal_back"
