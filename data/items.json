@@ -438,19 +438,19 @@
       "mount_used_rect": [
         0,
         0,
-        46,
+        54,
         25
       ],
       "grip_pivot_px": [
-        8,
-        24
+        7,
+        23
       ],
       "base_orient_deg": 0.0,
-      "native_length_px": 46.0,
+      "native_length_px": 54.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_warhammer_pixel.png",
       "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_ch1_warhammer.png",
       "pixel_grip_pivot_px": [
-        10,
+        11,
         12
       ],
       "visual_layer": "weapon",
@@ -874,19 +874,19 @@
       "mount_used_rect": [
         0,
         0,
-        46,
+        54,
         25
       ],
       "grip_pivot_px": [
         8,
-        23
+        24
       ],
       "base_orient_deg": 0.0,
-      "native_length_px": 46.0,
+      "native_length_px": 54.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_mountain_hammer_pixel.png",
       "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_hammer_mountain.png",
       "pixel_grip_pivot_px": [
-        10,
+        11,
         12
       ],
       "visual_layer": "weapon",
@@ -921,7 +921,7 @@
       "mount_used_rect": [
         0,
         0,
-        46,
+        54,
         25
       ],
       "grip_pivot_px": [
@@ -929,11 +929,11 @@
         23
       ],
       "base_orient_deg": 0.0,
-      "native_length_px": 46.0,
+      "native_length_px": 54.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_iron_hammer_pixel.png",
       "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_v9_iron_hammer.png",
       "pixel_grip_pivot_px": [
-        10,
+        11,
         12
       ],
       "visual_layer": "weapon",
@@ -968,19 +968,19 @@
       "mount_used_rect": [
         0,
         0,
-        46,
+        54,
         25
       ],
       "grip_pivot_px": [
-        8,
+        7,
         24
       ],
       "base_orient_deg": 0.0,
-      "native_length_px": 46.0,
+      "native_length_px": 54.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_breaker_hammer_pixel.png",
       "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_hammer_breaker.png",
       "pixel_grip_pivot_px": [
-        10,
+        11,
         12
       ],
       "visual_layer": "weapon",
@@ -1015,7 +1015,7 @@
       "mount_used_rect": [
         0,
         0,
-        46,
+        54,
         25
       ],
       "grip_pivot_px": [
@@ -1023,11 +1023,11 @@
         24
       ],
       "base_orient_deg": 0.0,
-      "native_length_px": 46.0,
+      "native_length_px": 54.0,
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_v9_crimson_hammer_pixel.png",
       "pixel_source_icon": "res://assets/sprites/ui/icons/gear/icon_hammer_crimson.png",
       "pixel_grip_pivot_px": [
-        10,
+        11,
         12
       ],
       "visual_layer": "weapon",
@@ -1861,7 +1861,7 @@
       "mount_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_bell_hammer_pixel.png",
       "pixel_sprite_path": "res://assets/sprites/weapons_pixel/wpn_ch1_bell_hammer_pixel.png",
       "pixel_grip_pivot_px": [
-        10,
+        11,
         12
       ],
       "pixel_source_icon": "res://assets/sprites/ui/icons/gear/wpn_ch1_bell_hammer.png",
@@ -1869,17 +1869,17 @@
       "visual_layer": "weapon",
       "grip_pivot_px": [
         7,
-        24
+        23
       ],
       "palette_id": "fine",
       "mount_used_rect": [
         0,
         0,
-        46,
+        54,
         25
       ],
       "base_orient_deg": 0.0,
-      "native_length_px": 46.0
+      "native_length_px": 54.0
     },
     {
       "id": "wpn_ch1_shadow_dart",

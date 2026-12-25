@@ -1916,7 +1916,7 @@
           -26.5
         ],
         "grip_pivot": [
-          10,
+          11,
           12
         ],
         "fx_anchors": [
@@ -1938,8 +1938,8 @@
           ]
         ],
         "back_pivot": [
-          5,
-          4
+          9,
+          3
         ],
         "back_angle_deg": 128,
         "back_scale": 1.0
@@ -1957,8 +1957,8 @@
         ],
         "back_angle": 128,
         "back_anchor_offset": [
-          5,
-          4
+          9,
+          3
         ],
         "stow_mode": "back",
         "carry": "diagonal_back"

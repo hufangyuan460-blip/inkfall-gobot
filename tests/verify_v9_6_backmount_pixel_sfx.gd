@@ -30,7 +30,7 @@ const PIXEL_RANGES: Dictionary = {
 	"sword": [34, 42],
 	"spear": [56, 68],
 	"greatsword": [48, 56],
-	"hammer": [38, 46],
+	"hammer": [54, 54],
 	"ranged_dart": [16, 24],
 }
 const REQUIRED_SHOTS: Array[String] = [
@@ -672,7 +672,7 @@ func _test_2_pixel_pipeline_and_sprites() -> void:
 			identity_ok = false
 			_failures.append("%s 与其它图标共用同一 _pixel 文件（疑似换武器）" % wid)
 	_check(path_ok, "全部 26 把武器 pixel_sprite_path/mount_sprite_path 指向 weapons_pixel/<id>_pixel.png 且 pixel_source_icon == icon_path（图标源保留）")
-	_check(size_ok, "26 把 _pixel.png 1:1 世界像素尺寸均落区间：剑 34~42 / 枪 56~68（V9.7 枪杆 1~2px 细长铁枪）/ 大剑 48~56 / 锤 38~46 / 暗器 16~24 且长兵横置")
+	_check(size_ok, "26 把 _pixel.png 1:1 世界像素尺寸均落区间：剑 34~42 / 枪 56~68（V9.7 枪杆 1~2px 细长铁枪）/ 大剑 48~56 / 锤 54 / 暗器 16~24 且长兵横置")
 	_check(alpha_ok, "26 把 _pixel.png 全部硬边 alpha（仅 0/255，无抗锯齿/半透明）")
 	if total_color_px <= 0 or float(neutral_px) / float(total_color_px) < 0.60 or max_sat_seen > 0.85 or max_val_seen > 0.85:
 		palette_ok = false

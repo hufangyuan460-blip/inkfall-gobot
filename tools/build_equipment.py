@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 from PIL import Image
-from gear_patterns import weapon, charm, icon_for, MOUNTS
+from gear_patterns import weapon, charm, icon_for, MOUNTS, POSES
 import gen_paperdoll_assets as pd
 
 ROOT = pd.ROOT
@@ -29,6 +29,29 @@ def mask(im):
     return {i for i,v in enumerate(a.tobytes()) if v}
 
 
+def verify_seams(key, sheet, frames):
+    """Test the exported cells against the body around the crown and both shins."""
+    index = 0
+    counts = []
+    for row, (anim, _, count) in enumerate(pd.ANIMS):
+        for col in range(count):
+            body = frames[anim][col]
+            pose = POSES[index]
+            if key.startswith('head_'):
+                centers = [(pose[0], pose[1]+2)]
+            else:
+                centers = [(pose[i], pose[i+1]+1) for i in (6, 12)]
+            for x, y in centers:
+                overlap = sum(body.getpixel((u, v))[3] > 0 and
+                              sheet.getpixel((u+col*pd.CELL, v+row*pd.CELL))[3] > 0
+                              for u in range(x-4, x+5) for v in range(y-4, y+5))
+                assert overlap >= 20, (key, anim, col, x, y, overlap)
+                counts.append(overlap)
+            index += 1
+    assert index == len(POSES)
+    print(f'{key}: {len(counts)} seam checks, minimum {min(counts)}/81')
+
+
 def generate(write=False):
     frames=pd.load_frames()
     atlas=Image.new('RGBA',(8*96,7*70),'#25313c')
@@ -52,6 +75,8 @@ def generate(write=False):
         else:
             sheet=pd.build_for_item(key,frames)
             asset(path,sheet,write)
+            if slot in ('head', 'boots'):
+                verify_seams(key, sheet, frames)
             source=sheet.crop((0,0,128,128))
         icon,gp=icon_for(item,source)
         asset(item['icon_path'],icon,write)

@@ -12,7 +12,7 @@ BONE, MOSS, VIOLET = '#d7caaa','#939957','#907296'
 MOUNTS = {
     'sword': ((9, 8), (7, 3), 133),
     'greatsword': ((11, 10), (6, 4), 135),
-    'hammer': ((10, 12), (5, 4), 128),
+    'hammer': ((11, 12), (9, 3), 128),
     'spear': ((32, 7), (-2, 10), -45),
     'ranged_dart': ((4, 10), (-7, 17), 131),
 }
@@ -55,20 +55,31 @@ def weapon(item):
         for x in [5,26,28,30,32,34,36,50,51]:
             line(accent,x,0,x,0)
         if name == 'patrol_spear':
-            face(IRON,53,0,55,-1,60,-1,66,0,58,1,55,1)
-            line(SILVER,55,0,66,0)
-            line(accent,43,1,48,1,52,0,49,-1,46,-1)
-            line(IRON,55,1,62,1)
-            line(STEEL,56,-1,62,-1)
-            line(JADE,47,0,50,0)
+            # Willow point: sharpen both bevels independently. A one-pixel
+            # white rim alone is lost at 45 degrees under nearest sampling.
+            face(JADE,43,4,47,1,45,-1,50,-2,52,0,50,2,47,2)
+            line(BLUE,46,2,50,0)
+            line(IRON,50,-1,52,-1,52,1,50,1,50,-1)
+            line('#799797',51,-1,51,1)
+            for x,r in enumerate((1,2,3,3,3,3,2,2,2,1,1,1,0,0),53):
+                line(BLUE,x,-r,x,r)
+                if r:
+                    line(IRON,x,-r,x,-1)
+                    line(STEEL if x>53 else IRON,x,r,x,r)
+            line(SILVER,54,0,64,0)
+            line(BONE,65,0,66,0)
+            line(ICE,55,2,60,1)
         elif name == 'halberd':
             face(BLUE,50,0,55,-3,60,-4,57,-2,54,0,56,3,60,4,55,4)
             line(IRON,52,-1,56,-4,61,-5)
             line(IRON,53,1,55,4,60,5)
+            face(IRON,55,-1,59,-2,66,0,59,2,55,1)
             line(SILVER,55,0,66,0)
+            line(STEEL,56,1,60,2)
             line(accent,45,3,51,0,46,-2,width=2)
         elif name == 'crimson_spear':
             face(IRON,52,0,57,-2,62,-2,59,0,62,2,57,2)
+            face(IRON,56,-2,61,-1,66,0,61,1,56,2)
             line(SILVER,54,0,66,0)
             line(accent,42,-4,48,-3,53,0,49,3,44,4,width=2)
             line(accent,46,0,51,0)
@@ -76,11 +87,13 @@ def weapon(item):
             for x in range(7,48,7):
                 line(MOSS,x,-1,x,1)
             face(MOSS,47,0,54,-3,66,0,55,2)
-            line(BONE,49,0,66,0)
+            line(BONE,49,0,65,0)
+            line(IRON,55,1,62,1)
             line(MOSS,48,-1,43,-4,37,-5,42,-3,48,-1)
         else:
             face(IRON,48,0,55,-1,57,-4,59,-2,66,0,57,2,52,5,54,1)
-            line(SILVER,49,0,66,0)
+            line(SILVER,49,0,65,0)
+            line(STEEL,55,-1,61,-1)
             line(ICE,52,5,57,1,61,1)
             line(ICE,48,0,44,3,40,3,42,1,46,1)
         return outline(im)
@@ -118,7 +131,7 @@ def weapon(item):
     if kind in ('sword','greatsword'):
         # Each point describes a distinct spine, bevel, break or fuller.
         profiles = {
-            'nameless_sword': (13,-1,32,-1,40,0,32,1,13,1),
+            'nameless_sword': (13,-2,32,-2,35,-1,40,0,35,1,31,2,13,2),
             'bamboo_blade': (13,0,31,-1,40,-4,37,0,28,2,13,2),
             'frost_sword': (13,-2,17,-3,20,-1,29,-1,33,-2,40,0,32,3,29,1,19,1,16,3,13,2),
             'xuanmo_sword': (13,-1,20,-2,25,0,33,-1,40,-4,35,1,24,3,18,1,13,2),
@@ -143,11 +156,26 @@ def weapon(item):
             for x in (18,24,30):
                 line(MOSS,x,0,x+1,1)
             line(MOSS,10,0,6,4,1,5,6,2)
+            line(STEEL,15,-1,30,0,36,-1)
+        elif name=='nameless_sword':
+            # Explicit stepped bevels prevent polygon scan conversion from
+            # dropping the last four columns down to an equal-width stick.
+            for x,(lo,hi) in enumerate([(2,2)]*3+[(1,2)]*2+[(1,1)]*2+[(0,1)]*2+[(0,0)]*2,30):
+                line((0,0,0,0),x,-2,x,2)
+                line(BLUE,x,-lo,x,hi)
+                line(SILVER,x,hi,x,hi)
+            line(IRON,14,-1,36,-1)
+            line(STEEL,15,0,37,0)
+            line(DARK,15,1,34,1)
+            line(GOLD,13,-4,13,4)
+            line(HONEY,14,0,16,0)
         elif name=='frost_sword':
-            line(ICE,14,0,33,0)
+            line(ICE,14,0,33,0,40,0)
             line(ICE,9,-6,14,-3,15,0,13,4,9,6)
         elif name in ('xuanmo_sword','xuanmo_greatsword'):
             line(JADE,guard-4,-6,guard,0,guard+5,5,width=2)
+            if kind=='sword':
+                line(STEEL,27,0,35,-1,40,-4)
             line(JADE,guard+2,0,guard+7,0,guard+10,1,guard+15,1)
             stud(guard+6,0,2,JADE)
             if kind=='greatsword':
@@ -169,6 +197,7 @@ def weapon(item):
             line(GOLD,15,-4,19,-2,19,2,15,4)
         elif name=='crimson_sword':
             line(RED,1,6,6,4,9,0)
+            line(STEEL,28,-1,36,0,40,1)
             line(RED,15,0,23,-1,20,1,29,0)
             face(RED,10,-5,17,-3,13,0,16,4,19,5,12,4)
         else:
@@ -191,7 +220,7 @@ def weapon(item):
             'iron_hammer':(34,-10,39,-10,39,-6,42,-4,42,4,44,5,44,9,30,9,30,5,33,4,33,-4,35,-6),
             'breaker_hammer':(30,-1,34,-5,42,-10,40,-4,38,-2,44,1,42,7,37,9,29,6,32,1),
             'crimson_hammer':(28,-5,33,-11,37,-7,42,-10,44,-7,40,-3,42,1,44,8,39,7,35,11,29,8,32,4,30,1),
-            'bell_hammer':(29,0,30,-5,35,-8,42,-7,42,-10,44,-10,44,10,42,10,42,7,35,8,30,5),
+            'bell_hammer':(29,0,30,-5,35,-8,40,-6,40,-9,42,-9,44,-5,44,10,42,10,42,7,35,8,30,5),
         }
         shape = heads[name]
         face(BLUE,*shape)
@@ -221,6 +250,13 @@ def weapon(item):
             if name=='crimson_hammer':
                 line(RED,30,0,26,5,20,7,23,5,24,3,28,0,width=2)
                 line(RED,31,-4,39,3,37,0,41,-2)
+        # Insert eight native shaft pixels between the grip and head.
+        # Do not scale the engraved head or the pommel.
+        long_haft = Image.new('RGBA',(54,im.height))
+        long_haft.paste(im.crop((0,0,16,im.height)))
+        long_haft.paste(im.crop((15,0,16,im.height)).resize((8,im.height),0),(16,0))
+        long_haft.paste(im.crop((16,0,46,im.height)),(24,0))
+        im = long_haft
     else:
         if name=='bamboo_dart':
             face(MOSS,1,-4,8,-1,14,-2,20,0,13,2,8,1,1,4,3,0)
@@ -353,10 +389,11 @@ def garment(item_id, body, frame):
                 return round(x+(x0-x)*t+side),min(110,round(y+(y0-y)*t))
             def band(t,c,r=2):
                 d.line((pt(t,-r),pt(t+.12,r)),c)
-            d.line([pt(.4),pt(0),(tx,min(110,ty))],DARK,3)
+            d.line([pt(.76),pt(0),(tx,min(110,ty))],DARK,3)
             d.line([pt(.15),(tx,min(109,ty-1))],IRON)
             if name=='cloth_wraps':
-                for t in (.20,.42,.64):
+                d.line([pt(.82),pt(.23)],BLUE,3)
+                for t in (.20,.42,.64,.82):
                     band(t,STEEL,1)
                 d.line([pt(.62,-2),pt(.36,1)],BROWN)
             elif name=='ink_treads':

@@ -561,7 +561,7 @@ func _test_2_templates_contract() -> void:
 			alias_ok = false
 	_check(alias_ok and str(dl.call("resolve_weapon_type_id", "axe", "weapon")) == "hammer",
 		"legacy alias 映射表集中可查（DataLoader/InventorySystem/GameState 同表）：旧物品 ID→新锤类 ID、旧 weapon_type=axe→hammer 规范解析")
-	# 铁枪枪头像素复核（细长叶形 10~13px / 宽 4~5px / 亮脊高光 / 小枪缨保留色相）
+	# 铁枪枪头像素复核（细长叶形 10~13px / 宽 9px / 亮脊高光 / 小枪缨保留色相）
 	var spear_ids: Array[String] = ["wpn_ch1_patrol_spear", "wpn_ch1_halberd", "wpn_v9_crimson_spear"]
 	var spear_accent_hues: Array[float] = []
 	var spear_ok: bool = true
@@ -582,7 +582,7 @@ func _test_2_templates_contract() -> void:
 			if sc.a8 >= 128:
 				shaft_rows += 1
 				shaft_max_luma = maxf(shaft_max_luma, 0.299 * sc.r + 0.587 * sc.g + 0.114 * sc.b)
-		# 枪头亮钢列数（10~13px）与最大轮廓宽（4~5px） + 亮脊 luma
+		# 枪头亮钢列数（10~13px）与最大轮廓宽（9px） + 亮脊 luma
 		var head_bright_cols: int = 0
 		var head_max_rows: int = 0
 		var head_max_luma: float = 0.0
@@ -610,8 +610,8 @@ func _test_2_templates_contract() -> void:
 			if col_has_bright:
 				head_bright_cols += 1
 			head_max_rows = maxi(head_max_rows, col_rows)
-		# The crescent and fork require transverse room around the 5px willow point.
-		var width_range: Array = {"wpn_ch1_patrol_spear":[4,5], "wpn_ch1_halberd":[11,13], "wpn_v9_crimson_spear":[8,13]}[sid]
+		# At 45 degrees a 5px outline lost the bevels. Require a 7px leaf plus the ink rim.
+		var width_range: Array = {"wpn_ch1_patrol_spear":[9,9], "wpn_ch1_halberd":[11,13], "wpn_v9_crimson_spear":[8,13]}[sid]
 		var this_ok: bool = shaft_rows >= 3 and shaft_rows <= 4 and head_bright_cols >= 10 and head_bright_cols <= 13 \
 			and head_max_rows >= width_range[0] and head_max_rows <= width_range[1] and head_max_luma >= shaft_max_luma + 0.30 \
 			and accent_n >= 3 and float(sdef.get("pixel_grip_pivot_px", [0, 0])[1]) == 7
@@ -619,7 +619,7 @@ func _test_2_templates_contract() -> void:
 			spear_ok = false
 			_failures.append("铁枪像素复核失败 %s：shaft_rows=%d bright_cols=%d head_rows=%d head_luma=%.2f shaft_luma=%.2f accent=%d" % [sid, shaft_rows, head_bright_cols, head_max_rows, head_max_luma, shaft_max_luma, accent_n])
 		spear_accent_hues.append(fposmod(atan2(hue_y, hue_x) / TAU, 1.0))
-	_check(spear_ok, "3 把长枪 _pixel.png 精修复核：枪杆 ≤4 行（1px 实体直线+1px 描边）、枪头亮钢段 10~13px、柳叶 4~5px / 月牙 11~13px / 分叉 8~13px、冷钢亮脊 luma 明显高于枪杆、小枪缨色相保留")
+	_check(spear_ok, "3 把长枪 _pixel.png 精修复核：枪杆 ≤4 行（1px 实体直线+1px 描边）、枪头亮钢段 10~13px、柳叶 9px / 月牙 11~13px / 分叉 8~13px、冷钢亮脊 luma 明显高于枪杆、小枪缨色相保留")
 	var hue_distinct: bool = true
 	if spear_accent_hues.size() == 3:
 		for i in range(3):

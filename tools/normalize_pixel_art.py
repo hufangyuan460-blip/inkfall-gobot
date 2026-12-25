@@ -242,7 +242,7 @@ WEAPON_PIXEL_OUTLINE = (13, 16, 20)  # #0d1014 深墨外描边
 WEAPON_PIXEL_BASE_COLORS = 23        # + 1 描边色 = ≤24 色（≤ PALETTE_COLORS 28）
 # Primary equipment drawings supersede icon downsampling. Keep the separate
 # T-041 source archive checks below for all five original cinnabar references.
-WEAPON_WIDTH = dict(sword=42, greatsword=54, spear=68, hammer=46, ranged_dart=22)
+WEAPON_WIDTH = dict(sword=42, greatsword=54, spear=68, hammer=54, ranged_dart=22)
 
 # ---- T-041 方案 A：3 张新子区 480×270 统一像素背景 + 5 把绝世朱砂武器像素化规范 ----
 BG_DIR = ROOT / "assets" / "bg"
