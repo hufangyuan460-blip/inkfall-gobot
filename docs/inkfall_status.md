@@ -1,5 +1,5 @@
 # 《墨劫》T-041 方案 A · 统一 480×270 像素美术 + 第一章全量扩展
-- 工作分支 `T-041-main-art-ch1-content`（基于 `main @ f3a2d4d`，独立工作区提交、未 push、未合入 main）。
+- 工作分支 `hufangyuan460-blip/T-041-main-art-ch1-content`（基于 `main @ f3a2d4d`）已 `--ff-only` 合入 `E:/项目/game/inkfall-godot` 本地 `main` 并推送 `origin/main`。
 - 美术红线 100% 回归 `main`：保持 480×270 逻辑视口、`integer` 整数缩放、`NEAREST`、原 56px 主角与 128×128 六层 PaperDoll、原营地/NPC/引魂灯/石碑/Boss 及 12px 像素中文 UI；零 `assets/sprites/hd2k/` 混搭。
 - 新增资产全部经 `tools/normalize_pixel_art.py` 规范压制为冷墨像素网格（3 张新子区背景、5 类机关道具、10 新怪 52-56px、4 隐藏精英 70-74px、5 把绝世朱砂武器、4 件朱砂纸娃娃、5 件新图标与四级宝箱/赤印钥），`--check` 101/101 ALL PASS。
 - 动作与稳定性：40° 斜背（`back_angle=50°`）紧贴 56px 主角后背、左右严格镜像、平 A 结束 `0.18s` 平滑回背；`SkillWheelOverlay` 真单调时钟；全仓唯一 `GameState.gd` 写 `Engine.time_scale` 与 `tree.paused`。
