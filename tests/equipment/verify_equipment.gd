@@ -5,6 +5,54 @@ const TILT := {"sword": 43, "spear": 45, "hammer": 38, "greatsword": 45, "ranged
 const LAYERS := {"armor":"ArmorLayer","cloak":"CapeLayer","boots":"BootsLayer","head":"HeadAccLayer"}
 
 
+func _check_profile(item: Dictionary, img: Image) -> void:
+	# Ignore the one-dot ink rim. Measure solid cross sections at the point,
+	# not the rectangular texture bounds or the data-only orientation hint.
+	var profile: Array[int] = []
+	for x in range(img.get_width()-13,img.get_width()-1):
+		var width := 0
+		for y in img.get_height():
+			var color := img.get_pixel(x,y)
+			if color.a8 > 127 and color.r8 != 13:
+				width += 1
+		profile.append(width)
+	var valid: bool = profile[-1] == 1 and profile.max() >= 3 and profile[-5] > 1
+	if item.id in ["wpn_ch1_nameless_sword","wpn_ch1_patrol_spear"]:
+		for i in range(1,profile.size()):
+			valid = valid and profile[i] <= profile[i-1]
+		valid = valid and profile[0] >= (7 if item.weapon_type=="spear" else 5)
+	print("EDGE ",item.id," ",profile)
+	_check(valid,"taper through last 12 columns "+item.id)
+
+
+func _check_hammer(item: Dictionary, art: Sprite2D, img: Image, dir: int) -> void:
+	var mask: Image = hero.sprite.sprite_frames.get_frame_texture("idle",hero.sprite.frame).get_image()
+	var head := Vector2.ZERO
+	var count := 0
+	var lowest := -INF
+	var pommel_x := INF
+	var face_x := 0.0
+	for y in range(56,67):
+		for x in range(64,84):
+			if mask.get_pixel(x,y).a8 > 127:
+				face_x = maxf(face_x,x-63.5)
+	for y in img.get_height():
+		for x in img.get_width():
+			if img.get_pixel(x,y).a8 < 128:
+				continue
+			var p: Vector2 = art.to_global(art.offset + Vector2(x+0.5,y+0.5)) - hero.global_position
+			if x <= 3:
+				pommel_x = minf(pommel_x,p.x*dir)
+			if x >= 36:
+				head += p
+				count += 1
+				lowest = maxf(lowest,p.y)
+	head /= count
+	print("HAMMER ",item.id," dir=",dir," head=",head," floor=", -lowest," face_gap=",pommel_x-face_x)
+	_check(head.y >= -18 and head.y <= -12 and head.x*dir <= -11 and lowest < -2.4 and pommel_x-face_x >= 2,
+		"lower hammer and clear face and floor "+item.id+" "+str(dir))
+
+
 func _verify_axis(item: Dictionary) -> void:
 	var art: Sprite2D = hero.back_weapon_sprite
 	var image := art.texture.get_image()
@@ -16,6 +64,8 @@ func _verify_axis(item: Dictionary) -> void:
 	while right > pivot.x and image.get_pixel(right,pivot.y).a8 == 0:
 		right -= 1
 	var kind: String = item.weapon_type
+	if kind in ["sword","spear"]:
+		_check_profile(item,image)
 	var valid := image.get_pixelv(pivot).a8 == 255 and left < pivot.x and right > pivot.x
 	var prev := Vector2.ZERO
 	var mount: Dictionary = hero.get_weapon_template().mount
@@ -40,6 +90,10 @@ func _verify_axis(item: Dictionary) -> void:
 			if kind=="greatsword":
 				valid = valid and art.global_transform.basis_xform(Vector2.DOWN).x*dir < -0.6
 		var v: Vector2 = b-hero.global_position
+		if kind == "hammer":
+			_check_hammer(item,art,image,dir)
+		if item.id in ["wpn_ch1_nameless_sword","wpn_ch1_patrol_spear","wpn_ch1_warhammer"]:
+			print("MOUNT ",item.id," dir=",dir," grip=",grip-hero.global_position," a=",a-hero.global_position," b=",v)
 		if dir==-1:
 			valid = valid and prev.distance_to(Vector2(-v.x,v.y)) < 0.05
 		prev=v
@@ -83,6 +137,17 @@ func _inventory() -> void:
 func _hud() -> void:
 	var hud: Node = room.hud
 	var mm: Node = hud.get_minimap()
+	# Resolve the live widget after SceneTree has initialized the autoloads.
+	var widget: GDScript = mm.get_script()
+	var defs: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms.json")).rooms
+	for def in defs:
+		var title: String = widget.compact_room_name(def.name)
+		var chapter: String = widget._chapter_short_name(def.chapter_id)
+		var clear := title.length()*10 + chapter.length()*10 <= 88
+		for glyph in chapter+title:
+			var rows: Array = widget.HEADER_ROWS.get(glyph,[])
+			clear = clear and rows.size()==9 and rows.max() <= 511 and rows.max() > 0
+		_check(clear,"9px full title "+def.id+" "+chapter+" "+title)
 	gs.visited_rooms = {gs.current_room_id:true}
 	var one: Rect2 = mm.get_room_node(gs.current_room_id).rect
 	_check(one.size.x >= 90 and absf(one.get_center().x-52)<1,"one room fills and centers")
