@@ -169,7 +169,6 @@ func _build_ui() -> void:
 	var title: Label = Label.new()
 	title.text = "引 魂 灯 · 长 明 归 尘"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 10)
 	title.add_theme_color_override("font_color", COLOR_AMBER)
 	header.add_child(title)
 
@@ -177,7 +176,6 @@ func _build_ui() -> void:
 	btn_close.name = "ShrineCloseButton"
 	btn_close.text = "离开 [E / Esc]"
 	btn_close.custom_minimum_size = Vector2(66.0, 16.0)
-	btn_close.add_theme_font_size_override("font_size", 7)
 	btn_close.focus_mode = Control.FOCUS_ALL
 	btn_close.pressed.connect(close_menu)
 	header.add_child(btn_close)
@@ -202,7 +200,6 @@ func _build_ui() -> void:
 		btn.text = str(t[1])
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(0.0, 18.0)
-		btn.add_theme_font_size_override("font_size", 8)
 		btn.focus_mode = Control.FOCUS_ALL
 		btn.pressed.connect(func() -> void:
 			_current_tab = tid
@@ -226,13 +223,14 @@ func _build_ui() -> void:
 	# ---- Tab 1: Rest & Save ----
 	var rest_box: VBoxContainer = VBoxContainer.new()
 	rest_box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rest_box.add_theme_constant_override("separation", 5)
+	rest_box.add_theme_constant_override("separation", 3)
 	stack.add_child(rest_box)
 	_tab_containers["rest"] = rest_box
 
 	_rest_info_label = Label.new()
+	_rest_info_label.add_theme_constant_override("line_spacing", 1)
+	_rest_info_label.add_theme_constant_override("paragraph_spacing", 3)
 	_rest_info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_rest_info_label.add_theme_font_size_override("font_size", 8)
 	_rest_info_label.add_theme_color_override("font_color", COLOR_PAPER_WHITE)
 	rest_box.add_child(_rest_info_label)
 
@@ -240,7 +238,6 @@ func _build_ui() -> void:
 	btn_rest.name = "ShrineRestButton"
 	btn_rest.text = "拨亮引魂灯 · 休整存盘（满血并刷新普通妖邪）"
 	btn_rest.custom_minimum_size = Vector2(0.0, 24.0)
-	btn_rest.add_theme_font_size_override("font_size", 8)
 	btn_rest.focus_mode = Control.FOCUS_ALL
 	btn_rest.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_equip", 0.04)
@@ -254,7 +251,6 @@ func _build_ui() -> void:
 	_btn_save_menu.name = "ShrineSaveMenuButton"
 	_btn_save_menu.text = "存档 / 读档（3 槽位）"
 	_btn_save_menu.custom_minimum_size = Vector2(0.0, 20.0)
-	_btn_save_menu.add_theme_font_size_override("font_size", 8)
 	_btn_save_menu.focus_mode = Control.FOCUS_ALL
 	_btn_save_menu.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", 0.04)
@@ -269,7 +265,6 @@ func _build_ui() -> void:
 	btn_settings.name = "LampSettingsButton"
 	btn_settings.text = "设置（难度四档 / 音量）"
 	btn_settings.custom_minimum_size = Vector2(0.0, 20.0)
-	btn_settings.add_theme_font_size_override("font_size", 8)
 	btn_settings.tooltip_text = "难度与音量调整已整合进设置面板（暂停菜单 / 标题页共用同一套设置）"
 	btn_settings.focus_mode = Control.FOCUS_ALL
 	btn_settings.pressed.connect(func() -> void:
@@ -291,6 +286,7 @@ func _build_ui() -> void:
 
 	var tp_scroll: ScrollContainer = ScrollContainer.new()
 	tp_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tp_scroll.follow_focus = true
 	tp_box.add_child(tp_scroll)
 
 	_room_grid = GridContainer.new()
@@ -313,7 +309,6 @@ func _build_ui() -> void:
 
 	_mind_cap_label = Label.new()
 	_mind_cap_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_mind_cap_label.add_theme_font_size_override("font_size", 8)
 	_mind_cap_label.add_theme_color_override("font_color", COLOR_AMBER)
 	pas_top.add_child(_mind_cap_label)
 
@@ -322,7 +317,6 @@ func _build_ui() -> void:
 		var pbtn: Button = Button.new()
 		pbtn.text = "预设 %d" % (p_idx + 1)
 		pbtn.custom_minimum_size = Vector2(46.0, 16.0)
-		pbtn.add_theme_font_size_override("font_size", 7)
 		var captured_idx: int = p_idx
 		pbtn.pressed.connect(func() -> void:
 			AudioManager.play_sfx("ui_click", 0.04)
@@ -334,6 +328,8 @@ func _build_ui() -> void:
 
 	var pas_scroll: ScrollContainer = ScrollContainer.new()
 	pas_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pas_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pas_scroll.follow_focus = true
 	pas_box.add_child(pas_scroll)
 
 	_passive_list_vbox = VBoxContainer.new()
@@ -350,7 +346,6 @@ func _build_ui() -> void:
 
 	var key_tip: Label = Label.new()
 	key_tip.text = "以引魂灯火合炼钥匙：3 把低阶钥匙可熔铸为 1 把高阶钥匙。"
-	key_tip.add_theme_font_size_override("font_size", 7)
 	key_tip.add_theme_color_override("font_color", Color(0.74, 0.80, 0.82, 0.92))
 	key_box.add_child(key_tip)
 
@@ -362,6 +357,8 @@ func _build_ui() -> void:
 	# ---- Tab 5: Forge & Affix Reforge ----
 	var forge_scroll: ScrollContainer = ScrollContainer.new()
 	forge_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	forge_scroll.follow_focus = true
+	forge_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	stack.add_child(forge_scroll)
 	_tab_containers["forge"] = forge_scroll
 
@@ -372,7 +369,6 @@ func _build_ui() -> void:
 
 	var f_hdr: Label = Label.new()
 	f_hdr.text = "图谱锻造（消耗灵盘解锁图谱与章节素材）"
-	f_hdr.add_theme_font_size_override("font_size", 7)
 	f_hdr.add_theme_color_override("font_color", COLOR_AMBER)
 	forge_root.add_child(f_hdr)
 
@@ -381,8 +377,7 @@ func _build_ui() -> void:
 	forge_root.add_child(_forge_vbox)
 
 	var r_hdr: Label = Label.new()
-	r_hdr.text = "词条洗练（消耗分解凡品所得「残墨晶」重铸灵/玄/绝品副词条）"
-	r_hdr.add_theme_font_size_override("font_size", 7)
+	r_hdr.text = "洗练 · 分解凡品得残墨晶，可重铸灵/玄/绝品副词条"
 	r_hdr.add_theme_color_override("font_color", COLOR_AMBER)
 	forge_root.add_child(r_hdr)
 
@@ -418,15 +413,15 @@ func _refresh_rest_tab() -> void:
 	var room: Dictionary = DataLoader.get_room(GameState.current_room_id)
 	var rname: String = str(room.get("name", GameState.current_room_id))
 	_rest_info_label.text = "当前所在：%s
-气血：%d / %d · 灯油葫芦：%d / %d（%s）· 残卷：%d / %d
-难度四档 / 音量已整合进「设置」面板（标题页或 [Esc] 暂停菜单进入；战斗中锁定）。
-铁律：重伤或休整均永久保留行囊战利品、五墨灵盘与装备精通。" % [
+气血 %d/%d · 灯油葫芦 %d/%d（%s） · 残卷 %d/%d
+标题页或 [Esc] 设置可调音量与难度，战斗中锁定难度。
+重伤和休整均保留战利品、灵盘与装备精通。" % [
 		rname,
 		GameState.current_hp,
 		GameState.max_hp,
 		GameState.gourd_charges,
 		GameState.gourd_max_charges,
-		GameState.get_gourd_description(),
+		GameState.get_gourd_heal_short(),
 		GameState.get_collected_lore_count(),
 		GameState.get_lore_total(),
 	]
@@ -454,9 +449,9 @@ func _refresh_teleport_tab() -> void:
 	if not has_any_unlocked:
 		var none_lbl: Label = Label.new()
 		none_lbl.name = "TeleportNoUnlockedHint"
+		none_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		none_lbl.text = "尚未点亮任何引魂灯。\n抵达并点亮灯室（休整/交互激活）后，此处才会出现可传送的灯眼。"
 		none_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		none_lbl.add_theme_font_size_override("font_size", 8)
 		none_lbl.add_theme_color_override("font_color", Color(0.78, 0.80, 0.76, 0.92))
 		_room_grid.columns = 1
 		_room_grid.add_child(none_lbl)
@@ -472,7 +467,6 @@ func _refresh_teleport_tab() -> void:
 		btn.text = str(ch.get("name", cid))
 		btn.disabled = false
 		btn.custom_minimum_size = Vector2(0.0, 17.0)
-		btn.add_theme_font_size_override("font_size", 7)
 		btn.focus_mode = Control.FOCUS_ALL
 		if cid == _selected_chapter_id:
 			btn.add_theme_color_override("font_color", COLOR_AMBER)
@@ -500,7 +494,6 @@ func _refresh_teleport_tab() -> void:
 		rbtn.text = ("◈ 当前所在 · " + rname) if is_here else rname
 		rbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rbtn.custom_minimum_size = Vector2(0.0, 18.0)
-		rbtn.add_theme_font_size_override("font_size", 7)
 		rbtn.focus_mode = Control.FOCUS_ALL
 		# V8.4 已点亮节点全部保留展示；仅当前所在灯禁用自传，其余（含刚离开节点）均可双向互传
 		rbtn.disabled = is_here
@@ -535,9 +528,9 @@ func _refresh_passives_tab() -> void:
 	var unlocked_ids: Array[String] = MasterySystem.get_unlocked_passive_ids()
 	if unlocked_ids.is_empty():
 		var empty_lbl: Label = Label.new()
+		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		empty_lbl.text = "尚未精通任何装备。穿戴装备击杀妖邪，熟练度满 100% 即可永久提取被动！"
 		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		empty_lbl.add_theme_font_size_override("font_size", 7)
 		empty_lbl.add_theme_color_override("font_color", Color(0.66, 0.74, 0.77, 0.90))
 		_passive_list_vbox.add_child(empty_lbl)
 		return
@@ -552,19 +545,18 @@ func _refresh_passives_tab() -> void:
 
 		var lbl: Label = Label.new()
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl.text = "%s [神识 %d] — %s" % [
 			str(pas.get("name", pid)),
 			int(pas.get("mind_cost", 1)),
 			str(pas.get("description", "")),
 		]
-		lbl.add_theme_font_size_override("font_size", 7)
 		lbl.add_theme_color_override("font_color", COLOR_AMBER if equipped_now else COLOR_PAPER_WHITE)
 		row.add_child(lbl)
 
 		var btn: Button = Button.new()
 		btn.text = "卸下" if equipped_now else "装配"
 		btn.custom_minimum_size = Vector2(44.0, 16.0)
-		btn.add_theme_font_size_override("font_size", 7)
 		btn.focus_mode = Control.FOCUS_ALL
 		btn.pressed.connect(func() -> void:
 			if equipped_now:
@@ -607,7 +599,6 @@ func _refresh_keys_tab() -> void:
 
 		var arrow_lbl: Label = Label.new()
 		arrow_lbl.text = "→"
-		arrow_lbl.add_theme_font_size_override("font_size", 9)
 		arrow_lbl.add_theme_color_override("font_color", COLOR_AMBER)
 		row.add_child(arrow_lbl)
 
@@ -627,7 +618,6 @@ func _refresh_keys_tab() -> void:
 			str(to_def.get("name", to_k)),
 			owned_to,
 		]
-		lbl.add_theme_font_size_override("font_size", 8)
 		lbl.add_theme_color_override("font_color", COLOR_PAPER_WHITE)
 		row.add_child(lbl)
 
@@ -635,7 +625,6 @@ func _refresh_keys_tab() -> void:
 		btn.text = "合炼 ×1"
 		btn.disabled = owned_from < need
 		btn.custom_minimum_size = Vector2(56.0, 18.0)
-		btn.add_theme_font_size_override("font_size", 7)
 		btn.focus_mode = Control.FOCUS_ALL
 		btn.pressed.connect(func() -> void:
 			LootChestSystem.craft_key(from_k)
@@ -665,8 +654,8 @@ func _refresh_forge_tab() -> void:
 
 		var lbl: Label = Label.new()
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl.text = "%s（%s）" % [str(rec.get("name", rid)), " · ".join(mat_parts)]
-		lbl.add_theme_font_size_override("font_size", 7)
 		lbl.add_theme_color_override("font_color", COLOR_PAPER_WHITE if ok else Color(0.62, 0.69, 0.72, 0.90))
 		row.add_child(lbl)
 
@@ -674,7 +663,6 @@ func _refresh_forge_tab() -> void:
 		btn.text = "锻造" if ok else "未齐"
 		btn.disabled = not ok
 		btn.custom_minimum_size = Vector2(46.0, 16.0)
-		btn.add_theme_font_size_override("font_size", 7)
 		btn.focus_mode = Control.FOCUS_ALL
 		btn.pressed.connect(func() -> void:
 			CraftingSystem.forge_recipe(rid)
@@ -705,6 +693,7 @@ func _refresh_forge_tab() -> void:
 
 		var rlbl: Label = Label.new()
 		rlbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		rlbl.text = "%s%s [%s]（耗残墨晶 %d/%d）" % [
 			eq_mark,
 			str(def.get("name", iid)),
@@ -712,7 +701,6 @@ func _refresh_forge_tab() -> void:
 			crystal_owned,
 			cost,
 		]
-		rlbl.add_theme_font_size_override("font_size", 7)
 		rlbl.add_theme_color_override("font_color", COLOR_PAPER_WHITE)
 		rrow.add_child(rlbl)
 
@@ -720,7 +708,6 @@ func _refresh_forge_tab() -> void:
 		rbtn.text = "洗练"
 		rbtn.disabled = crystal_owned < cost
 		rbtn.custom_minimum_size = Vector2(46.0, 16.0)
-		rbtn.add_theme_font_size_override("font_size", 7)
 		rbtn.focus_mode = Control.FOCUS_ALL
 		var cap_uid: String = uid
 		rbtn.pressed.connect(func() -> void:
@@ -732,7 +719,7 @@ func _refresh_forge_tab() -> void:
 
 	if shown == 0:
 		var none_lbl: Label = Label.new()
+		none_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		none_lbl.text = "暂无灵品及以上装备可洗练（开启宝匣或锻造可获得带词条装备）。"
-		none_lbl.add_theme_font_size_override("font_size", 7)
 		none_lbl.add_theme_color_override("font_color", Color(0.64, 0.72, 0.75, 0.90))
 		_reforge_vbox.add_child(none_lbl)

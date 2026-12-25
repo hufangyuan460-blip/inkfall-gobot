@@ -504,7 +504,8 @@ func unlock_all_four_ink_arts() -> void:
 	ActiveSkillSystem.unlock_all_active_skills()
 	ActiveSkillSystem.unlock_all_four_ink_arts()
 	GameState.add_ink_intent(GameState.max_ink_intent)
-	_log_action("已解锁全部主动招式，装配 4 槽 · %s" % " / ".join(InputConfigSystem.get_wheel_combo_labels()))
+	var keys := InputConfigSystem.get_wheel_combo_labels()
+	_log_action("主动招式全解锁 · 已装配 4 槽 · %s" % " / ".join(keys))
 
 
 func debug_level_up() -> void:

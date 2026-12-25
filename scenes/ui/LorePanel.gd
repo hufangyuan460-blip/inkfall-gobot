@@ -111,13 +111,11 @@ func _build_ui() -> void:
 
 	var title: Label = Label.new()
 	title.text = "残 碑 · 残 卷"
-	title.add_theme_font_size_override("font_size", 10)
 	title.add_theme_color_override("font_color", COLOR_AMBER)
 	header.add_child(title)
 
 	_progress_label = Label.new()
 	_progress_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_progress_label.add_theme_font_size_override("font_size", 8)
 	_progress_label.add_theme_color_override("font_color", COLOR_PAPER_WHITE)
 	header.add_child(_progress_label)
 
@@ -125,7 +123,6 @@ func _build_ui() -> void:
 	btn_close.name = "LoreCloseButton"
 	btn_close.text = "关闭 [Esc]"
 	btn_close.custom_minimum_size = Vector2(54.0, 16.0)
-	btn_close.add_theme_font_size_override("font_size", 7)
 	btn_close.focus_mode = Control.FOCUS_ALL
 	btn_close.pressed.connect(close_panel)
 	header.add_child(btn_close)
@@ -185,13 +182,11 @@ func refresh() -> void:
 		hb.add_child(vb)
 		var tl: Label = Label.new()
 		tl.text = ("%d. %s" % [int(entry.get("order", 0)), str(entry.get("title", lid))]) if got else ("%d. ？？？ · 尚未寻得" % int(entry.get("order", 0)))
-		tl.add_theme_font_size_override("font_size", 8)
 		tl.add_theme_color_override("font_color", COLOR_AMBER if got else Color(0.58, 0.66, 0.70, 0.85))
 		vb.add_child(tl)
 		var dl: Label = Label.new()
 		dl.text = str(entry.get("text", "")) if got else "残碑隐于山门雾中，探索旧观可寻回此段旧事。"
 		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		dl.add_theme_font_size_override("font_size", 7)
 		dl.add_theme_color_override("font_color", COLOR_PAPER_WHITE if got else Color(0.48, 0.56, 0.60, 0.78))
 		vb.add_child(dl)
 		_list_vbox.add_child(row)

@@ -231,7 +231,7 @@ var _energy_labels: Dictionary = {}
 var _detail_rtl: RichTextLabel
 var _skill_icon_rect: TextureRect
 var _btn_unlock: Button
-var _skill_slot_row: HBoxContainer
+var _skill_slot_row: GridContainer
 var _btn_bind_q: Button
 var _btn_bind_r: Button
 var _btn_bind_slots: Dictionary = {}
@@ -278,6 +278,15 @@ func open_panel() -> void:
 	_refresh_all()
 	panel_opened.emit()
 	_focus_skillboard_default.call_deferred()
+
+
+func _input(event: InputEvent) -> void:
+	if not is_open() or not event is InputEventKey or not event.pressed:
+		return
+	if event.keycode in [KEY_PAGEUP, KEY_PAGEDOWN]:
+		var scroll := _detail_rtl.get_v_scroll_bar()
+		scroll.value += (1 if event.keycode == KEY_PAGEDOWN else -1) * maxf(13, scroll.page - 13)
+		get_viewport().set_input_as_handled()
 
 
 func _focus_skillboard_default() -> void:
@@ -376,7 +385,6 @@ func _build_ui() -> void:
 
 	var title: Label = Label.new()
 	title.text = "五 墨 灵 盘"
-	title.add_theme_font_size_override("font_size", 10)
 	title.add_theme_color_override("font_color", COLOR_PAPER_WHITE)
 	header.add_child(title)
 
@@ -389,7 +397,6 @@ func _build_ui() -> void:
 		var bid: String = str(br.get("id", ""))
 		var bcol: Color = Color.from_string(str(br.get("accent_hex", "#dcdcdc")), COLOR_PAPER_WHITE)
 		var lbl: Label = Label.new()
-		lbl.add_theme_font_size_override("font_size", 7)
 		lbl.add_theme_color_override("font_color", bcol)
 		energy_row.add_child(lbl)
 		_energy_labels[bid] = lbl
@@ -397,7 +404,6 @@ func _build_ui() -> void:
 	var btn_close: Button = Button.new()
 	btn_close.text = "关闭 [K]"
 	btn_close.custom_minimum_size = Vector2(46.0, 16.0)
-	btn_close.add_theme_font_size_override("font_size", 7)
 	btn_close.focus_mode = Control.FOCUS_ALL
 	btn_close.pressed.connect(close_panel)
 	header.add_child(btn_close)
@@ -422,17 +428,16 @@ func _build_ui() -> void:
 
 	# 右侧节点预览卡
 	var right_panel: PanelContainer = PanelContainer.new()
-	right_panel.custom_minimum_size = Vector2(154.0, 0.0)
+	right_panel.custom_minimum_size = Vector2(206, 0)
 	UiThemeFactory.apply_panel(right_panel, "inset")
 	body.add_child(right_panel)
 
 	var rvbox: VBoxContainer = VBoxContainer.new()
-	rvbox.add_theme_constant_override("separation", 4)
+	rvbox.add_theme_constant_override("separation", 3)
 	right_panel.add_child(rvbox)
 
 	var legend: Label = Label.new()
-	legend.text = "悬停预览 · 点击节点即可点亮"
-	legend.add_theme_font_size_override("font_size", 7)
+	legend.text = "点击点亮 · 滚轮或翻页键查看"
 	legend.add_theme_color_override("font_color", Color(0.68, 0.76, 0.78, 0.90))
 	rvbox.add_child(legend)
 
@@ -451,31 +456,32 @@ func _build_ui() -> void:
 		core_icon_row.add_child(core_icon)
 
 	_skill_icon_rect = TextureRect.new()
-	_skill_icon_rect.custom_minimum_size = Vector2(46.0, 46.0)
+	_skill_icon_rect.custom_minimum_size = Vector2(24, 24)
 	_skill_icon_rect.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_skill_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_skill_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_skill_icon_rect.visible = false
-	rvbox.add_child(_skill_icon_rect)
+	core_icon_row.add_child(_skill_icon_rect)
 
 	_detail_rtl = RichTextLabel.new()
 	_detail_rtl.bbcode_enabled = true
+	_detail_rtl.add_theme_constant_override("line_separation", 0)
 	_detail_rtl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_detail_rtl.add_theme_font_size_override("normal_font_size", 7)
+	_detail_rtl.add_theme_font_size_override("normal_font_size", 12)
 	_detail_rtl.add_theme_color_override("default_color", COLOR_PAPER_WHITE)
 	rvbox.add_child(_detail_rtl)
 
 	_btn_unlock = Button.new()
 	_btn_unlock.text = "点亮节点"
 	_btn_unlock.custom_minimum_size = Vector2(0.0, 20.0)
-	_btn_unlock.add_theme_font_size_override("font_size", 8)
 	_btn_unlock.focus_mode = Control.FOCUS_ALL
 	_btn_unlock.pressed.connect(_on_unlock_button_pressed)
 	rvbox.add_child(_btn_unlock)
 
-	_skill_slot_row = HBoxContainer.new()
+	_skill_slot_row = GridContainer.new()
+	_skill_slot_row.columns = 2
 	_skill_slot_row.visible = false
-	_skill_slot_row.add_theme_constant_override("separation", 4)
+	_skill_slot_row.add_theme_constant_override("v_separation", 2)
 	rvbox.add_child(_skill_slot_row)
 
 	_btn_bind_slots.clear()
@@ -485,7 +491,6 @@ func _build_ui() -> void:
 		bind_btn.text = "装配 %s" % InputConfigSystem.get_wheel_combo_label(slot_i)
 		bind_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bind_btn.custom_minimum_size = Vector2(0.0, 17.0)
-		bind_btn.add_theme_font_size_override("font_size", 6)
 		bind_btn.focus_mode = Control.FOCUS_ALL
 		var captured_slot: int = slot_i
 		bind_btn.pressed.connect(func() -> void: _bind_selected_skill(captured_slot))
@@ -505,7 +510,6 @@ func _build_ui() -> void:
 
 	var ex_lbl: Label = Label.new()
 	ex_lbl.text = "3:1 墨能兑换 →"
-	ex_lbl.add_theme_font_size_override("font_size", 7)
 	ex_lbl.add_theme_color_override("font_color", COLOR_AMBER)
 	ex_row.add_child(ex_lbl)
 
@@ -514,7 +518,6 @@ func _build_ui() -> void:
 		var btn: Button = Button.new()
 		btn.text = str(br.get("short_name", bid))
 		btn.custom_minimum_size = Vector2(36.0, 17.0)
-		btn.add_theme_font_size_override("font_size", 7)
 		btn.focus_mode = Control.FOCUS_ALL
 		btn.pressed.connect(func() -> void:
 			_exchange_target = bid
@@ -526,14 +529,12 @@ func _build_ui() -> void:
 
 	_exchange_hint = Label.new()
 	_exchange_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_exchange_hint.add_theme_font_size_override("font_size", 7)
 	_exchange_hint.add_theme_color_override("font_color", Color(0.74, 0.80, 0.82, 0.90))
 	ex_row.add_child(_exchange_hint)
 
 	_btn_exchange = Button.new()
 	_btn_exchange.text = "炼化 +1"
 	_btn_exchange.custom_minimum_size = Vector2(56.0, 17.0)
-	_btn_exchange.add_theme_font_size_override("font_size", 7)
 	_btn_exchange.focus_mode = Control.FOCUS_ALL
 	_btn_exchange.pressed.connect(_on_exchange_pressed)
 	ex_row.add_child(_btn_exchange)
@@ -607,6 +608,7 @@ func _refresh_all() -> void:
 
 func _render_node_detail(node_id: String) -> void:
 	var nd: Dictionary = DataLoader.get_skill_node(node_id)
+	_detail_rtl.get_v_scroll_bar().value = 0
 	if nd.is_empty():
 		_detail_rtl.text = "[color=#9ab0b6]将鼠标移至灵盘节点查看详情。[/color]"
 		_btn_unlock.disabled = true
@@ -632,7 +634,7 @@ func _render_node_detail(node_id: String) -> void:
 	)
 
 	var type_label: String = str(TYPE_LABELS.get(str(nd.get("type", "stat")), "节点"))
-	_detail_rtl.text = "[color=#%s]%s[/color]\n[color=#95acb2]%s · 第%d阶 · %s[/color]\n消耗：%s墨能 ×%d\n效果：%s\n状态：%s" % [
+	_detail_rtl.text = "[color=#%s]%s[/color]\n[color=#95acb2]%s · %d阶 · %s[/color]\n消耗：%s墨能 ×%d\n效果：%s\n状态：%s" % [
 		bhex,
 		str(nd.get("name", node_id)),
 		str(br_def.get("name", br_id)),
@@ -674,8 +676,7 @@ func _render_node_detail(node_id: String) -> void:
 					bb.text = "装至 %s" % combo_txt
 			else:
 				bb.text = "%s 异类" % combo_txt
-			bb.add_theme_color_override("font_color", COLOR_AMBER if (in_slot and is_target) else (COLOR_PAPER_WHITE if is_target else Color(0.46, 0.52, 0.55, 0.70)))
-			bb.add_theme_font_size_override("font_size", 6)
+			bb.add_theme_color_override("font_color", COLOR_AMBER if (in_slot and is_target) else (COLOR_PAPER_WHITE if is_target else Color(0.62, 0.66, 0.68, 1.0)))
 	else:
 		_skill_slot_row.visible = false
 

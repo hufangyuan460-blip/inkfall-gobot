@@ -92,12 +92,12 @@ class TitleAtmosphere extends Control:
 		# 4. 标题淡墨晕 + 「劫」旁朱砂小方印（位于标题右侧，压住韵脚）
 		draw_circle(Vector2(w * 0.5, 66.0), 62.0, Color(0.020, 0.028, 0.036, 0.10))
 		draw_circle(Vector2(w * 0.5, 66.0), 42.0, Color(0.020, 0.028, 0.036, 0.09))
-		var seal_rect: Rect2 = Rect2(w * 0.5 + 55.0, 62.0, 13.0, 13.0)
+		var seal_rect: Rect2 = Rect2(w * 0.5 + 50.0, 47.0, 16.0, 16.0)
 		draw_rect(seal_rect, Color(0.68, 0.15, 0.12, 0.95), true)
 		draw_rect(seal_rect.grow(-1.0), Color(0.94, 0.82, 0.64, 0.50), false, 1.0)
-		var f: Font = ThemeDB.fallback_font
+		var f: Font = get_theme_default_font()
 		if f != null:
-			draw_string(f, seal_rect.position + Vector2(2.0, 10.0), "劫", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.97, 0.88, 0.72, 0.96))
+			draw_string(f, seal_rect.position + Vector2(2, 12), "劫", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.97, 0.88, 0.72, 0.96))
 
 
 func _ready() -> void:
@@ -160,7 +160,8 @@ func _style_title() -> void:
 		title_label.add_theme_constant_override("outline_size", 1)
 		title_label.add_theme_font_size_override("font_size", 34)
 	if sub_label != null:
-		sub_label.add_theme_color_override("font_color", Color(0.78, 0.82, 0.78, 0.88))
+		sub_label.add_theme_color_override("font_color", Color("eee5cb"))
+		sub_label.add_theme_constant_override("outline_size", 2)
 
 
 func _make_ink_brush_style(bg: Color, border: Color, border_w: int) -> StyleBoxFlat:
@@ -408,7 +409,7 @@ func _build_save_slots_page() -> void:
 	title_lbl.position = Vector2(90.0, 14.0)
 	title_lbl.size = Vector2(300.0, 20.0)
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_lbl.add_theme_font_size_override("font_size", 13)
+	title_lbl.add_theme_font_size_override("font_size", 12)
 	title_lbl.add_theme_color_override("font_color", Color(0.93, 0.87, 0.70, 1.0))
 	title_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.05, 0.35))
 	title_lbl.add_theme_constant_override("outline_size", 1)
@@ -1064,9 +1065,9 @@ func _draw() -> void:
 	draw_circle(Vector2(w * 0.5, 66.0), 58.0, Color(0.020, 0.028, 0.036, 0.10))
 	draw_circle(Vector2(w * 0.5, 66.0), 40.0, Color(0.020, 0.028, 0.036, 0.08))
 	# 朱砂小印（微微内收，不遮挡文字）
-	var seal_rect: Rect2 = Rect2(w * 0.5 + 52.0, 60.0, 12.0, 12.0)
+	var seal_rect: Rect2 = Rect2(w * 0.5 + 50.0, 47.0, 16.0, 16.0)
 	draw_rect(seal_rect, Color(0.68, 0.16, 0.13, 0.94), true)
 	draw_rect(seal_rect, Color(0.94, 0.82, 0.64, 0.55), false, 1.0)
-	var f: Font = ThemeDB.fallback_font
+	var f: Font = get_theme_default_font()
 	if f != null:
-		draw_string(f, seal_rect.position + Vector2(1.5, 9.5), "劫", HORIZONTAL_ALIGNMENT_LEFT, -1, 7, Color(0.97, 0.88, 0.72, 0.95))
+		draw_string(f, seal_rect.position + Vector2(2, 12), "劫", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.97, 0.88, 0.72, 0.95))

@@ -511,12 +511,12 @@ func _draw_scene(c: CanvasItem) -> void:
 	var title_a: float = appear
 	if title_a > 0.01:
 		# 朱砂小方印（位于标题右侧）
-		var seal_rect: Rect2 = Rect2(w * 0.5 + 74.0, 111.0, 13.0, 13.0)
+		var seal_rect: Rect2 = Rect2(w * 0.5 + 74.0, 110, 16, 16)
 		var seal_mat: Color = Color(CINNABAR.r, CINNABAR.g, CINNABAR.b, 0.94 * title_a)
 		c.draw_rect(seal_rect, seal_mat, true)
 		c.draw_rect(seal_rect.grow(-1.0), Color(0.94, 0.82, 0.64, 0.48 * title_a), false, 1.0)
 		if font != null:
-			c.draw_string(font, seal_rect.position + Vector2(2.0, 10.0), "墨", HORIZONTAL_ALIGNMENT_LEFT, -1, 8, Color(0.97, 0.88, 0.72, 0.96 * title_a))
+			c.draw_string(font, seal_rect.position + Vector2(2, 12), "墨", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.97, 0.88, 0.72, 0.96 * title_a))
 		_draw_text_shadow(c, font, Vector2(0.0, 128.0), _title_text, HORIZONTAL_ALIGNMENT_CENTER, w, 18, Color(PAPER_WARM.r, PAPER_WARM.g, PAPER_WARM.b, 0.96 * title_a))
 		# 标题下的细古铜云纹分隔
 		var div_w: float = 64.0 * appear
@@ -526,7 +526,7 @@ func _draw_scene(c: CanvasItem) -> void:
 			Vector2(dia_x, 136.4), Vector2(dia_x + 2.2, 138.5), Vector2(dia_x, 140.6), Vector2(dia_x - 2.2, 138.5),
 		]), Color(BRONZE_FILL.r, BRONZE_FILL.g, BRONZE_FILL.b, 0.88 * title_a))
 		var sub_a: float = clampf((anim_ms - 60.0) / 200.0, 0.0, 1.0)
-		_draw_text_shadow(c, font, Vector2(0.0, 154.0), _subtitle_text, HORIZONTAL_ALIGNMENT_CENTER, w, 9, Color(PAPER_GREY.r, PAPER_GREY.g, PAPER_GREY.b, 0.90 * sub_a))
+		_draw_text_shadow(c, font, Vector2(0.0, 154.0), _subtitle_text, HORIZONTAL_ALIGNMENT_CENTER, w, 12, Color(PAPER_GREY.r, PAPER_GREY.g, PAPER_GREY.b, 0.90 * sub_a))
 
 		# 9. 细古铜进度线 + 墨滴游标 + 三枚墨点呼吸
 		var line_w: float = 148.0
@@ -551,8 +551,8 @@ func _draw_scene(c: CanvasItem) -> void:
 
 		# 10. 短句小贴士 + 底部山雨小字
 		var tip_a: float = clampf((anim_ms - 120.0) / 240.0, 0.0, 1.0)
-		_draw_text_shadow(c, font, Vector2(0.0, 228.0), _tip_text, HORIZONTAL_ALIGNMENT_CENTER, w, 8, Color(PAPER_MUTED.r, PAPER_MUTED.g, PAPER_MUTED.b, 0.86 * tip_a))
-		_draw_text_shadow(c, font, Vector2(0.0, 256.0), "· 山 雨 将 至 · 请 稍 候 ·", HORIZONTAL_ALIGNMENT_CENTER, w, 7, Color(0.50, 0.56, 0.56, 0.58 * tip_a))
+		_draw_text_shadow(c, font, Vector2(0.0, 228.0), _tip_text, HORIZONTAL_ALIGNMENT_CENTER, w, 12, Color(PAPER_MUTED.r, PAPER_MUTED.g, PAPER_MUTED.b, 0.86 * tip_a))
+		_draw_text_shadow(c, font, Vector2(0.0, 256.0), "· 山 雨 将 至 · 请 稍 候 ·", HORIZONTAL_ALIGNMENT_CENTER, w, 12, Color(0.73, 0.78, 0.78, 0.95 * tip_a))
 
 	# 11. 顶部与底部细墨线边饰（与游戏内 HUD 同系，收束画面）
 	c.draw_rect(Rect2(16.0, 12.0, w - 32.0, 1.0), Color(BRONZE_LINE.r, BRONZE_LINE.g, BRONZE_LINE.b, 0.28 * appear))

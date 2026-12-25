@@ -128,21 +128,18 @@ func _build_ui() -> void:
 	var title: Label = Label.new()
 	title.text = "断 琴 盲 女 · 拨 弦 听 旧"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 10)
 	title.add_theme_color_override("font_color", COLOR_AMBER)
 	header.add_child(title)
 	var btn_close: Button = Button.new()
 	btn_close.name = "MusicianCloseButton"
 	btn_close.text = "离开 [Esc]"
 	btn_close.custom_minimum_size = Vector2(54.0, 16.0)
-	btn_close.add_theme_font_size_override("font_size", 7)
 	btn_close.focus_mode = Control.FOCUS_ALL
 	btn_close.pressed.connect(close_dialog)
 	header.add_child(btn_close)
 	_btn_close = btn_close
 
 	_progress_label = Label.new()
-	_progress_label.add_theme_font_size_override("font_size", 8)
 	_progress_label.add_theme_color_override("font_color", Color(0.80, 0.84, 0.82, 0.95))
 	root_v.add_child(_progress_label)
 
@@ -152,13 +149,11 @@ func _build_ui() -> void:
 	root_v.add_child(line_panel)
 	_line_label = Label.new()
 	_line_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_line_label.add_theme_font_size_override("font_size", 9)
 	_line_label.add_theme_color_override("font_color", COLOR_PAPER_WHITE)
 	line_panel.add_child(_line_label)
 
 	_owned_label = Label.new()
 	_owned_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_owned_label.add_theme_font_size_override("font_size", 7)
 	_owned_label.add_theme_color_override("font_color", Color(0.68, 0.76, 0.78, 0.90))
 	root_v.add_child(_owned_label)
 
@@ -169,7 +164,6 @@ func _build_ui() -> void:
 	btn_next.name = "BtnNextFragment"
 	btn_next.text = "拨弦 · 听下一段往事"
 	btn_next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn_next.add_theme_font_size_override("font_size", 8)
 	btn_next.focus_mode = Control.FOCUS_ALL
 	btn_next.pressed.connect(func() -> void: next_fragment())
 	row.add_child(btn_next)
@@ -179,7 +173,6 @@ func _build_ui() -> void:
 	btn_lore.name = "BtnLoreReview"
 	btn_lore.text = "回看残卷 (%d/%d)" % [GameState.get_collected_lore_count(), GameState.get_lore_total()]
 	btn_lore.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn_lore.add_theme_font_size_override("font_size", 8)
 	btn_lore.focus_mode = Control.FOCUS_ALL
 	btn_lore.pressed.connect(func() -> void:
 		AudioManager.play_sfx("ui_click", 0.04)

@@ -420,7 +420,7 @@ static func apply_button(btn: Button, variant: String = "normal") -> void:
 	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.84, 1.0))
 	btn.add_theme_color_override("font_focus_color", Color(1.0, 0.94, 0.74, 1.0))
 	btn.add_theme_color_override("font_pressed_color", Color(0.98, 0.86, 0.58, 1.0))
-	btn.add_theme_color_override("font_disabled_color", Color(0.48, 0.50, 0.50, 0.72))
+	btn.add_theme_color_override("font_disabled_color", Color(0.62, 0.66, 0.68, 1.0))
 	btn.set_meta("ink_ui_skin", SKIN_ID)
 	btn.set_meta("ink_ui_variant", variant)
 

@@ -148,20 +148,18 @@ func _build_ui() -> void:
 	var icon: TextureRect = _icon_rect(load("res://assets/sprites/bosses_npcs/npc_blacksmith.png"), 24.0)
 	header.add_child(icon)
 	var title: Label = Label.new()
-	title.text = "失 名 铸 匠 · 炉 火 尚 温"
-	title.add_theme_font_size_override("font_size", 10)
+	title.text = "失名铸匠 · 炉火尚温"
 	title.add_theme_color_override("font_color", COLOR_AMBER)
 	header.add_child(title)
 	_resource_label = Label.new()
 	_resource_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_resource_label.add_theme_font_size_override("font_size", 7)
 	_resource_label.add_theme_color_override("font_color", Color(0.78, 0.84, 0.84, 0.95))
-	header.add_child(_resource_label)
+	root_v.add_child(_resource_label)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var btn_close: Button = Button.new()
 	btn_close.name = "SmithCloseButton"
 	btn_close.text = "离开 [Esc]"
 	btn_close.custom_minimum_size = Vector2(54.0, 16.0)
-	btn_close.add_theme_font_size_override("font_size", 7)
 	btn_close.focus_mode = Control.FOCUS_ALL
 	btn_close.pressed.connect(close_menu)
 	header.add_child(btn_close)
@@ -181,12 +179,12 @@ func _build_ui() -> void:
 	left_v.add_theme_constant_override("separation", 3)
 	left_panel.add_child(left_v)
 	var eh: Label = Label.new()
-	eh.text = "一、墨晶淬兵（+1~+5 · 每级基础属性 +12%）"
-	eh.add_theme_font_size_override("font_size", 8)
+	eh.text = "淬兵 +1~+5 · 每级基础属性 +12%"
 	eh.add_theme_color_override("font_color", COLOR_AMBER)
 	left_v.add_child(eh)
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	left_v.add_child(scroll)
 	_equip_vbox = VBoxContainer.new()
@@ -205,7 +203,6 @@ func _build_ui() -> void:
 
 	var kh: Label = Label.new()
 	kh.text = "二、钥匙 3 合 1"
-	kh.add_theme_font_size_override("font_size", 8)
 	kh.add_theme_color_override("font_color", COLOR_AMBER)
 	right_v.add_child(kh)
 	_key_row = HBoxContainer.new()
@@ -214,7 +211,6 @@ func _build_ui() -> void:
 
 	var dh: Label = Label.new()
 	dh.text = "三、分解凡品换墨晶"
-	dh.add_theme_font_size_override("font_size", 8)
 	dh.add_theme_color_override("font_color", COLOR_AMBER)
 	right_v.add_child(dh)
 
@@ -222,7 +218,6 @@ func _build_ui() -> void:
 	btn_dismantle.name = "SmithDismantleButton"
 	btn_dismantle.text = "一键分解凡品（未锁定）"
 	btn_dismantle.custom_minimum_size = Vector2(0.0, 18.0)
-	btn_dismantle.add_theme_font_size_override("font_size", 7)
 	btn_dismantle.focus_mode = Control.FOCUS_ALL
 	btn_dismantle.pressed.connect(func() -> void:
 		dismantle_commons()
@@ -233,16 +228,14 @@ func _build_ui() -> void:
 	tip.name = "SmithLoreTip"
 	tip.text = "「残铁回炉，去芜存菁。」\n「墨晶给我，我替你把旧兵再淬一层。」"
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tip.add_theme_font_size_override("font_size", 7)
 	tip.add_theme_color_override("font_color", Color(0.68, 0.76, 0.78, 0.88))
 	right_v.add_child(tip)
 
 	_status_label = Label.new()
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_status_label.add_theme_font_size_override("font_size", 7)
+	_status_label.custom_minimum_size.y = 14
 	_status_label.add_theme_color_override("font_color", Color(0.92, 0.82, 0.58, 0.95))
-	right_v.add_child(_status_label)
+	root_v.add_child(_status_label)
 	UiThemeFactory.apply_buttons_recursive(_backdrop, "tab")
 
 
@@ -279,20 +272,22 @@ func refresh() -> void:
 		row.add_child(_icon_rect(IconLibrary.get_item_icon(iid), 18.0))
 		var eq_mark: String = " [穿]" if InventorySystem.is_instance_equipped(uid) else ""
 		var name_lbl: Label = Label.new()
-		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_lbl.clip_text = true
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_theme_constant_override("separation", 1)
+		row.add_child(info)
+		name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		name_lbl.text = "%s +%d%s" % [str(def.get("name", iid)), lvl, eq_mark]
-		name_lbl.add_theme_font_size_override("font_size", 7)
 		name_lbl.add_theme_color_override("font_color", COLOR_AMBER if lvl > 0 else COLOR_PAPER_WHITE)
-		row.add_child(name_lbl)
+		info.add_child(name_lbl)
 
 		var cost: Dictionary = InventorySystem.get_enhance_cost(uid)
 		var cost_txt: String = "已满 +%d" % max_lvl if cost.is_empty() else _format_cost(cost)
 		var cl: Label = Label.new()
 		cl.text = cost_txt
-		cl.add_theme_font_size_override("font_size", 7)
 		cl.add_theme_color_override("font_color", Color(0.72, 0.80, 0.82, 0.90))
-		row.add_child(cl)
+		cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		info.add_child(cl)
 
 		var btn: Button = new_enhance_button(uid, lvl, max_lvl)
 		row.add_child(btn)
@@ -315,7 +310,6 @@ func refresh() -> void:
 		b.name = "SmithKeyCraft_%s" % from_k
 		b.text = "%d合1" % int(rec.get("from_count", 3))
 		b.custom_minimum_size = Vector2(0.0, 15.0)
-		b.add_theme_font_size_override("font_size", 6)
 		b.focus_mode = Control.FOCUS_ALL
 		UiThemeFactory.apply_button(b, "tab")
 		b.pressed.connect(func() -> void: craft_key(from_k))
@@ -410,7 +404,6 @@ func new_enhance_button(uid: String, lvl: int, max_lvl: int) -> Button:
 	btn.text = "已满" if lvl >= max_lvl else "强化+1"
 	btn.disabled = lvl >= max_lvl
 	btn.custom_minimum_size = Vector2(48.0, 15.0)
-	btn.add_theme_font_size_override("font_size", 7)
 	btn.focus_mode = Control.FOCUS_ALL
 	UiThemeFactory.apply_button(btn, "tab")
 	btn.pressed.connect(func() -> void: enhance_uid(uid))

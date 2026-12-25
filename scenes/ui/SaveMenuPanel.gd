@@ -116,14 +116,12 @@ func _build_ui() -> void:
 	_title_label.name = "SaveMenuTitle"
 	_title_label.text = "存 档 · 落 灯"
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title_label.add_theme_font_size_override("font_size", 10)
 	_title_label.add_theme_color_override("font_color", COLOR_AMBER)
 	header.add_child(_title_label)
 	_btn_close = Button.new()
 	_btn_close.name = "SaveMenuCloseButton"
 	_btn_close.text = "关闭 [B/Esc]"
 	_btn_close.custom_minimum_size = Vector2(68.0, 16.0)
-	_btn_close.add_theme_font_size_override("font_size", 7)
 	_btn_close.focus_mode = Control.FOCUS_ALL
 	_btn_close.pressed.connect(close_menu)
 	header.add_child(_btn_close)
@@ -131,7 +129,6 @@ func _build_ui() -> void:
 	_hint_label = Label.new()
 	_hint_label.name = "SaveMenuBlockHint"
 	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint_label.add_theme_font_size_override("font_size", 7)
 	_hint_label.add_theme_color_override("font_color", Color(0.76, 0.82, 0.84, 0.94))
 	root_v.add_child(_hint_label)
 
@@ -149,9 +146,8 @@ func _build_ui() -> void:
 		info_btn.name = "SaveSlotInfo_%d" % slot
 		info_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info_btn.custom_minimum_size = Vector2(250.0, 28.0)
-		info_btn.clip_text = true
+		info_btn.clip_text = false
 		info_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		info_btn.add_theme_font_size_override("font_size", 7)
 		info_btn.focus_mode = Control.FOCUS_ALL
 		var cap_slot: int = slot
 		info_btn.pressed.connect(func() -> void: select_slot(cap_slot))
@@ -162,7 +158,6 @@ func _build_ui() -> void:
 		save_btn.name = "SaveSlotSave_%d" % slot
 		save_btn.text = "保存"
 		save_btn.custom_minimum_size = Vector2(42.0, 28.0)
-		save_btn.add_theme_font_size_override("font_size", 7)
 		save_btn.focus_mode = Control.FOCUS_ALL
 		save_btn.pressed.connect(func() -> void: _on_save_pressed(cap_slot))
 		row.add_child(save_btn)
@@ -172,7 +167,6 @@ func _build_ui() -> void:
 		load_btn.name = "SaveSlotLoad_%d" % slot
 		load_btn.text = "读取"
 		load_btn.custom_minimum_size = Vector2(40.0, 28.0)
-		load_btn.add_theme_font_size_override("font_size", 7)
 		load_btn.focus_mode = Control.FOCUS_ALL
 		load_btn.pressed.connect(func() -> void: _on_load_pressed(cap_slot))
 		row.add_child(load_btn)
@@ -182,7 +176,6 @@ func _build_ui() -> void:
 		del_btn.name = "SaveSlotDelete_%d" % slot
 		del_btn.text = "删除"
 		del_btn.custom_minimum_size = Vector2(40.0, 28.0)
-		del_btn.add_theme_font_size_override("font_size", 7)
 		del_btn.focus_mode = Control.FOCUS_ALL
 		del_btn.pressed.connect(func() -> void: _on_delete_pressed(cap_slot))
 		row.add_child(del_btn)
@@ -198,7 +191,6 @@ func _build_ui() -> void:
 	_btn_rest.name = "SaveMenuRestButton"
 	_btn_rest.text = "拨亮灯台 · 休整并存盘（回满气血/葫芦）"
 	_btn_rest.custom_minimum_size = Vector2(0.0, 20.0)
-	_btn_rest.add_theme_font_size_override("font_size", 8)
 	_btn_rest.focus_mode = Control.FOCUS_ALL
 	_btn_rest.pressed.connect(_on_rest_pressed)
 	root_v.add_child(_btn_rest)
@@ -206,13 +198,11 @@ func _build_ui() -> void:
 	_status_label = Label.new()
 	_status_label.name = "SaveMenuStatus"
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status_label.add_theme_font_size_override("font_size", 7)
 	_status_label.add_theme_color_override("font_color", Color(0.92, 0.82, 0.58, 0.96))
 	root_v.add_child(_status_label)
 
 	var footer: Label = Label.new()
 	footer.text = "手柄：方向键/摇杆选槽 · A 确认 · B 返回 · 3 独立槽位互不串档"
-	footer.add_theme_font_size_override("font_size", 6)
 	footer.add_theme_color_override("font_color", Color(0.66, 0.74, 0.77, 0.92))
 	root_v.add_child(footer)
 	UiThemeFactory.apply_buttons_recursive(_frame, "tab")
@@ -313,7 +303,7 @@ func refresh() -> void:
 			var saved_txt: String = str(info.get("last_saved_text", ""))
 			if saved_txt.length() > 16:
 				saved_txt = saved_txt.substr(0, 16)
-			info_btn.text = "%s · %s·%s · Lv.%d · %s · 时长 %s · %s" % [
+			info_btn.text = "%s · %s·%s · Lv.%d · %s\n时长 %s · %s" % [
 				slot_name,
 				ch_short,
 				room_short,

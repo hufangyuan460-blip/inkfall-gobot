@@ -101,6 +101,10 @@ class EquipSlotWidget extends PanelContainer:
 		_unique_overlay = UiThemeFactory.make_unique_breath_overlay()
 		_unique_overlay.visible = false
 		add_child(_unique_overlay)
+		# Keep the pulse at the edge. A translucent shadow fills the entire
+		# slot behind the text when the overlay has a transparent center.
+		var rim := _unique_overlay.get_theme_stylebox("panel") as StyleBoxFlat
+		rim.shadow_size = 0
 		move_child(_unique_overlay, 0)
 
 		mouse_entered.connect(func() -> void:
@@ -158,8 +162,8 @@ class EquipSlotWidget extends PanelContainer:
 			_label.visible = not _icon.visible
 			var mastery := "已精通" if mastered else "精通 %d%%" % int(round(MasterySystem.get_mastery_ratio(iid) * 100.0))
 			tooltip_text = "%s · %s +%d · %s" % [slot_title, short_name, enh_lvl, mastery]
-			_badge.add_theme_color_override("font_color", Color("ec916d") if mastered else Color("bccbd2"))
-			_label.add_theme_color_override("font_color", rcol.lerp(Color.WHITE, 0.24))
+			_badge.add_theme_color_override("font_color", Color("ffd49a") if mastered else Color("d8e4ea"))
+			_label.add_theme_color_override("font_color", rcol.lerp(Color.WHITE, 0.62))
 			if _unique_overlay != null:
 				_unique_overlay.visible = rarity == "unique"
 		if sb is StyleBoxFlat:
