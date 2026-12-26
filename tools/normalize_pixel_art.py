@@ -40,9 +40,9 @@ SHADOW_RGB = (26, 32, 36)  # #1a2024 冷墨灰
 # key: runtime path relative to assets/sprites (mirrors source path)
 # target = desired alpha bbox height (logical px), tol = allowed ± px
 SINGLE_TARGETS = {
-    # 主角基准：仅 Idle 四帧收紧到 56px（其余动作本身 53~61px 自然动作幅度）
+    # 主角基准：2× 精绘 Idle 四帧严格 112px（256×256 单帧，运行期 scale=0.5 精确呈 56 逻辑像素）
     "player_cn/Idle.png": {
-        "target": 56, "tol": 1, "player_sheet": True, "cell": 128, "frames": 4,
+        "target": 112, "tol": 1, "player_sheet": True, "cell": 256, "frames": 4,
         "quantize": False, "luma_cap": 255, "desat": 0.0, "shadow": 0.0,
     },
     # 坐姿 NPC（明显矮于 56px 站立主角）；V8 对比度强化：1px 深墨外描边 + 边缘高光 + 局部明暗反差
@@ -872,45 +872,43 @@ def process_single(rel: str, cfg: dict, write: bool) -> dict:
     }
 
 
-# ---- V9.7 纸娃娃同网格层贴图（8 行动画 × 4 列 128×128 → 512×1024；硬边 alpha ≤28 色） ----
-PAPERDOLL_ANIMS = [("idle", 4), ("run", 4), ("jump", 1), ("fall", 1), ("attack1", 4), ("attack2", 4), ("hurt", 1), ("death", 1)]
-PAPERDOLL_CELL = 128
-PAPERDOLL_COLS = 4
-PAPERDOLL_ROWS = 8
+# ---- T-042 2× 精绘纸娃娃同网格层贴图（9 行动画 × 6 列 256×256 → 1536×2304；硬边 alpha ≤28 色） ----
+PAPERDOLL_ANIMS = [
+    ("idle", 4), ("run", 6), ("jump", 1), ("fall", 1),
+    ("attack1", 4), ("attack2", 4), ("hurt", 1), ("death", 2), ("parry", 1),
+]
+PAPERDOLL_CELL = 256
+PAPERDOLL_COLS = 6
+PAPERDOLL_ROWS = 9
 
 
 def process_paperdoll_asset(name: str, expected: Image.Image | None, write: bool) -> dict:
     rel = f"paperdoll/{name}.png"
     runtime = SPRITES / rel
+    target_dim = f"{PAPERDOLL_CELL * PAPERDOLL_COLS}x{PAPERDOLL_CELL * PAPERDOLL_ROWS}"
     reasons = []
     if write and expected is not None:
         runtime.parent.mkdir(parents=True, exist_ok=True)
         expected.save(runtime, format="PNG", optimize=False)
     if not runtime.exists():
-        return {"path": rel, "size": "-", "actual": "missing", "target": "512x1024", "tol": 0,
+        return {"path": rel, "size": "-", "actual": "missing", "target": target_dim, "tol": 0,
                 "ok": False, "colors": 0, "reason": "missing_runtime"}
     im = Image.open(runtime).convert("RGBA")
     ok = True
     if im.size != (PAPERDOLL_CELL * PAPERDOLL_COLS, PAPERDOLL_CELL * PAPERDOLL_ROWS):
         ok = False
         reasons.append(f"size:{im.size}")
-    px = im.load()
-    hard_alpha = True
-    colors = set()
-    for y in range(im.height):
-        for x in range(im.width):
-            r, g, b, a = px[x, y]
-            if a not in (0, 255):
-                hard_alpha = False
-            if a == 255:
-                colors.add((r, g, b))
+    a_colors = {a for _, a in (im.getchannel("A").getcolors(maxcolors=256) or [])}
+    hard_alpha = a_colors.issubset({0, 255})
+    all_cols = im.getcolors(maxcolors=65536) or []
+    colors = {c[:3] for _n, c in all_cols if c[3] == 255}
     if not hard_alpha:
         ok = False
         reasons.append("non_hard_alpha")
     if len(colors) > PALETTE_COLORS:
         ok = False
         reasons.append(f"colors>{PALETTE_COLORS}:{len(colors)}")
-    # 8 行动画 × 帧占用须与主角帧表一致（非空格数 > 0）
+    # 9 行动画 × 帧占用须与主角帧表一致（非空格数 > 0）
     for row, (anim, count) in enumerate(PAPERDOLL_ANIMS):
         for col in range(PAPERDOLL_COLS):
             cell = im.crop((col * PAPERDOLL_CELL, row * PAPERDOLL_CELL, (col + 1) * PAPERDOLL_CELL, (row + 1) * PAPERDOLL_CELL))
@@ -924,7 +922,7 @@ def process_paperdoll_asset(name: str, expected: Image.Image | None, write: bool
     if expected is not None and (expected.size != im.size or expected.tobytes() != im.tobytes()):
         ok = False
         reasons.append("not_derived_from_source")
-    return {"path": rel, "size": im.size, "actual": im.size, "target": "512x1024", "tol": 0,
+    return {"path": rel, "size": im.size, "actual": im.size, "target": target_dim, "tol": 0,
             "ok": ok, "colors": len(colors), "reason": ",".join(reasons)}
 
 
