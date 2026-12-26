@@ -66,11 +66,10 @@ class EquipSlotWidget extends PanelContainer:
 
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_theme_constant_override("separation", 3)
-		add_child(row)
-		# One line per slot. Mastery and upgrade values live with the full
-		# comparison in the inspector, so the name never competes for space.
 		var accessory := slot_key.begins_with("trinket_")
+		row.add_theme_constant_override("separation", 2 if accessory else 3)
+		add_child(row)
+		# One line per slot: crisp 2x icon + name (trinket slots use a 2-char short name to fit 50px).
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		_badge = Label.new()
 		_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -83,7 +82,7 @@ class EquipSlotWidget extends PanelContainer:
 
 		_icon = TextureRect.new()
 		_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_icon.custom_minimum_size = Vector2(16, 16)
+		_icon.custom_minimum_size = Vector2(14, 14) if accessory else Vector2(16, 16)
 		_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -160,8 +159,8 @@ class EquipSlotWidget extends PanelContainer:
 				_icon.texture = ic
 				_icon.visible = ic != null
 				_icon.modulate = Color(1.0, 1.0, 1.0, 1.0)
-			_label.text = short_name if not accessory else "饰"
-			_label.visible = not accessory or not _icon.visible
+			_label.text = short_name if not accessory else short_name.right(2)
+			_label.visible = true
 			var mastery := "已精通" if mastered else "精通 %d%%" % int(round(MasterySystem.get_mastery_ratio(iid) * 100.0))
 			tooltip_text = "%s · %s +%d · %s" % [slot_title, short_name, enh_lvl, mastery]
 			_badge.add_theme_color_override("font_color", Color("ffd49a") if mastered else Color("d8e4ea"))
@@ -1018,6 +1017,26 @@ func _refresh_equipped_preview() -> void:
 			part.texture = source.sprite_frames.get_frame_texture("idle", 0)
 			part.offset = source.offset
 			part.scale = Vector2(absf(actor._sprite_base_scale.x), absf(actor._sprite_base_scale.y))
+	# T-043 Batch3：手持武器 2× 预览（暂停瞬间若正持握/挥砍，与实机同一贴图/HandSocket 变换；待机时隐藏）
+	var hand_socket := doll.get_node_or_null("WeaponHandLayer/HandSocket") as Node2D
+	var hand_src := doll.get_node_or_null("WeaponHandLayer/HandSocket/WeaponSprite") as Sprite2D
+	var hand_part := _doll_tex.get_node_or_null("PreviewHandWeapon") as Sprite2D
+	if hand_part == null:
+		hand_part = Sprite2D.new()
+		hand_part.name = "PreviewHandWeapon"
+		_doll_tex.add_child(hand_part)
+	hand_part.transform = Transform2D.IDENTITY
+	hand_part.texture = null
+	hand_part.visible = false
+	if hand_socket != null and hand_src != null and hand_src.texture != null and hand_src.visible and hand_socket.visible:
+		hand_part.texture = hand_src.texture
+		hand_part.material = hand_src.material
+		hand_part.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		hand_part.centered = hand_src.centered
+		hand_part.offset = hand_src.offset
+		hand_part.position = feet
+		hand_part.transform *= hand_socket.transform * hand_src.transform
+		hand_part.visible = true
 
 
 func _switch_tab(tab_id: String) -> void:

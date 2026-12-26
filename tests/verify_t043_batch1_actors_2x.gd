@@ -2,7 +2,7 @@ extends SceneTree
 ## 《墨劫》T-043 Batch 1 验收（headless）：人物/NPC + 双 Boss + 4 隐藏精英 + 全量小怪 2× 统一像素升级。
 ## 覆盖：
 ## 1) 24 个单帧 2× 资产 + 墨蛟 2× 4 帧 sheet 存在/目标高/硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边；
-## 2) 确定性母版重建（tools/build_actors_2x.py --check，10 怪/4 精英切图顺序与来源签名）+ normalize 151 项 ALL PASS；
+## 2) 确定性母版重建（tools/build_actors_2x.py --check，10 怪/4 精英切图顺序与来源签名）+ normalize 204 项 ALL PASS；
 ## 3) skins.json / npcs.json 全部切换 2× 尺寸 + scale=0.5 + foot_offset，无旧 1× 混合引用；
 ## 4) 营地 NPC 实机 44px 逻辑高/scale=0.5/贴图 88px/接触阴影不变；全量 16 小怪 + 双 Boss 实机加载，
 ##    逻辑显示高度/碰撞体/攻击框与 1× 版本完全一致；
@@ -281,8 +281,8 @@ func _run_all() -> void:
 	if not norm_txt.contains("[PASS] boss/boss-mojia-pixel.png"):
 		norm_entries_ok = false
 		_failures.append("normalize missing Batch1 entry: boss/boss-mojia-pixel.png")
-	_check(int(norm_res[0]) == 0 and norm_txt.contains("SUMMARY: 151 items, ALL PASS") and norm_entries_ok,
-		"normalize_pixel_art.py --check 151 项 ALL PASS 且包含全部 25 项 Batch1 2× 资产（rc=%s）" % str(norm_res[0]))
+	_check(int(norm_res[0]) == 0 and norm_txt.contains("SUMMARY: 204 items, ALL PASS") and norm_entries_ok,
+		"normalize_pixel_art.py --check 204 项 ALL PASS 且包含全部 25 项 Batch1 2× 资产（rc=%s）" % str(norm_res[0]))
 
 	# 10 新怪每张唯一非空 + 关键轮廓比例签名（按 2K 5×2 顺序不切错）
 	var uniq_ok: bool = true

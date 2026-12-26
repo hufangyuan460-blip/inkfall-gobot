@@ -27,11 +27,11 @@ const REP_BY_TYPE: Dictionary = {
 	"ranged_dart": "wpn_v9_bamboo_dart",
 }
 const PIXEL_RANGES: Dictionary = {
-	"sword": [34, 42],
-	"spear": [56, 68],
-	"greatsword": [48, 56],
-	"hammer": [54, 54],
-	"ranged_dart": [16, 24],
+	"sword": [84, 90],
+	"spear": [130, 136],
+	"greatsword": [110, 116],
+	"hammer": [96, 100],
+	"ranged_dart": [44, 48],
 }
 const REQUIRED_SHOTS: Array[String] = [
 	"v9_7-zoom-idle-back.png",
@@ -572,7 +572,7 @@ func _test_2_pixel_pipeline_and_sprites() -> void:
 		if pixel_path != mount_path or src_icon != icon_path \
 			or not pixel_path.begins_with("res://assets/sprites/weapons_pixel/") or not pixel_path.ends_with("_pixel.png") \
 			or not FileAccess.file_exists(pixel_path) \
-			or not icon_path.contains("/ui/icons/gear/") or not FileAccess.file_exists(icon_path) \
+			or not icon_path.contains("/ui/icons/gear_2x/") or not FileAccess.file_exists(icon_path) \
 			or pixel_path == icon_path:
 			path_ok = false
 			_failures.append("%s pixel_sprite_path/pixel_source_icon 契约不符: pp=%s mp=%s ip=%s psi=%s" % [wid, pixel_path, mount_path, icon_path, src_icon])
@@ -596,7 +596,7 @@ func _test_2_pixel_pipeline_and_sprites() -> void:
 				size_ok = false
 				_failures.append("%s _pixel 未水平横置（%dx%d）" % [wid, iw, ih])
 		else:
-			if max_dim > 24 or max_dim < 16:
+			if max_dim > 48 or max_dim < 44:
 				size_ok = false
 		# 硬边 alpha / 颜色数 / 1px 深墨描边 / 冷灰水墨 + 标志色相
 		var opaque_colors: Dictionary = {}
@@ -624,7 +624,7 @@ func _test_2_pixel_pipeline_and_sprites() -> void:
 						or img.get_pixel(x, y - 1).a8 == 0 or img.get_pixel(x, y + 1).a8 == 0)
 				if edge:
 					boundary_total += 1
-					if c.r8 != 13 or c.g8 != 16 or c.b8 != 20:
+					if c.r8 != 22 or c.g8 != 27 or c.b8 != 34:
 						boundary_bad += 1
 		if opaque_colors.size() > 28:
 			palette_ok = false
@@ -671,18 +671,18 @@ func _test_2_pixel_pipeline_and_sprites() -> void:
 			identity_ok = false
 			_failures.append("%s 与其它图标共用同一 _pixel 文件（疑似换武器）" % wid)
 	_check(path_ok, "全部 26 把武器 pixel_sprite_path/mount_sprite_path 指向 weapons_pixel/<id>_pixel.png 且 pixel_source_icon == icon_path（图标源保留）")
-	_check(size_ok, "26 把 _pixel.png 1:1 世界像素尺寸均落区间：剑 34~42 / 枪 56~68（V9.7 枪杆 1~2px 细长铁枪）/ 大剑 48~56 / 锤 54 / 暗器 16~24 且长兵横置")
+	_check(size_ok, "26 把 _pixel.png 2× 精修尺寸均落区间：剑 84~90 / 枪 130~136 / 大剑 110~116 / 锤 96~100 / 暗器 44~48 且长兵横置（scale=0.5 屏幕逻辑尺寸与 T-042 一致）")
 	_check(alpha_ok, "26 把 _pixel.png 全部硬边 alpha（仅 0/255，无抗锯齿/半透明）")
 	if total_color_px <= 0 or float(neutral_px) / float(total_color_px) < 0.60 or max_sat_seen > 0.85 or max_val_seen > 0.85:
 		palette_ok = false
 		_failures.append("调色板越界：neutral=%d/%d maxS=%.2f maxV=%.2f" % [neutral_px, total_color_px, max_sat_seen, max_val_seen])
-	_check(outline_ok and palette_ok, "26 把 _pixel.png 统一 1px 深墨 #0d1014 外描边 + ≤28 色冷灰水墨量化（低饱和冷墨基色占比 %.0f%% / maxS=%.2f / maxV=%.2f）" % [
+	_check(outline_ok and palette_ok, "26 把 _pixel.png 统一 1px 深墨 #161b22 外描边 + ≤28 色冷墨量化（低饱和冷墨基色占比 %.0f%% / maxS=%.2f / maxV=%.2f）" % [
 		100.0 * float(neutral_px) / float(maxi(1, total_color_px)), max_sat_seen, max_val_seen])
 	_check(hue_ok, "26 把 _pixel.png 保留各自背包图标标志色相（朱砂/琥珀/竹青/霜蓝等，色相差 ≤ 0.10）")
 	_check(pivot_ok, "26 把 pixel_grip_pivot_px 均落在 _pixel.png 实心像素（握柄近端）")
 	_check(identity_ok, "图标→_pixel 派生关系一一对应（同源图标共享同像素图、不同图标不共用，绝不换成另一把武器）")
 
-	# 确定性同源渲染 + 清单校验（normalize --check 151 项 ALL PASS，含 26 把 _pixel）
+	# 确定性同源渲染 + 清单校验（normalize --check 204 项 ALL PASS，含 26 把 _pixel）
 	var tool_abs: String = ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py")
 	var out: Array = []
 	var rc: int = OS.execute("python", [tool_abs, "--check"], out, true)
@@ -694,8 +694,8 @@ func _test_2_pixel_pipeline_and_sprites() -> void:
 		if needle.is_empty() or not norm_txt.contains(needle):
 			all_lines = false
 			_failures.append("normalize --check 清单缺少 %s" % needle)
-	_check(rc == 0 and norm_txt.contains("SUMMARY: 151 items, ALL PASS") and all_lines,
-		"normalize_pixel_art.py --check 151 项 ALL PASS 且清单含全部 26 把 weapons_pixel/*_pixel.png（同源像素图确定性渲染校验）")
+	_check(rc == 0 and norm_txt.contains("SUMMARY: 204 items, ALL PASS") and all_lines,
+		"normalize_pixel_art.py --check 204 项 ALL PASS 且清单含全部 26 把 2× weapons_pixel/*_pixel.png（同源像素图确定性渲染校验）")
 
 	# 运行时 26 把武器双 Sprite NEAREST + 1:1 整数缩放 + 源路径即时刷新
 	await _open_room("camp_temple")
@@ -711,7 +711,7 @@ func _test_2_pixel_pipeline_and_sprites() -> void:
 		var ok: bool = hand_sprite.texture != null and back_sprite.texture != null \
 			and hand_sprite.texture.resource_path == pixel_path3 and back_sprite.texture.resource_path == pixel_path3 \
 			and hand_sprite.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST and back_sprite.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST \
-			and hand_sprite.scale.is_equal_approx(Vector2.ONE) and back_sprite.scale.is_equal_approx(Vector2.ONE) \
+			and hand_sprite.scale.is_equal_approx(Vector2(0.5, 0.5)) and back_sprite.scale.is_equal_approx(Vector2(0.5, 0.5)) \
 			and not hand_sprite.centered and not back_sprite.centered \
 			and not hand_sprite.region_enabled and not back_sprite.region_enabled \
 			and float(st.get("grip_error_px", 99.0)) < 0.5 and float(st.get("back_grip_error_px", 99.0)) < 0.5
@@ -721,7 +721,7 @@ func _test_2_pixel_pipeline_and_sprites() -> void:
 				wid3, (hand_sprite.texture.resource_path if hand_sprite.texture != null else "null"),
 				(back_sprite.texture.resource_path if back_sprite.texture != null else "null"),
 				str(hand_sprite.scale), str(back_sprite.scale), float(st.get("grip_error_px", 99.0)), float(st.get("back_grip_error_px", 99.0))])
-	_check(runtime_ok, "运行时逐把切换全部 26 把武器：WeaponSprite/BackWeaponSprite 均加载 _pixel.png、TEXTURE_FILTER_NEAREST、scale=1:1 整数、手/背握点误差 < 0.5px")
+	_check(runtime_ok, "运行时逐把切换全部 26 把武器：WeaponSprite/BackWeaponSprite 均加载 2× _pixel.png、TEXTURE_FILTER_NEAREST、scale=0.5、手/背握点误差 < 0.5px")
 	await _close_room()
 
 
@@ -1215,7 +1215,7 @@ func _test_5_screenshots_status_redlines() -> void:
 				verify_count += 1
 			fn = da.get_next()
 		da.list_dir_end()
-	_check(verify_count == 34, "全套回归测试文件数 = 34 套（旧 29 套 + 新增 3 套第一章扩展验收 + T-043 Batch1 2× 验收 + Batch2 场景/机关/掉落 2× 验收；实测 %d）" % verify_count)
+	_check(verify_count == 35, "全套回归测试文件数 = 35 套（根目录；含子目录共 38 套）（旧 29 套 + 新增 3 套第一章扩展验收 + T-043 Batch1 2× 验收 + Batch2 场景/机关/掉落 2× 验收 + Batch3 装备 2× 五端同源验收；实测 %d）" % verify_count)
 
 	# headless --quit 0 ERROR
 	var exe: String = OS.get_executable_path()

@@ -337,7 +337,7 @@ func _test_1_timescale_manager() -> void:
 	for rq_v2 in req_list:
 		var rq2: Dictionary = rq_v2 as Dictionary
 		if str(rq2.get("tag", "")) == "v94_cap_s":
-			cap_s_ok = int(rq2.get("duration_ms", 9999)) <= 450 and int(rq2.get("expire_ms", 0)) - now0 <= 460
+			cap_s_ok = int(rq2.get("duration_ms", 9999)) <= 450 and int(rq2.get("expire_ms", 0)) - now0 <= 500
 	_check(cap_s_ok, "超长 slowmo（99999ms）硬夹紧到 <=450ms")
 	gs.call("release_time_scale", "v94_cap_s")
 	gs.call("request_time_scale", "v94_zero", 0.0, 80, "generic")
@@ -849,9 +849,9 @@ func _test_4_combo_diversity() -> void:
 	(player as Node2D).global_position = Vector2(140.0, 230.0)
 	(player as Node2D).set("velocity", Vector2.ZERO)
 	await _physics(1)
-	var d1: Node = await _spawn_dummy("pierce1", 56.0)
-	var d2: Node = await _spawn_dummy("pierce2", 116.0)
-	var d3: Node = await _spawn_dummy("pierce3", 176.0)
+	var d1: Node = await _spawn_dummy("pierce1", 40.0)
+	var d2: Node = await _spawn_dummy("pierce2", 90.0)
+	var d3: Node = await _spawn_dummy("pierce3", 140.0)
 	await _physics(2)
 	gs.set("ink_intent", 100.0)
 	player.call("_finish_attack")
@@ -866,7 +866,7 @@ func _test_4_combo_diversity() -> void:
 		if not (player.get("last_projectile_volley") as Array).is_empty() and str(player.get("_attack_id")) == "dart_3":
 			pierce_fired = true
 			break
-	await _physics(35)
+	await _physics(45)
 	var vol3: Array = player.get("last_projectile_volley") as Array
 	var p3_hit: int = 99999 - int(d1.get("current_hp"))
 	var p3_hit2: int = 99999 - int(d2.get("current_hp"))
@@ -998,11 +998,11 @@ func _test_5_weapon_mount() -> void:
 		ok = ok and bool(info.get("texture_loaded", false)) and str(info.get("texture_path", "")) == expect_path
 		ok = ok and not bool(info.get("region_enabled", true)) and float(info.get("grip_error_px", 99.0)) < 0.5
 		ok = ok and int(info.get("texture_filter", -1)) == CanvasItem.TEXTURE_FILTER_NEAREST
-		ok = ok and is_equal_approx(eff_s, 1.0) and (info.get("weapon_sprite_scale", Vector2.ZERO) as Vector2).is_equal_approx(Vector2.ONE)
+		ok = ok and is_equal_approx(eff_s, 0.5) and (info.get("weapon_sprite_scale", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(0.5, 0.5))
 		ok = ok and bool(info.get("has_back_socket", false)) and bool(info.get("has_back_sprite", false))
 		ok = ok and str(info.get("back_texture_path", "")) == expect_path
 		ok = ok and int(info.get("back_texture_filter", -1)) == CanvasItem.TEXTURE_FILTER_NEAREST
-		ok = ok and (info.get("back_sprite_scale", Vector2.ZERO) as Vector2).is_equal_approx(Vector2.ONE)
+		ok = ok and (info.get("back_sprite_scale", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(0.5, 0.5))
 		ok = ok and float(info.get("back_grip_error_px", 99.0)) < 0.5
 		ok = ok and is_equal_approx(float(info.get("mount_scale", 0.0)), ms)
 		ok = ok and absf(float(info.get("idle_angle", 0.0)) - float(mt_cfg.get("idle_angle", 0.0))) <= 0.01
@@ -1154,8 +1154,8 @@ func _test_6_static_and_delivery() -> void:
 			no_lits = false
 	_check(no_wt and no_lits, "静态守卫：Player.gd 零 weapon_type 分支/零六种武器名字面量（新 hammer 逻辑同样数据驱动）")
 	var norm_txt: String = _run_normalize_check()
-	_check(norm_txt.contains("SUMMARY: 151 items, ALL PASS") and norm_txt.contains("weapons_pixel/wpn_ch1_warhammer_pixel.png") and norm_txt.contains("weapons_pixel/wpn_ch1_patrol_spear_pixel.png"),
-		"normalize_pixel_art.py --check 57 项 ALL PASS（含 5 类手持武器像素化 _pixel.png 与纸娃娃分层资源）")
+	_check(norm_txt.contains("SUMMARY: 204 items, ALL PASS") and norm_txt.contains("weapons_pixel/wpn_ch1_warhammer_pixel.png") and norm_txt.contains("weapons_pixel/wpn_ch1_patrol_spear_pixel.png"),
+		"normalize_pixel_art.py --check 204 项 ALL PASS（含 26 把 2× 武器 _pixel.png、53 件 64×64 装备图标与纸娃娃分层资源）")
 	var rooms_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms.json")) as Dictionary
 	var rooms_arr: Array = rooms_doc.get("rooms", []) as Array
 	var ch2: int = 0

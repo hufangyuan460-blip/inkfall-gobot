@@ -201,5 +201,140 @@
       "bp_ch1_cangqing_jade_ring",
       "ch1_torn_seal_strip"
     ]
+  },
+  "trk_ch1_blank_tag": {
+    "file": "trk_ch1_blank_tag.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "t043_gap_masters (architect P0 repaint)",
+    "mode": "square_icon"
+  },
+  "cangqing_jade_ring": {
+    "file": "cangqing_jade_ring.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "t043_gap_masters (architect P0 repaint)",
+    "mode": "square_icon"
+  },
+  "lone_lamp_shard": {
+    "file": "lone_lamp_shard.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "t043_gap_masters (architect P0 repaint)",
+    "mode": "square_icon"
+  },
+  "ink_jade_ring": {
+    "file": "ink_jade_ring.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "t043_gap_masters (architect P0 repaint)",
+    "mode": "square_icon"
+  },
+  "broken_stele_charm": {
+    "file": "broken_stele_charm.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "t043_gap_masters (architect P0 repaint)",
+    "mode": "square_icon"
+  },
+  "bridge_bell": {
+    "file": "bridge_bell.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "t043_gap_masters (architect P0 repaint)",
+    "mode": "square_icon"
+  },
+  "bell_echo_charm": {
+    "file": "bell_echo_charm.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "t043_gap_masters (architect P0 repaint)",
+    "mode": "square_icon"
+  },
+  "ferry_lantern_jade": {
+    "file": "ferry_lantern_jade.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "t043_gap_masters (architect P0 repaint)",
+    "mode": "square_icon"
+  },
+  "broken_string_pendant": {
+    "file": "broken_string_pendant.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "t043_gap_masters (architect P0 repaint)",
+    "mode": "square_icon"
+  },
+  "armor_old_grey_robe": {
+    "file": "armor_old_grey_robe.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "t043_gap_masters (architect P0 repaint)",
+    "mode": "square_icon"
+  },
+  "armor_night_vest": {
+    "file": "armor_night_vest.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "t043_gap_masters (architect P0 repaint)",
+    "mode": "square_icon"
+  },
+  "armor_old_guard": {
+    "file": "armor_old_guard.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "t043_gap_masters (architect P0 repaint)",
+    "mode": "square_icon"
+  },
+  "boots_ink_treads": {
+    "file": "boots_ink_treads.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "t043_gap_masters (architect P0 repaint)",
+    "mode": "square_icon"
+  },
+  "head_cloth_band": {
+    "file": "head_cloth_band.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "t043_gap_masters (architect P0 repaint)",
+    "mode": "square_icon"
+  },
+  "cape_tattered_cloak": {
+    "file": "cape_tattered_cloak.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "t043_gap_masters (architect P0 repaint)",
+    "mode": "square_icon"
   }
 }

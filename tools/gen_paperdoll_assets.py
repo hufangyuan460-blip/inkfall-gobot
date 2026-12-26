@@ -35,7 +35,7 @@ COLS = 6
 ROWS = 9
 BASELINE_Y = 222
 
-from gear_patterns import garment
+from gear_patterns import garment, P0_GARMENT_SPECS
 
 LAYERS = [
     item["id"]
@@ -70,13 +70,31 @@ def pack_sheet(frames_by_anim: dict[str, list[Image.Image]]) -> Image.Image:
     return sheet
 
 
+def _finalize_p0_sheet(sheet: Image.Image) -> Image.Image:
+    """T-043 Batch3：6 件 P0 母版衣装纸娃娃层统一 ≤27 色量化 + #161b22 1px 外描边（总 ≤28 色），
+    并逐格裁去脚底基准线 y>=223 的描边溢出（保持 256×256 同网格 / 脚底 y=222）。"""
+    import numpy as np
+    from build_refined_hero_2x import quantize_shared_palette, add_ink_outline_inplace, OUTLINE_RGB
+    arr = np.array(sheet)
+    for row in range(ROWS):
+        for col in range(COLS):
+            arr[row * CELL + 222:(row + 1) * CELL, col * CELL:(col + 1) * CELL, :] = 0
+    sheet = Image.fromarray(arr, mode='RGBA')
+    q = quantize_shared_palette([sheet], max_colors=27)[0]
+    q = add_ink_outline_inplace(q, OUTLINE_RGB)
+    return q
+
+
 def build_for_item(item_id: str, frames: dict[str, list[Image.Image]]) -> Image.Image:
     out = {}
     index = 0
     for anim, _, count in ANIMS:
         out[anim] = [garment(item_id, body, index + i) for i, body in enumerate(frames[anim])]
         index += count
-    return pack_sheet(out)
+    sheet = pack_sheet(out)
+    if item_id in P0_GARMENT_SPECS:
+        sheet = _finalize_p0_sheet(sheet)
+    return sheet
 
 
 def build_base_sheet(frames: dict[str, list[Image.Image]]) -> Image.Image:

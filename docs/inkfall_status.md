@@ -1,13 +1,13 @@
-# 《墨劫》inkfall · T-043 Batch1+2 2× 统一像素升级（人物/怪物 + 场景物件/机关/灯碑/宝箱/tiles/背景/掉落）
+# 《墨劫》inkfall · T-043 Batch1+2+3 2× 统一像素升级（人物/怪物 + 场景物件/机关/灯碑/宝箱/tiles/背景/掉落 + 53 件装备/五端同源）
 - 本地分支 `hufangyuan460-blip/T-042-refined-hero-equipment` 基于 `f8aeabe`（含 `main @ 513cf0b` 方案 A 全部内容），未合并、未推送。
 - 保留第一章 14 图、全仓 18 图、五类机关、八对石碑、十种新怪、四名隐藏精英、六套玩法、15 条残碑与 10 件绝世朱砂装。
 - 零黑边 2× 管线：保留 `480×270` 逻辑视口与 `NEAREST`，切换 `stretch/mode="canvas_items"` + `fractional`，2K/1080p/810p 零黑边原清呈现 112px 主角。
 - 2× 主角动作帧：`tools/build_refined_hero_2x.py` 无损品红去底 + 2 轮 despill + 共享 ≤28 色 `#161b22` 描边，输出 9 动画 24 帧 `256×256`（`scale=0.5`、脚底 `y=222`、逐帧手/背锚点 `<0.5px`）。
 - 七层去臃肿纸娃娃：`1536×2304`（9×6 格 `256×256`），蓑衣竹笠/玄墨轻甲/朱砂战衣直出母版拆层并逐帧跟随，其余装备全量瘦身去尖肩/去横条/去方冠/去硬披风。
-- 53 件独立装备三端同源（行囊网格/左槽全名+图标/2× 人物预览/实机一致），全类剪影 IoU <0.85；`python tools/build_equipment.py` 复核 288/288 接缝通过。
+- 53 件独立装备五端同源（地面掉落/行囊网格 64×64 图标/左穿戴槽图标+名称/2× 人物预览/实机 7 层），26 武器 2× 精修（`scale=0.5`），全类剪影 IoU <0.85；`python tools/build_equipment.py` 复核 288/288 接缝通过。
 - 保留剑 43°、枪 45°、锤 38°、大剑 45°、腰镖 41° 左右镜像背负与 0.18s 回背；保留小地图居中与 9px 标题修复。
 - 4 张实机验收图落盘 `artifacts/screenshots/t042_refined/`：`t042_3outfits_idle.png`、`t042_mounts_lr.png`、`t042_actions_run_attack.png`、`t042_inventory_hud.png`（全部目视通过）。
-- 验收全绿：Godot 4.8 `--import`/`--quit` 均退出 0、0 ERROR；`normalize_pixel_art.py --check` 151/151 ALL PASS；37 套全量回归（根目录 34 套 + 子目录 3 套）0 FAIL、0 ERROR。
+- 验收全绿：Godot 4.8 `--import`/`--quit` 均退出 0、0 ERROR；`normalize_pixel_art.py --check` 204/204 ALL PASS；38 套全量回归（根目录 35 套 + 子目录 3 套）0 FAIL、0 ERROR。
 - V9.8 LoadingTransition 分帧开局契约保留，历史图 v9_8-loading.png、v9_8-newgame-ready.png。
 - V9.7 PaperDoll、palette_swap、weapons_pixel、greatsword、hammer-whoosh、execute-ink-whoosh 保留。
 - 历史图 v9_7-zoom-idle-back.png、v9_7-zoom-paperdoll-gear.png、v9_7-zoom-iron-spear.png、v9_7-zoom-hammer-bag.png。
@@ -16,3 +16,5 @@
 - Batch1 截图：`artifacts/screenshots/t043-b1-camp-npc.png`（营地主角+NPC+引魂灯）、`t043-b1-bosses.png`（2×2 焚门守卫/墨蛟/断碑劫态/暗井守水吏+朱砂甲虫，每格 1440×810）。
 - T-043 Batch2 2×：`tools/build_world_2x.py --check` 71 项（34 物件/机关/引魂灯/四级宝箱闭开态/P0 占位道具 + 12 tiles + 21 掉落消耗钥匙图纸 64×64 图标 + 3 张 960×540 子区背景 + 960×540 竹前景）；P0 母版入仓 `assets/sprite_sources/t043_gap/`、G 2K props-steles/cinnabar-loot 入仓，运行期统一 `scale=0.5`、碰撞/落脚/交互不变。
 - Batch2 截图：`artifacts/screenshots/t043-b2-camp-props.png`、`t043-b2-chests-drops.png`、`t043-b2-mechanisms.png`（逐张 1440×810 实机目视无灰边/老图/悬空）。
+- T-043 Batch3 2×：`tools/build_equipment_2x.py --check` 85 项（26 武器 2× + 53 件 64×64 图标 + 6 件 P0 衣装纸娃娃层）；P0 15 母版入仓 `t043_gap`、G 武器/朱砂/甲/配件母版入仓 `t043_masters`；`build_equipment.py` 53/53 + 288 接缝；`normalize` 204 项 ALL PASS；五端同源逐件 53 件验证。
+- Batch3 截图：`artifacts/screenshots/t043-b3-bag-wysiwyg.png`、`t043-b3-equipment-lineup.png`（逐张目视：图标清晰独立、左槽图标+名称、预览与实机同源、6 套衣装/5 类武器背负与手持对比）。

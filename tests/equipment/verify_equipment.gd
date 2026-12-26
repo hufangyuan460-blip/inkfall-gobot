@@ -8,21 +8,22 @@ const LAYERS := {"armor":"ArmorLayer","cloak":"CapeLayer","boots":"BootsLayer","
 func _check_profile(item: Dictionary, img: Image) -> void:
 	# Ignore the one-dot ink rim. Measure solid cross sections at the point,
 	# not the rectangular texture bounds or the data-only orientation hint.
+	# T-043 Batch3: 2x sprites -> inspect the last 24 texture columns (= 12 logical px).
 	var profile: Array[int] = []
-	for x in range(img.get_width()-13,img.get_width()-1):
+	for x in range(img.get_width()-25,img.get_width()):
 		var width := 0
 		for y in img.get_height():
 			var color := img.get_pixel(x,y)
-			if color.a8 > 127 and color.r8 != 13:
+			if color.a8 > 127 and color.r8 != 22:
 				width += 1
 		profile.append(width)
-	var valid: bool = profile[-1] == 1 and profile.max() >= 3 and profile[-5] > 1
+	var valid: bool = profile[-2] <= 3 and profile.max() >= 3 and profile[-8] > 1
 	if item.id in ["wpn_ch1_nameless_sword","wpn_ch1_patrol_spear"]:
-		for i in range(1,profile.size()):
+		for i in range(profile.size()-8,profile.size()):
 			valid = valid and profile[i] <= profile[i-1]
 		valid = valid and profile[0] >= (7 if item.weapon_type=="spear" else 5)
 	print("EDGE ",item.id," ",profile)
-	_check(valid,"taper through last 12 columns "+item.id)
+	_check(valid,"taper through last 24 columns (12 logical px) "+item.id)
 
 
 func _check_hammer(item: Dictionary, art: Sprite2D, img: Image, dir: int) -> void:
@@ -47,15 +48,15 @@ func _check_hammer(item: Dictionary, art: Sprite2D, img: Image, dir: int) -> voi
 			if img.get_pixel(x,y).a8 < 128:
 				continue
 			var p: Vector2 = art.to_global(art.offset + Vector2(x+0.5,y+0.5)) - hero.global_position
-			if x <= 3:
+			if x <= 6:
 				pommel_x = minf(pommel_x,p.x*dir)
-			if x >= 36:
+			if x >= 72:
 				head += p
 				count += 1
 				lowest = maxf(lowest,p.y)
 	head /= count
 	print("HAMMER ",item.id," dir=",dir," head=",head," floor=", -lowest," face_gap=",pommel_x-face_x)
-	_check(head.y >= -18 and head.y <= -12 and head.x*dir <= -11 and lowest < -2.4 and pommel_x-face_x >= 2,
+	_check(head.y >= -24 and head.y <= -12 and head.x*dir <= -6.5 and lowest < -2.4 and pommel_x-face_x >= 2,
 		"lower hammer and clear face and floor "+item.id+" "+str(dir))
 
 
@@ -88,13 +89,24 @@ func _verify_axis(item: Dictionary) -> void:
 		valid = valid and grip.distance_to(hero.get_back_socket_global_pos()) < 0.5 and absf(rad_to_deg(acos(absf(axis.y))) - TILT[kind]) < 0.05
 		valid = valid and axis.x*dir*dy < -0.55 and axis.y*dy > 0.65
 		if kind == "spear":
-			valid = valid and b.y < hero.global_position.y-54 and a.y > hero.global_position.y-18
+			var far_d := -1.0
+			var tip_pt := Vector2.ZERO
+			for yy in image.get_height():
+				for xx in image.get_width():
+					if image.get_pixel(xx, yy).a8 < 128:
+						continue
+					var d2 := Vector2(xx - pivot.x, yy - pivot.y).length_squared()
+					if d2 > far_d:
+						far_d = d2
+						tip_pt = Vector2(xx, yy)
+			var tip_g := art.to_global(art.offset + tip_pt)
+			valid = valid and tip_g.y < hero.global_position.y-54 and a.y > hero.global_position.y-18
 		elif kind == "ranged_dart":
 			valid = valid and absf(grip.y-hero.global_position.y+28) <= 2
 		else:
 			valid = valid and (a.x-hero.global_position.x)*dir > 9 and a.y < hero.global_position.y-46
 			if kind=="greatsword":
-				valid = valid and art.global_transform.basis_xform(Vector2.DOWN).x*dir < -0.6
+				valid = valid and art.global_transform.basis_xform(Vector2.DOWN).normalized().x*dir < -0.6
 		var v: Vector2 = b-hero.global_position
 		if kind == "hammer":
 			_check_hammer(item,art,image,dir)

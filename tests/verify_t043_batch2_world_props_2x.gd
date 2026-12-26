@@ -3,7 +3,7 @@ extends SceneTree
 ## 全地形 tiles / 占位道具 / 3 张子区背景 / 竹前景 / 掉落与消耗品/钥匙/图纸 2× 统一像素升级 + 运行时接入。
 ## 覆盖：
 ## 1) 71 项 Batch2 2× 资产（34 世界物件/机关/灯/箱/占位 + 12 tiles + 21 图标 + 3 背景 + 1 竹前景）存在/尺寸/硬边 alpha/≤32 色/#161b22 描边/无灰白边/无死黑；
-## 2) 确定性重建 tools/build_world_2x.py --check 71 项 ALL PASS + normalize_pixel_art.py --check 151 项 ALL PASS 且逐项包含 Batch2；
+## 2) 确定性重建 tools/build_world_2x.py --check 71 项 ALL PASS + normalize_pixel_art.py --check 204 项 ALL PASS 且逐项包含 Batch2；
 ## 3) 源映射：assets/sprite_sources/t043_gap（P0 补绘母版 + manifest）、t043_masters G 2K props-steles / cinnabar-loot、archive tileset、bg 1280×720 全部入仓；
 ## 4) 运行时统一 scale=0.5：引魂灯 v2/fallback/检查点、火盆/告示/石碑/占位道具/宝箱/tiles 逻辑屏幕占位不变；
 ## 5) 平台碰撞/落脚/跳跃高度不变（pro_01 实机落地 + 碰撞形状与原数值一致），3 子区背景 960×540、竹前景 960×540 scale=0.5；
@@ -410,8 +410,8 @@ func _run_all() -> void:
 	if not norm_txt.contains("[PASS] props/bamboo-fg-silhouette.png"):
 		norm_entries_ok = false
 		_failures.append("normalize missing bamboo-fg-silhouette.png")
-	_check(int(norm_res[0]) == 0 and norm_txt.contains("SUMMARY: 151 items, ALL PASS") and norm_entries_ok,
-		"normalize_pixel_art.py --check 151 项 ALL PASS 且逐项包含全部 71 项 Batch2 2× 资产（rc=%s）" % str(norm_res[0]))
+	_check(int(norm_res[0]) == 0 and norm_txt.contains("SUMMARY: 204 items, ALL PASS") and norm_entries_ok,
+		"normalize_pixel_art.py --check 204 项 ALL PASS 且逐项包含全部 71 项 Batch2 2× 资产（rc=%s）" % str(norm_res[0]))
 
 	# ---------- 3. 营地引魂灯 v2 / 告示牌 / 传送石碑 / 火盆 ----------
 	print("--- 3. 营地与探索场景实机：引魂灯 v2 / 检查点 / 火盆 / 告示 / 石碑 / 占位道具 scale=0.5 ---")

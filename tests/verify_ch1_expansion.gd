@@ -9,7 +9,7 @@ extends SceneTree
 ## 7) 序章「焚门守卫」门锁不可跳过体检（切房 / 引魂灯传送 / 传送石碑 / 篡改读档入口四路全拦）；
 ## 8) 无裸英文/字典 UI 与 2K 管线体检（1280×720 canvas_items、全 UI 矢量中文 >=14px 零裸字典、35°~45° 斜背、0.15~0.20s 收背、唯一 time_scale/paused 写点）；
 ## 9) 体量与 9 张 2K 源图全部切片落盘核验（10 机制怪 + 4 隐藏精英 + ≥36 第一章装备 + ≥14 残碑 + 6 套玩法闭环 + 84 张 2K PNG & 18 份 JSON）；
-## 10) 33 套回归数量守卫 + normalize_pixel_art.py 57 项 ALL PASS。
+## 10) 33 套回归数量守卫 + normalize_pixel_art.py 204 项 ALL PASS。
 ## 运行：Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/verify_ch1_expansion.gd
 
 const BACKUP_PATHS: Array[String] = [
@@ -1082,7 +1082,7 @@ func _audit_9_content_gameplay_and_2k_slices() -> void:
 
 # ==================== 10. 套件数量守卫与像素规范核验 ====================
 func _audit_10_suite_guard_and_pixel_norm() -> void:
-	print("--- [10/10] 33 套回归数量守卫与 151 项像素规范检查 ---")
+	print("--- [10/10] 33 套回归数量守卫与 204 项像素规范检查 ---")
 	var vcount: int = 0
 	var da: DirAccess = DirAccess.open("res://tests")
 	if da != null:
@@ -1093,13 +1093,13 @@ func _audit_10_suite_guard_and_pixel_norm() -> void:
 				vcount += 1
 			fn = da.get_next()
 		da.list_dir_end()
-	_check(vcount == 34, "全套回归测试文件数精确 = 34 套（原 29 套 + 3 套第一章扩充验收 + T-043 Batch1 2× 验收 + Batch2 场景/机关/掉落 2× 验收；实测 %d）" % vcount)
+	_check(vcount == 35, "全套回归测试文件数精确 = 35 套（根目录；含子目录共 38 套）（原 29 套 + 3 套第一章扩充验收 + T-043 Batch1 2× 验收 + Batch2 场景/机关/掉落 2× 验收 + Batch3 装备 2× 五端同源验收；实测 %d）" % vcount)
 
 	var out_norm: Array = []
 	var rc_norm: int = OS.execute("python", [ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py"), "--check"], out_norm, true)
 	var nt: String = str(out_norm[0]) if not out_norm.is_empty() else ""
-	_check(rc_norm == 0 and nt.contains("SUMMARY: 151 items, ALL PASS"),
-		"tools/normalize_pixel_art.py --check 151 项 ALL PASS（rc=%d）" % rc_norm)
+	_check(rc_norm == 0 and nt.contains("SUMMARY: 204 items, ALL PASS"),
+		"tools/normalize_pixel_art.py --check 204 项 ALL PASS（rc=%d）" % rc_norm)
 
 
 func _run_all() -> void:

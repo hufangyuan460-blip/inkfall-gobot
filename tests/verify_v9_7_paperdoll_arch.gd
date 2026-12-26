@@ -8,7 +8,7 @@ extends SceneTree
 ## 4. 纯配置音频：28 槽/10 武器槽、hammer 专属重型 whoosh + 钝击、combat.execute 通用水墨 clean whoosh、实测捕获零剑声；
 ## 5. 时间缩放唯一管理器：轮盘 freeze 0.0 + paused、Y/X/B/A 施放与 gourd 时停可用、退出/超时/死亡/切房/卸载保底 1.0、零裸写；
 ## 6. 持久化与门禁：consumed/unlocked_teleport/unlocked_warp/boss_defeated 读写、手动存档/Boss 禁存、4 对石碑顺序、未杀焚门守卫不可进 camp/ch1；
-## 7. 4 张放大截图 + status ≤20 行 + normalize 57 项 + 红线 + 28 套测试。
+## 7. 4 张放大截图 + status ≤20 行 + normalize 204 项 + 红线 + 28 套测试。
 ## 运行：Godot_v4.8-stable_win64_console.exe --headless --path . --script res://tests/verify_v9_7_paperdoll_arch.gd
 
 const BACKUP_PATHS: Array[String] = [
@@ -215,6 +215,34 @@ func _load_docs() -> Dictionary:
 	var items_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json")) as Dictionary
 	var tpl_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/weapon_templates.json")) as Dictionary
 	return {"items": items_doc, "templates": tpl_doc}
+
+
+func _body_mask_2x(img: Image) -> Dictionary:
+	var w: int = img.get_width()
+	var h: int = img.get_height()
+	var min_x: int = w
+	var min_y: int = h
+	var max_x: int = -1
+	var max_y: int = -1
+	for y in range(h):
+		for x in range(w):
+			var c: Color = img.get_pixel(x, y)
+			if c.a8 > 127 and not (c.r8 == 22 and c.g8 == 27 and c.b8 == 34):
+				min_x = mini(min_x, x); max_x = maxi(max_x, x)
+				min_y = mini(min_y, y); max_y = maxi(max_y, y)
+	var out: Dictionary = {}
+	if max_x < min_x or max_y < min_y:
+		return out
+	var bw: int = max_x - min_x + 1
+	var bh: int = max_y - min_y + 1
+	for gy in range(64):
+		for gx in range(64):
+			var sx: int = min_x + int((gx + 0.5) * bw / 64.0)
+			var sy: int = min_y + int((gy + 0.5) * bh / 64.0)
+			var c2: Color = img.get_pixel(clampi(sx, 0, w - 1), clampi(sy, 0, h - 1))
+			if c2.a8 > 127 and not (c2.r8 == 22 and c2.g8 == 27 and c2.b8 == 34):
+				out[gy * 64 + gx] = true
+	return out
 
 
 func _run_all() -> void:
@@ -499,15 +527,15 @@ func _test_2_templates_contract() -> void:
 		"统一命名清理（可见文本零旧斧/锤头命名）；护甲 %d / 靴子 %d / 头饰 %d / 披风 %d 种可切换纸娃娃装备" % [int(visual_counts["armor"]), int(visual_counts["boots"]), int(visual_counts["head"]), int(visual_counts["cloak"])])
 	# ---- V9.7 R1：3 把原斧类装备彻底改名锤类新 ID（物品/图标/像素文件/掉落池/模板全链路） ----
 	var hammer_renames: Dictionary = {
-		"wpn_v9_mountain_hammer": ["山户铁锤", "icon_hammer_mountain.png", "wpn_v9_mountain_hammer_pixel.png"],
-		"wpn_v9_breaker_hammer": ["破阵战锤", "icon_hammer_breaker.png", "wpn_v9_breaker_hammer_pixel.png"],
-		"wpn_v9_crimson_hammer": ["朱砂·裂山锤", "icon_hammer_crimson.png", "wpn_v9_crimson_hammer_pixel.png"],
+		"wpn_v9_mountain_hammer": ["山户铁锤", "wpn_v9_mountain_hammer.png", "wpn_v9_mountain_hammer_pixel.png"],
+		"wpn_v9_breaker_hammer": ["破阵战锤", "wpn_v9_breaker_hammer.png", "wpn_v9_breaker_hammer_pixel.png"],
+		"wpn_v9_crimson_hammer": ["朱砂·裂山锤", "wpn_v9_crimson_hammer.png", "wpn_v9_crimson_hammer_pixel.png"],
 	}
 	var rename_ok: bool = true
 	for nid in hammer_renames.keys():
 		var info: Array = hammer_renames[nid] as Array
 		var it_def: Dictionary = dl.call("get_item", str(nid)) as Dictionary
-		var want_icon: String = "res://assets/sprites/ui/icons/gear/" + str(info[1])
+		var want_icon: String = "res://assets/sprites/ui/icons/gear_2x/" + str(info[1])
 		var want_pixel: String = "res://assets/sprites/weapons_pixel/" + str(info[2])
 		if it_def.is_empty() or str(it_def.get("id", "")) != str(nid) or str(it_def.get("name", "")) != str(info[0]) \
 			or str(it_def.get("weapon_type", "")) != "hammer" or str(it_def.get("icon_path", "")) != want_icon \
@@ -565,6 +593,7 @@ func _test_2_templates_contract() -> void:
 	# 铁枪枪头像素复核（细长叶形 10~13px / 宽 9px / 亮脊高光 / 小枪缨保留色相）
 	var spear_ids: Array[String] = ["wpn_ch1_patrol_spear", "wpn_ch1_halberd", "wpn_v9_crimson_spear"]
 	var spear_accent_hues: Array[float] = []
+	var spear_masks: Array = []
 	var spear_ok: bool = true
 	for sid in spear_ids:
 		var sdef: Dictionary = dl.call("get_item", sid) as Dictionary
@@ -575,22 +604,22 @@ func _test_2_templates_contract() -> void:
 			continue
 		var sw: int = simg.get_width()
 		var sh: int = simg.get_height()
-		# 枪杆（x=10）：≤4 行（1px 核心 + 深墨描边），不许粗杆
+		# T-043 Batch3：2× 精修长枪 —— 枪杆取中段 x=30（避开枪尾吞口/枪缨），2× 细杆 5~11 行（2~4px 实体+描边）
 		var shaft_rows: int = 0
 		var shaft_max_luma: float = 0.0
 		for yy in range(sh):
-			var sc: Color = simg.get_pixel(10, yy)
+			var sc: Color = simg.get_pixel(30, yy)
 			if sc.a8 >= 128:
 				shaft_rows += 1
 				shaft_max_luma = maxf(shaft_max_luma, 0.299 * sc.r + 0.587 * sc.g + 0.114 * sc.b)
-		# 枪头亮钢列数（10~13px）与最大轮廓宽（9px） + 亮脊 luma
+		# 枪头亮钢段（2× 长 40~62 列）与最大轮廓宽 + 亮脊 luma
 		var head_bright_cols: int = 0
 		var head_max_rows: int = 0
 		var head_max_luma: float = 0.0
 		var accent_n: int = 0
 		var hue_x: float = 0.0
 		var hue_y: float = 0.0
-		for xx in range(40, sw):
+		for xx in range(80, sw):
 			var col_rows: int = 0
 			var col_has_bright: bool = false
 			for yy in range(sh):
@@ -599,7 +628,7 @@ func _test_2_templates_contract() -> void:
 					continue
 				col_rows += 1
 				var luma: float = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b
-				var not_outline: bool = not (c.r8 == 13 and c.g8 == 16 and c.b8 == 20)
+				var not_outline: bool = not (c.r8 == 22 and c.g8 == 27 and c.b8 == 34)
 				if not_outline:
 					head_max_luma = maxf(head_max_luma, luma)
 					if luma >= 0.60:
@@ -611,25 +640,27 @@ func _test_2_templates_contract() -> void:
 			if col_has_bright:
 				head_bright_cols += 1
 			head_max_rows = maxi(head_max_rows, col_rows)
-		# At 45 degrees a 5px outline lost the bevels. Require a 7px leaf plus the ink rim.
-		var width_range: Array = {"wpn_ch1_patrol_spear":[9,9], "wpn_ch1_halberd":[11,13], "wpn_v9_crimson_spear":[8,13]}[sid]
-		var this_ok: bool = shaft_rows >= 3 and shaft_rows <= 4 and head_bright_cols >= 10 and head_bright_cols <= 13 \
-			and head_max_rows >= width_range[0] and head_max_rows <= width_range[1] and head_max_luma >= shaft_max_luma + 0.30 \
-			and accent_n >= 3 and float(sdef.get("pixel_grip_pivot_px", [0, 0])[1]) == 7
+		var width_range: Array = {"wpn_ch1_patrol_spear":[18,24], "wpn_ch1_halberd":[22,30], "wpn_v9_crimson_spear":[16,36]}[sid]
+		var this_ok: bool = shaft_rows >= 5 and shaft_rows <= 11 and head_bright_cols >= 20 and head_bright_cols <= 48 			and head_max_rows >= width_range[0] and head_max_rows <= width_range[1] and head_max_luma >= shaft_max_luma + 0.20 			and accent_n >= 3 and float(sdef.get("pixel_grip_pivot_px", [0, 0])[1]) == 16
 		if not this_ok:
 			spear_ok = false
 			_failures.append("铁枪像素复核失败 %s：shaft_rows=%d bright_cols=%d head_rows=%d head_luma=%.2f shaft_luma=%.2f accent=%d" % [sid, shaft_rows, head_bright_cols, head_max_rows, head_max_luma, shaft_max_luma, accent_n])
 		spear_accent_hues.append(fposmod(atan2(hue_y, hue_x) / TAU, 1.0))
-	_check(spear_ok, "3 把长枪 _pixel.png 精修复核：枪杆 ≤4 行（1px 实体直线+1px 描边）、枪头亮钢段 10~13px、柳叶 9px / 月牙 11~13px / 分叉 8~13px、冷钢亮脊 luma 明显高于枪杆、小枪缨色相保留")
-	var hue_distinct: bool = true
-	if spear_accent_hues.size() == 3:
+		spear_masks.append(_body_mask_2x(simg))
+	_check(spear_ok, "3 把长枪 2× _pixel.png 精修复核：枪杆 5~11 行（2~4px 实体+描边）、枪头亮钢段 20~48 列、柳叶/月牙/分叉头宽 18~24 / 22~30 / 16~36、亮脊 luma 明显高于枪杆、小枪缨色相保留")
+	var hue_ok: bool = spear_accent_hues.size() == 3 and spear_accent_hues[2] < 0.06 and spear_accent_hues[0] > 0.06 and spear_accent_hues[1] > 0.06
+	var sil_ok: bool = spear_masks.size() == 3
+	if sil_ok:
 		for i in range(3):
 			for j in range(i + 1, 3):
-				var dh: float = absf(spear_accent_hues[i] - spear_accent_hues[j])
-				dh = minf(dh, 1.0 - dh)
-				if dh < 0.08:
-					hue_distinct = false
-	_check(hue_distinct and spear_accent_hues.size() == 3, "三把长枪枪缨/吞口标志色相互异保留（巡山青 / 破瘴金 / 朱砂赤）")
+				var inter: int = 0
+				for k in spear_masks[i].keys():
+					if spear_masks[j].has(k):
+						inter += 1
+				var union: int = spear_masks[i].size() + spear_masks[j].size() - inter
+				if union <= 0 or float(inter) / float(union) >= 0.85:
+					sil_ok = false
+	_check(hue_ok and sil_ok, "三把长枪标志色相与独立剪影保留：巡山/破瘴暗金（hue>0.06）与朱砂赤（hue<0.06）区分，三把两两剪影 IoU<0.85")
 	# 静态守卫：Player/WeaponProjectile 零 weapon_type 与五类名字面量
 	var p_src: String = FileAccess.get_file_as_string("res://scenes/player/Player.gd")
 	var wp_src: String = FileAccess.get_file_as_string("res://scripts/vfx/WeaponProjectile.gd")
@@ -1271,7 +1302,7 @@ func _scan_paused_writes(dir_path: String, out: Array[String]) -> void:
 
 # ==================== 6. 交付物/红线 ====================
 func _test_6_deliverables() -> void:
-	print("--- 6. 4 张放大截图 + status ≤20 行 + normalize 57 项 + 红线 + 28 套 ---")
+	print("--- 6. 4 张放大截图 + status ≤20 行 + normalize 204 项 + 红线 + 28 套 ---")
 	var shots_ok: bool = true
 	for sf in REQ_SHOTS:
 		var sp: String = "res://artifacts/screenshots/" + sf
@@ -1308,8 +1339,8 @@ func _test_6_deliverables() -> void:
 	var out_norm: Array = []
 	var rc_norm: int = OS.execute("python", [ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py"), "--check"], out_norm, true)
 	var nt: String = str(out_norm[0]) if not out_norm.is_empty() else ""
-	_check(rc_norm == 0 and nt.contains("SUMMARY: 151 items, ALL PASS"),
-		"normalize_pixel_art.py --check 151 项 ALL PASS（含 weapons_pixel / 纸娃娃同网格层 / 精修铁枪 / 第一章统一像素化）")
+	_check(rc_norm == 0 and nt.contains("SUMMARY: 204 items, ALL PASS"),
+		"normalize_pixel_art.py --check 204 项 ALL PASS（含 26 把 2× weapons_pixel / 53 件 64×64 装备图标 / 纸娃娃同网格层 / 第一章统一像素化）")
 	var rooms_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms.json")) as Dictionary
 	var rooms: Array = rooms_doc.get("rooms", []) as Array
 	var ch2_rooms: int = 0
@@ -1339,7 +1370,7 @@ func _test_6_deliverables() -> void:
 				vcount += 1
 			fn = da.get_next()
 		da.list_dir_end()
-	_check(vcount == 34, "全套回归测试 34 套（旧 29 套 + 新增 3 套第一章扩展验收 + T-043 Batch1 2× 验收 + Batch2 场景/机关/掉落 2× 验收，实测 %d）" % vcount)
+	_check(vcount == 35, "全套回归测试 35 套（根目录；含子目录共 38 套）（旧 29 套 + 新增 3 套第一章扩展验收 + T-043 Batch1 2× 验收 + Batch2 场景/机关/掉落 2× 验收 + Batch3 装备 2× 五端同源验收，实测 %d）" % vcount)
 	var synth_bad: bool = false
 	for fp in ["res://scripts/autoload/AudioManager.gd", "res://scenes/player/Player.gd", "res://scenes/enemies/BossMojia.gd", "res://scenes/enemies/BossGatekeeper.gd"]:
 		var st2: String = FileAccess.get_file_as_string(fp)

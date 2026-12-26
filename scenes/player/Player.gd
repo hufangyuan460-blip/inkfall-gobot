@@ -2722,7 +2722,7 @@ func _step_attack(delta: float) -> void:
 	_update_weapon_pose(_attack_elapsed)
 	if _attack_shock_fired and not _slam_drawn and is_on_floor() and _attack_elapsed >= w + a * 0.66:
 		_slam_drawn = true
-		var impact := weapon_sprite.to_global(Vector2(_mount_sprite_size_px.x - _mount_pixel_pivot_px.x - 5.0, 0))
+		var impact := weapon_sprite.to_global(Vector2(_mount_sprite_size_px.x - _mount_pixel_pivot_px.x - 10.0, 0))
 		_wake.slam(Vector2(impact.x, global_position.y), last_shock_radius)
 
 	if not _buffered_attack.is_empty() and _attack_elapsed >= active_end + minf(cw, r):
@@ -3086,13 +3086,13 @@ func _refresh_weapon_mount_sprite() -> void:
 	_mount_grip_pivot_local_px = gp_px
 	_mount_pixel_pivot_px = gp_px
 	_mount_base_orient_deg = 0.0
-	_mount_native_length_px = maxf(1.0, maxf(tex_size.x, tex_size.y))
-	# V9.6：已是 1:1 主角世界像素密度，强制整数 1.0 缩放（严禁非整数拉伸/平滑）
-	_mount_effective_scale = 1.0
+	# T-043 Batch3：武器贴图升级为 2× 精修像素（scale=0.5 渲染 → 屏幕逻辑尺寸/握点与 T-042 100% 一致）
+	_mount_native_length_px = maxf(1.0, maxf(tex_size.x, tex_size.y) * 0.5)
+	_mount_effective_scale = 0.5
 	weapon_sprite.position = Vector2.ZERO
 	weapon_sprite.offset = -gp_px
 	weapon_sprite.rotation = 0.0
-	weapon_sprite.scale = Vector2.ONE
+	weapon_sprite.scale = Vector2(0.5, 0.5)
 	if back_weapon_sprite != null:
 		back_weapon_sprite.texture = _mount_texture
 		back_weapon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -3102,7 +3102,7 @@ func _refresh_weapon_mount_sprite() -> void:
 		back_weapon_sprite.position = Vector2.ZERO
 		back_weapon_sprite.offset = -gp_px
 		back_weapon_sprite.rotation = 0.0
-		back_weapon_sprite.scale = Vector2.ONE * float(_mount_config.get("back_scale", 1.0))
+		back_weapon_sprite.scale = Vector2(0.5, 0.5) * float(_mount_config.get("back_scale", 1.0))
 	_mount_back_angle_deg = float(_mount_config.get("back_angle_deg", 135.0))
 	_mount_back_anchor_offset = _vec2_from_variant(_mount_config.get("back_pivot", [0.0, 0.0]), Vector2.ZERO)
 	_mount_stow_mode = str(_mount_config.get("stow_mode", "back"))
@@ -3118,7 +3118,7 @@ func _refresh_weapon_mount_sprite() -> void:
 		_mount_glow.position = weapon_sprite.position
 		_mount_glow.offset = weapon_sprite.offset
 		_mount_glow.rotation = 0.0
-		_mount_glow.scale = Vector2.ONE
+		_mount_glow.scale = Vector2(0.5, 0.5)
 		_mount_glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	# V9.7 品质色板 shader（同款不同品质只改色板/微光，不改贴图与动作）
 	var item_palette: String = ""
@@ -3807,8 +3807,8 @@ func _update_weapon_mount_attack(elapsed: float, w: float, a: float, r: float) -
 	# Keep a grounded downswing above the floor plane while preserving the
 	# exact hand socket, native texel size and the original hitbox/timing.
 	if is_on_floor() and ang > 0 and ang < 130 and _mount_texture != null:
-		var length := _mount_sprite_size_px.x - _mount_pixel_pivot_px.x + clamped_thrust
-		var half_width := _mount_sprite_size_px.y * 0.5
+		var length := (_mount_sprite_size_px.x - _mount_pixel_pivot_px.x) * _mount_effective_scale + clamped_thrust
+		var half_width := _mount_sprite_size_px.y * 0.5 * _mount_effective_scale
 		var reach := Vector2(length, half_width)
 		var clearance := -get_current_hand_socket_local().y + 1.0
 		if reach.length() > clearance:
@@ -3879,11 +3879,13 @@ func get_weapon_mount_state() -> Dictionary:
 	var tilt_deg: float = absf(fposmod(_mount_back_angle_deg, 180.0) - 90.0)
 	var layer_name: String = "BackEquipLayer" if _weapon_socket_mode == WEAPON_SOCKET_BACK else "WeaponHandLayer"
 	# 几何探针：握柄近端/远端（尖端/锤面）世界坐标 + 身体中心，供朝向/开刃/露肩断言（不依赖视觉猜测）
-	var hilt_local_pt: Vector2 = Vector2(-_mount_pixel_pivot_px.x, 0.0)
-	var tip_local_pt: Vector2 = Vector2(_mount_sprite_size_px.x - 1.0 - _mount_pixel_pivot_px.x, 0.0)
+	var mount_scale: float = _mount_effective_scale
+	var hilt_local_pt: Vector2 = Vector2(-_mount_pixel_pivot_px.x * mount_scale, 0.0)
+	var tip_local_pt: Vector2 = Vector2((_mount_sprite_size_px.x - 1.0 - _mount_pixel_pivot_px.x) * mount_scale, 0.0)
+	var hand_tip_local_pt: Vector2 = Vector2(_mount_sprite_size_px.x - 1.0 - _mount_pixel_pivot_px.x, 0.0)
 	var back_hilt_world: Vector2 = back_socket.to_global(hilt_local_pt) if back_socket != null else Vector2.ZERO
 	var back_tip_world: Vector2 = back_socket.to_global(tip_local_pt) if back_socket != null else Vector2.ZERO
-	var hand_tip_world: Vector2 = weapon_sprite.to_global(tip_local_pt) if weapon_sprite != null else Vector2.ZERO
+	var hand_tip_world: Vector2 = weapon_sprite.to_global(hand_tip_local_pt) if weapon_sprite != null else Vector2.ZERO
 	var body_center_world: Vector2 = to_global(Vector2(0.0, -28.0))
 	var hand_pal: String = str(weapon_sprite.get_meta("palette_id", "")) if weapon_sprite != null else ""
 	var back_pal: String = str(back_weapon_sprite.get_meta("palette_id", "")) if back_weapon_sprite != null else ""

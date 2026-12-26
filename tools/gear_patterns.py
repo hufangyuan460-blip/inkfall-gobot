@@ -19,6 +19,18 @@ ROOT = Path(__file__).resolve().parent.parent
 HERO_T042_DIR = ROOT / "assets" / "sprite_sources" / "hero_t042"
 LAYER_SRC_DIR = HERO_T042_DIR / "extracted_layers"
 POSES_JSON = HERO_T042_DIR / "hero_poses_2x.json"
+GAP_DIR = ROOT / "assets" / "sprite_sources" / "t043_gap"
+
+# T-043 Batch3：6 件原程序衣装改用架构师 P0 补绘母版（128×128 透明硬边）驱动 2× 纸娃娃层。
+# (母版文件, 目标像素宽高, 槽位, 贴身裁剪膨胀半径)
+P0_GARMENT_SPECS = {
+    'arm_ch1_grey_shirt': ('armor_old_grey_robe.png', (46, 62), 'armor', 3),
+    'arm_ch1_night_vest': ('armor_night_vest.png', (40, 46), 'armor', 2),
+    'arm_ch1_old_guard_armor': ('armor_old_guard.png', (48, 44), 'armor', 3),
+    'boot_ch1_ink_treads': ('boots_ink_treads.png', (42, 42), 'boots', 3),
+    'head_ch1_cloth_band': ('head_cloth_band.png', (40, 22), 'head', 3),
+    'clk_ch1_tattered_cloak': ('cape_tattered_cloak.png', (40, 56), 'cloak', 4),
+}
 
 INK, DARK, BLUE, IRON, STEEL, SILVER = '#0d1014', '#202630', '#404b51', '#637381', '#91a3ad', '#bdcdd4'
 OUTLINE_2X = '#161b22'
@@ -611,6 +623,10 @@ def _draw_boots_2x(name: str, body: Image.Image, lm: dict, anim: str, fi: int) -
             d.line([pt(0.55, -3), pt(0.55, 3)], fill='#8c302b', width=1)
             d.line([pt(0.10), (int(round(tx)), int(round(ty - 1)))], fill='#52483f', width=3)
 
+    # T-043 Batch3：脚底基准 y=222 —— 先裁实体至 y<=221 再描 1px 外描边（描边落 y=222，与既有纸娃娃层一致）
+    arr_pre = np.array(im)
+    arr_pre[222:, :, :] = 0
+    im = Image.fromarray(arr_pre, mode='RGBA')
     im = outline4(im)
     # Clip cleanly to near body silhouette (prevent clipping past foot baseline y=222)
     arr = np.array(im)
@@ -794,6 +810,154 @@ def _draw_slim_armor_2x(name: str, body: Image.Image, lm: dict, anim: str, fi: i
     return Image.fromarray(arr, mode='RGBA')
 
 
+_P0_MASTER_CACHE: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+_P0_IDLE0_CACHE: dict[str, Image.Image] = {}
+_P0_IDLE0_BODY: Image.Image | None = None
+
+
+def _load_p0_master(item_id: str) -> tuple[np.ndarray, np.ndarray]:
+    """读取 P0 补绘母版（128×128 透明硬边）→ 裁 bbox → (rgb float, alpha float)。"""
+    if item_id not in _P0_MASTER_CACHE:
+        fn = P0_GARMENT_SPECS[item_id][0]
+        im = Image.open(GAP_DIR / fn).convert('RGBA')
+        arr = np.array(im).astype(np.float32)
+        rgb = arr[..., :3]
+        a = (arr[..., 3] >= 128).astype(np.float32)
+        rgb *= a[..., None]
+        ys, xs = np.where(a > 0)
+        _P0_MASTER_CACHE[item_id] = (
+            rgb[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy(),
+            a[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy(),
+        )
+    return _P0_MASTER_CACHE[item_id]
+
+
+def _p0_idle0_body() -> Image.Image:
+    global _P0_IDLE0_BODY
+    if _P0_IDLE0_BODY is None:
+        sheet = Image.open(ROOT / 'assets' / 'sprites' / 'player_cn' / 'Idle.png').convert('RGBA')
+        cell = sheet.crop((0, 0, 256, 256))
+        alpha = cell.getchannel('A').point(lambda v: 255 if v >= 128 else 0)
+        r, g, b, _ = cell.split()
+        _P0_IDLE0_BODY = Image.merge('RGBA', (r, g, b, alpha))
+    return _P0_IDLE0_BODY
+
+
+def _p0_idle0_layer(item_id: str) -> Image.Image:
+    """P0 母版 → 256×256 同网格 idle[0] 层（未量化，供 24 帧变形/裁剪）。"""
+    if item_id in _P0_IDLE0_CACHE:
+        return _P0_IDLE0_CACHE[item_id]
+    from build_refined_hero_2x import box_downsample_premul
+    _fn, (tw, th), slot, dr = P0_GARMENT_SPECS[item_id]
+    rgb, a = _load_p0_master(item_id)
+    b = box_downsample_premul(rgb, a, tw, th)
+    lm = _load_poses_2x()[0][2]
+    nx, ny = lm['neck']
+    hx, hy = lm['head']
+    if slot == 'armor':
+        x = int(round(nx - tw / 2))
+        y = int(round(ny - 4))
+    elif slot == 'boots':
+        x = int(round(nx - tw / 2))
+        y = 183
+    elif slot == 'head':
+        x = int(round(hx - tw / 2))
+        y = int(round(hy - 10))
+    else:
+        x = int(round(nx - 36))
+        y = int(round(ny - 2))
+    canvas = Image.new('RGBA', (256, 256), (0, 0, 0, 0))
+    canvas.alpha_composite(b, (x, y))
+    arr = np.array(canvas)
+    body_arr = np.array(_p0_idle0_body())
+    body_fg = body_arr[..., 3] >= 128
+    skin = _skin_mask(body_arr)
+    allow = _dilate_bool(body_fg, dr) & (~_dilate_bool(skin, 1))
+    if slot == 'cloak':
+        allow = _dilate_bool(body_fg, dr)
+    arr[~allow] = 0
+    if slot == 'head':
+        YY = np.arange(256)[:, None]
+        arr[skin & (YY >= hy + 6)] = 0
+    arr[222:, :, :] = 0
+    out = Image.fromarray(arr, mode='RGBA')
+    _P0_IDLE0_CACHE[item_id] = out
+    return out
+
+
+def _p0_armor_layer(item_id: str, body: Image.Image, lm: dict, anim: str, fi: int) -> Image.Image:
+    src = _p0_idle0_layer(item_id)
+    if anim == 'idle' and fi == 0:
+        return src.copy()
+    ref = _load_poses_2x()[0][2]
+    nx0, ny0 = ref['neck']
+    wx0, wy0 = ref['waist']
+    nx, ny = lm['neck']
+    wx, wy = lm['waist']
+    if anim == 'death' and fi == 1:
+        mid0 = ((nx0 + wx0) * 0.5, (ny0 + wy0) * 0.5)
+        mid1 = ((nx + wx) * 0.5, (ny + wy) * 0.5)
+        warped = _affine_warp_nearest(src, mid0, mid1, angle_rad=math.radians(-82), sx=0.92, sy=0.90)
+    else:
+        l0 = max(12.0, math.hypot(wx0 - nx0, wy0 - ny0))
+        l1 = max(12.0, math.hypot(wx - nx, wy - ny))
+        a0 = math.atan2(wx0 - nx0, wy0 - ny0)
+        a1 = math.atan2(wx - nx, wy - ny)
+        dtheta = max(math.radians(-26.0), min(math.radians(26.0), -(a1 - a0)))
+        sy = max(0.84, min(1.08, l1 / l0))
+        warped = _affine_warp_nearest(src, (nx0, ny0), (nx, ny), angle_rad=dtheta, sx=1.0, sy=sy)
+    arr = np.array(warped)
+    body_arr = np.array(body)
+    body_fg = body_arr[..., 3] >= 128
+    skin = _skin_mask(body_arr)
+    dr = P0_GARMENT_SPECS[item_id][3]
+    allow = _dilate_bool(body_fg, dr) & (~_dilate_bool(skin, 1))
+    arr[~allow] = 0
+    return Image.fromarray(arr, mode='RGBA')
+
+
+def _p0_head_layer(item_id: str, body: Image.Image, lm: dict, anim: str, fi: int) -> Image.Image:
+    src = _p0_idle0_layer(item_id)
+    if anim == 'idle' and fi == 0:
+        return src.copy()
+    ref = _load_poses_2x()[0][2]
+    hx0, hy0 = ref['head']
+    hx, hy = lm['head']
+    tilt = 0.0
+    if anim == 'run':
+        tilt = 5.0
+    elif anim == 'hurt':
+        tilt = -12.0
+    elif anim == 'death' and fi == 0:
+        tilt = 12.0
+    elif anim == 'death' and fi == 1:
+        tilt = -82.0
+    warped = _affine_warp_nearest(src, (hx0, hy0), (hx, hy), angle_rad=math.radians(tilt))
+    arr = np.array(warped)
+    body_arr = np.array(body)
+    skin = _skin_mask(body_arr)
+    YY = np.arange(256)[:, None]
+    arr[skin & (YY >= hy + 6)] = 0
+    return Image.fromarray(arr, mode='RGBA')
+
+
+def _p0_cloak_layer(item_id: str, body: Image.Image, lm: dict, anim: str, fi: int) -> Image.Image:
+    src = _p0_idle0_layer(item_id)
+    if anim == 'idle' and fi == 0:
+        return src.copy()
+    ref = _load_poses_2x()[0][2]
+    nx0, ny0 = ref['neck']
+    nx, ny = lm['neck']
+    return _warp_cloak_dynamic(src, nx0, ny0, nx, ny, anim, fi)
+
+
+def _p0_boots_layer(item_id: str, body: Image.Image, lm: dict, anim: str, fi: int) -> Image.Image:
+    # idle 四帧用 P0 母版；动态帧沿用同色板精修云靴（踏墨云靴：玄墨靴身 + 青玉靴口 + 云头翘尖）
+    if anim == 'idle':
+        return _p0_idle0_layer(item_id).copy()
+    return _draw_boots_2x('ink_treads', body, lm, anim, fi)
+
+
 def garment(item_id: str, body: Image.Image, frame: int) -> Image.Image:
     """Render one 256x256 paperdoll layer cell for `item_id` on `frame` (0..23)."""
     poses = _load_poses_2x()
@@ -814,6 +978,8 @@ def garment(item_id: str, body: Image.Image, frame: int) -> Image.Image:
 
     # ---- HEAD ----
     if slot == 'head':
+        if item_id in P0_GARMENT_SPECS:
+            return _p0_head_layer(item_id, body, lm, anim, fi)
         if item_id in EXTRACTED_LAYERS_MAP:
             src = _get_extracted(item_id)
             if anim == 'idle' and fi == 0:
@@ -843,6 +1009,8 @@ def garment(item_id: str, body: Image.Image, frame: int) -> Image.Image:
 
     # ---- CLOAK ----
     if slot == 'clk':
+        if item_id in P0_GARMENT_SPECS:
+            return _p0_cloak_layer(item_id, body, lm, anim, fi)
         if item_id in EXTRACTED_LAYERS_MAP:
             src = _get_extracted(item_id)
             if anim == 'idle' and fi == 0:
@@ -852,9 +1020,13 @@ def garment(item_id: str, body: Image.Image, frame: int) -> Image.Image:
 
     # ---- BOOTS ----
     if slot == 'boot':
+        if item_id in P0_GARMENT_SPECS:
+            return _p0_boots_layer(item_id, body, lm, anim, fi)
         return _draw_boots_2x(name, body, lm, anim, fi)
 
     # ---- ARMOR ----
+    if item_id in P0_GARMENT_SPECS:
+        return _p0_armor_layer(item_id, body, lm, anim, fi)
     if item_id in EXTRACTED_LAYERS_MAP:
         src = _get_extracted(item_id)
         if anim == 'idle' and fi == 0:
@@ -945,31 +1117,134 @@ def charm(item):
     return outline(im)
 
 
+ICON_2X = 64
+ICON_BODY_MAX = 60
+ICON_OUTLINE_RGB = OUTLINE_2X_RGB
+# 个别同型武器图标微调倾角，保证 64×64 图标剪影两两独立（IoU<0.85）
+ICON_ROT_OVERRIDES = {'wpn_v9_mountain_hammer': 36.0}
+
+
+def _grade_icon_color(rgb: tuple[int, int, int], luma_cap: float = 205.0) -> tuple[int, int, int]:
+    """2× 装备图标统一调色：低饱和冷墨金属 + 保留朱砂/青玉/霜蓝/竹金标志色相，压白防死黑。"""
+    import colorsys
+    r, g, b = (float(v) for v in rgb)
+    h, s, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+    warm = (h <= 0.115) or (h >= 0.915)
+    if s < 0.20:
+        luma = 0.299 * r + 0.587 * g + 0.114 * b
+        nl = max(22.0, min(luma_cap, 16.0 + luma * 0.78))
+        rr, gg, bb = nl * 0.92, nl * 0.99, nl * 1.05
+    elif warm:
+        ns = min(0.82, s * 0.92)
+        nv = min(0.84, v * 0.92)
+        rr, gg, bb = (c * 255.0 for c in colorsys.hsv_to_rgb(h, ns, nv))
+    else:
+        ns = min(0.62, s * 0.70)
+        nv = min(0.82, v * 0.88)
+        rr, gg, bb = (c * 255.0 for c in colorsys.hsv_to_rgb(h, ns, nv))
+    luma = 0.299 * rr + 0.587 * gg + 0.114 * bb
+    if luma > luma_cap and luma > 1.0:
+        k = luma_cap / luma
+        rr *= k
+        gg *= k
+        bb *= k
+    return (
+        max(20, min(255, int(round(rr)))),
+        max(22, min(255, int(round(gg)))),
+        max(24, min(255, int(round(bb)))),
+    )
+
+
+def _finalize_icon(canvas: Image.Image, luma_cap: float = 205.0) -> Image.Image:
+    """64×64 2× 图标统一收尾：≤27 色中位切分 + 冷墨调色 + #161b22 1px 外描边（总 ≤28 色）。"""
+    from build_refined_hero_2x import quantize_shared_palette, add_ink_outline_inplace
+    quant = quantize_shared_palette([canvas], max_colors=27)[0]
+    arr = np.array(quant, dtype=np.uint8)
+    mask = arr[..., 3] >= 128
+    res = np.zeros_like(arr)
+    if np.any(mask):
+        pts = arr[mask, :3]
+        uniq = {tuple(int(v) for v in p) for p in pts.tolist()}
+        cache = {c: _grade_icon_color(c, luma_cap) for c in uniq}
+        mapped = np.array([cache[tuple(int(v) for v in p)] for p in pts.tolist()], dtype=np.uint8)
+        res[mask, :3] = mapped
+        res[mask, 3] = 255
+    graded = Image.fromarray(res, mode='RGBA')
+    return add_ink_outline_inplace(graded, ICON_OUTLINE_RGB)
+
+
+def _fit_icon_body(src_rgba: Image.Image, max_dim: int = ICON_BODY_MAX) -> Image.Image:
+    """裁 alpha bbox → 预乘 BOX 下采样至 max_dim 内 → 居中于 64×64 透明画布（硬边 alpha）。"""
+    from build_refined_hero_2x import box_downsample_premul
+    arr = np.array(src_rgba.convert('RGBA')).astype(np.float32)
+    rgb = arr[..., :3]
+    a = (arr[..., 3] >= 128).astype(np.float32)
+    rgb *= a[..., None]
+    ys, xs = np.where(a > 0)
+    canvas = Image.new('RGBA', (ICON_2X, ICON_2X), (0, 0, 0, 0))
+    if len(xs) == 0:
+        return canvas
+    rgb = rgb[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    h, w = a.shape
+    s = float(max_dim) / float(max(1, max(w, h)))
+    bw = max(1, int(round(w * s)))
+    bh = max(1, int(round(h * s)))
+    body = box_downsample_premul(rgb, a, bw, bh)
+    canvas.alpha_composite(body, ((ICON_2X - bw) // 2, (ICON_2X - bh) // 2))
+    return canvas
+
+
 def icon_for(item, source):
+    """T-043 Batch3：由同一 2× 母版源派生 64×64 2× 图标（武器旋转 42° 并回算握点）。"""
     grip = None
     if item['slot'] == 'weapon':
-        gx, gy = MOUNTS[item['weapon_type']][0]
-        small = source.resize((36, min(24, source.height + 3)), 0)
-        small = small.rotate(42, expand=True)
-        b = small.getbbox()
-        angle_x = (gx + .5) / source.width * 36 - 18
-        px = small.width / 2 + angle_x * .743 - b[0]
-        py = small.height / 2 - angle_x * .669 - b[1]
-        small = small.crop(b)
-    else:
-        small = source.crop(source.getbbox())
-    scale = 30 / max(small.size)
-    size = tuple(max(1, round(v * scale)) for v in small.size)
-    x, y = ((32 - v) // 2 for v in size)
-    icon = Image.new('RGBA', (32, 32))
-    icon.alpha_composite(small.resize(size, 0), (x, y))
-    if item['slot'] == 'weapon':
-        for j in range(0, 32, 2):
-            for i in range(0, 32, 2):
-                pixels = [icon.getpixel((i + u, j + v)) for v in (0, 1) for u in (0, 1)]
-                pixel = max(pixels, key=lambda rgba: sum(rgba[:3]))
-                if pixel[3] and max(pixel[:3]) > 25:
-                    icon.paste(pixel, (i, j, i + 2, j + 2))
-        grip = list(min(((i, j) for i in range(32) for j in range(32) if icon.getpixel((i, j))[3]),
-                        key=lambda q: (q[0] - x - px * scale + .5) ** 2 + (q[1] - y - py * scale + .5) ** 2))
-    return icon, grip
+        rot_deg = float(ICON_ROT_OVERRIDES.get(str(item.get('id', '')), 42.0))
+        rot = source.rotate(rot_deg, expand=True, resample=Image.Resampling.NEAREST)
+        rot_bb = rot.getchannel('A').getbbox()
+        if rot_bb is None:
+            return Image.new('RGBA', (ICON_2X, ICON_2X), (0, 0, 0, 0)), None
+        pivot = item.get('pixel_grip_pivot_px', [0, 0])
+        marker = Image.new('L', source.size, 0)
+        mx, my = int(round(float(pivot[0]))), int(round(float(pivot[1])))
+        if 0 <= mx < source.width and 0 <= my < source.height:
+            marker.putpixel((mx, my), 255)
+        mrot = marker.rotate(rot_deg, expand=True, resample=Image.Resampling.NEAREST)
+        mbb = mrot.getbbox()
+        rot_crop = rot.crop(rot_bb)
+        canvas = _fit_icon_body(rot_crop)
+        rw, rh = rot_crop.size
+        s = float(ICON_BODY_MAX) / float(max(1, max(rw, rh)))
+        bw = max(1, int(round(rw * s)))
+        bh = max(1, int(round(rh * s)))
+        dx = (ICON_2X - bw) // 2
+        dy = (ICON_2X - bh) // 2
+        if mbb is not None:
+            mcx = (mbb[0] + mbb[2]) * 0.5
+            mcy = (mbb[1] + mbb[3]) * 0.5
+            px = dx + (mcx - rot_bb[0]) * s
+            py = dy + (mcy - rot_bb[1]) * s
+        else:
+            px, py = ICON_2X * 0.5, ICON_2X * 0.5
+        icon = _finalize_icon(canvas)
+        arr = np.array(icon)
+        best = None
+        for rad in range(0, 7):
+            for oy in range(-rad, rad + 1):
+                for ox in range(-rad, rad + 1):
+                    if max(abs(ox), abs(oy)) != rad:
+                        continue
+                    x = int(round(px)) + ox
+                    y = int(round(py)) + oy
+                    if 0 <= x < ICON_2X and 0 <= y < ICON_2X and arr[y, x, 3] == 255:
+                        best = (x, y)
+                        break
+                if best is not None:
+                    break
+            if best is not None:
+                break
+        grip = list(best) if best is not None else None
+        return icon, grip
+    canvas = _fit_icon_body(source)
+    icon = _finalize_icon(canvas)
+    return icon, None

@@ -171,7 +171,7 @@ func _test_1_same_source_all_18_weapons() -> void:
 		var mp: String = str(w.get("mount_sprite_path", ""))
 		var pp: String = str(w.get("pixel_sprite_path", ""))
 		var psi: String = str(w.get("pixel_source_icon", ""))
-		if ip.is_empty() or mp != pp or psi != ip or not ip.contains("/ui/icons/gear/") or not pp.contains("weapons_pixel/") \
+		if ip.is_empty() or mp != pp or psi != ip or not ip.contains("/ui/icons/gear_2x/") or not pp.contains("weapons_pixel/") \
 			or not pp.ends_with("_pixel.png") or not ResourceLoader.exists(ip) or not ResourceLoader.exists(pp):
 			data_ok = false
 			_failures.append("%s icon/pixel 同源字段不一致: ip=%s pp=%s mp=%s psi=%s" % [wid, ip, pp, mp, psi])
@@ -212,13 +212,13 @@ func _test_1_same_source_all_18_weapons() -> void:
 			if pimg.get_pixel(pgx, pgy).a <= 0.5:
 				pixel_derived_ok = false
 				_failures.append("%s pixel_grip_pivot_px=(%d,%d) not opaque" % [wid, pgx, pgy])
-			if pimg.get_width() > 80 or pimg.get_height() > 80:
+			if maxi(pimg.get_width(), pimg.get_height()) > 140:
 				pixel_derived_ok = false
 				_failures.append("%s _pixel.png 未像素化（尺寸 %dx%d）" % [wid, pimg.get_width(), pimg.get_height()])
 	_check(data_ok, "全部 18 把武器 mount_sprite_path == pixel_sprite_path 且 pixel_source_icon == icon_path（源图标身份同源）")
 	_check(pivot_alpha_ok, "全部 18 把武器 grip_pivot_px 均落在图标实心手柄像素上（alpha > 0.5）")
 	_check(corners_ok, "全部 18 把武器背包图标透明抠图（零方框底板，4 把去底剑图标四角全透明）")
-	_check(pixel_derived_ok, "全部 18 把武器 _pixel.png 由对应背包图标像素化派生（weapons_pixel/<id>_pixel.png、握点实心、1:1 小尺寸非高清原图）")
+	_check(pixel_derived_ok, "全部 18 把武器 _pixel.png 由对应 2× 母版派生（weapons_pixel/<id>_pixel.png、握点实心、2× 精修像素非高清原图）")
 
 	await _open_room("camp_temple")
 	var sprite_node: Sprite2D = player.get_node_or_null("PaperDoll/WeaponHandLayer/HandSocket/WeaponSprite") as Sprite2D
@@ -245,12 +245,12 @@ func _test_1_same_source_all_18_weapons() -> void:
 			and not sprite_node.centered and not back_sprite_node.centered \
 			and sprite_node.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST \
 			and back_sprite_node.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST \
-			and sprite_node.scale.is_equal_approx(Vector2.ONE) and back_sprite_node.scale.is_equal_approx(Vector2.ONE) \
+			and sprite_node.scale.is_equal_approx(Vector2(0.5, 0.5)) and back_sprite_node.scale.is_equal_approx(Vector2(0.5, 0.5)) \
 			and float(info.get("grip_error_px", 99.0)) < 0.5 and float(info.get("back_grip_error_px", 99.0)) < 0.5
 		if not ok:
 			runtime_all_ok = false
 			_failures.append("%s 运行时像素化挂载失败: tex=%s expect=%s region=%s err=%.3f backerr=%.3f" % [wid2, tex_res_path, expect_pp, str(sprite_node.region_enabled), float(info.get("grip_error_px", 99.0)), float(info.get("back_grip_error_px", 99.0))])
-	_check(runtime_all_ok, "运行时逐把切换全部 18 把武器：WeaponSprite/BackWeaponSprite.texture.resource_path == item[pixel_sprite_path]、1:1 整数缩放、NEAREST、region 关闭、手/背 grip_error_px < 0.5")
+	_check(runtime_all_ok, "运行时逐把切换全部 18 把武器：WeaponSprite/BackWeaponSprite.texture.resource_path == item[pixel_sprite_path]、2× 贴图 scale=0.5、NEAREST、region 关闭、手/背 grip_error_px < 0.5")
 
 
 func _test_2_zero_float_hand_lock_and_mirror() -> void:
@@ -588,7 +588,7 @@ func _test_4_static_guards_and_deliverables() -> void:
 	var out_norm: Array = []
 	var rc: int = OS.execute("python", [ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py"), "--check"], out_norm, true)
 	var norm_txt: String = str(out_norm[0]) if not out_norm.is_empty() else ""
-	_check(rc == 0 and norm_txt.contains("SUMMARY: 151 items, ALL PASS"), "normalize_pixel_art.py --check 151 项 ALL PASS（含 weapons_pixel/*_pixel.png 与第一章像素化资产）")
+	_check(rc == 0 and norm_txt.contains("SUMMARY: 204 items, ALL PASS"), "normalize_pixel_art.py --check 204 项 ALL PASS（含 26 把 2× weapons_pixel/*_pixel.png、53 件 64×64 装备图标与第一章像素化资产）")
 
 	var shots: Array[String] = [
 		"v9_5-zoom-sword-idle-vs-bag.png",

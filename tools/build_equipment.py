@@ -3,8 +3,10 @@ import json
 import sys
 from pathlib import Path
 from PIL import Image
-from gear_patterns import weapon, charm, icon_for, MOUNTS, POSES
+import numpy as np
+from gear_patterns import icon_for, POSES
 import gen_paperdoll_assets as pd
+import build_equipment_2x as b2
 
 ROOT = pd.ROOT
 OUT = ROOT / 'artifacts/screenshots/equipment'
@@ -25,8 +27,14 @@ def asset(path, image, write):
 
 def mask(im):
     # Align bounding boxes, ignoring palette, translation and uniform scale.
-    a = im.getchannel('A')
-    a = a.crop(a.getbbox()).resize((64, 64), 0)
+    # T-043 Batch3: compare the body silhouette without the uniform #161b22 rim.
+    arr = np.array(im.convert('RGBA'))
+    m = (arr[..., 3] > 0) & ~((arr[..., 0] == 22) & (arr[..., 1] == 27) & (arr[..., 2] == 34))
+    ys, xs = np.where(m)
+    if len(xs) == 0:
+        return set()
+    sub = m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    a = Image.fromarray((sub * 255).astype(np.uint8), 'L').resize((64, 64), 0)
     return {i for i, v in enumerate(a.tobytes()) if v}
 
 
@@ -70,21 +78,26 @@ def generate(write=False):
         group = item.get('weapon_type', slot)
         path = item.get('paperdoll_sheet', '')
         if slot == 'weapon':
-            source = weapon(item)
+            source, _pivot = b2.build_weapon_2x(item)
             assert item['pixel_sprite_path'] == path == item['mount_sprite_path']
             assert item['pixel_source_icon'] == item['icon_path']
             gp = item['pixel_grip_pivot_px']
-            assert tuple(gp) == MOUNTS[group][0] and source.getpixel(tuple(gp))[3] == 255
+            assert tuple(gp) == b2.PIVOT_2X[group] and source.getpixel(tuple(gp))[3] == 255
             asset(path, source, write)
+            silhouette = source
+            icon_source = source
         elif slot == 'trinket':
-            source = charm(item)
+            source = b2.load_trinket_source(item)
+            silhouette = source
+            icon_source = source
         else:
             sheet = pd.build_for_item(key, frames)
             asset(path, sheet, write)
             if slot in ('head', 'boots'):
                 verify_seams(key, sheet, frames)
-            source = sheet.crop((0, 0, pd.CELL, pd.CELL))
-        icon, gp = icon_for(item, source)
+            silhouette = sheet.crop((0, 0, pd.CELL, pd.CELL))
+            icon_source = b2.garment_icon_source(item)
+        icon, gp = icon_for(item, icon_source)
         asset(item['icon_path'], icon, write)
         if gp:
             assert gp == item['grip_pivot_px'] and icon.getpixel(tuple(gp))[3] == 255
@@ -92,15 +105,18 @@ def generate(write=False):
         used.add(item['icon_path'])
         if path:
             used.add(path)
-        groups.setdefault(group, {})[key] = mask(source)
+        groups.setdefault(group, {})[key] = mask(silhouette)
         x, y = index % 8 * 96, index // 8 * 70
-        preview = source.crop(source.getbbox())
+        preview = silhouette.crop(silhouette.getbbox())
+        if slot == 'trinket' and preview.height > 62:
+            nw = max(1, round(preview.width * 62 / preview.height))
+            preview = preview.resize((nw, 62), 0)
         if slot in ('armor', 'cloak', 'head', 'boots'):
             preview = frames['idle'][0].copy()
             if slot == 'cloak':
-                preview = Image.alpha_composite(source, preview)
+                preview = Image.alpha_composite(silhouette, preview)
             else:
-                preview.alpha_composite(source)
+                preview.alpha_composite(silhouette)
             preview = preview.crop(preview.getbbox())
             # Fit 112px 2x preview neatly into the 96x70 atlas cell
             if preview.height > 62:

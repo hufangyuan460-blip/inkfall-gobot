@@ -73,6 +73,9 @@ WEAPON_PIXEL_BASE_COLORS = 23        # + 1 描边色 = ≤24 色（≤ PALETTE_C
 # Primary equipment drawings supersede icon downsampling. Keep the separate
 # T-041 source archive checks below for all five original cinnabar references.
 WEAPON_WIDTH = dict(sword=42, greatsword=54, spear=68, hammer=54, ranged_dart=22)
+# T-043 Batch3：26 把武器 2× 精修（scale=0.5 渲染，屏幕逻辑尺寸与 T-042 一致）
+WEAPON_WIDTH_2X = dict(sword=86, greatsword=114, spear=134, hammer=98, ranged_dart=46)
+WEAPON_TOL_2X = 2
 
 # ---- T-041 方案 A：3 张新子区 480×270 统一像素背景 + 5 把绝世朱砂武器像素化规范 ----
 BG_DIR = ROOT / "assets" / "bg"
@@ -264,6 +267,18 @@ def quantize_and_tint(rgba: Image.Image, colors: int, luma_cap: float, desat: fl
             r, g, b = opaque_colors[ordinal]
         out_px[x, y] = (r, g, b, 255)
     return out
+
+
+def _equipment_items_by_id() -> dict:
+    """读取 data/items.json 全部 53 件装备（只读）。"""
+    path = ROOT / "data" / "items.json"
+    if not path.exists():
+        return {}
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    return {str(it.get("id", "")): it for it in doc.get("items", []) if isinstance(it, dict) and it.get("category") == "equipment"}
 
 
 def _weapon_items_by_id() -> dict:
@@ -484,22 +499,30 @@ def _weapon_outline_ok(im: Image.Image, outline_rgb: tuple[int, int, int]) -> bo
 
 
 def process_weapon_pixel(item: dict, write: bool) -> dict:
-    from gear_patterns import weapon, icon_for, MOUNTS
+    """T-043 Batch3：26 把武器 2× 精修资产校验（由 tools/build_equipment_2x.py 确定性重建）。"""
+    import build_equipment_2x as b2
     wid = item["id"]
+    wtype = item["weapon_type"]
     rel = f"weapons_pixel/{wid}_pixel.png"
     runtime = SPRITES / rel
-    target, tol = WEAPON_WIDTH[item["weapon_type"]], 0
+    target, tol = WEAPON_WIDTH_2X[wtype], WEAPON_TOL_2X
     expected_pixel = "res://assets/sprites/" + rel
+    expected_icon = f"res://assets/sprites/ui/icons/gear_2x/{wid}.png"
     reasons = []
-    rendered = weapon(item)
-    icon, grip = icon_for(item, rendered)
-    expected_icon = item["pixel_source_icon"]
+    rendered, pivot_expected = b2.build_weapon_2x(item)
+    icon, grip = b2.build_icon(item)
     if write:
-        rendered.save(runtime)
-    pivot_expected = MOUNTS[item["weapon_type"]][0]
-    if (grip != item["grip_pivot_px"] or
-            Image.open(ROOT / expected_icon.removeprefix("res://")).convert("RGBA").tobytes() != icon.tobytes()):
-        reasons.append("icon_or_grip_mismatch")
+        runtime.parent.mkdir(parents=True, exist_ok=True)
+        rendered.save(runtime, format="PNG", optimize=False)
+    if str(item.get("icon_path", "")) != expected_icon:
+        reasons.append("items_icon_path_mismatch")
+    if str(item.get("pixel_source_icon", "")) != expected_icon:
+        reasons.append("items_pixel_source_icon_mismatch")
+    if grip != item.get("grip_pivot_px"):
+        reasons.append("icon_grip_pivot_mismatch")
+    icon_runtime = ROOT / expected_icon.removeprefix("res://")
+    if not icon_runtime.exists() or Image.open(icon_runtime).convert("RGBA").tobytes() != icon.tobytes():
+        reasons.append("icon_not_derived_from_source")
     if not runtime.exists():
         return {
             "path": rel, "size": "-", "actual": "missing", "target": target, "tol": tol,
@@ -527,17 +550,14 @@ def process_weapon_pixel(item: dict, write: bool) -> dict:
     if not alpha_ok:
         ok = False
         reasons.append("non_hard_alpha")
-    if not _weapon_outline_ok(im, WEAPON_PIXEL_OUTLINE):
+    if not _weapon_outline_ok(im, T043_OUTLINE_RGB):
         ok = False
         reasons.append("outline_invalid")
-    # 确定性同源校验：_pixel.png 必须与独立版型重新渲染的结果像素级一致
-    if rendered is not None and (rendered.size != im.size or rendered.mode != im.mode or rendered.tobytes() != im.tobytes()):
+    # 确定性同源校验：_pixel.png 必须与 2× 母版重建结果像素级一致
+    if rendered.size != im.size or rendered.mode != im.mode or rendered.tobytes() != im.tobytes():
         ok = False
         reasons.append("not_derived_from_source")
     # items.json 唯一来源字段 + 握点校验
-    if str(item.get("icon_path", "")) != expected_icon:
-        ok = False
-        reasons.append("items_icon_path_mismatch")
     if str(item.get("pixel_sprite_path", "")) != expected_pixel:
         ok = False
         reasons.append("items_pixel_sprite_path_mismatch")
@@ -562,6 +582,34 @@ def process_weapon_pixel(item: dict, write: bool) -> dict:
         "ok": ok, "colors": color_count,
         "reason": ",".join(reasons), "pivot": pivot_expected,
     }
+
+
+def process_t043_equipment_icon(item: dict, write: bool) -> dict:
+    """T-043 Batch3：53 件装备 64×64 2× 图标只读校验（重建由 tools/build_equipment_2x.py 负责）。"""
+    import build_equipment_2x as b2
+    iid = item["id"]
+    rel = f"ui/icons/gear_2x/{iid}.png"
+    runtime = SPRITES / rel
+    expected, _grip = b2.build_icon(item)
+    reasons = []
+    if write:
+        runtime.parent.mkdir(parents=True, exist_ok=True)
+        expected.save(runtime, format="PNG", optimize=False)
+    if not runtime.exists():
+        return {"path": rel, "size": "-", "actual": "missing", "target": "64x64", "tol": 0,
+                "ok": False, "colors": 0, "reason": "missing_runtime"}
+    im = Image.open(runtime).convert("RGBA")
+    if im.size != (b2.ICON_SIZE, b2.ICON_SIZE):
+        reasons.append(f"size:{im.size}")
+    px_ok, color_count, px_reasons = _t043_check_pixels(im)
+    if not px_ok:
+        reasons.extend(px_reasons)
+    if expected.size != im.size or expected.mode != im.mode or expected.tobytes() != im.tobytes():
+        reasons.append("not_derived_from_source")
+    if str(item.get("icon_path", "")) != "res://assets/sprites/" + rel:
+        reasons.append("items_icon_path_mismatch")
+    return {"path": rel, "size": im.size, "actual": f"{im.width}x{im.height}", "target": "64x64", "tol": 0,
+            "ok": len(reasons) == 0, "colors": color_count, "reason": ",".join(reasons)}
 
 
 def _apply_npc_contrast(rgba: Image.Image, cfg: dict) -> Image.Image:
@@ -1054,8 +1102,11 @@ def main() -> int:
             results.append(process_bg_pixel(bg_name, bg_cfg, write))
     from build_equipment import generate
     generate(write)
-    for item in _weapon_items_by_id().values():
-        results.append(process_weapon_pixel(item, write))
+    # T-043 Batch3：53 件装备 64×64 2× 图标 + 26 把武器 2× 精修
+    for item in _equipment_items_by_id().values():
+        results.append(process_t043_equipment_icon(item, write))
+        if str(item.get("slot", "")) == "weapon":
+            results.append(process_weapon_pixel(item, write))
     for cspec in CINNABAR_WEAPON_PIXEL_SPECS:
         stem, csrc, ctgt, ctol, cgrip, clcap = cspec
         results.append(process_cinnabar_weapon_pixel(stem, csrc, ctgt, ctol, cgrip, clcap, write))
