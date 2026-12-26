@@ -379,14 +379,14 @@ func _test_3_mobs_and_elites_runtime() -> void:
 	for eid in EXPECTED_ENEMY_IDS:
 		var ed: Dictionary = dl.call("get_enemy_def", eid) as Dictionary
 		var sk: Dictionary = dl.call("get_skin", eid) as Dictionary
-		if ed.is_empty() or sk.is_empty() or absf(float(sk.get("sprite_scale", 0.0)) - 1.0) > 0.005:
+		if ed.is_empty() or sk.is_empty() or absf(float(sk.get("sprite_scale", 0.0)) - 0.5) > 0.005:
 			all_defs_ok = false
 		var dn: String = str(ed.get("name", ed.get("display_name", "")))
 		if dn.is_empty() or dn.to_lower().contains("mimic"):
 			names_clean = false
 		archetypes[str(ed.get("behavior_archetype", ""))] = true
 	_check(all_defs_ok and archetypes.size() == 10,
-		"10 种新怪全部注册于 enemies.json 与 skins.json（sprite_scale=1.0 统一像素），具 %d 种差异化机制原型" % archetypes.size())
+		"10 种新怪全部注册于 enemies.json 与 skins.json（T-043 2× 贴图 scale=0.5），具 %d 种差异化机制原型" % archetypes.size())
 	var mimic_def: Dictionary = dl.call("get_enemy_def", "enemy_lantern_mimic") as Dictionary
 	_check(names_clean and str(mimic_def.get("name", mimic_def.get("display_name", ""))) == "石灯诡",
 		"10 种新怪 UI 名称纯中文（石灯诡绝不露英文 mimics）")
@@ -396,9 +396,9 @@ func _test_3_mobs_and_elites_runtime() -> void:
 		var eld: Dictionary = dl.call("get_enemy_def", elid) as Dictionary
 		var elsk: Dictionary = dl.call("get_skin", elid) as Dictionary
 		if eld.is_empty() or elsk.is_empty() or not bool(eld.get("is_elite", false)) or not bool(eld.get("persist_defeat", false)) \
-			or (eld.get("moves", []) as Array).size() < 2 or absf(float(elsk.get("sprite_scale", 0.0)) - 1.0) > 0.005:
+			or (eld.get("moves", []) as Array).size() < 2 or absf(float(elsk.get("sprite_scale", 0.0)) - 0.5) > 0.005:
 			elites_meta_ok = false
-	_check(elites_meta_ok, "4 名隐藏精英均带 is_elite/persist_defeat/多招式 moves 与统一像素皮肤（sprite_scale=1.0）")
+	_check(elites_meta_ok, "4 名隐藏精英均带 is_elite/persist_defeat/多招式 moves 与 T-043 2× 皮肤（sprite_scale=0.5）")
 
 	# 检验 10 新怪与 4 精英全部投放到第一章 14 图
 	var placed_defs: Dictionary = {}

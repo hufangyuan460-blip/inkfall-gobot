@@ -518,27 +518,27 @@
     },
     "enemy_sweep_servant": {
       "display_name": "扫阶杂役",
-      "frame_width": 62,
-      "frame_height": 55,
-      "foot_offset_y": -27.5,
+      "frame_width": 103,
+      "frame_height": 110,
+      "foot_offset_y": -55.0,
       "native_facing": 1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
-        "demon_mode": 0.8,
-        "desaturate": 0.3,
-        "ink_grade_strength": 0.3,
+        "demon_mode": 0.0,
+        "desaturate": 0.04,
+        "ink_grade_strength": 0.06,
         "tint_shadow": [
+          0.06,
           0.08,
-          0.11,
-          0.13
+          0.1
         ],
         "tint_highlight": [
-          0.88,
-          0.88,
-          0.84
+          0.92,
+          0.9,
+          0.86
         ],
-        "preserve_cinnabar": 0.75,
-        "outline_strength": 0.55,
+        "preserve_cinnabar": 0.92,
+        "outline_strength": 0.0,
         "outline_color": [
           0.03,
           0.04,
@@ -592,27 +592,27 @@
     },
     "enemy_red_blade_soldier": {
       "display_name": "红光刀兵",
-      "frame_width": 55,
-      "frame_height": 55,
-      "foot_offset_y": -27.5,
+      "frame_width": 68,
+      "frame_height": 110,
+      "foot_offset_y": -55.0,
       "native_facing": 1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
-        "demon_mode": 0.8,
-        "desaturate": 0.3,
-        "ink_grade_strength": 0.3,
+        "demon_mode": 0.0,
+        "desaturate": 0.04,
+        "ink_grade_strength": 0.06,
         "tint_shadow": [
+          0.06,
           0.08,
-          0.11,
-          0.13
+          0.1
         ],
         "tint_highlight": [
-          0.88,
-          0.88,
-          0.84
+          0.92,
+          0.9,
+          0.86
         ],
-        "preserve_cinnabar": 0.75,
-        "outline_strength": 0.55,
+        "preserve_cinnabar": 0.92,
+        "outline_strength": 0.0,
         "outline_color": [
           0.03,
           0.04,
@@ -666,27 +666,27 @@
     },
     "enemy_talisman_archer": {
       "display_name": "符弓手",
-      "frame_width": 44,
-      "frame_height": 55,
-      "foot_offset_y": -27.5,
+      "frame_width": 76,
+      "frame_height": 110,
+      "foot_offset_y": -55.0,
       "native_facing": 1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
-        "demon_mode": 0.8,
-        "desaturate": 0.3,
-        "ink_grade_strength": 0.3,
+        "demon_mode": 0.0,
+        "desaturate": 0.04,
+        "ink_grade_strength": 0.06,
         "tint_shadow": [
+          0.06,
           0.08,
-          0.11,
-          0.13
+          0.1
         ],
         "tint_highlight": [
-          0.88,
-          0.88,
-          0.84
+          0.92,
+          0.9,
+          0.86
         ],
-        "preserve_cinnabar": 0.75,
-        "outline_strength": 0.55,
+        "preserve_cinnabar": 0.92,
+        "outline_strength": 0.0,
         "outline_color": [
           0.03,
           0.04,
@@ -740,27 +740,27 @@
     },
     "enemy_tablet_shield_guard": {
       "display_name": "持碑盾卫",
-      "frame_width": 72,
-      "frame_height": 68,
-      "foot_offset_y": -34.0,
+      "frame_width": 91,
+      "frame_height": 136,
+      "foot_offset_y": -68.0,
       "native_facing": 1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
-        "demon_mode": 0.8,
-        "desaturate": 0.3,
-        "ink_grade_strength": 0.3,
+        "demon_mode": 0.0,
+        "desaturate": 0.04,
+        "ink_grade_strength": 0.06,
         "tint_shadow": [
+          0.06,
           0.08,
-          0.11,
-          0.13
+          0.1
         ],
         "tint_highlight": [
-          0.88,
-          0.88,
-          0.84
+          0.92,
+          0.9,
+          0.86
         ],
-        "preserve_cinnabar": 0.75,
-        "outline_strength": 0.55,
+        "preserve_cinnabar": 0.92,
+        "outline_strength": 0.0,
         "outline_color": [
           0.03,
           0.04,
@@ -814,27 +814,27 @@
     },
     "enemy_eave_ink_shadow": {
       "display_name": "飞檐墨影",
-      "frame_width": 61,
-      "frame_height": 55,
-      "foot_offset_y": -27.5,
+      "frame_width": 87,
+      "frame_height": 110,
+      "foot_offset_y": -55.0,
       "native_facing": 1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
-        "demon_mode": 0.8,
-        "desaturate": 0.3,
-        "ink_grade_strength": 0.3,
+        "demon_mode": 0.0,
+        "desaturate": 0.04,
+        "ink_grade_strength": 0.06,
         "tint_shadow": [
+          0.06,
           0.08,
-          0.11,
-          0.13
+          0.1
         ],
         "tint_highlight": [
-          0.88,
-          0.88,
-          0.84
+          0.92,
+          0.9,
+          0.86
         ],
-        "preserve_cinnabar": 0.75,
-        "outline_strength": 0.55,
+        "preserve_cinnabar": 0.92,
+        "outline_strength": 0.0,
         "outline_color": [
           0.03,
           0.04,
@@ -888,27 +888,27 @@
     },
     "enemy_miasma_lantern_wraith": {
       "display_name": "瘴灯游魂",
-      "frame_width": 36,
-      "frame_height": 55,
-      "foot_offset_y": -27.5,
+      "frame_width": 96,
+      "frame_height": 110,
+      "foot_offset_y": -55.0,
       "native_facing": 1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
-        "demon_mode": 0.8,
-        "desaturate": 0.3,
-        "ink_grade_strength": 0.3,
+        "demon_mode": 0.0,
+        "desaturate": 0.04,
+        "ink_grade_strength": 0.06,
         "tint_shadow": [
+          0.06,
           0.08,
-          0.11,
-          0.13
+          0.1
         ],
         "tint_highlight": [
-          0.88,
-          0.88,
-          0.84
+          0.92,
+          0.9,
+          0.86
         ],
-        "preserve_cinnabar": 0.75,
-        "outline_strength": 0.55,
+        "preserve_cinnabar": 0.92,
+        "outline_strength": 0.0,
         "outline_color": [
           0.03,
           0.04,
@@ -962,27 +962,27 @@
     },
     "elite_duanbei_zhishi": {
       "display_name": "断碑执事·精英",
-      "frame_width": 59,
-      "frame_height": 96,
-      "foot_offset_y": -48.0,
+      "frame_width": 123,
+      "frame_height": 192,
+      "foot_offset_y": -96.0,
       "native_facing": 1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
-        "demon_mode": 0.8,
-        "desaturate": 0.3,
-        "ink_grade_strength": 0.3,
+        "demon_mode": 0.0,
+        "desaturate": 0.04,
+        "ink_grade_strength": 0.06,
         "tint_shadow": [
+          0.06,
           0.08,
-          0.11,
-          0.13
+          0.1
         ],
         "tint_highlight": [
-          0.88,
-          0.88,
-          0.84
+          0.92,
+          0.9,
+          0.86
         ],
-        "preserve_cinnabar": 0.75,
-        "outline_strength": 0.55,
+        "preserve_cinnabar": 0.92,
+        "outline_strength": 0.0,
         "outline_color": [
           0.03,
           0.04,
@@ -1036,27 +1036,27 @@
     },
     "boss_gatekeeper": {
       "display_name": "焚门守卫",
-      "frame_width": 56,
-      "frame_height": 100,
-      "foot_offset_y": -50.0,
+      "frame_width": 188,
+      "frame_height": 200,
+      "foot_offset_y": -100.0,
       "native_facing": 1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
-        "demon_mode": 0.8,
-        "desaturate": 0.3,
-        "ink_grade_strength": 0.3,
+        "demon_mode": 0.0,
+        "desaturate": 0.04,
+        "ink_grade_strength": 0.06,
         "tint_shadow": [
+          0.06,
           0.08,
-          0.11,
-          0.13
+          0.1
         ],
         "tint_highlight": [
-          0.88,
-          0.88,
-          0.84
+          0.92,
+          0.9,
+          0.86
         ],
-        "preserve_cinnabar": 0.75,
-        "outline_strength": 0.55,
+        "preserve_cinnabar": 0.92,
+        "outline_strength": 0.0,
         "outline_color": [
           0.03,
           0.04,
@@ -1110,27 +1110,27 @@
     },
     "np_blacksmith": {
       "display_name": "失名铸匠",
-      "frame_width": 33,
-      "frame_height": 44,
-      "foot_offset_y": -22.0,
+      "frame_width": 67,
+      "frame_height": 88,
+      "foot_offset_y": -44.0,
       "native_facing": 1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
-        "demon_mode": 0.8,
-        "desaturate": 0.3,
-        "ink_grade_strength": 0.3,
+        "demon_mode": 0.0,
+        "desaturate": 0.04,
+        "ink_grade_strength": 0.06,
         "tint_shadow": [
+          0.06,
           0.08,
-          0.11,
-          0.13
+          0.1
         ],
         "tint_highlight": [
-          0.88,
-          0.88,
-          0.84
+          0.92,
+          0.9,
+          0.86
         ],
-        "preserve_cinnabar": 0.75,
-        "outline_strength": 0.55,
+        "preserve_cinnabar": 0.92,
+        "outline_strength": 0.0,
         "outline_color": [
           0.03,
           0.04,
@@ -1184,27 +1184,27 @@
     },
     "np_blind_musician": {
       "display_name": "断琴盲女",
-      "frame_width": 43,
-      "frame_height": 44,
-      "foot_offset_y": -22.0,
+      "frame_width": 85,
+      "frame_height": 88,
+      "foot_offset_y": -44.0,
       "native_facing": 1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
-        "demon_mode": 0.8,
-        "desaturate": 0.3,
-        "ink_grade_strength": 0.3,
+        "demon_mode": 0.0,
+        "desaturate": 0.04,
+        "ink_grade_strength": 0.06,
         "tint_shadow": [
+          0.06,
           0.08,
-          0.11,
-          0.13
+          0.1
         ],
         "tint_highlight": [
-          0.88,
-          0.88,
-          0.84
+          0.92,
+          0.9,
+          0.86
         ],
-        "preserve_cinnabar": 0.75,
-        "outline_strength": 0.55,
+        "preserve_cinnabar": 0.92,
+        "outline_strength": 0.0,
         "outline_color": [
           0.03,
           0.04,
@@ -1258,11 +1258,11 @@
     },
     "boss_mojia": {
       "display_name": "守桥人 · 墨蛟",
-      "frame_width": 192,
-      "frame_height": 160,
-      "foot_offset_y": -72.0,
+      "frame_width": 384,
+      "frame_height": 320,
+      "foot_offset_y": -144.0,
       "native_facing": -1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
         "demon_mode": 1.0,
         "desaturate": 0.55,
@@ -1332,11 +1332,11 @@
     },
     "enemy_fire_puppet": {
       "display_name": "引火墨俑",
-      "frame_width": 42,
-      "frame_height": 54,
-      "foot_offset_y": -27.0,
+      "frame_width": 81,
+      "frame_height": 108,
+      "foot_offset_y": -54.0,
       "native_facing": -1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
         "demon_mode": 0.0,
         "desaturate": 0.04,
@@ -1407,11 +1407,11 @@
     },
     "enemy_chain_ferryman": {
       "display_name": "铁索渡卒",
-      "frame_width": 59,
-      "frame_height": 55,
-      "foot_offset_y": -27.5,
+      "frame_width": 99,
+      "frame_height": 110,
+      "foot_offset_y": -55.0,
       "native_facing": -1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
         "demon_mode": 0.0,
         "desaturate": 0.04,
@@ -1482,11 +1482,11 @@
     },
     "enemy_kite_child": {
       "display_name": "纸鸢道童",
-      "frame_width": 51,
-      "frame_height": 54,
-      "foot_offset_y": -27.0,
+      "frame_width": 103,
+      "frame_height": 108,
+      "foot_offset_y": -54.0,
       "native_facing": -1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
         "demon_mode": 0.0,
         "desaturate": 0.04,
@@ -1557,11 +1557,11 @@
     },
     "enemy_bamboo_spear_corpse": {
       "display_name": "执枪竹尸",
-      "frame_width": 66,
-      "frame_height": 56,
-      "foot_offset_y": -28.0,
+      "frame_width": 131,
+      "frame_height": 112,
+      "foot_offset_y": -56.0,
       "native_facing": -1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
         "demon_mode": 0.0,
         "desaturate": 0.04,
@@ -1632,11 +1632,11 @@
     },
     "enemy_lantern_mimic": {
       "display_name": "石灯诡",
-      "frame_width": 46,
-      "frame_height": 54,
-      "foot_offset_y": -27.0,
+      "frame_width": 94,
+      "frame_height": 108,
+      "foot_offset_y": -54.0,
       "native_facing": -1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
         "demon_mode": 0.0,
         "desaturate": 0.04,
@@ -1707,11 +1707,11 @@
     },
     "enemy_cinnabar_beetle": {
       "display_name": "朱砂墨甲虫",
-      "frame_width": 79,
-      "frame_height": 52,
-      "foot_offset_y": -26.0,
+      "frame_width": 165,
+      "frame_height": 104,
+      "foot_offset_y": -52.0,
       "native_facing": -1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
         "demon_mode": 0.0,
         "desaturate": 0.04,
@@ -1782,11 +1782,11 @@
     },
     "enemy_weeping_scroll": {
       "display_name": "哭卷墨魂",
-      "frame_width": 45,
-      "frame_height": 54,
-      "foot_offset_y": -27.0,
+      "frame_width": 90,
+      "frame_height": 108,
+      "foot_offset_y": -54.0,
       "native_facing": -1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
         "demon_mode": 0.0,
         "desaturate": 0.04,
@@ -1857,11 +1857,11 @@
     },
     "enemy_bronze_drummer": {
       "display_name": "铜面鼓祝",
-      "frame_width": 42,
-      "frame_height": 55,
-      "foot_offset_y": -27.5,
+      "frame_width": 84,
+      "frame_height": 110,
+      "foot_offset_y": -55.0,
       "native_facing": -1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
         "demon_mode": 0.0,
         "desaturate": 0.04,
@@ -1932,11 +1932,11 @@
     },
     "enemy_drowned_oarsman": {
       "display_name": "溺水骸骨桨手",
-      "frame_width": 55,
-      "frame_height": 56,
-      "foot_offset_y": -28.0,
+      "frame_width": 110,
+      "frame_height": 112,
+      "foot_offset_y": -56.0,
       "native_facing": -1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
         "demon_mode": 0.0,
         "desaturate": 0.04,
@@ -2007,11 +2007,11 @@
     },
     "enemy_forbidden_page_wraith": {
       "display_name": "禁书残页怨灵",
-      "frame_width": 47,
-      "frame_height": 55,
-      "foot_offset_y": -27.5,
+      "frame_width": 100,
+      "frame_height": 110,
+      "foot_offset_y": -55.0,
       "native_facing": -1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
         "demon_mode": 0.0,
         "desaturate": 0.04,
@@ -2082,11 +2082,11 @@
     },
     "elite_faceless_bellringer": {
       "display_name": "无面敲钟人",
-      "frame_width": 74,
-      "frame_height": 72,
-      "foot_offset_y": -36.0,
+      "frame_width": 154,
+      "frame_height": 144,
+      "foot_offset_y": -72.0,
       "native_facing": -1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
         "demon_mode": 0.0,
         "desaturate": 0.04,
@@ -2157,11 +2157,11 @@
     },
     "elite_well_warden": {
       "display_name": "暗井守水吏",
-      "frame_width": 79,
-      "frame_height": 72,
-      "foot_offset_y": -36.0,
+      "frame_width": 158,
+      "frame_height": 144,
+      "foot_offset_y": -72.0,
       "native_facing": -1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
         "demon_mode": 0.0,
         "desaturate": 0.04,
@@ -2232,11 +2232,11 @@
     },
     "elite_marsh_helmsman": {
       "display_name": "苇荡鬼舵手",
-      "frame_width": 79,
-      "frame_height": 70,
-      "foot_offset_y": -35.0,
+      "frame_width": 158,
+      "frame_height": 140,
+      "foot_offset_y": -70.0,
       "native_facing": 1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
         "demon_mode": 0.0,
         "desaturate": 0.04,
@@ -2307,11 +2307,11 @@
     },
     "elite_stele_deacon_ex": {
       "display_name": "断碑执事 · 劫态",
-      "frame_width": 88,
-      "frame_height": 74,
-      "foot_offset_y": -37.0,
+      "frame_width": 177,
+      "frame_height": 148,
+      "foot_offset_y": -74.0,
       "native_facing": -1,
-      "sprite_scale": 1.0,
+      "sprite_scale": 0.5,
       "shader": {
         "demon_mode": 0.0,
         "desaturate": 0.04,

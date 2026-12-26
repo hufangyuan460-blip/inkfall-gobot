@@ -1,12 +1,14 @@
 extends Node2D
 class_name NpcActor
-## 营地 NPC 交互点（失名铸匠 / 断琴盲女）：统一像素化 44px 坐姿立绘 + 柔和暖光 + [E] 交互提示。
-## V7.1：像素高度严格 44px（明显矮于 56px 站立主角），提示框经 WorldHintClamp 限在 480×270 视口内不裁切。
+## 营地 NPC 交互点（失名铸匠 / 断琴盲女）：T-043 2× 精绘 88px 坐姿立绘（scale=0.5）+ 柔和暖光 + [E] 交互提示。
+## 逻辑像素高度严格 44px（明显矮于 56px 站立主角），提示框经 WorldHintClamp 限在 480×270 视口内不裁切。
 
 signal npc_interacted(npc_id: String)
 
 const INTERACT_RADIUS: float = 42.0
 const HINT_MARGIN: float = 4.0
+## T-043：全部 2× 升级资产统一以 scale=0.5 渲染，逻辑屏幕高度与 1× 原尺寸一致
+const ART_2X_SCALE: float = 0.5
 
 var npc_id: String = "npc_blacksmith"
 var display_name: String = "失名铸匠"
@@ -37,25 +39,25 @@ func _ready() -> void:
 		tex = load(sp_path) as Texture2D
 	if tex == null:
 		return
-	# 运行期贴图已由 tools/normalize_pixel_art.py 统一到 44px（Nearest 1:1，不再二次缩放 blur）
-	_sprite_height = float(tex.get_height())
+	# 运行期贴图由 tools/build_actors_2x.py 统一重建为 2× 精绘 88px（硬边/≤28 色/#161b22 描边）
+	# 运行期 scale=0.5，逻辑显示高度仍为 44px，脚底锚定 node 原点
+	var logical_w: float = float(tex.get_width()) * ART_2X_SCALE
+	_sprite_height = float(tex.get_height()) * ART_2X_SCALE
 	_sprite = Sprite2D.new()
 	_sprite.name = "NpcSprite"
 	_sprite.texture = tex
 	_sprite.centered = false
-	_sprite.scale = Vector2.ONE
-	_sprite.position = Vector2(-float(tex.get_width()) * 0.5, -_sprite_height)
-	# V8 对比度强化：贴图已由 normalize_pixel_art.py 加 1px 深墨外描边 + 边缘高光 + 局部反差
+	_sprite.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
+	_sprite.position = Vector2(-logical_w * 0.5, -_sprite_height)
 	_sprite.modulate = Color(1.0, 0.99, 0.97, 1.0)
 	_sprite.z_index = 1
-	# 脚下接触阴影（柔和径向暗斑，不与背景融成一片）
+	# 脚下接触阴影（柔和径向暗斑，不与背景融成一片；按逻辑尺寸计算，与 1× 版本等大）
 	_contact_shadow = Sprite2D.new()
 	_contact_shadow.name = "NpcContactShadow"
 	_contact_shadow.texture = VfxTextures.get_radial_glow()
 	_contact_shadow.position = Vector2(0.0, -1.5)
-	var shadow_tex: Texture2D = _contact_shadow.texture
-	var shadow_w: float = maxf(20.0, float(tex.get_width()) * 1.12)
-	var shadow_h: float = maxf(5.0, float(tex.get_height()) * 0.22)
+	var shadow_w: float = maxf(20.0, logical_w * 1.12)
+	var shadow_h: float = maxf(5.0, _sprite_height * 0.22)
 	_contact_shadow.scale = Vector2(shadow_w / 96.0, shadow_h / 96.0)
 	_contact_shadow.modulate = Color(0.02, 0.026, 0.032, 0.86)
 	_contact_shadow.z_index = -2
@@ -72,13 +74,14 @@ func _ready() -> void:
 	add_child(_accent_glow)
 	_contrast_meta = {
 		"outline_px": 1,
-		"outline_color": Color(14.0 / 255.0, 18.0 / 255.0, 22.0 / 255.0, 1.0),
+		"outline_color": Color(22.0 / 255.0, 27.0 / 255.0, 34.0 / 255.0, 1.0),
 		"accent_color": accent_col,
 		"edge_highlight_strength": 0.44 if is_musician else 0.46,
 		"contrast": 1.20 if is_musician else 1.24,
 		"contact_shadow": _contact_shadow != null,
 		"shadow_size": Vector2(shadow_w, shadow_h),
 		"style": "cold_moon_white" if is_musician else "warm_amber_forge",
+		"art_scale": ART_2X_SCALE,
 	}
 
 	_hint = PanelContainer.new()

@@ -12,6 +12,12 @@ signal hp_updated(current_hp: int, max_hp: int, phase: int)
 
 const SHEET_PATH: String = "res://assets/sprites/boss/boss-mojia-pixel.png"
 const FLASH_SHADER_PATH: String = "res://shaders/hit_flash.gdshader"
+## T-043 2× 像素 sheet：4 帧横向 384×320/格（可见角色高 200px，脚底基线 y=304）
+## 运行期统一 scale=0.5 → 逻辑显示高度 100px（与 1× 版本等大）；offset 为纹理像素预缩放坐标
+const SPRITE_SCALE: float = 0.5
+const CELL_H: float = 320.0
+const FOOT_BASELINE_Y: float = 304.0
+const FOOT_OFFSET_Y: float = -(FOOT_BASELINE_Y - CELL_H * 0.5)  # -144.0
 const GRAVITY: float = 820.0
 const STAGGER_MAX_DURATION: float = 2.2
 const STAGGER_HIT_BREAK_THRESHOLD: int = 3
@@ -204,9 +210,9 @@ func _ready() -> void:
 		_sprite.texture = load(SHEET_PATH)
 	_sprite.hframes = 4
 	_sprite.frame = 0
-	_sprite.scale = Vector2(1.0, 1.0)
+	_sprite.scale = Vector2(SPRITE_SCALE, SPRITE_SCALE)
 	_sprite.centered = true
-	_sprite.offset = Vector2(0.0, -72.0)
+	_sprite.offset = Vector2(0.0, FOOT_OFFSET_Y)
 	if ResourceLoader.exists(FLASH_SHADER_PATH):
 		_flash_mat = ShaderMaterial.new()
 		_flash_mat.shader = load(FLASH_SHADER_PATH)
@@ -1061,8 +1067,9 @@ func _update_pose(_delta: float) -> void:
 			rot = deg_to_rad(5.0 * float(_facing))
 	if phase >= 3:
 		off_y += sin(_anim_clock * 13.0) * 1.2
-	_sprite.scale = Vector2(sx, sy)
-	_sprite.offset = Vector2(0.0, -72.0 + off_y)
+	_sprite.scale = Vector2(SPRITE_SCALE * sx, SPRITE_SCALE * sy)
+	# off_y 为逻辑像素，换算回纹理预缩放坐标（÷SPRITE_SCALE）保持与 1× 版本一致的脚底起伏
+	_sprite.offset = Vector2(0.0, FOOT_OFFSET_Y + off_y / SPRITE_SCALE)
 	_sprite.rotation = rot
 	_sprite.position = hit_jitter_offset
 

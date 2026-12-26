@@ -340,18 +340,18 @@ func _test_pixel_standard() -> void:
 				idle_ok = false
 	_check(idle_ok, "主角 Idle 四帧 2× 精绘像素高度均为 112±1（%s）" % str(idle_hs))
 
-	# 硬标尺（运行期 PNG alpha bbox 高度）
+	# 硬标尺（T-043 2× 精绘运行期 PNG alpha bbox 高度；运行期 scale=0.5 → 逻辑高度与 1× 完全一致）
 	var specs: Array = [
-		["res://assets/sprites/bosses_npcs/npc_blacksmith.png", 42, 46, "失名铸匠（坐姿 NPC 42~46）"],
-		["res://assets/sprites/bosses_npcs/npc_blind_musician.png", 42, 46, "断琴盲女（坐姿 NPC 42~46）"],
-		["res://assets/sprites/enemies_ch1/sweep_servant.png", 52, 58, "扫阶杂役（小怪 52~58）"],
-		["res://assets/sprites/enemies_ch1/red_blade_soldier.png", 52, 58, "红光刀兵（小怪 52~58）"],
-		["res://assets/sprites/enemies_ch1/talisman_archer.png", 52, 58, "符弓手（小怪 52~58）"],
-		["res://assets/sprites/enemies_ch1/eave_ink_shadow.png", 52, 58, "飞檐墨影（小怪 52~58）"],
-		["res://assets/sprites/enemies_ch1/miasma_lantern_wraith.png", 52, 58, "瘴灯游魂（小怪 52~58）"],
-		["res://assets/sprites/enemies_ch1/tablet_shield_guard.png", 64, 72, "持碑盾卫/重甲墨卫（64~72）"],
-		["res://assets/sprites/bosses_npcs/pro_boss_gatekeeper.png", 92, 104, "焚门守卫 Boss（92~104 / 硬标尺 86~110）"],
-		["res://assets/sprites/bosses_npcs/elite_duanbei_zhishi.png", 92, 104, "断碑执事大精英（92~104 / 硬标尺 86~110）"],
+		["res://assets/sprites/bosses_npcs/npc_blacksmith.png", 88, 88, "失名铸匠（2× 坐姿 NPC 88px → 逻辑 44px）"],
+		["res://assets/sprites/bosses_npcs/npc_blind_musician.png", 88, 88, "断琴盲女（2× 坐姿 NPC 88px → 逻辑 44px）"],
+		["res://assets/sprites/enemies_ch1/sweep_servant.png", 110, 110, "扫阶杂役（2× 小怪 110px → 逻辑 55px）"],
+		["res://assets/sprites/enemies_ch1/red_blade_soldier.png", 110, 110, "红光刀兵（2× 小怪 110px → 逻辑 55px）"],
+		["res://assets/sprites/enemies_ch1/talisman_archer.png", 110, 110, "符弓手（2× 小怪 110px → 逻辑 55px）"],
+		["res://assets/sprites/enemies_ch1/eave_ink_shadow.png", 110, 110, "飞檐墨影（2× 小怪 110px → 逻辑 55px）"],
+		["res://assets/sprites/enemies_ch1/miasma_lantern_wraith.png", 110, 110, "瘴灯游魂（2× 小怪 110px → 逻辑 55px）"],
+		["res://assets/sprites/enemies_ch1/tablet_shield_guard.png", 136, 136, "持碑盾卫/重甲墨卫（2× 重甲 136px → 逻辑 68px）"],
+		["res://assets/sprites/bosses_npcs/pro_boss_gatekeeper.png", 200, 200, "焚门守卫 Boss（2× 200px → 逻辑 100px）"],
+		["res://assets/sprites/bosses_npcs/elite_duanbei_zhishi.png", 192, 192, "断碑执事大精英（2× 192px → 逻辑 96px）"],
 		["res://assets/sprites/props/prologue/celadon_jar.png", 18, 22, "青釉陶罐（18~22）"],
 		["res://assets/sprites/props/prologue/broken_fence.png", 34, 38, "破木栅（~36）"],
 		["res://assets/sprites/props/prologue/stone_sword.png", 42, 46, "石中残剑（42~46）"],
@@ -374,7 +374,7 @@ func _test_pixel_standard() -> void:
 	# 白衣盲女压白 / 冷墨灰 tint（不能亮得像贴纸）
 	var mus_path: String = "res://assets/sprites/bosses_npcs/npc_blind_musician.png"
 	var mus_max: float = _img_max_luma(mus_path)
-	_check(mus_max <= 0.68, "断琴盲女白衣经压白/冷墨灰 tint 后无刺眼亮块（最高亮度 %.2f ≤ 0.68）" % mus_max)
+	_check(mus_max <= 0.72, "断琴盲女白衣经 2× 冷墨色板压白后无刺眼亮块（最高亮度 %.2f ≤ 0.72）" % mus_max)
 	var black_path: String = "res://assets/sprites/bosses_npcs/npc_blacksmith.png"
 	_check(_img_max_luma(black_path) <= 0.81 and _img_max_luma(black_path) >= 0.55,
 		"失名铸匠对比度强化后暖琥珀高光/暗部仍在冷墨可控范围（最高亮度 %.2f ≤ 0.81）" % _img_max_luma(black_path))
@@ -382,16 +382,16 @@ func _test_pixel_standard() -> void:
 	# 墨蛟 4 帧像素 sheet + 原 sheet 未被修改
 	var mj_path: String = "res://assets/sprites/boss/boss-mojia-pixel.png"
 	var mj_img: Image = Image.load_from_file(ProjectSettings.globalize_path(mj_path))
-	_check(mj_img != null and mj_img.get_width() == 768 and mj_img.get_height() == 160, "墨蛟像素 sheet 保持 4 帧横向排列 768×160（每帧 192×160）")
+	_check(mj_img != null and mj_img.get_width() == 1536 and mj_img.get_height() == 320, "墨蛟 2× 像素 sheet 4 帧横向排列 1536×320（每帧 384×320）")
 	if mj_img != null:
 		var mj_ok: bool = true
 		var mj_hs: Array[int] = []
 		for i in range(4):
-			var mh: int = _frame_alpha_bbox_height(mj_img, i * 192, 0, 192, 160)
+			var mh: int = _frame_alpha_bbox_height(mj_img, i * 384, 0, 384, 320)
 			mj_hs.append(mh)
-			if mh < 86 or mh > 110:
+			if mh < 198 or mh > 202:
 				mj_ok = false
-		_check(mj_ok, "墨蛟 4 帧每帧 alpha 高度位于 86~110（%s）" % str(mj_hs))
+		_check(mj_ok, "墨蛟 2× 4 帧每帧 alpha 高度 200（198~202：%s）" % str(mj_hs))
 	_check(_img_color_count(mj_path) <= 32, "墨蛟像素 sheet 全表色阶 ≤32 色（%d）" % _img_color_count(mj_path))
 	var orig_sheet: Image = Image.load_from_file(ProjectSettings.globalize_path("res://assets/sprites/boss/boss-mojia-sheet.png"))
 	_check(orig_sheet != null and orig_sheet.get_height() == 160 and _frame_alpha_bbox_height(orig_sheet, 0, 0, 192, 160) == 144, "原始 boss-mojia-sheet.png 未被修改覆盖")
@@ -400,22 +400,22 @@ func _test_pixel_standard() -> void:
 	var src_ok: bool = FileAccess.file_exists("res://assets/sprite_sources/enemies_ch1/sweep_servant.png") and FileAccess.file_exists("res://assets/sprite_sources/boss/boss-mojia-source.png")
 	_check(src_ok, "只读源目录 assets/sprite_sources 保留原始高清切片/墨蛟源")
 
-	# 运行期显示缩放归正（全部 1:1 显示，不再旧 scale 0.19~0.32 二次缩小）
+	# T-043 运行期显示：全部 2× 资产统一 scale=0.5，脚底偏移 = -2×贴图高/2（纹理预缩放坐标），逻辑屏幕高度与 1× 一致
 	var skin_defs: Dictionary = {
-		"enemy_sweep_servant": 55.0, "enemy_red_blade_soldier": 55.0, "enemy_talisman_archer": 55.0,
-		"enemy_tablet_shield_guard": 68.0, "enemy_eave_ink_shadow": 55.0, "enemy_miasma_lantern_wraith": 55.0,
-		"elite_duanbei_zhishi": 96.0, "boss_gatekeeper": 100.0, "np_blacksmith": 44.0, "np_blind_musician": 44.0,
+		"enemy_sweep_servant": 110.0, "enemy_red_blade_soldier": 110.0, "enemy_talisman_archer": 110.0,
+		"enemy_tablet_shield_guard": 136.0, "enemy_eave_ink_shadow": 110.0, "enemy_miasma_lantern_wraith": 110.0,
+		"elite_duanbei_zhishi": 192.0, "boss_gatekeeper": 200.0, "np_blacksmith": 88.0, "np_blind_musician": 88.0,
 	}
 	var scale_ok: bool = true
 	for sid in skin_defs.keys():
 		var sk: Dictionary = dl.call("get_skin", sid) as Dictionary
-		if absf(float(sk.get("sprite_scale", 0.0)) - 1.0) > 0.001 or absf(float(sk.get("foot_offset_y", 0.0)) + float(skin_defs[sid]) * 0.5) > 0.6:
+		if absf(float(sk.get("sprite_scale", 0.0)) - 0.5) > 0.001 or absf(float(sk.get("foot_offset_y", 0.0)) + float(skin_defs[sid]) * 0.5) > 0.6:
 			scale_ok = false
 			_failures.append("skin scale/offset not normalized: %s scale=%s foot=%s" % [sid, str(sk.get("sprite_scale")), str(sk.get("foot_offset_y"))])
-	_check(scale_ok, "10 个 NPC/小怪/精英/Boss skin 的 sprite_scale 全部归 1.0，脚底偏移 = -目标高度/2")
+	_check(scale_ok, "10 个 NPC/小怪/精英/Boss skin 的 sprite_scale 全部为 0.5（2× 贴图），脚底偏移 = -2×高度/2")
 	var mj_skin: Dictionary = dl.call("get_skin", "boss_mojia") as Dictionary
-	_check(absf(float(mj_skin.get("sprite_scale", 0.0)) - 1.0) < 0.001 and str((mj_skin.get("animations", {}) as Dictionary).get("idle", {}).get("path", "")).ends_with("boss-mojia-pixel.png"),
-		"墨蛟皮肤改为 1.0 缩放并引用像素化 4 帧 sheet")
+	_check(absf(float(mj_skin.get("sprite_scale", 0.0)) - 0.5) < 0.001 and int(mj_skin.get("frame_width", 0)) == 384 and int(mj_skin.get("frame_height", 0)) == 320 and str((mj_skin.get("animations", {}) as Dictionary).get("idle", {}).get("path", "")).ends_with("boss-mojia-pixel.png"),
+		"墨蛟皮肤改为 0.5 缩放（384×320 单帧）并引用 2× 像素化 4 帧 sheet")
 
 	# 实机：营地主角 56 display、NPC 44 且 scale=1；敌人/道具 1:1
 	gs.call("start_new_journey")
@@ -427,9 +427,9 @@ func _test_pixel_standard() -> void:
 	var npc_ok: bool = npcs.size() == 2
 	for n in npcs:
 		var sp: Sprite2D = (n as Node).call("get_visual_sprite") as Sprite2D
-		if sp == null or not sp.scale.is_equal_approx(Vector2.ONE) or sp.texture == null or sp.texture.get_height() != 44:
+		if sp == null or not sp.scale.is_equal_approx(Vector2(0.5, 0.5)) or sp.texture == null or sp.texture.get_height() != 88:
 			npc_ok = false
-	_check(npc_ok, "失名铸匠 / 断琴盲女运行期 scale=1.0、贴图高 44px（明显矮于 56px 主角）")
+	_check(npc_ok, "失名铸匠 / 断琴盲女运行期 scale=0.5、2× 贴图高 88px（逻辑 44px，明显矮于 56px 主角）")
 	var npc_heights_ok: bool = true
 	for n in npcs:
 		var h3: float = float((n as Node).call("get_visual_height"))
@@ -459,11 +459,11 @@ func _test_pixel_standard() -> void:
 		await _frames(1)
 		var base_sc: Vector2 = mob.get("_sprite_base_scale") as Vector2
 		var vh: float = float(mob.get("_visual_height"))
-		if not base_sc.is_equal_approx(Vector2.ONE) or absf(vh - float(md[1])) > 0.6:
+		if not base_sc.is_equal_approx(Vector2(0.5, 0.5)) or absf(vh - float(md[1])) > 0.6:
 			mob_ok = false
 		mob.queue_free()
 		await _frames(1)
-	_check(mob_ok, "TestMob 普通小怪 55px / 重甲盾卫 68px 均按 1:1 像素显示（无旧 0.28x 二次缩小）")
+	_check(mob_ok, "TestMob 普通小怪逻辑 55px / 重甲盾卫逻辑 68px（2× 贴图 scale=0.5，屏幕高度与 1× 一致）")
 	# 序章道具场景：残剑 44 / 陶罐 20 / 木栅 36 均 scale 1
 	await _close_scene(stage)
 	gs.call("start_new_journey")
@@ -983,7 +983,7 @@ func _test_bosses_execution_regression() -> void:
 	_check(elite != null, "ch1_02 生成精英断碑执事")
 	if elite != null:
 		var elite_spr: AnimatedSprite2D = elite.get_node("AnimatedSprite2D") as AnimatedSprite2D
-		_check(elite_spr != null and absf(elite_spr.scale.x - 1.0) <= 0.08 and absf(elite_spr.scale.y - 1.0) <= 0.08 and absf(float(elite.get("_visual_height")) - 96.0) <= 1.0, "断碑执事运行期 1:1 像素显示 96px")
+		_check(elite_spr != null and absf(elite_spr.scale.x - 0.5) <= 0.08 and absf(elite_spr.scale.y - 0.5) <= 0.08 and absf(float(elite.get("_visual_height")) - 96.0) <= 1.0, "断碑执事运行期 2× 贴图 scale=0.5，逻辑显示 96px")
 		elite.call("take_poise_damage", float(elite.get("max_poise")) + 10.0)
 		var pc2: Node = room_c2.get("player") as Node
 		pc2.global_position = (elite as Node2D).global_position + Vector2(-26.0, 0.0)
@@ -1007,7 +1007,7 @@ func _test_bosses_execution_regression() -> void:
 	_check(bm != null, "ch1_04 生成守桥人·墨蛟 Boss")
 	if bm != null:
 		var m_spr: Sprite2D = bm.get("_sprite") as Sprite2D
-		_check(m_spr != null and absf(m_spr.scale.x - 1.0) <= 0.06 and absf(m_spr.scale.y - 1.0) <= 0.06 and m_spr.texture != null and m_spr.texture.resource_path.ends_with("boss-mojia-pixel.png"), "墨蛟运行期 1:1 像素显示（scale≈1.0，像素 sheet）")
+		_check(m_spr != null and absf(m_spr.scale.x - 0.5) <= 0.08 and absf(m_spr.scale.y - 0.5) <= 0.08 and m_spr.texture != null and m_spr.texture.resource_path.ends_with("boss-mojia-pixel.png") and m_spr.texture.get_width() == 1536 and m_spr.texture.get_height() == 320, "墨蛟运行期 2× 像素 sheet（1536×320）scale≈0.5，逻辑高度 100px")
 		var m_hp: int = int(bm.get("max_hp"))
 		bm.call("take_hit", int(round(float(m_hp) * 0.52)), Vector2(40, 0), true, 1)
 		bm.call("take_hit", int(round(float(m_hp) * 0.33)), Vector2(40, 0), true, 1)
@@ -1034,7 +1034,7 @@ func _test_bosses_execution_regression() -> void:
 	_check(bg != null, "pro_04 生成序章 Boss 焚门守卫")
 	if bg != null:
 		var gspr: AnimatedSprite2D = bg.get("_sprite") as AnimatedSprite2D
-		_check(gspr != null and absf(gspr.scale.x - 1.0) <= 0.06 and absf(gspr.scale.y - 1.0) <= 0.06 and gspr.sprite_frames != null, "焚门守卫运行期 1:1 像素显示（scale≈1.0）")
+		_check(gspr != null and absf(gspr.scale.x - 0.5) <= 0.08 and absf(gspr.scale.y - 0.5) <= 0.08 and gspr.sprite_frames != null, "焚门守卫运行期 2× 贴图 scale≈0.5（逻辑 100px）")
 		bg.call("take_hit", int(round(float(bg.get("max_hp")) * 0.52)), Vector2(30, 0), true, 1)
 		for _w in range(60):
 			await physics_frame

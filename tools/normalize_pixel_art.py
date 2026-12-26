@@ -5,7 +5,7 @@
   · 主角站姿基准 56px（Idle 四帧统一到 56）
   · 坐姿 NPC（失名铸匠 / 断琴盲女）44px
   · 普通小怪 55px；持碑盾卫 / 重甲墨卫 68px
-  · Boss / 大精英 96~100px（墨蛟 4 帧 sheet 逐帧 100px）
+  · T-043 Batch 1 人物/NPC/Boss/精英/全量小怪 2× 精绘（88~200px，由 tools/build_actors_2x.py 重建，scale 0.5）
   · 探索道具按主角身高反推（陶罐 20 / 木栅 36 / 残剑 44 / 火盆 24 /
     石碑 58 / 告示 44 / 裂墙 68 / 捷径门 60 / 残幡 52）
 
@@ -46,47 +46,9 @@ SINGLE_TARGETS = {
         "quantize": False, "luma_cap": 255, "desat": 0.0, "shadow": 0.0,
     },
     # 坐姿 NPC（明显矮于 56px 站立主角）；V8 对比度强化：1px 深墨外描边 + 边缘高光 + 局部明暗反差
-    "bosses_npcs/npc_blacksmith.png": {
-        "target": 44, "tol": 2, "luma_cap": 172, "desat": 0.34, "shadow": 0.42,
-        "npc_contrast": {
-            "contrast": 1.24, "lift": 0.07, "outline": True, "outline_rgb": [14, 18, 22],
-            "highlight_rgb": [255, 188, 106], "highlight_strength": 0.46, "contact_shadow": True,
-        },
-    },
-    "bosses_npcs/npc_blind_musician.png": {
-        "target": 44, "tol": 2, "luma_cap": 136, "desat": 0.44, "shadow": 0.42,
-        "npc_contrast": {
-            "contrast": 1.20, "lift": 0.06, "outline": True, "outline_rgb": [14, 18, 24],
-            "highlight_rgb": [206, 226, 255], "highlight_strength": 0.44, "contact_shadow": True,
-        },
-    },
     # 普通小怪 52~58
-    "enemies_ch1/sweep_servant.png": {
-        "target": 55, "tol": 2, "luma_cap": 196, "desat": 0.30, "shadow": 0.38,
-    },
-    "enemies_ch1/red_blade_soldier.png": {
-        "target": 55, "tol": 2, "luma_cap": 196, "desat": 0.30, "shadow": 0.38,
-    },
-    "enemies_ch1/talisman_archer.png": {
-        "target": 55, "tol": 2, "luma_cap": 196, "desat": 0.30, "shadow": 0.38,
-    },
-    "enemies_ch1/eave_ink_shadow.png": {
-        "target": 55, "tol": 2, "luma_cap": 190, "desat": 0.32, "shadow": 0.42,
-    },
-    "enemies_ch1/miasma_lantern_wraith.png": {
-        "target": 55, "tol": 2, "luma_cap": 190, "desat": 0.32, "shadow": 0.42,
-    },
     # 持碑盾卫 / 重甲墨卫 64~72
-    "enemies_ch1/tablet_shield_guard.png": {
-        "target": 68, "tol": 2, "luma_cap": 192, "desat": 0.30, "shadow": 0.40,
-    },
     # Boss / 大精英 92~104（硬标尺 86~110）
-    "bosses_npcs/pro_boss_gatekeeper.png": {
-        "target": 100, "tol": 2, "luma_cap": 190, "desat": 0.30, "shadow": 0.40,
-    },
-    "bosses_npcs/elite_duanbei_zhishi.png": {
-        "target": 96, "tol": 2, "luma_cap": 190, "desat": 0.30, "shadow": 0.40,
-    },
     # 序章 / 探索道具比例
     "props/prologue/celadon_jar.png": {
         "target": 20, "tol": 2, "luma_cap": 188, "desat": 0.32, "shadow": 0.38,
@@ -157,49 +119,7 @@ SINGLE_TARGETS = {
         "target": 64, "tol": 2, "luma_cap": 186, "desat": 0.32, "shadow": 0.40,
     },
     # ---- T-041 方案 A：10 种机制新怪（52~56px，对齐 main 普通小怪 55px 标尺） ----
-    "enemies_ch1/enemy_fire_puppet.png": {
-        "target": 54, "tol": 2, "luma_cap": 202, "desat": 0.26, "shadow": 0.36,
-    },
-    "enemies_ch1/enemy_chain_ferryman.png": {
-        "target": 55, "tol": 2, "luma_cap": 194, "desat": 0.30, "shadow": 0.38,
-    },
-    "enemies_ch1/enemy_kite_child.png": {
-        "target": 54, "tol": 2, "luma_cap": 196, "desat": 0.28, "shadow": 0.36,
-    },
-    "enemies_ch1/enemy_bamboo_spear_corpse.png": {
-        "target": 56, "tol": 2, "luma_cap": 194, "desat": 0.30, "shadow": 0.38,
-    },
-    "enemies_ch1/enemy_lantern_mimic.png": {
-        "target": 54, "tol": 2, "luma_cap": 198, "desat": 0.28, "shadow": 0.38,
-    },
-    "enemies_ch1/enemy_cinnabar_beetle.png": {
-        "target": 52, "tol": 2, "luma_cap": 198, "desat": 0.22, "shadow": 0.36,
-    },
-    "enemies_ch1/enemy_weeping_scroll.png": {
-        "target": 54, "tol": 2, "luma_cap": 196, "desat": 0.30, "shadow": 0.38,
-    },
-    "enemies_ch1/enemy_bronze_drummer.png": {
-        "target": 55, "tol": 2, "luma_cap": 196, "desat": 0.28, "shadow": 0.38,
-    },
-    "enemies_ch1/enemy_drowned_oarsman.png": {
-        "target": 56, "tol": 2, "luma_cap": 192, "desat": 0.32, "shadow": 0.40,
-    },
-    "enemies_ch1/enemy_forbidden_page_wraith.png": {
-        "target": 55, "tol": 2, "luma_cap": 196, "desat": 0.28, "shadow": 0.38,
-    },
     # ---- T-041 方案 A：4 名隐藏精英（68~74px，对齐 main 重甲精英 68px 标尺） ----
-    "enemies_ch1/elite_faceless_bellringer.png": {
-        "target": 72, "tol": 2, "luma_cap": 194, "desat": 0.28, "shadow": 0.38,
-    },
-    "enemies_ch1/elite_well_warden.png": {
-        "target": 72, "tol": 2, "luma_cap": 192, "desat": 0.30, "shadow": 0.40,
-    },
-    "enemies_ch1/elite_marsh_helmsman.png": {
-        "target": 70, "tol": 2, "luma_cap": 194, "desat": 0.28, "shadow": 0.38,
-    },
-    "enemies_ch1/elite_stele_deacon_ex.png": {
-        "target": 74, "tol": 2, "luma_cap": 194, "desat": 0.28, "shadow": 0.38,
-    },
     # ---- T-041 方案 A：5 件新绝世朱砂防具/饰品图标（32px 硬边像素） ----
     "ui/icons/gear/icon_cinnabar_cloud_cloak.png": {
         "target": 32, "tol": 2, "luma_cap": 208, "desat": 0.18, "shadow": 0.28,
@@ -261,16 +181,50 @@ CINNABAR_WEAPON_PIXEL_SPECS = [
     ("cinnabar_dart", "weapons_cinnabar/weapon_cinnabar_dart.png", 20, 1, [10, 15], 188.0),
 ]
 
-# 墨蛟 4 帧横向 sheet：只读源（原 sheet 的只读副本）→ 输出新的运行期像素 sheet
-MOJIA_SOURCE = SOURCES / "boss" / "boss-mojia-source.png"
-MOJIA_RUNTIME_ORIGIN = SPRITES / "boss" / "boss-mojia-sheet.png"
+# ---- T-043 Batch 1：人物/NPC + 双 Boss + 4 隐藏精英 + 全量小怪 2× 精绘统一像素资产 ----
+# 由 tools/build_actors_2x.py 从 2K sheet / archive / P1 补绘母版确定性重建；
+# normalize 只做严格硬标尺校验（不放松）：2× 像素高、硬边 alpha、≤28 色、无死黑、#161b22 1px 外描边。
+T043_OUTLINE_RGB = (22, 27, 34)  # #161b22
+T043_ACTORS_2X = {
+    # 坐姿 NPC（2× 88px，scale 0.5 → 逻辑 44px）
+    "bosses_npcs/npc_blacksmith.png": 88,
+    "bosses_npcs/npc_blind_musician.png": 88,
+    # 双 Boss（焚门守卫 200px；墨蛟 4×384×320 sheet 单列校验）
+    "bosses_npcs/pro_boss_gatekeeper.png": 200,
+    # 4 名隐藏精英 + 断碑执事普通态（140~192px）
+    "enemies_ch1/elite_faceless_bellringer.png": 144,
+    "enemies_ch1/elite_well_warden.png": 144,
+    "enemies_ch1/elite_marsh_helmsman.png": 140,
+    "enemies_ch1/elite_stele_deacon_ex.png": 148,
+    "bosses_npcs/elite_duanbei_zhishi.png": 192,
+    # 序章/第一章既有 6 怪（P1 新母版）
+    "enemies_ch1/sweep_servant.png": 110,
+    "enemies_ch1/red_blade_soldier.png": 110,
+    "enemies_ch1/talisman_archer.png": 110,
+    "enemies_ch1/tablet_shield_guard.png": 136,
+    "enemies_ch1/eave_ink_shadow.png": 110,
+    "enemies_ch1/miasma_lantern_wraith.png": 110,
+    # 10 机制新怪（2K ch1-enemies 5×2 网格）
+    "enemies_ch1/enemy_fire_puppet.png": 108,
+    "enemies_ch1/enemy_chain_ferryman.png": 110,
+    "enemies_ch1/enemy_kite_child.png": 108,
+    "enemies_ch1/enemy_bamboo_spear_corpse.png": 112,
+    "enemies_ch1/enemy_lantern_mimic.png": 108,
+    "enemies_ch1/enemy_cinnabar_beetle.png": 104,
+    "enemies_ch1/enemy_weeping_scroll.png": 108,
+    "enemies_ch1/enemy_bronze_drummer.png": 110,
+    "enemies_ch1/enemy_drowned_oarsman.png": 112,
+    "enemies_ch1/enemy_forbidden_page_wraith.png": 110,
+}
+
+# 墨蛟 4 帧横向 2× sheet（archive 1493×640 四姿态 → 每帧 384×320，角色高 200px，脚底 y=304）
 MOJIA_OUTPUT = SPRITES / "boss" / "boss-mojia-pixel.png"
-MOJIA_CELL_W = 192
-MOJIA_CELL_H = 160
+MOJIA_CELL_W = 384
+MOJIA_CELL_H = 320
 MOJIA_FRAMES = 4
-MOJIA_TARGET_H = 100
-MOJIA_TOL = 2
-MOJIA_BOTTOM_Y = 152
+MOJIA_TARGET_H = 200
+MOJIA_TOL = 0
+MOJIA_BOTTOM_Y = 304
 
 
 def sha256(path: Path) -> str:
@@ -290,15 +244,6 @@ def ensure_source(rel: str) -> Path:
         src.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(runtime, src)
     return src
-
-
-def ensure_mojia_source() -> Path:
-    if not MOJIA_SOURCE.exists():
-        if not MOJIA_RUNTIME_ORIGIN.exists():
-            raise FileNotFoundError("missing boss-mojia-sheet.png original")
-        MOJIA_SOURCE.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(MOJIA_RUNTIME_ORIGIN, MOJIA_SOURCE)
-    return MOJIA_SOURCE
 
 
 def binarize_alpha(rgba: Image.Image) -> Image.Image:
@@ -926,48 +871,102 @@ def process_paperdoll_asset(name: str, expected: Image.Image | None, write: bool
             "ok": ok, "colors": len(colors), "reason": ",".join(reasons)}
 
 
+def _t043_check_pixels(im: Image.Image) -> tuple[bool, int, list[str]]:
+    """硬边 alpha + ≤28 色 + 无死黑 + #161b22 1px 外描边 + 无白/品红边。"""
+    reasons: list[str] = []
+    px = im.load()
+    w, h = im.size
+    colors: set[tuple[int, int, int]] = set()
+    alpha_ok = True
+    dead_black = 0
+    white_fringe = 0
+    magenta_fringe = 0
+    boundary = 0
+    boundary_bad = 0
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a not in (0, 255):
+                alpha_ok = False
+            if a != 255:
+                continue
+            colors.add((r, g, b))
+            if r < 10 and g < 10 and b < 10:
+                dead_black += 1
+            if r > 232 and g > 232 and b > 232:
+                white_fringe += 1
+            if r > 170 and b > 170 and g < 120:
+                magenta_fringe += 1
+            edge = (x == 0 or y == 0 or x == w - 1 or y == h - 1
+                    or px[x - 1, y][3] == 0 or px[x + 1, y][3] == 0
+                    or px[x, y - 1][3] == 0 or px[x, y + 1][3] == 0)
+            if edge:
+                boundary += 1
+                if (r, g, b) != T043_OUTLINE_RGB:
+                    boundary_bad += 1
+    if not alpha_ok:
+        reasons.append("non_hard_alpha")
+    if len(colors) > PALETTE_COLORS:
+        reasons.append(f"colors>{PALETTE_COLORS}:{len(colors)}")
+    if dead_black > 0:
+        reasons.append(f"dead_black:{dead_black}")
+    if white_fringe > 0:
+        reasons.append(f"white_fringe:{white_fringe}")
+    if magenta_fringe > 0:
+        reasons.append(f"magenta_fringe:{magenta_fringe}")
+    if boundary <= 0 or boundary_bad > 0:
+        reasons.append(f"outline_bad:{boundary_bad}/{boundary}")
+    return (len(reasons) == 0), len(colors), reasons
+
+
+def process_t043_actor_2x(rel: str, target_h: int, write: bool) -> dict:
+    """T-043 Batch 1 2× 角色资产只读校验（重建由 tools/build_actors_2x.py 负责）。"""
+    runtime = SPRITES / rel
+    if not runtime.exists():
+        return {"path": rel, "size": "-", "actual": "missing", "target": target_h, "tol": 0,
+                "ok": False, "colors": 0, "reason": "missing_runtime"}
+    im = Image.open(runtime).convert("RGBA")
+    reasons: list[str] = []
+    bb = im.getchannel("A").getbbox()
+    actual = (bb[3] - bb[1]) if bb else 0
+    if actual != target_h:
+        reasons.append(f"height!={target_h}:{actual}")
+    px_ok, color_count, px_reasons = _t043_check_pixels(im)
+    if not px_ok:
+        reasons.extend(px_reasons)
+    return {"path": rel, "size": im.size, "actual": actual, "target": target_h, "tol": 0,
+            "ok": len(reasons) == 0, "colors": color_count, "reason": ",".join(reasons)}
+
+
 def process_mojia(write: bool) -> dict:
-    if write:
-        src_path = ensure_mojia_source()
-        sheet = Image.open(src_path).convert("RGBA")
-        fitted_frames = []
-        for i in range(MOJIA_FRAMES):
-            cell = sheet.crop((i * MOJIA_CELL_W, 0, (i + 1) * MOJIA_CELL_W, MOJIA_CELL_H))
-            fitted_frames.append(fit_nearest_exact(cell, MOJIA_TARGET_H))
-        # 4 帧合并到同一调色板（整个 sheet 总色数 <= 28）
-        strip_w = sum(f.width for f in fitted_frames)
-        strip_h = MOJIA_TARGET_H
-        strip = Image.new("RGBA", (strip_w, strip_h), (0, 0, 0, 0))
-        cursor = 0
-        for f in fitted_frames:
-            strip.alpha_composite(f, (cursor, 0))
-            cursor += f.width
-        qstrip = quantize_and_tint(strip, PALETTE_COLORS, 190.0, 0.30, 0.40)
-        out = Image.new("RGBA", (MOJIA_CELL_W * MOJIA_FRAMES, MOJIA_CELL_H), (0, 0, 0, 0))
-        cursor = 0
-        for i, f in enumerate(fitted_frames):
-            piece = qstrip.crop((cursor, 0, cursor + f.width, strip_h))
-            cursor += f.width
-            dx = i * MOJIA_CELL_W + (MOJIA_CELL_W - piece.width) // 2
-            dy = MOJIA_BOTTOM_Y - piece.height
-            out.alpha_composite(piece, (dx, dy))
-        MOJIA_OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-        out.save(MOJIA_OUTPUT, format="PNG", optimize=False)
+    """T-043 Batch 1 墨蛟 2× 4 帧 sheet 只读校验（重建由 tools/build_actors_2x.py 负责）。"""
+    rel = "boss/boss-mojia-pixel.png"
+    if not MOJIA_OUTPUT.exists():
+        return {"path": rel, "size": "-", "actual": "missing", "target": MOJIA_TARGET_H, "tol": 0,
+                "ok": False, "colors": 0, "reason": "missing_runtime"}
     im = Image.open(MOJIA_OUTPUT).convert("RGBA")
-    heights = []
+    reasons: list[str] = []
+    if im.size != (MOJIA_CELL_W * MOJIA_FRAMES, MOJIA_CELL_H):
+        reasons.append(f"size:{im.size}")
+    px_ok, color_count, px_reasons = _t043_check_pixels(im)
+    if not px_ok:
+        reasons.extend(px_reasons)
+    heights: list[int] = []
+    boxes: set[tuple[int, int, int, int]] = set()
     for i in range(MOJIA_FRAMES):
         cell = im.crop((i * MOJIA_CELL_W, 0, (i + 1) * MOJIA_CELL_W, MOJIA_CELL_H))
         b = cell.getchannel("A").getbbox()
         heights.append((b[3] - b[1]) if b else 0)
-    ok = im.size == (MOJIA_CELL_W * MOJIA_FRAMES, MOJIA_CELL_H) and all(abs(h - MOJIA_TARGET_H) <= MOJIA_TOL for h in heights)
-    cols = im.getcolors(maxcolors=65536) or []
-    color_count = len([c for _n, c in cols if c[3] > 0])
-    if color_count > PALETTE_COLORS:
-        ok = False
-    return {
-        "path": "boss/boss-mojia-pixel.png", "size": im.size, "actual": heights,
-        "target": MOJIA_TARGET_H, "tol": MOJIA_TOL, "ok": ok, "colors": color_count,
-    }
+        if b is not None:
+            boxes.add(b)
+        if b is None or abs((b[3] - b[1]) - MOJIA_TARGET_H) > MOJIA_TOL:
+            reasons.append(f"frame_height:{i}:{heights[-1]}")
+        if b is not None and b[3] != MOJIA_BOTTOM_Y:
+            reasons.append(f"frame_bottom:{i}:{b[3]}")
+    if len(boxes) != MOJIA_FRAMES:
+        reasons.append(f"duplicate_pose_bboxes:{len(boxes)}")
+    return {"path": rel, "size": im.size, "actual": heights, "target": MOJIA_TARGET_H, "tol": MOJIA_TOL,
+            "ok": len(reasons) == 0, "colors": color_count, "reason": ",".join(reasons)}
 
 
 def process_bg_pixel(filename: str, cfg: dict, write: bool) -> dict:
@@ -1068,6 +1067,8 @@ def main() -> int:
     results = []
     for rel, cfg in SINGLE_TARGETS.items():
         results.append(process_single(rel, cfg, write))
+    for rel, target_h in T043_ACTORS_2X.items():
+        results.append(process_t043_actor_2x(rel, target_h, write))
     results.append(process_mojia(write))
     for bg_name, bg_cfg in BG_PIXEL_TARGETS:
         results.append(process_bg_pixel(bg_name, bg_cfg, write))

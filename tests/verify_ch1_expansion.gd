@@ -1063,13 +1063,13 @@ func _audit_9_content_gameplay_and_2k_slices() -> void:
 	var mobs_px_ok: bool = true
 	for eid_px in EXPECTED_ENEMY_IDS:
 		var eim: Image = Image.load_from_file(ProjectSettings.globalize_path("res://assets/sprites/enemies_ch1/%s.png" % eid_px))
-		if eim == null or eim.get_height() < 50 or eim.get_height() > 58:
+		if eim == null or eim.get_height() < 104 or eim.get_height() > 112:
 			mobs_px_ok = false
 	for elid_px in EXPECTED_ELITE_IDS:
 		var elim: Image = Image.load_from_file(ProjectSettings.globalize_path("res://assets/sprites/enemies_ch1/%s.png" % elid_px))
-		if elim == null or elim.get_height() < 68 or elim.get_height() > 76:
+		if elim == null or elim.get_height() < 140 or elim.get_height() > 148:
 			mobs_px_ok = false
-	_check(mobs_px_ok, "10 种机制新怪（52~56px）与 4 名隐藏精英（68~74px）100%% 匹配 main 56px 主角像素标尺")
+	_check(mobs_px_ok, "10 种机制新怪（2× 104~112px）与 4 名隐藏精英（2× 140~148px）100%% 匹配 T-043 统一 2× 像素标尺")
 
 	var total_pd_png: int = 0
 	for pfn in EXPECTED_2K_PAPERDOLL:
@@ -1082,7 +1082,7 @@ func _audit_9_content_gameplay_and_2k_slices() -> void:
 
 # ==================== 10. 套件数量守卫与像素规范核验 ====================
 func _audit_10_suite_guard_and_pixel_norm() -> void:
-	print("--- [10/10] 32 套回归数量守卫与 109 项像素规范检查 ---")
+	print("--- [10/10] 33 套回归数量守卫与 109 项像素规范检查 ---")
 	var vcount: int = 0
 	var da: DirAccess = DirAccess.open("res://tests")
 	if da != null:
@@ -1093,7 +1093,7 @@ func _audit_10_suite_guard_and_pixel_norm() -> void:
 				vcount += 1
 			fn = da.get_next()
 		da.list_dir_end()
-	_check(vcount == 32, "全套回归测试文件数精确 = 32 套（原 29 套 + 3 套第一章扩充验收；实测 %d）" % vcount)
+	_check(vcount == 33, "全套回归测试文件数精确 = 33 套（原 29 套 + 3 套第一章扩充验收 + T-043 Batch1 2× 验收；实测 %d）" % vcount)
 
 	var out_norm: Array = []
 	var rc_norm: int = OS.execute("python", [ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py"), "--check"], out_norm, true)

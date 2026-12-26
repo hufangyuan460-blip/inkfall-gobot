@@ -1691,11 +1691,11 @@ func _test_9_npc_contrast() -> void:
 	var tool_path: String = "res://tools/normalize_pixel_art.py"
 	var tool_src: String = FileAccess.get_file_as_string(tool_path)
 	_check(tool_src.contains("npc_contrast") and tool_src.contains("outline") and tool_src.contains("highlight_rgb")
-		and tool_src.contains("contact_shadow") and tool_src.contains("contrast") and tool_src.contains("lift"),
-		"normalize_pixel_art.py 同步 NPC 对比度规则（1px 描边/边缘高光/明暗反差/接触阴影配置）")
-	_check(tool_src.contains("npc_blacksmith.png") and tool_src.contains("npc_blind_musician.png")
-		and tool_src.contains("[255, 188, 106]") and tool_src.contains("[206, 226, 255]"),
-		"工具内置 2 NPC 专属配置（铸匠暖琥珀高光 / 盲女冷月白微光）")
+		and tool_src.contains("contrast") and tool_src.contains("lift"),
+		"normalize_pixel_art.py 保留 NPC 对比度/描边公共函数（T-043 2× 复用）")
+	_check(tool_src.contains("T043_ACTORS_2X") and tool_src.contains("T043_OUTLINE_RGB") and tool_src.contains("npc_blacksmith.png") and tool_src.contains("npc_blind_musician.png")
+		and tool_src.contains("build_actors_2x.py") and tool_src.contains("_t043_check_pixels"),
+		"normalize_pixel_art.py 内置 T-043 Batch1 全部 2× 角色检查清单（#161b22 描边 / 硬边 alpha / ≤28 色 / 无死黑 / 无白边）")
 	var abs_tool: String = ProjectSettings.globalize_path(tool_path)
 	var out_arr: Array = []
 	var rc: int = OS.execute("python", [abs_tool, "--check"], out_arr, true)
@@ -1709,7 +1709,7 @@ func _test_9_npc_contrast() -> void:
 	_check(rc == 0 and out_txt.contains("SUMMARY: 109 items, ALL PASS"), "normalize_pixel_art.py --check 幂等校验全部 109 项 PASS（含 V8.1 引魂灯 + V9.2 双态石碑 + 第一章像素化，rc=%d）" % rc)
 	for rel in ["assets/sprites/bosses_npcs/npc_blacksmith.png", "assets/sprites/bosses_npcs/npc_blind_musician.png"]:
 		var img: Image = Image.load_from_file(ProjectSettings.globalize_path("res://" + rel))
-		_check(img != null and img.get_height() == 44 and img.get_width() >= 30, "%s 像素硬标尺 44px（%dx%d）" % [rel.get_file(), img.get_width() if img != null else 0, img.get_height() if img != null else 0])
+		_check(img != null and img.get_height() == 88 and img.get_width() >= 60, "%s T-043 2× 像素硬标尺 88px（%dx%d，运行期 scale=0.5 → 逻辑 44px）" % [rel.get_file(), img.get_width() if img != null else 0, img.get_height() if img != null else 0])
 		if img == null:
 			continue
 		var dark_edge: int = 0
@@ -1760,7 +1760,12 @@ func _test_9_npc_contrast() -> void:
 			mu = n as Node
 	_check(bs != null and mu != null, "找到失名铸匠与断琴盲女节点")
 	if bs != null and mu != null:
-		_check(absf(float(bs.call("get_visual_height")) - 44.0) <= 0.5 and absf(float(mu.call("get_visual_height")) - 44.0) <= 0.5, "2 NPC 运行时立绘高度均为 44px")
+		_check(absf(float(bs.call("get_visual_height")) - 44.0) <= 0.5 and absf(float(mu.call("get_visual_height")) - 44.0) <= 0.5, "2 NPC 运行时逻辑立绘高度均为 44px（2× 88px 贴图 × scale 0.5）")
+		var bspr2: Sprite2D = bs.call("get_visual_sprite") as Sprite2D
+		var muspr2: Sprite2D = mu.call("get_visual_sprite") as Sprite2D
+		_check(bspr2 != null and muspr2 != null and bspr2.scale.is_equal_approx(Vector2(0.5, 0.5)) and muspr2.scale.is_equal_approx(Vector2(0.5, 0.5))
+			and bspr2.texture != null and muspr2.texture != null and bspr2.texture.get_height() == 88 and muspr2.texture.get_height() == 88,
+			"2 NPC 运行期均以 2× 88px 贴图 + scale=0.5 渲染（屏幕尺寸与 1× 一致）")
 		var bmeta: Dictionary = bs.call("get_contrast_meta") as Dictionary
 		var mmeta: Dictionary = mu.call("get_contrast_meta") as Dictionary
 		_check(int(bmeta.get("outline_px", 0)) == 1 and int(mmeta.get("outline_px", 0)) == 1 and bool(bmeta.get("contact_shadow", false)) and bool(mmeta.get("contact_shadow", false)),

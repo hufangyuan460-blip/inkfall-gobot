@@ -1,4 +1,4 @@
-# 《墨劫》inkfall · T-042 2× 精绘清瘦侠客与全装备去臃肿纸娃娃
+# 《墨劫》inkfall · T-043 Batch1 2× 统一像素升级（人物/NPC/双 Boss/精英/全量小怪）
 - 本地分支 `hufangyuan460-blip/T-042-refined-hero-equipment` 基于 `f8aeabe`（含 `main @ 513cf0b` 方案 A 全部内容），未合并、未推送。
 - 保留第一章 14 图、全仓 18 图、五类机关、八对石碑、十种新怪、四名隐藏精英、六套玩法、15 条残碑与 10 件绝世朱砂装。
 - 零黑边 2× 管线：保留 `480×270` 逻辑视口与 `NEAREST`，切换 `stretch/mode="canvas_items"` + `fractional`，2K/1080p/810p 零黑边原清呈现 112px 主角。
@@ -7,8 +7,10 @@
 - 53 件独立装备三端同源（行囊网格/左槽全名+图标/2× 人物预览/实机一致），全类剪影 IoU <0.85；`python tools/build_equipment.py` 复核 288/288 接缝通过。
 - 保留剑 43°、枪 45°、锤 38°、大剑 45°、腰镖 41° 左右镜像背负与 0.18s 回背；保留小地图居中与 9px 标题修复。
 - 4 张实机验收图落盘 `artifacts/screenshots/t042_refined/`：`t042_3outfits_idle.png`、`t042_mounts_lr.png`、`t042_actions_run_attack.png`、`t042_inventory_hud.png`（全部目视通过）。
-- 验收全绿：Godot 4.8 `--import`/`--quit` 均退出 0、0 ERROR；`normalize_pixel_art.py --check` 109/109 ALL PASS；35 套全量回归（根目录 32 套 + 子目录 3 套）4,262+ PASS、0 FAIL、0 ERROR。
+- 验收全绿：Godot 4.8 `--import`/`--quit` 均退出 0、0 ERROR；`normalize_pixel_art.py --check` 109/109 ALL PASS；36 套全量回归（根目录 33 套 + 子目录 3 套）0 FAIL、0 ERROR。
 - V9.8 LoadingTransition 分帧开局契约保留，历史图 v9_8-loading.png、v9_8-newgame-ready.png。
 - V9.7 PaperDoll、palette_swap、weapons_pixel、greatsword、hammer-whoosh、execute-ink-whoosh 保留。
 - 历史图 v9_7-zoom-idle-back.png、v9_7-zoom-paperdoll-gear.png、v9_7-zoom-iron-spear.png、v9_7-zoom-hammer-bag.png。
 - V9.4 / V9.5 WeaponMount 契约与 V9.3 `.agents/skills/engine-guide`、`assets/vfx/weapons`、`tests/capture_acceptance.gd` 全部保留。
+- T-043 Batch1 2×：25 项角色资产（NPC 88 / Boss 200 / 墨蛟 1536×320 四帧 / 精英 140~148 / 小怪 104~136px），`tools/build_actors_2x.py --check` 幂等重建 + P1 补绘 6 旧怪与断碑执事。
+- Batch1 截图：`artifacts/screenshots/t043-b1-camp-npc.png`（营地主角+NPC+引魂灯）、`t043-b1-bosses.png`（2×2 焚门守卫/墨蛟/断碑劫态/暗井守水吏+朱砂甲虫，每格 1440×810）。
