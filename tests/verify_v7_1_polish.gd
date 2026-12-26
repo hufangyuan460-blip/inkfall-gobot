@@ -328,17 +328,17 @@ func _test_prologue_death() -> void:
 # ==================== 2. 像素统一与运行期缩放 ====================
 func _test_pixel_standard() -> void:
 	print("--- 2. 像素统一硬标尺与缩放 ---")
-	# 主角站立 Idle 四帧 56px
+	# 主角站立 Idle 四帧 2× 精绘 112px（256×256 单帧，运行期 scale=0.5 精确呈 56px 世界高度）
 	var idle_img: Image = Image.load_from_file(ProjectSettings.globalize_path("res://assets/sprites/player_cn/Idle.png"))
-	var idle_ok: bool = idle_img != null and idle_img.get_width() == 512
+	var idle_ok: bool = idle_img != null and idle_img.get_width() == 1024
 	var idle_hs: Array[int] = []
 	for i in range(4):
 		if idle_img != null:
-			var h: int = _frame_alpha_bbox_height(idle_img, i * 128, 0, 128, 128)
+			var h: int = _frame_alpha_bbox_height(idle_img, i * 256, 0, 256, 256)
 			idle_hs.append(h)
-			if absi(h - 56) > 1:
+			if absi(h - 112) > 1:
 				idle_ok = false
-	_check(idle_ok, "主角 Idle 四帧实际像素高度均为 56±1（%s）" % str(idle_hs))
+	_check(idle_ok, "主角 Idle 四帧 2× 精绘像素高度均为 112±1（%s）" % str(idle_hs))
 
 	# 硬标尺（运行期 PNG alpha bbox 高度）
 	var specs: Array = [
@@ -422,7 +422,7 @@ func _test_pixel_standard() -> void:
 	var camp: Node = await _open_scene("camp_temple")
 	var player: Node = camp.get("player")
 	var p_sprite: AnimatedSprite2D = player.get_node("PaperDoll/BaseBodyLayer") as AnimatedSprite2D
-	_check(is_equal_approx(p_sprite.scale.y, 1.0) and is_equal_approx(p_sprite.offset.y, -48.0), "主角运行期 scale=1.0、脚底基准 -48（站立显示高度=56px）")
+	_check(is_equal_approx(p_sprite.scale.y, 0.5) and is_equal_approx(p_sprite.offset.y, -96.0), "主角运行期 2× 精绘 scale=0.5、脚底基准 -96（站立显示高度=56 世界单位 / 112 精细像素）")
 	var npcs: Array = camp.get("npcs") as Array
 	var npc_ok: bool = npcs.size() == 2
 	for n in npcs:
@@ -436,11 +436,12 @@ func _test_pixel_standard() -> void:
 		if absf(h3 - 44.0) > 0.5:
 			npc_heights_ok = false
 	_check(npc_heights_ok, "NPC 运行期视觉高度均为 44px")
-	# 主角/NPC 像素颗粒一致：均按 1 逻辑像素 = 1 贴图像素渲染（3x 窗口整数放大由项目 stretch integer 保证）
+	# 480×270 逻辑视口 + canvas_items + fractional：零黑边呈现 2× 精绘主角全部 112px 像素细节
 	_check(int(ProjectSettings.get_setting("display/window/size/viewport_width")) == 480
 		and int(ProjectSettings.get_setting("display/window/size/viewport_height")) == 270
-		and str(ProjectSettings.get_setting("display/window/stretch/scale_mode")) == "integer",
-		"480×270 视口 + integer 3x 放大保持每 1 逻辑像素=3 屏幕像素的锐利颗粒")
+		and str(ProjectSettings.get_setting("display/window/stretch/mode")) == "canvas_items"
+		and str(ProjectSettings.get_setting("display/window/stretch/scale_mode")) == "fractional",
+		"480×270 逻辑视口 + canvas_items + fractional 零黑边清晰呈现 2× 主角与锐利像素")
 	await _close_scene(camp)
 
 	# TestMob 实机（不同原型）：scale 1 + 视觉高度
@@ -693,7 +694,7 @@ func _test_parry_state_machine() -> void:
 	_check(not get_nodes_in_group("parry_dust").is_empty(), "脚底微尘滑动粒子已生成（CPUParticles2D）")
 	var glint: Sprite2D = player.get("_parry_blade_glint") as Sprite2D
 	_check(glint != null and glint.visible and glint.texture != null and glint.modulate.a > 0.05, "刀身斜横反光 Sprite 可见（纹理高光，非几何线）")
-	_check(sprite.animation == "attack1" and (sprite.frame == 0 or sprite.frame == 2), "举刀/架势使用主角真实像素帧（attack1 frame=%d）" % sprite.frame)
+	_check((sprite.animation == "parry" and sprite.frame == 0) or (sprite.animation == "attack1" and (sprite.frame == 0 or sprite.frame == 2)), "举刀/架势使用主角真实像素帧（%s frame=%d）" % [str(sprite.animation), sprite.frame])
 
 	# 逐帧统计三阶段顺序与模拟帧数（60Hz physics）
 	var phases_seen: Array[String] = ["raise"]
@@ -724,7 +725,7 @@ func _test_parry_state_machine() -> void:
 	_check(rec_f >= 9 and rec_f <= 15, "recover 持续约 0.20s（%d 物理帧 ≈ %.3fs）" % [rec_f, float(rec_f) / 60.0])
 	_check(hold_start_stance >= 0.32 and hold_start_stance <= 0.35, "进入 hold 时姿态计时器约 0.34s（%.3f）" % hold_start_stance)
 	_check(rec_start_recover >= 0.18 and rec_start_recover <= 0.21, "进入 recover 时后摇计时器约 0.20s（%.3f）" % rec_start_recover)
-	_check(sprite.position.is_equal_approx(player.get("_sprite_base_pos") as Vector2) and absf(sprite.rotation) < 0.001 and sprite.scale.is_equal_approx(Vector2.ONE), "recover 结束收刀回稳（sprite 姿态/缩放复位）")
+	_check(sprite.position.is_equal_approx(player.get("_sprite_base_pos") as Vector2) and absf(sprite.rotation) < 0.001 and sprite.scale.is_equal_approx(player.get("_sprite_base_scale") as Vector2), "recover 结束收刀回稳（sprite 姿态/缩放复位）")
 
 	# 完美弹反：0.12s 顿帧 + 冷白闪屏 + 十字火花粒子 + 墨色冲击波环 + 振臂反弹
 	var mob_scene: PackedScene = load("res://scenes/enemies/TestMob.tscn") as PackedScene

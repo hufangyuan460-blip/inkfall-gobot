@@ -78,7 +78,7 @@ func _run_checks() -> void:
 	if player != null:
 		var p_sprite: AnimatedSprite2D = player.get_node("PaperDoll/BaseBodyLayer") as AnimatedSprite2D
 		_check(p_sprite.sprite_frames != null and p_sprite.sprite_frames.get_animation_names().size() >= 8, "Player loads all 8 Chinese Wuxia hero animations")
-		_check(is_equal_approx(p_sprite.offset.y, -48.0), "Chinese hero foot baseline offset.y == -48.0")
+		_check(is_equal_approx(p_sprite.offset.y * absf(p_sprite.scale.y), -48.0), "Chinese hero foot baseline world offset.y == -48.0 (2x offset=-96 * scale=0.5)")
 		player.call("clear_all_inputs")
 		_check(true, "Player clear_all_inputs() executes cleanly")
 	camp_inst.queue_free()

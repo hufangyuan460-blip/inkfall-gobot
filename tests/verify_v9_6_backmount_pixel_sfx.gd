@@ -272,11 +272,10 @@ func _expected_back_socket_local(weapon_id: String) -> Vector2:
 			py = float((pt_v as Array)[1])
 	var flip_sign: float = -1.0 if (spr != null and spr.flip_h) else 1.0
 	var f: float = float(player.get("facing"))
-	var raw_x: float = (px - float(_skin_fw) * 0.5) * flip_sign + ox * f
-	var raw_y: float = (py - float(_skin_fh) * 0.5) + (spr.offset.y if spr != null else -48.0) + oy
-	if spr != null:
-		return spr.transform * Vector2(raw_x, raw_y)
-	return Vector2(raw_x, raw_y)
+	var raw_x: float = (px - float(_skin_fw) * 0.5) * flip_sign
+	var raw_y: float = (py - float(_skin_fh) * 0.5) + (spr.offset.y if spr != null else -96.0)
+	var base_pt: Vector2 = spr.transform * Vector2(raw_x, raw_y) if spr != null else Vector2(raw_x, raw_y)
+	return base_pt + Vector2(ox * f, oy)
 
 
 func _attack_pose_at_fraction(frac: float) -> void:
@@ -338,7 +337,7 @@ func _test_1_dual_socket_state_machine() -> void:
 	var max_anchor_err: float = 0.0
 	var max_grip_err: float = 0.0
 	var back_all_ok: bool = true
-	var anims: Array = ["idle", "run", "jump", "fall", "attack1", "attack2", "hurt", "death"]
+	var anims: Array = ["idle", "run", "jump", "fall", "attack1", "attack2", "hurt", "death", "parry"]
 	for tid in WEAPON_TYPE_IDS:
 		_equip_weapon(str(REP_BY_TYPE[tid]))
 		await _frames(1)

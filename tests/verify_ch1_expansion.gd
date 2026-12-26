@@ -796,10 +796,10 @@ func _audit_8_hd_ui_sling_sheath_timescale() -> void:
 	print("--- [8/10] 无裸英文/字典 UI、480×270 统一像素管线、35°~45° 斜背、0.15~0.20s 收背与唯一时间缩放写点 ---")
 	_check(int(ProjectSettings.get_setting("display/window/size/viewport_width")) == 480
 		and int(ProjectSettings.get_setting("display/window/size/viewport_height")) == 270
-		and str(ProjectSettings.get_setting("display/window/stretch/mode")) == "viewport"
-		and str(ProjectSettings.get_setting("display/window/stretch/scale_mode")) == "integer"
+		and str(ProjectSettings.get_setting("display/window/stretch/mode")) == "canvas_items"
+		and str(ProjectSettings.get_setting("display/window/stretch/scale_mode")) == "fractional"
 		and int(ProjectSettings.get_setting("rendering/textures/canvas_textures/default_texture_filter")) == 0,
-		"project.godot 100%% 保留 main 原版 480×270 + viewport + integer + NEAREST 统一像素管线")
+		"project.godot 保持 480×270 + canvas_items + fractional + NEAREST 零黑边 2× 精绘管线")
 
 	var no_hd2k: bool = not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("res://assets/sprites/hd2k"))
 	_check(no_hd2k, "严禁 assets/sprites/hd2k/ 混搭高密贴图，彻底杜绝高低分辨率拼贴感")
@@ -1075,9 +1075,9 @@ func _audit_9_content_gameplay_and_2k_slices() -> void:
 	for pfn in EXPECTED_2K_PAPERDOLL:
 		var pfp: String = "res://assets/sprites/paperdoll/" + pfn
 		var pim: Image = Image.load_from_file(ProjectSettings.globalize_path(pfp)) if FileAccess.file_exists(pfp) else null
-		if pim != null and pim.get_width() == 512 and pim.get_height() == 1024:
+		if pim != null and pim.get_width() == 1536 and pim.get_height() == 2304:
 			total_pd_png += 1
-	_check(total_pd_png == 18, "main 128×128 纸娃娃同画布层扩充至 18/18 张 512×1024 PNG（含 4 件绝世朱砂套装）")
+	_check(total_pd_png == 18, "2× 精绘 256×256 纸娃娃同画布层 18/18 张 1536×2304 PNG（含 4 件绝世朱砂套装）")
 
 
 # ==================== 10. 套件数量守卫与像素规范核验 ====================

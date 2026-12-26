@@ -259,14 +259,14 @@ func _test_2_zero_float_hand_lock_and_mirror() -> void:
 	var skins_map: Dictionary = skins_doc.get("skins", {}) as Dictionary
 	var hero_skin: Dictionary = skins_map.get("hero_chinese_swordsman", {}) as Dictionary
 	var hs: Dictionary = hero_skin.get("hand_sockets", {}) as Dictionary
-	var anim_expect: Dictionary = {"idle": 4, "run": 4, "jump": 1, "fall": 1, "attack1": 4, "attack2": 4, "hurt": 1, "death": 1}
+	var anim_expect: Dictionary = {"idle": 4, "run": 6, "jump": 1, "fall": 1, "attack1": 4, "attack2": 4, "hurt": 1, "death": 2, "parry": 1}
 	var hs_ok: bool = true
 	for ak in anim_expect.keys():
 		var arr_v: Variant = hs.get(ak, null)
 		if typeof(arr_v) != TYPE_ARRAY or (arr_v as Array).size() != int(anim_expect[ak]):
 			hs_ok = false
 			_failures.append("skins.json hand_sockets.%s 帧数不符" % ak)
-	_check(hs_ok, "data/skins.json hero_chinese_swordsman 携带完整 8 套动画 × 20 帧 hand_sockets")
+	_check(hs_ok, "data/skins.json hero_chinese_swordsman 携带完整 9 套动画 × 24 帧 hand_sockets")
 
 	# 全动画帧 × 左右朝向零悬浮 + 真水平镜像（强制 HandSocket 持握态测手握锁死）
 	_equip_weapon("wpn_ch1_warhammer")
@@ -335,19 +335,19 @@ func _test_2_zero_float_hand_lock_and_mirror() -> void:
 		"长枪直刺轴向滑移 thrust_px=%.1fpx（≤ 握点至枪尾 %.1fpx 不脱手）且手掌锚点误差 %.4fpx < 0.5px" % [sp_thrust, sp_max_butt, sp_hand_err])
 	player.call("_finish_attack")
 
-	# 主角帧表旧剑彻底擦除像素验证（原画旧剑刃区 alpha == 0）
+	# 主角帧表旧剑彻底擦除像素验证（2× 256×256 原画外侧无旧剑刃重影，alpha == 0）
 	var idle_img: Image = Image.load_from_file(ProjectSettings.globalize_path("res://assets/sprites/player_cn/Idle.png"))
 	var atk1_img: Image = Image.load_from_file(ProjectSettings.globalize_path("res://assets/sprites/player_cn/Attack1.png"))
 	var idle_clean: bool = idle_img != null
 	if idle_clean:
 		for fi2 in range(4):
-			for pt in [[47, 57], [49, 61], [51, 65]]:
-				if idle_img.get_pixel(fi2 * 128 + int(pt[0]), int(pt[1])).a > 0.01:
+			for pt in [[94, 114], [98, 122], [102, 130]]:
+				if idle_img.get_pixel(fi2 * 256 + int(pt[0]), int(pt[1])).a > 0.01:
 					idle_clean = false
 	var atk1_clean: bool = atk1_img != null
 	if atk1_clean:
-		# Attack1 frame 0 & 1 原先右侧大幅旧剑弧区 (105..118, 45..70)
-		for pt2 in [[108, 52], [112, 60], [128 + 110, 48], [128 + 114, 56]]:
+		# Attack1 frame 0 & 1 右侧原旧剑弧区 (216..236, 90..140)
+		for pt2 in [[216, 104], [224, 120], [256 + 220, 96], [256 + 228, 112]]:
 			if atk1_img.get_pixel(int(pt2[0]), int(pt2[1])).a > 0.01:
 				atk1_clean = false
 	_check(idle_clean and atk1_clean, "player_cn/Idle.png 与 Attack1.png 原画旧剑像素已彻底擦除（alpha == 0，零双武器重影）")

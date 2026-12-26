@@ -32,10 +32,16 @@ func _check_hammer(item: Dictionary, art: Sprite2D, img: Image, dir: int) -> voi
 	var lowest := -INF
 	var pommel_x := INF
 	var face_x := 0.0
-	for y in range(56,67):
-		for x in range(64,84):
+	var sx: float = absf(hero.sprite.scale.x)
+	var half_w: float = mask.get_width() * 0.5
+	var y_lo: int = int(round(56.0 / sx))
+	var y_hi: int = int(round(67.0 / sx))
+	var x_lo: int = int(round(half_w))
+	var x_hi: int = mini(mask.get_width(), int(round(half_w + 20.0 / sx)))
+	for y in range(y_lo, y_hi):
+		for x in range(x_lo, x_hi):
 			if mask.get_pixel(x,y).a8 > 127:
-				face_x = maxf(face_x,x-63.5)
+				face_x = maxf(face_x, (x + 0.5 - half_w) * sx)
 	for y in img.get_height():
 		for x in img.get_width():
 			if img.get_pixel(x,y).a8 < 128:

@@ -27,7 +27,7 @@ const REQ_SHOTS: Array[String] = [
 const FORBIDDEN_SFX: Array[String] = ["sword", "blade", "slash", "metal", "clang"]
 const VISUAL_LAYER_BY_SLOT: Dictionary = {"weapon": "weapon", "armor": "armor", "boots": "boots", "head": "head", "cloak": "cloak"}
 const PALETTE_IDS: Array[String] = ["common", "fine", "rare", "mystic", "unique"]
-const ANIM_COUNTS: Dictionary = {"idle": 4, "run": 4, "jump": 1, "fall": 1, "attack1": 4, "attack2": 4, "hurt": 1, "death": 1}
+const ANIM_COUNTS: Dictionary = {"idle": 4, "run": 6, "jump": 1, "fall": 1, "attack1": 4, "attack2": 4, "hurt": 1, "death": 2, "parry": 1}
 const TYPE_ITEMS: Dictionary = {
 	"sword": "wpn_ch1_nameless_sword",
 	"spear": "wpn_ch1_patrol_spear",
@@ -279,9 +279,9 @@ func _test_1_paperdoll() -> void:
 		if not base_spr.sprite_frames.has_animation(anim) or base_spr.sprite_frames.get_frame_count(anim) != int(ANIM_COUNTS[anim]):
 			canvas_ok = false
 		var tex: Texture2D = base_spr.sprite_frames.get_frame_texture(anim, 0)
-		if tex == null or tex.get_width() != 128 or tex.get_height() != 128:
+		if tex == null or tex.get_width() != 256 or tex.get_height() != 256:
 			canvas_ok = false
-	_check(canvas_ok, "主角母版 8 套动画/20 帧全为 128×128 同画布单帧")
+	_check(canvas_ok, "主角母版 9 套动画/24 帧全为 256×256 同画布单帧")
 	# 装备四层并校验同网格/同 offset/脚底基准
 	for pair in [["arm_ch1_stop_raincoat", "armor"], ["boot_ch1_ink_treads", "boots"], ["head_ch1_bamboo_hat", "head"], ["clk_ch1_ink_cloak", "cloak"]]:
 		_add_equip(str(pair[0]), str(pair[1]))
@@ -299,11 +299,11 @@ func _test_1_paperdoll() -> void:
 				grid_ok = false
 			else:
 				var t2: Texture2D = node.sprite_frames.get_frame_texture(anim2, 0)
-				if t2 == null or t2.get_width() != 128 or t2.get_height() != 128:
+				if t2 == null or t2.get_width() != 256 or t2.get_height() != 256:
 					grid_ok = false
 		if not node.offset.is_equal_approx(base_off) or int(node.texture_filter) != CanvasItem.TEXTURE_FILTER_NEAREST:
 			grid_ok = false
-	_check(grid_ok, "七层装备后全部同画布 128×128 / 同 8 套动画 20 帧 / 同 offset 脚底基准（foot_y=%.1f）/ NEAREST" % base_foot)
+	_check(grid_ok, "七层装备后全部同画布 256×256 / 同 9 套动画 24 帧 / 同 offset 脚底基准（foot_y=%.1f）/ NEAREST" % base_foot)
 	# Base 主驱动同步：全动画/全帧 + 左右翻转
 	var sync_ok: bool = true
 	var armor_node: AnimatedSprite2D = player.get_node("PaperDoll/ArmorLayer") as AnimatedSprite2D
@@ -326,9 +326,10 @@ func _test_1_paperdoll() -> void:
 					_failures.append("单层帧同步偏差 %s[%d] dir=%d" % [anim3, fi, dir])
 	_check(sync_ok, "BaseBodyLayer 主驱动逐帧同步 8 套动画 20 帧 × 左右翻转：各层 animation/frame/flip/offset/position/scale 完全一致")
 	# 换装仅替换对应层贴图，帧索引/脚底/场景/实例不变
+	await _frames(1)
 	player.call("set_facing", 1)
 	base_spr.animation = "idle"
-	base_spr.frame = 2
+	base_spr.set_frame_and_progress(2, 0.0)
 	var rig2: RefCounted = player.get("paper_doll_rig") as RefCounted
 	rig2.call("sync_to_base")
 	var before: Dictionary = player.call("get_paper_doll_state") as Dictionary
@@ -893,7 +894,7 @@ func _test_3_stow_geometry() -> void:
 	var base_spr: AnimatedSprite2D = player.get_node("PaperDoll/BaseBodyLayer") as AnimatedSprite2D
 	var hand_layer: Node2D = player.get_node("PaperDoll/WeaponHandLayer") as Node2D
 	var sched: Dictionary = player.call("get_weapon_hand_z_schedule") as Dictionary
-	var z_sched_ok: bool = sched.size() == 8 and (sched.get("attack1", []) as Array).size() == 4
+	var z_sched_ok: bool = sched.size() == 9 and (sched.get("attack1", []) as Array).size() == 4
 	_equip_for_z_test()
 	await _frames(1)
 	base_spr.animation = "attack1"

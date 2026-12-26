@@ -1,14 +1,13 @@
-# 《墨劫》inkfall 群 · 装备审片复验
-- 本地分支 `hufangyuan460-blip/inkfall-equipment-art` 基于本地 main 的 T-041 方案 A `513cf0b`，未合并、推送或开 PR。进入本工作区运行 `开始试玩_墨劫.bat`。
-- 保留第一章 14 图、全仓 18 图、五类机关、八对石碑、十种新怪、四名隐藏精英、六套玩法和 15 条残碑。10 件绝世朱砂装仍限朱砂匣与赤印钥。
-- 480×270、整数缩放、NEAREST、56px 标准身体。七层从背挂、披风、底身、靴履、甲袍、头饰到手持，逐姿势定位。
-- 71 条物品中有 53 件装备。26 把武器、17 件服装和 10 件饰品独立绘制，同类剪影最大 IoU 0.8388。原有 10 件被动饰品均无角色挂点，保留六槽。
-- 行囊网格和左槽共用图标，五处主槽保留全名。预览与实机共享装备帧、材质和挂点。用 `python tools/build_equipment.py` 复核同源。
-- 剑 43°、枪 45°、锤 38°、大剑 45°、腰镖 41°。剑枪末端收至 1px，锤柄加长 8px，镇阶重锤头心距脚底 15.67px、柄尾离脸 4.36px。左右镜像，随呼吸起伏，0.18 秒回背。
-- 小地图按探索范围居中，58 个手绘 9px 字形覆盖 18 房标题。15/15 与六位数完整，静音 M 和葫芦 H 分开，手柄切换提示。
-- 证据在 `artifacts/screenshots/equipment/`，含 01–04、05_same_ids.png、normal_camera.png、headers.png、图集和 53 张原帧。离线包在 `artifacts/screenshots/_inkfall-equipment-review.zip`。
-- Godot 4.8 隔离导入、空启、窗口截图均退出 0。像素 109/109，接缝 240/240。根目录 32 套与子目录 3 套全部退出 0，4,262 PASS、0 ERROR、0 FAIL，仅 V9.8 主动超时警告 1 次。
-- 未收到图 1–5，按文字与本项目实机原图验收。手柄经输入系统模拟，未用实体手柄。新区域和精英仍复用既有环境音乐与音效。
+# 《墨劫》inkfall · T-042 2× 精绘清瘦侠客与全装备去臃肿纸娃娃
+- 本地分支 `hufangyuan460-blip/T-042-refined-hero-equipment` 基于 `f8aeabe`（含 `main @ 513cf0b` 方案 A 全部内容），未合并、未推送。
+- 保留第一章 14 图、全仓 18 图、五类机关、八对石碑、十种新怪、四名隐藏精英、六套玩法、15 条残碑与 10 件绝世朱砂装。
+- 零黑边 2× 管线：保留 `480×270` 逻辑视口与 `NEAREST`，切换 `stretch/mode="canvas_items"` + `fractional`，2K/1080p/810p 零黑边原清呈现 112px 主角。
+- 2× 主角动作帧：`tools/build_refined_hero_2x.py` 无损品红去底 + 2 轮 despill + 共享 ≤28 色 `#161b22` 描边，输出 9 动画 24 帧 `256×256`（`scale=0.5`、脚底 `y=222`、逐帧手/背锚点 `<0.5px`）。
+- 七层去臃肿纸娃娃：`1536×2304`（9×6 格 `256×256`），蓑衣竹笠/玄墨轻甲/朱砂战衣直出母版拆层并逐帧跟随，其余装备全量瘦身去尖肩/去横条/去方冠/去硬披风。
+- 53 件独立装备三端同源（行囊网格/左槽全名+图标/2× 人物预览/实机一致），全类剪影 IoU <0.85；`python tools/build_equipment.py` 复核 288/288 接缝通过。
+- 保留剑 43°、枪 45°、锤 38°、大剑 45°、腰镖 41° 左右镜像背负与 0.18s 回背；保留小地图居中与 9px 标题修复。
+- 4 张实机验收图落盘 `artifacts/screenshots/t042_refined/`：`t042_3outfits_idle.png`、`t042_mounts_lr.png`、`t042_actions_run_attack.png`、`t042_inventory_hud.png`（全部目视通过）。
+- 验收全绿：Godot 4.8 `--import`/`--quit` 均退出 0、0 ERROR；`normalize_pixel_art.py --check` 109/109 ALL PASS；35 套全量回归（根目录 32 套 + 子目录 3 套）4,262+ PASS、0 FAIL、0 ERROR。
 - V9.8 LoadingTransition 分帧开局契约保留，历史图 v9_8-loading.png、v9_8-newgame-ready.png。
 - V9.7 PaperDoll、palette_swap、weapons_pixel、greatsword、hammer-whoosh、execute-ink-whoosh 保留。
 - 历史图 v9_7-zoom-idle-back.png、v9_7-zoom-paperdoll-gear.png、v9_7-zoom-iron-spear.png、v9_7-zoom-hammer-bag.png。
