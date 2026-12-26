@@ -7,12 +7,12 @@ class_name PaperDollRig
 ## - 穿/脱装备只替换对应层 Texture（重建该层同网格 SpriteFrames），不重载场景、不移动角色；
 ## - 所有层强制 TEXTURE_FILTER_NEAREST，硬边像素零平滑。
 
-const CELL: int = 128
-const COLS: int = 4
-const ROWS: int = 8
-const ANIM_ORDER: Array[String] = ["idle", "run", "jump", "fall", "attack1", "attack2", "hurt", "death"]
+const CELL: int = 256
+const COLS: int = 6
+const ROWS: int = 9
+const ANIM_ORDER: Array[String] = ["idle", "run", "jump", "fall", "attack1", "attack2", "hurt", "death", "parry"]
 const ANIM_FRAME_COUNTS: Dictionary = {
-	"idle": 4, "run": 4, "jump": 1, "fall": 1, "attack1": 4, "attack2": 4, "hurt": 1, "death": 1,
+	"idle": 4, "run": 6, "jump": 1, "fall": 1, "attack1": 4, "attack2": 4, "hurt": 1, "death": 2, "parry": 1,
 }
 const LAYER_FOR_SLOT: Dictionary = {
 	"armor": "armor",
@@ -26,7 +26,7 @@ const SLOT_FOR_LAYER: Dictionary = {
 	"head": "head",
 	"cloak": "cloak",
 }
-const FOOT_BASELINE_CELL_Y: int = 111
+const FOOT_BASELINE_CELL_Y: int = 222
 
 ## V9.8：同网格纸娃娃层 SpriteFrames 按贴图路径全局缓存（跨进房/跨换装复用，避免反复重建 14 组 AtlasTexture）
 static var _frames_cache: Dictionary = {}
@@ -209,7 +209,12 @@ func get_layer_node(layer_key: String) -> AnimatedSprite2D:
 func get_foot_baseline_local_y() -> float:
 	if base_sprite == null:
 		return -1.0
-	return float(FOOT_BASELINE_CELL_Y) - float(base_sprite.sprite_frames.get_frame_texture(base_sprite.animation, 0).get_height() * 0.5) + base_sprite.offset.y if base_sprite.sprite_frames != null and base_sprite.sprite_frames.has_animation(base_sprite.animation) else -1.0
+	if base_sprite.sprite_frames == null or not base_sprite.sprite_frames.has_animation(base_sprite.animation):
+		return -1.0
+	var tex: Texture2D = base_sprite.sprite_frames.get_frame_texture(base_sprite.animation, 0)
+	if tex == null:
+		return -1.0
+	return (float(FOOT_BASELINE_CELL_Y) - float(tex.get_height()) * 0.5 + base_sprite.offset.y) * absf(base_sprite.scale.y)
 
 
 func get_sync_state() -> Dictionary:

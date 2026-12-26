@@ -589,6 +589,7 @@ func apply_skin_by_id(skin_id: String) -> void:
 	_flash_mat = CharacterSkinLoader.apply_skin(sprite, skin_id)
 	if _flash_mat != null:
 		_flash_mat.set_shader_parameter("cloth_light", _cloth_light)
+	_sprite_base_scale = sprite.scale
 	_load_skin_hand_sockets(skin_id)
 	_play_anim("idle", true)
 	if weapon_mount != null and not _is_attacking:
@@ -780,9 +781,9 @@ func start_parry() -> bool:
 	_parry_recover_timer = 0.0
 	_parry_bounce_timer = 0.0
 	parry_phase = "raise"
-	# 举刀起手：真实主角帧 + 残影/脚底微尘
-	_set_sprite_frame_hold("attack1", 0)
-	_sprite_base_scale = Vector2.ONE
+	# 举刀起手：优先使用专属 parry 帧，无则回退 attack1[0]
+	var parry_anim: String = "parry" if (sprite != null and sprite.sprite_frames != null and sprite.sprite_frames.has_animation("parry")) else "attack1"
+	_set_sprite_frame_hold(parry_anim, 0)
 	_spawn_parry_ghost(Vector2(-float(facing) * 4.0, 1.0), 0.32)
 	_spawn_parry_ghost(Vector2(-float(facing) * 8.0, 2.0), 0.20)
 	_spawn_parry_foot_dust()
@@ -1918,11 +1919,12 @@ func _update_parry_pose() -> void:
 	var sx: float = _sprite_base_scale.x
 	var sy: float = _sprite_base_scale.y
 	var now: float = float(Time.get_ticks_msec()) * 0.001
+	var has_parry_anim: bool = sprite.sprite_frames != null and sprite.sprite_frames.has_animation("parry")
 	match parry_phase:
 		"raise":
 			# 举刀架挡 0.08s：起手轻微拉伸 → 下沉挤压
 			var p: float = 1.0 - clampf(_parry_raise_timer / PARRY_RAISE_TIME, 0.0, 1.0)
-			_set_sprite_frame_hold("attack1", 0)
+			_set_sprite_frame_hold("parry" if has_parry_anim else "attack1", 0)
 			var stretch: float = sin(p * PI)
 			sx = _sprite_base_scale.x * (1.0 - 0.035 * stretch + 0.12 * p)
 			sy = _sprite_base_scale.y * (1.0 + 0.065 * stretch - 0.12 * p)
@@ -1931,7 +1933,7 @@ func _update_parry_pose() -> void:
 			_set_blade_glint(0.25 + 0.38 * p, Vector2(float(facing) * 8.0, -24.0), -30.0 * float(facing))
 		"hold":
 			# 维持微沉架势：身体后倾下沉 + 刀身斜横胸前反光 + 呼吸微颤
-			_set_sprite_frame_hold("attack1", 2)
+			_set_sprite_frame_hold("parry" if has_parry_anim else "attack1", 0 if has_parry_anim else 2)
 			var k: float = clampf(_parry_stance_timer / PARRY_STANCE_TIME, 0.0, 1.0)
 			var pulse: float = sin(now * 11.0) * 0.012
 			var entry: float = clampf((1.0 - k) / 0.22, 0.0, 1.0) if k > 0.78 else 1.0
@@ -1942,7 +1944,7 @@ func _update_parry_pose() -> void:
 			_set_blade_glint(0.55 + 0.34 * absf(sin(now * 9.0)), Vector2(float(facing) * 10.0, -26.0), -38.0 * float(facing))
 		"recover":
 			# 收刀回稳：先轻微过冲拉伸再回落站姿
-			_set_sprite_frame_hold("attack1", 0)
+			_set_sprite_frame_hold("parry" if has_parry_anim else "attack1", 0)
 			var r: float = clampf(_parry_recover_timer / PARRY_RECOVER_TIME, 0.0, 1.0)
 			var beat: float = sin((1.0 - r) * PI)
 			sx = _sprite_base_scale.x * (1.0 - 0.045 * beat)
@@ -3294,12 +3296,12 @@ func _back_anchor(preview: bool) -> Vector2:
 		py = pt.y
 	var flip_sign: float = -1.0 if (sprite != null and sprite.flip_h) else 1.0
 	if preview:
-		return Vector2(px, py) - Vector2(_skin_frame_w, _skin_frame_h) * 0.5 + sprite.offset + _mount_back_anchor_offset
-	var raw_x: float = (px - float(_skin_frame_w) * 0.5) * flip_sign + _mount_back_anchor_offset.x * float(facing)
-	var raw_y: float = (py - float(_skin_frame_h) * 0.5) + (sprite.offset.y if sprite != null else -48.0) + _mount_back_anchor_offset.y
-	if sprite != null:
-		return sprite.transform * Vector2(raw_x, raw_y)
-	return Vector2(raw_x, raw_y)
+		var ps: Vector2 = Vector2(absf(_sprite_base_scale.x), absf(_sprite_base_scale.y))
+		return (Vector2(px, py) - Vector2(_skin_frame_w, _skin_frame_h) * 0.5 + sprite.offset) * ps + _mount_back_anchor_offset
+	var raw_x: float = (px - float(_skin_frame_w) * 0.5) * flip_sign
+	var raw_y: float = (py - float(_skin_frame_h) * 0.5) + (sprite.offset.y if sprite != null else -96.0)
+	var base_pt: Vector2 = sprite.transform * Vector2(raw_x, raw_y) if sprite != null else Vector2(raw_x, raw_y)
+	return base_pt + Vector2(_mount_back_anchor_offset.x * float(facing), _mount_back_anchor_offset.y)
 
 
 func get_back_socket_global_pos() -> Vector2:

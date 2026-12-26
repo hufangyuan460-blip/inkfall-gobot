@@ -1017,6 +1017,7 @@ func _refresh_equipped_preview() -> void:
 		elif source is AnimatedSprite2D and source.visible and source.sprite_frames != null:
 			part.texture = source.sprite_frames.get_frame_texture("idle", 0)
 			part.offset = source.offset
+			part.scale = Vector2(absf(actor._sprite_base_scale.x), absf(actor._sprite_base_scale.y))
 
 
 func _switch_tab(tab_id: String) -> void:
