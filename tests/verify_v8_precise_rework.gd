@@ -1690,12 +1690,17 @@ func _test_9_npc_contrast() -> void:
 	print("--- 9. 荒灯亭 2 NPC 对比度强化（工具 + 像素 + 运行时） ---")
 	var tool_path: String = "res://tools/normalize_pixel_art.py"
 	var tool_src: String = FileAccess.get_file_as_string(tool_path)
+	var npc_src: String = FileAccess.get_file_as_string("res://scenes/stages/NpcActor.gd")
+	var actors_src: String = FileAccess.get_file_as_string("res://tools/build_actors_2x.py")
 	_check(tool_src.contains("npc_contrast") and tool_src.contains("outline") and tool_src.contains("highlight_rgb")
-		and tool_src.contains("contrast") and tool_src.contains("lift"),
-		"normalize_pixel_art.py 保留 NPC 对比度/描边公共函数（T-043 2× 复用）")
+		and tool_src.contains("contrast") and tool_src.contains("lift") and npc_src.contains("contact_shadow"),
+		"normalize_pixel_art.py 保留 NPC 对比度/描边/边缘高光公共函数，运行期 NpcActor 保留接触阴影配置")
 	_check(tool_src.contains("T043_ACTORS_2X") and tool_src.contains("T043_OUTLINE_RGB") and tool_src.contains("npc_blacksmith.png") and tool_src.contains("npc_blind_musician.png")
-		and tool_src.contains("build_actors_2x.py") and tool_src.contains("_t043_check_pixels"),
-		"normalize_pixel_art.py 内置 T-043 Batch1 全部 2× 角色检查清单（#161b22 描边 / 硬边 alpha / ≤28 色 / 无死黑 / 无白边）")
+		and tool_src.contains("build_actors_2x.py") and tool_src.contains("_t043_check_pixels")
+		and actors_src.contains("npc_blacksmith") and actors_src.contains("npc_blind_musician")
+		and npc_src.contains("warm_amber_forge") and npc_src.contains("cold_moon_white")
+		and npc_src.contains("1.0, 0.72, 0.38") and npc_src.contains("0.78, 0.88, 1.0"),
+		"normalize/build_actors_2x/NpcActor 全链路保留 2 NPC 专属配置与 T-043 2× 检查清单（铸匠暖琥珀 1.0/0.72/0.38 / 盲女冷月白 0.78/0.88/1.0；#161b22 描边 / 硬边 alpha / ≤28 色 / 无白边）")
 	var abs_tool: String = ProjectSettings.globalize_path(tool_path)
 	var out_arr: Array = []
 	var rc: int = OS.execute("python", [abs_tool, "--check"], out_arr, true)

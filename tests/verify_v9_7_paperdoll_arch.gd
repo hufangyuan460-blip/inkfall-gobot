@@ -590,8 +590,15 @@ func _test_2_templates_contract() -> void:
 			alias_ok = false
 	_check(alias_ok and str(dl.call("resolve_weapon_type_id", "axe", "weapon")) == "hammer",
 		"legacy alias 映射表集中可查（DataLoader/InventorySystem/GameState 同表）：旧物品 ID→新锤类 ID、旧 weapon_type=axe→hammer 规范解析")
-	# 铁枪枪头像素复核（细长叶形 10~13px / 宽 9px / 亮脊高光 / 小枪缨保留色相）
-	var spear_ids: Array[String] = ["wpn_ch1_patrol_spear", "wpn_ch1_halberd", "wpn_v9_crimson_spear"]
+	# 铁枪枪头像素复核（2× 严格等价：老 1× 3~4 行枪杆 → 2× 5~8 行；亮钢窄长头每把紧界；不圣诞树）
+	var spear_specs: Dictionary = {
+		"wpn_ch1_patrol_spear": {"bright": [22, 26], "rows": [21, 25], "red_hue": false},
+		"wpn_ch1_halberd": {"bright": [42, 48], "rows": [28, 32], "red_hue": false},
+		"wpn_v9_crimson_spear": {"bright": [27, 31], "rows": [32, 37], "red_hue": true},
+		"wpn_ch1_reed_spear": {"bright": [21, 25], "rows": [18, 22], "red_hue": false},
+		"wpn_ch1_ferry_spear": {"bright": [25, 29], "rows": [25, 29], "red_hue": false},
+	}
+	var spear_ids: Array[String] = ["wpn_ch1_patrol_spear", "wpn_ch1_halberd", "wpn_v9_crimson_spear", "wpn_ch1_reed_spear", "wpn_ch1_ferry_spear"]
 	var spear_accent_hues: Array[float] = []
 	var spear_masks: Array = []
 	var spear_ok: bool = true
@@ -604,7 +611,8 @@ func _test_2_templates_contract() -> void:
 			continue
 		var sw: int = simg.get_width()
 		var sh: int = simg.get_height()
-		# T-043 Batch3：2× 精修长枪 —— 枪杆取中段 x=30（避开枪尾吞口/枪缨），2× 细杆 5~11 行（2~4px 实体+描边）
+		var spec: Dictionary = spear_specs[sid] as Dictionary
+		# 2× 精修长枪 —— 枪杆取中段 x=30（避开枪尾吞口/枪缨）：严格 5~8 行（2px 实体 + 两侧 #161b22 描边）
 		var shaft_rows: int = 0
 		var shaft_max_luma: float = 0.0
 		for yy in range(sh):
@@ -612,13 +620,14 @@ func _test_2_templates_contract() -> void:
 			if sc.a8 >= 128:
 				shaft_rows += 1
 				shaft_max_luma = maxf(shaft_max_luma, 0.299 * sc.r + 0.587 * sc.g + 0.114 * sc.b)
-		# 枪头亮钢段（2× 长 40~62 列）与最大轮廓宽 + 亮脊 luma
+		# 枪头亮钢段（x>=80）与最大轮廓宽 + 亮脊 luma + #161b22 描边校验
 		var head_bright_cols: int = 0
 		var head_max_rows: int = 0
 		var head_max_luma: float = 0.0
 		var accent_n: int = 0
 		var hue_x: float = 0.0
 		var hue_y: float = 0.0
+		var outline_bad: int = 0
 		for xx in range(80, sw):
 			var col_rows: int = 0
 			var col_has_bright: bool = false
@@ -627,9 +636,12 @@ func _test_2_templates_contract() -> void:
 				if c.a8 < 128:
 					continue
 				col_rows += 1
+				var is_outline: bool = c.r8 == 22 and c.g8 == 27 and c.b8 == 34
+				if xx == 0 or yy == 0 or xx == sw - 1 or yy == sh - 1 or simg.get_pixel(xx - 1, yy).a8 == 0 or simg.get_pixel(xx + 1, yy).a8 == 0 or simg.get_pixel(xx, yy - 1).a8 == 0 or simg.get_pixel(xx, yy + 1).a8 == 0:
+					if not is_outline:
+						outline_bad += 1
 				var luma: float = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b
-				var not_outline: bool = not (c.r8 == 22 and c.g8 == 27 and c.b8 == 34)
-				if not_outline:
+				if not is_outline:
 					head_max_luma = maxf(head_max_luma, luma)
 					if luma >= 0.60:
 						col_has_bright = true
@@ -640,19 +652,33 @@ func _test_2_templates_contract() -> void:
 			if col_has_bright:
 				head_bright_cols += 1
 			head_max_rows = maxi(head_max_rows, col_rows)
-		var width_range: Array = {"wpn_ch1_patrol_spear":[18,24], "wpn_ch1_halberd":[22,30], "wpn_v9_crimson_spear":[16,36]}[sid]
-		var this_ok: bool = shaft_rows >= 5 and shaft_rows <= 11 and head_bright_cols >= 20 and head_bright_cols <= 48 			and head_max_rows >= width_range[0] and head_max_rows <= width_range[1] and head_max_luma >= shaft_max_luma + 0.20 			and accent_n >= 3 and float(sdef.get("pixel_grip_pivot_px", [0, 0])[1]) == 16
+		var br: Array = spec.get("bright", []) as Array
+		var rr: Array = spec.get("rows", []) as Array
+		var this_ok: bool = shaft_rows >= 5 and shaft_rows <= 8 and outline_bad == 0 \
+			and head_bright_cols >= int(br[0]) and head_bright_cols <= int(br[1]) \
+			and head_max_rows >= int(rr[0]) and head_max_rows <= int(rr[1]) \
+			and head_max_luma >= shaft_max_luma + 0.24 \
+			and accent_n >= 3 and float(sdef.get("pixel_grip_pivot_px", [0, 0])[1]) == 16
 		if not this_ok:
 			spear_ok = false
-			_failures.append("铁枪像素复核失败 %s：shaft_rows=%d bright_cols=%d head_rows=%d head_luma=%.2f shaft_luma=%.2f accent=%d" % [sid, shaft_rows, head_bright_cols, head_max_rows, head_max_luma, shaft_max_luma, accent_n])
+			_failures.append("长枪像素复核失败 %s：shaft_rows=%d bright_cols=%d head_rows=%d head_luma=%.2f shaft_luma=%.2f accent=%d outline_bad=%d" % [sid, shaft_rows, head_bright_cols, head_max_rows, head_max_luma, shaft_max_luma, accent_n, outline_bad])
 		spear_accent_hues.append(fposmod(atan2(hue_y, hue_x) / TAU, 1.0))
 		spear_masks.append(_body_mask_2x(simg))
-	_check(spear_ok, "3 把长枪 2× _pixel.png 精修复核：枪杆 5~11 行（2~4px 实体+描边）、枪头亮钢段 20~48 列、柳叶/月牙/分叉头宽 18~24 / 22~30 / 16~36、亮脊 luma 明显高于枪杆、小枪缨色相保留")
-	var hue_ok: bool = spear_accent_hues.size() == 3 and spear_accent_hues[2] < 0.06 and spear_accent_hues[0] > 0.06 and spear_accent_hues[1] > 0.06
-	var sil_ok: bool = spear_masks.size() == 3
+	_check(spear_ok, "5 把长枪 2× _pixel.png 精修复核：枪杆 5~8 行（2px 实体+两侧 #161b22 描边）、亮钢枪头紧界（巡山 22~26 / 破瘴 42~48 / 朱砂 27~31 / 芦苇 21~25 / 渡口 25~29 列；头宽 18~37）、亮脊 luma 高 ≥0.24、小枪缨色相保留")
+	var hue_ok: bool = spear_accent_hues.size() == 5 and spear_accent_hues[2] < 0.06
+	for hi in range(5):
+		if hi == 2:
+			continue
+		if spear_accent_hues[hi] <= 0.06:
+			hue_ok = false
+		var hd: float = absf(spear_accent_hues[hi] - spear_accent_hues[2])
+		hd = minf(hd, 1.0 - hd)
+		if hd < 0.03:
+			hue_ok = false
+	var sil_ok: bool = spear_masks.size() == 5
 	if sil_ok:
-		for i in range(3):
-			for j in range(i + 1, 3):
+		for i in range(5):
+			for j in range(i + 1, 5):
 				var inter: int = 0
 				for k in spear_masks[i].keys():
 					if spear_masks[j].has(k):
@@ -660,7 +686,7 @@ func _test_2_templates_contract() -> void:
 				var union: int = spear_masks[i].size() + spear_masks[j].size() - inter
 				if union <= 0 or float(inter) / float(union) >= 0.85:
 					sil_ok = false
-	_check(hue_ok and sil_ok, "三把长枪标志色相与独立剪影保留：巡山/破瘴暗金（hue>0.06）与朱砂赤（hue<0.06）区分，三把两两剪影 IoU<0.85")
+	_check(hue_ok and sil_ok, "5 把长枪标志色相与独立剪影保留：朱砂赤 hue<0.06 且与其余暗金/竹青差 ≥0.03，五把两两剪影 IoU<0.85")
 	# 静态守卫：Player/WeaponProjectile 零 weapon_type 与五类名字面量
 	var p_src: String = FileAccess.get_file_as_string("res://scenes/player/Player.gd")
 	var wp_src: String = FileAccess.get_file_as_string("res://scripts/vfx/WeaponProjectile.gd")
@@ -1370,7 +1396,7 @@ func _test_6_deliverables() -> void:
 				vcount += 1
 			fn = da.get_next()
 		da.list_dir_end()
-	_check(vcount == 35, "全套回归测试 35 套（根目录；含子目录共 38 套）（旧 29 套 + 新增 3 套第一章扩展验收 + T-043 Batch1 2× 验收 + Batch2 场景/机关/掉落 2× 验收 + Batch3 装备 2× 五端同源验收，实测 %d）" % vcount)
+	_check(vcount == 36, "全套回归测试 36 套（根目录；含子目录共 39 套）（旧 29 套 + 新增 3 套第一章扩展验收 + T-043 Batch1 2× 验收 + Batch2 场景/机关/掉落 2× 验收 + Batch3 装备 2× 五端同源验收 + Batch4 最终门禁验收；实测 %d）" % vcount)
 	var synth_bad: bool = false
 	for fp in ["res://scripts/autoload/AudioManager.gd", "res://scenes/player/Player.gd", "res://scenes/enemies/BossMojia.gd", "res://scenes/enemies/BossGatekeeper.gd"]:
 		var st2: String = FileAccess.get_file_as_string(fp)

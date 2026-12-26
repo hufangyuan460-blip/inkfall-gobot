@@ -35,8 +35,8 @@ wpn_v9_ink_dart,weapon,ranged_dart,res://assets/sprites/weapons_pixel/wpn_v9_ink
 wpn_ch1_ferry_spear,weapon,spear,res://assets/sprites/weapons_pixel/wpn_ch1_ferry_spear_pixel.png,res://assets/sprites/ui/icons/gear_2x/wpn_ch1_ferry_spear.png,wpn_ch1_patrol_spear,0.2384
 wpn_ch1_halberd,weapon,spear,res://assets/sprites/weapons_pixel/wpn_ch1_halberd_pixel.png,res://assets/sprites/ui/icons/gear_2x/wpn_ch1_halberd.png,wpn_ch1_patrol_spear,0.3412
 wpn_ch1_patrol_spear,weapon,spear,res://assets/sprites/weapons_pixel/wpn_ch1_patrol_spear_pixel.png,res://assets/sprites/ui/icons/gear_2x/wpn_ch1_patrol_spear.png,wpn_ch1_halberd,0.3412
-wpn_ch1_reed_spear,weapon,spear,res://assets/sprites/weapons_pixel/wpn_ch1_reed_spear_pixel.png,res://assets/sprites/ui/icons/gear_2x/wpn_ch1_reed_spear.png,wpn_v9_crimson_spear,0.6149
-wpn_v9_crimson_spear,weapon,spear,res://assets/sprites/weapons_pixel/wpn_v9_crimson_spear_pixel.png,res://assets/sprites/ui/icons/gear_2x/wpn_v9_crimson_spear.png,wpn_ch1_reed_spear,0.6149
+wpn_ch1_reed_spear,weapon,spear,res://assets/sprites/weapons_pixel/wpn_ch1_reed_spear_pixel.png,res://assets/sprites/ui/icons/gear_2x/wpn_ch1_reed_spear.png,wpn_v9_crimson_spear,0.6133
+wpn_v9_crimson_spear,weapon,spear,res://assets/sprites/weapons_pixel/wpn_v9_crimson_spear_pixel.png,res://assets/sprites/ui/icons/gear_2x/wpn_v9_crimson_spear.png,wpn_ch1_reed_spear,0.6133
 wpn_ch1_bamboo_blade,weapon,sword,res://assets/sprites/weapons_pixel/wpn_ch1_bamboo_blade_pixel.png,res://assets/sprites/ui/icons/gear_2x/wpn_ch1_bamboo_blade.png,wpn_ch1_nameless_sword,0.7369
 wpn_ch1_frost_sword,weapon,sword,res://assets/sprites/weapons_pixel/wpn_ch1_frost_sword_pixel.png,res://assets/sprites/ui/icons/gear_2x/wpn_ch1_frost_sword.png,wpn_ch1_nameless_sword,0.6276
 wpn_ch1_nameless_sword,weapon,sword,res://assets/sprites/weapons_pixel/wpn_ch1_nameless_sword_pixel.png,res://assets/sprites/ui/icons/gear_2x/wpn_ch1_nameless_sword.png,wpn_ch1_bamboo_blade,0.7369

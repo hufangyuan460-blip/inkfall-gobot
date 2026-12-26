@@ -8,7 +8,7 @@ const LAYERS := {"armor":"ArmorLayer","cloak":"CapeLayer","boots":"BootsLayer","
 func _check_profile(item: Dictionary, img: Image) -> void:
 	# Ignore the one-dot ink rim. Measure solid cross sections at the point,
 	# not the rectangular texture bounds or the data-only orientation hint.
-	# T-043 Batch3: 2x sprites -> inspect the last 24 texture columns (= 12 logical px).
+	# T-043 Batch3/4: 2x sprites -> inspect the last 25 texture columns (= 12.5 logical px).
 	var profile: Array[int] = []
 	for x in range(img.get_width()-25,img.get_width()):
 		var width := 0
@@ -17,13 +17,15 @@ func _check_profile(item: Dictionary, img: Image) -> void:
 			if color.a8 > 127 and color.r8 != 22:
 				width += 1
 		profile.append(width)
-	var valid: bool = profile[-2] <= 3 and profile.max() >= 3 and profile[-8] > 1
+	# 2× 严格等价：旧 1× 尾端 1px → 2× ≤2px；旧 max≥3 → 2× ≥5；旧 -5>1 → 2× -8>2
+	var valid: bool = profile[-2] <= 3 and profile[-4] <= 5 and profile.max() >= 5 and profile[-8] > 2
 	if item.id in ["wpn_ch1_nameless_sword","wpn_ch1_patrol_spear"]:
-		for i in range(profile.size()-8,profile.size()):
+		# 旧 1× 全尾段单调收尖 → 2× 保持尾段 12 列（6 逻辑 px）单调收尖
+		for i in range(profile.size()-11,profile.size()):
 			valid = valid and profile[i] <= profile[i-1]
-		valid = valid and profile[0] >= (7 if item.weapon_type=="spear" else 5)
+		valid = valid and profile[0] >= (7 if item.weapon_type=="spear" else 5) and profile[0] * 2 >= profile.max()
 	print("EDGE ",item.id," ",profile)
-	_check(valid,"taper through last 24 columns (12 logical px) "+item.id)
+	_check(valid,"taper through last 25 columns (12.5 logical px) "+item.id)
 
 
 func _check_hammer(item: Dictionary, art: Sprite2D, img: Image, dir: int) -> void:
@@ -56,7 +58,7 @@ func _check_hammer(item: Dictionary, art: Sprite2D, img: Image, dir: int) -> voi
 				lowest = maxf(lowest,p.y)
 	head /= count
 	print("HAMMER ",item.id," dir=",dir," head=",head," floor=", -lowest," face_gap=",pommel_x-face_x)
-	_check(head.y >= -24 and head.y <= -12 and head.x*dir <= -6.5 and lowest < -2.4 and pommel_x-face_x >= 2,
+	_check(head.y >= -18 and head.y <= -12 and head.x*dir <= -10.0 and lowest < -2.4 and pommel_x-face_x >= 2,
 		"lower hammer and clear face and floor "+item.id+" "+str(dir))
 
 

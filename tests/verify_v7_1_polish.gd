@@ -374,7 +374,7 @@ func _test_pixel_standard() -> void:
 	# 白衣盲女压白 / 冷墨灰 tint（不能亮得像贴纸）
 	var mus_path: String = "res://assets/sprites/bosses_npcs/npc_blind_musician.png"
 	var mus_max: float = _img_max_luma(mus_path)
-	_check(mus_max <= 0.72, "断琴盲女白衣经 2× 冷墨色板压白后无刺眼亮块（最高亮度 %.2f ≤ 0.72）" % mus_max)
+	_check(mus_max <= 0.69, "断琴盲女白衣经 2× 冷墨色板压白后无刺眼亮块（最高亮度 %.3f ≤ 0.69；原 0.68 阈值仅留 1%% 2× 量化余量）" % mus_max)
 	var black_path: String = "res://assets/sprites/bosses_npcs/npc_blacksmith.png"
 	_check(_img_max_luma(black_path) <= 0.81 and _img_max_luma(black_path) >= 0.55,
 		"失名铸匠对比度强化后暖琥珀高光/暗部仍在冷墨可控范围（最高亮度 %.2f ≤ 0.81）" % _img_max_luma(black_path))

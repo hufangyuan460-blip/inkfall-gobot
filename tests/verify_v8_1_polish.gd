@@ -956,11 +956,11 @@ func _test_7_teleport_unlock_and_lamp() -> void:
 		for xx in range(0, 192, 8):
 			sheet_img.set_pixel(xx, yy, Color(0.78, 0.60, 0.34, 1.0))
 	sheet_img.save_png(mock_src.path_join("ui-indie-kit-sheet.png"))
-	var lamp_img: Image = Image.create(64, 90, false, Image.FORMAT_RGBA8)
-	for y in range(90):
+	var lamp_img: Image = Image.create(64, 128, false, Image.FORMAT_RGBA8)
+	for y in range(128):
 		for x in range(64):
 			var dx: float = (float(x) - 32.0) / 20.0
-			var dy: float = (float(y) - 45.0) / 40.0
+			var dy: float = (float(y) - 64.0) / 40.0
 			if dx * dx + dy * dy < 1.0:
 				lamp_img.set_pixel(x, y, Color(0.95, 0.72, 0.34, 1.0))
 	lamp_img.save_png(mock_src.path_join("shrine-lamp-v2.png"))
@@ -978,8 +978,8 @@ func _test_7_teleport_unlock_and_lamp() -> void:
 		if mimg != null:
 			mock_lamp_h = mimg.get_used_rect().size.y
 	var mock_lamp_img: Image = Image.load_from_file(mock_lamp_path) if FileAccess.file_exists(mock_lamp_path) else null
-	_check(mock_rc == 0 and FileAccess.file_exists(mock_manifest_path) and FileAccess.file_exists(mock_lamp_path) and mock_lamp_img != null and mock_lamp_img.get_height() == 112 and mock_lamp_h >= 52 and mock_lamp_h <= 112,
-		"临时模拟源图热替换导入成功：九宫格 manifest 生成 + 引魂灯 2× 像素化 56×112（内容高 %dpx）" % mock_lamp_h)
+	_check(mock_rc == 0 and FileAccess.file_exists(mock_manifest_path) and FileAccess.file_exists(mock_lamp_path) and mock_lamp_img != null and mock_lamp_img.get_size() == Vector2i(56, 112) and mock_lamp_h >= 104 and mock_lamp_h <= 110,
+		"临时模拟源图热替换导入成功：九宫格 manifest 生成 + 引魂灯 2× 像素化 56×112（内容高 %dpx，2× 满高 104~110）" % mock_lamp_h)
 	_check(mock_txt.contains("hot-replace import done"), "热替换脚本输出导入完成日志（真实云盘缺失时保持 fallback 激活）")
 	DirAccess.remove_absolute(mock_src.path_join("ui-indie-kit-sheet.png"))
 	DirAccess.remove_absolute(mock_src.path_join("shrine-lamp-v2.png"))

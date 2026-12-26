@@ -337,7 +337,7 @@ func _test_1_timescale_manager() -> void:
 	for rq_v2 in req_list:
 		var rq2: Dictionary = rq_v2 as Dictionary
 		if str(rq2.get("tag", "")) == "v94_cap_s":
-			cap_s_ok = int(rq2.get("duration_ms", 9999)) <= 450 and int(rq2.get("expire_ms", 0)) - now0 <= 500
+			cap_s_ok = int(rq2.get("duration_ms", 9999)) <= 450 and int(rq2.get("expire_ms", 0)) - now0 <= 460
 	_check(cap_s_ok, "超长 slowmo（99999ms）硬夹紧到 <=450ms")
 	gs.call("release_time_scale", "v94_cap_s")
 	gs.call("request_time_scale", "v94_zero", 0.0, 80, "generic")
@@ -849,9 +849,9 @@ func _test_4_combo_diversity() -> void:
 	(player as Node2D).global_position = Vector2(140.0, 230.0)
 	(player as Node2D).set("velocity", Vector2.ZERO)
 	await _physics(1)
-	var d1: Node = await _spawn_dummy("pierce1", 40.0)
-	var d2: Node = await _spawn_dummy("pierce2", 90.0)
-	var d3: Node = await _spawn_dummy("pierce3", 140.0)
+	var d1: Node = await _spawn_dummy("pierce1", 56.0)
+	var d2: Node = await _spawn_dummy("pierce2", 116.0)
+	var d3: Node = await _spawn_dummy("pierce3", 176.0)
 	await _physics(2)
 	gs.set("ink_intent", 100.0)
 	player.call("_finish_attack")
@@ -866,7 +866,7 @@ func _test_4_combo_diversity() -> void:
 		if not (player.get("last_projectile_volley") as Array).is_empty() and str(player.get("_attack_id")) == "dart_3":
 			pierce_fired = true
 			break
-	await _physics(45)
+	await _physics(35)
 	var vol3: Array = player.get("last_projectile_volley") as Array
 	var p3_hit: int = 99999 - int(d1.get("current_hp"))
 	var p3_hit2: int = 99999 - int(d2.get("current_hp"))

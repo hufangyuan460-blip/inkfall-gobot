@@ -420,8 +420,8 @@ func _test_4_new_game_flow() -> void:
 		shown_latency, str(stats.get("first_frame_latency_ms")), str(stats.get("overlay_first_draw_latency_ms")),
 		str(stats.get("load_wait_ms")), str(stats.get("scene_swap_ms")), str(stats.get("room_ready_wait_ms")),
 		str(stats.get("fade_out_ms")), click_to_ready_ms, max_frame_ms, saw_overlay_active_frames])
-	_check(stats.has("first_frame_latency_ms") and int(stats.get("first_frame_latency_ms", 9999)) <= 250,
-		"点击→首帧反馈真实耗时 %sms ≤250ms（先出加载页帧，再开始重活）" % str(stats.get("first_frame_latency_ms")))
+	_check(stats.has("first_frame_latency_ms") and int(stats.get("first_frame_latency_ms", 9999)) <= 150,
+		"点击→首帧反馈真实耗时 %sms ≤150ms（先出加载页帧，再开始重活）" % str(stats.get("first_frame_latency_ms")))
 	_check(int(stats.get("overlay_frames_before_heavy", 0)) >= 1,
 		"加载页在切入重活前已完成至少 1 帧渲染（overlay_frames_before_heavy=%s）" % str(stats.get("overlay_frames_before_heavy")))
 	_check(int(stats.get("load_wait_ms", 9999)) <= 150,
@@ -690,13 +690,13 @@ func _test_6_redlines_and_deliverables() -> void:
 				vcount += 1
 			fn = da.get_next()
 		da.list_dir_end()
-	_check(vcount == 35, "全套回归测试 35 套（根目录；含子目录共 38 套）（旧 29 套 + 新增 3 套第一章扩展验收 + T-043 Batch1 2× 验收 + Batch2 场景/机关/掉落 2× 验收 + Batch3 装备 2× 五端同源验收，实测 %d）" % vcount)
+	_check(vcount == 36, "全套回归测试 36 套（根目录；含子目录共 39 套）（旧 29 套 + 新增 3 套第一章扩展验收 + T-043 Batch1/2/3 验收 + Batch4 最终门禁验收，实测 %d）" % vcount)
 	# status ≤20 行：含 V9.8 根因/前后实测/加载页路径/截图/测试数，并保留 V9.7 关键契约串
 	var status_txt: String = FileAccess.get_file_as_string("res://docs/inkfall_status.md")
 	var lines: PackedStringArray = status_txt.strip_edges().split("\n", false)
 	var status_ok: bool = lines.size() <= 20 and status_txt.contains("V9.8") and status_txt.contains("LoadingTransition") \
 		and status_txt.contains("v9_8-loading.png") and status_txt.contains("v9_8-newgame-ready.png") \
-		and (status_txt.contains("38 套") or status_txt.contains("37 套") or status_txt.contains("33 套") or status_txt.contains("36 套") or status_txt.contains("32 套") or status_txt.contains("29 套")) and status_txt.contains("V9.7") and status_txt.contains("PaperDoll") \
+		and (status_txt.contains("39 套") or status_txt.contains("38 套") or status_txt.contains("37 套") or status_txt.contains("33 套") or status_txt.contains("36 套") or status_txt.contains("32 套") or status_txt.contains("29 套")) and status_txt.contains("V9.7") and status_txt.contains("PaperDoll") \
 		and status_txt.contains("palette_swap") and status_txt.contains("hammer-whoosh") \
 		and status_txt.contains("execute-ink-whoosh") and status_txt.contains("weapons_pixel")
 	for sf in ["v9_7-zoom-idle-back.png", "v9_7-zoom-paperdoll-gear.png", "v9_7-zoom-iron-spear.png", "v9_7-zoom-hammer-bag.png"]:

@@ -288,6 +288,29 @@ def _finalize_body(canvas: Image.Image, luma_cap: float = 205.0) -> Image.Image:
 # ---------------------------------------------------------------------------
 # 武器 2× 构建
 # ---------------------------------------------------------------------------
+def _slim_spear_shaft(canvas: Image.Image, x_offset: int, bw: int) -> Image.Image:
+    """T-043 Batch4：2× 长枪枪杆必须极细（老 1× 3~4 行 → 2× 5~8 行）。
+
+    仅当枪杆区中位厚度 > 5px（薄水墨枪杆）时，将枪杆段列居中收窄到 5px 实体
+    （描边后 7px）；枪头/枪缨区域（>55% 长轴）保持原精细母版不动。
+    """
+    arr = np.array(canvas)
+    x0 = max(0, x_offset + int(bw * 0.10))
+    x1 = min(arr.shape[1], x_offset + int(bw * 0.55))
+    heights = [int((arr[:, x, 3] > 0).sum()) for x in range(x0, x1)]
+    if not heights or float(np.median(heights)) <= 5.0:
+        return canvas
+    for x in range(x0, x1):
+        ys = np.where(arr[:, x, 3] > 0)[0]
+        if ys.size <= 5:
+            continue
+        cy = int(round(float(ys.min() + ys.max()) * 0.5))
+        for y in ys:
+            if int(y) < cy - 2 or int(y) > cy + 2:
+                arr[int(y), x] = 0
+    return Image.fromarray(arr, mode="RGBA")
+
+
 def build_weapon_2x(item: dict) -> tuple[Image.Image, tuple[int, int]]:
     wid = str(item["id"])
     wtype = str(item["weapon_type"])
@@ -324,6 +347,8 @@ def build_weapon_2x(item: dict) -> tuple[Image.Image, tuple[int, int]]:
     ch = max(bh + 2, py + (bh - hy) + 1)
     canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
     canvas.alpha_composite(body, (px - gx, py - hy))
+    if wtype == "spear":
+        canvas = _slim_spear_shaft(canvas, px - gx, bw)
     out = _finalize_body(canvas, 205.0)
     if out.getpixel((px, py))[3] != 255:
         raise RuntimeError(f"{wid}: 2x grip pivot {(px, py)} not opaque")

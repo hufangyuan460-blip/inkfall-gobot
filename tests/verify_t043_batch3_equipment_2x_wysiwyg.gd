@@ -456,7 +456,7 @@ func _run_all() -> void:
 		if not _has_taper(weapon_imgs[wid5]):
 			feat_ok = false; feat_fail.append(wid5 + " taper")
 	for wid6 in ["wpn_ch1_reed_spear", "wpn_ch1_ferry_spear", "wpn_ch1_halberd", "wpn_ch1_patrol_spear", "wpn_v9_crimson_spear"]:
-		if not _has_spear_head(weapon_imgs[wid6]):
+		if not _has_spear_head(weapon_imgs[wid6], wid6):
 			feat_ok = false; feat_fail.append(wid6 + " spear_head")
 	for wid7 in ["wpn_v9_iron_hammer", "wpn_v9_mountain_hammer", "wpn_ch1_warhammer", "wpn_v9_breaker_hammer", "wpn_ch1_bell_hammer", "wpn_v9_crimson_hammer"]:
 		if not _has_hammer_head(weapon_imgs[wid7]):
@@ -936,10 +936,20 @@ func _has_taper(img: Image) -> bool:
 			if c.a8 > 127 and not (c.r8 == 22 and c.g8 == 27 and c.b8 == 34):
 				cnt += 1
 		prof.append(cnt)
-	return prof.size() == 24 and prof[-2] <= 3 and prof.max() >= 3 and prof[-8] > 1
+	return prof.size() == 24 and prof[-2] <= 2 and prof.max() >= 5 and prof[-8] > 2 \
+		and prof[-8] >= prof[-7] and prof[-7] >= prof[-6] and prof[-6] >= prof[-5] \
+		and prof[-5] >= prof[-4] and prof[-4] >= prof[-3] and prof[-3] >= prof[-2] and prof[-2] >= prof[-1]
 
 
-func _has_spear_head(img: Image) -> bool:
+func _has_spear_head(img: Image, wid: String) -> bool:
+	# 2× 严格紧界（亮钢列数, 头宽行数）：按每把母版实测 ±2px 紧界，杜绝 20~48 大区间
+	var bounds: Dictionary = {
+		"wpn_ch1_patrol_spear": [22, 26, 21, 25],
+		"wpn_ch1_halberd": [42, 48, 28, 32],
+		"wpn_v9_crimson_spear": [27, 31, 32, 37],
+		"wpn_ch1_reed_spear": [21, 25, 18, 22],
+		"wpn_ch1_ferry_spear": [25, 29, 25, 29],
+	}
 	var w: int = img.get_width()
 	var h: int = img.get_height()
 	var bright: int = 0
@@ -958,7 +968,8 @@ func _has_spear_head(img: Image) -> bool:
 		if has_bright:
 			bright += 1
 		max_rows = maxi(max_rows, rows)
-	return bright >= 20 and bright <= 48 and max_rows >= 16
+	var b: Array = bounds.get(wid, [0, 0, 0, 0]) as Array
+	return bright >= int(b[0]) and bright <= int(b[1]) and max_rows >= int(b[2]) and max_rows <= int(b[3])
 
 
 func _has_hammer_head(img: Image) -> bool:

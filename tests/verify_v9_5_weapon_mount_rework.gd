@@ -212,7 +212,7 @@ func _test_1_same_source_all_18_weapons() -> void:
 			if pimg.get_pixel(pgx, pgy).a <= 0.5:
 				pixel_derived_ok = false
 				_failures.append("%s pixel_grip_pivot_px=(%d,%d) not opaque" % [wid, pgx, pgy])
-			if maxi(pimg.get_width(), pimg.get_height()) > 140:
+			if maxi(pimg.get_width(), pimg.get_height()) > 136:
 				pixel_derived_ok = false
 				_failures.append("%s _pixel.png 未像素化（尺寸 %dx%d）" % [wid, pimg.get_width(), pimg.get_height()])
 	_check(data_ok, "全部 18 把武器 mount_sprite_path == pixel_sprite_path 且 pixel_source_icon == icon_path（源图标身份同源）")
