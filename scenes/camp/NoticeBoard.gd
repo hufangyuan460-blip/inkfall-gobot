@@ -3,6 +3,7 @@ class_name NoticeBoard
 ## 荒灯亭山门残破告示牌：靠近显示 [E] 查看告示，交互触发 StoryToast 冰山叙事文本。
 
 const INTERACT_RADIUS: float = 36.0
+const ART_2X_SCALE: float = 0.5
 
 var board_id: String = "ch1_gate_notice"
 var trigger_key: String = "ch1_gate_notice"
@@ -58,9 +59,10 @@ func _build_cutout() -> void:
 	sp.name = "BrokenNoticeCutout"
 	sp.texture = tex
 	sp.centered = false
-	var target_h: float = float(tex.get_height())
-	sp.scale = Vector2.ONE
-	sp.position = Vector2(-float(tex.get_width()) * 0.5, -target_h)
+	var logical_w: float = float(tex.get_width()) * ART_2X_SCALE
+	var logical_h: float = float(tex.get_height()) * ART_2X_SCALE
+	sp.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
+	sp.position = Vector2(-logical_w * 0.5, -logical_h)
 	sp.modulate = Color(0.88, 0.91, 0.90, 1.0)
 	add_child(sp)
 

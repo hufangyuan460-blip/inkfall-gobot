@@ -1308,8 +1308,8 @@ func _test_6_deliverables() -> void:
 	var out_norm: Array = []
 	var rc_norm: int = OS.execute("python", [ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py"), "--check"], out_norm, true)
 	var nt: String = str(out_norm[0]) if not out_norm.is_empty() else ""
-	_check(rc_norm == 0 and nt.contains("SUMMARY: 109 items, ALL PASS"),
-		"normalize_pixel_art.py --check 109 项 ALL PASS（含 weapons_pixel / 纸娃娃同网格层 / 精修铁枪 / 第一章统一像素化）")
+	_check(rc_norm == 0 and nt.contains("SUMMARY: 151 items, ALL PASS"),
+		"normalize_pixel_art.py --check 151 项 ALL PASS（含 weapons_pixel / 纸娃娃同网格层 / 精修铁枪 / 第一章统一像素化）")
 	var rooms_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/rooms.json")) as Dictionary
 	var rooms: Array = rooms_doc.get("rooms", []) as Array
 	var ch2_rooms: int = 0
@@ -1339,7 +1339,7 @@ func _test_6_deliverables() -> void:
 				vcount += 1
 			fn = da.get_next()
 		da.list_dir_end()
-	_check(vcount == 33, "全套回归测试 33 套（旧 29 套 + 新增 3 套第一章扩展验收 + T-043 Batch1 2× 验收，实测 %d）" % vcount)
+	_check(vcount == 34, "全套回归测试 34 套（旧 29 套 + 新增 3 套第一章扩展验收 + T-043 Batch1 2× 验收 + Batch2 场景/机关/掉落 2× 验收，实测 %d）" % vcount)
 	var synth_bad: bool = false
 	for fp in ["res://scripts/autoload/AudioManager.gd", "res://scenes/player/Player.gd", "res://scenes/enemies/BossMojia.gd", "res://scenes/enemies/BossGatekeeper.gd"]:
 		var st2: String = FileAccess.get_file_as_string(fp)

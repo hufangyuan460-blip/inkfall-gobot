@@ -122,8 +122,10 @@ func _build_visuals() -> void:
 	var tex_any: Texture2D = _load_warp_tex(LIT_TEX_PATH)
 	if tex_any == null:
 		tex_any = _load_warp_tex(LOCKED_TEX_PATH)
-	var stele_h: float = float(tex_any.get_height()) if tex_any != null else DEFAULT_STELE_HEIGHT
-	var stele_w: float = float(tex_any.get_width()) if tex_any != null else 33.0
+	# T-043：2× 石碑贴图（66×116）统一 scale=0.5 → 逻辑高 58px（与原 1× 完全一致）
+	var tex_h: float = float(tex_any.get_height()) if tex_any != null else DEFAULT_STELE_HEIGHT * 2.0
+	var stele_h: float = tex_h * 0.5
+	var stele_w: float = float(tex_any.get_width()) * 0.5 if tex_any != null else 33.0
 
 	# 1. 柔和水墨径向辉光（加法混合，随解锁态切换冷灰/暖琥珀）
 	_glow = SoftGlowFlicker.new()
@@ -145,7 +147,9 @@ func _build_visuals() -> void:
 	_sprite = Sprite2D.new()
 	_sprite.name = "WarpSteleSprite"
 	_sprite.centered = true
-	_sprite.offset = Vector2(0.0, -stele_h * 0.5)
+	_sprite.scale = Vector2(0.5, 0.5)
+	# offset 为贴图像素坐标（被 scale 缩放）：-tex_h*0.5 → 世界 -stele_h*0.5，脚底落于 y=0
+	_sprite.offset = Vector2(0.0, -tex_h * 0.5)
 	_sprite.texture = tex_any
 	_sprite.set_meta("warp_visual_height", stele_h)
 	_sprite.set_meta("warp_visual_width", stele_w)

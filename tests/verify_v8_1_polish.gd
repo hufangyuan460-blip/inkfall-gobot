@@ -940,7 +940,7 @@ func _test_7_teleport_unlock_and_lamp() -> void:
 	var out_txt: String = ""
 	for s_v in out_arr:
 		out_txt += str(s_v)
-	_check(rc == 0 and out_txt.contains("SUMMARY: 109 items, ALL PASS") and out_txt.contains("shrine-lamp-fallback-lit.png") and out_txt.contains("shrine-lamp-v2.png") and out_txt.contains("warp_stele_locked.png") and out_txt.contains("warp_stele_lit.png"),
+	_check(rc == 0 and out_txt.contains("SUMMARY: 151 items, ALL PASS") and out_txt.contains("shrine-lamp-fallback-lit.png") and out_txt.contains("shrine-lamp-v2.png") and out_txt.contains("warp_stele_locked.png") and out_txt.contains("warp_stele_lit.png"),
 		"normalize_pixel_art.py --check 57 项 ALL PASS（含 V8.1 引魂灯 + V9.2 双态传送石碑配置）")
 	var imp_src: String = FileAccess.get_file_as_string("res://tools/import_v81_ui_assets.py")
 	_check(imp_src.contains("ui-indie-kit-sheet.png") and imp_src.contains("shrine-lamp-v2.png") and imp_src.contains("--source-dir") and imp_src.contains("--project-root"),
@@ -977,8 +977,9 @@ func _test_7_teleport_unlock_and_lamp() -> void:
 		var mimg: Image = Image.load_from_file(mock_lamp_path)
 		if mimg != null:
 			mock_lamp_h = mimg.get_used_rect().size.y
-	_check(mock_rc == 0 and FileAccess.file_exists(mock_manifest_path) and FileAccess.file_exists(mock_lamp_path) and mock_lamp_h >= 52 and mock_lamp_h <= 58,
-		"临时模拟源图热替换导入成功：九宫格 manifest 生成 + 引魂灯像素化至 %dpx" % mock_lamp_h)
+	var mock_lamp_img: Image = Image.load_from_file(mock_lamp_path) if FileAccess.file_exists(mock_lamp_path) else null
+	_check(mock_rc == 0 and FileAccess.file_exists(mock_manifest_path) and FileAccess.file_exists(mock_lamp_path) and mock_lamp_img != null and mock_lamp_img.get_height() == 112 and mock_lamp_h >= 52 and mock_lamp_h <= 112,
+		"临时模拟源图热替换导入成功：九宫格 manifest 生成 + 引魂灯 2× 像素化 56×112（内容高 %dpx）" % mock_lamp_h)
 	_check(mock_txt.contains("hot-replace import done"), "热替换脚本输出导入完成日志（真实云盘缺失时保持 fallback 激活）")
 	DirAccess.remove_absolute(mock_src.path_join("ui-indie-kit-sheet.png"))
 	DirAccess.remove_absolute(mock_src.path_join("shrine-lamp-v2.png"))

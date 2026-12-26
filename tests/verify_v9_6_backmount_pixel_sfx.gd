@@ -682,7 +682,7 @@ func _test_2_pixel_pipeline_and_sprites() -> void:
 	_check(pivot_ok, "26 把 pixel_grip_pivot_px 均落在 _pixel.png 实心像素（握柄近端）")
 	_check(identity_ok, "图标→_pixel 派生关系一一对应（同源图标共享同像素图、不同图标不共用，绝不换成另一把武器）")
 
-	# 确定性同源渲染 + 清单校验（normalize --check 109 项 ALL PASS，含 26 把 _pixel）
+	# 确定性同源渲染 + 清单校验（normalize --check 151 项 ALL PASS，含 26 把 _pixel）
 	var tool_abs: String = ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py")
 	var out: Array = []
 	var rc: int = OS.execute("python", [tool_abs, "--check"], out, true)
@@ -694,8 +694,8 @@ func _test_2_pixel_pipeline_and_sprites() -> void:
 		if needle.is_empty() or not norm_txt.contains(needle):
 			all_lines = false
 			_failures.append("normalize --check 清单缺少 %s" % needle)
-	_check(rc == 0 and norm_txt.contains("SUMMARY: 109 items, ALL PASS") and all_lines,
-		"normalize_pixel_art.py --check 109 项 ALL PASS 且清单含全部 26 把 weapons_pixel/*_pixel.png（同源像素图确定性渲染校验）")
+	_check(rc == 0 and norm_txt.contains("SUMMARY: 151 items, ALL PASS") and all_lines,
+		"normalize_pixel_art.py --check 151 项 ALL PASS 且清单含全部 26 把 weapons_pixel/*_pixel.png（同源像素图确定性渲染校验）")
 
 	# 运行时 26 把武器双 Sprite NEAREST + 1:1 整数缩放 + 源路径即时刷新
 	await _open_room("camp_temple")
@@ -1215,7 +1215,7 @@ func _test_5_screenshots_status_redlines() -> void:
 				verify_count += 1
 			fn = da.get_next()
 		da.list_dir_end()
-	_check(verify_count == 33, "全套回归测试文件数 = 33 套（旧 29 套 + 新增 3 套第一章扩展验收 + T-043 Batch1 2× 验收；实测 %d）" % verify_count)
+	_check(verify_count == 34, "全套回归测试文件数 = 34 套（旧 29 套 + 新增 3 套第一章扩展验收 + T-043 Batch1 2× 验收 + Batch2 场景/机关/掉落 2× 验收；实测 %d）" % verify_count)
 
 	# headless --quit 0 ERROR
 	var exe: String = OS.get_executable_path()

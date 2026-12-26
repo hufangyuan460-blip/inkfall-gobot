@@ -5,6 +5,7 @@ class_name LoreTablet
 signal lore_tablet_collected(lore_id: String)
 
 const INTERACT_RADIUS: float = 38.0
+const ART_2X_SCALE: float = 0.5
 
 var tablet_id: String = ""
 var lore_id: String = ""
@@ -50,8 +51,10 @@ func _build_visuals() -> void:
 	if tex != null:
 		_sprite.texture = tex
 		if kind == "stele":
-			_sprite.scale = Vector2.ONE
-			_sprite.position = Vector2(-float(tex.get_width()) * 0.5, -float(tex.get_height()))
+			_sprite.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
+			var logical_w: float = float(tex.get_width()) * ART_2X_SCALE
+			var logical_h: float = float(tex.get_height()) * ART_2X_SCALE
+			_sprite.position = Vector2(-logical_w * 0.5, -logical_h)
 		else:
 			var target_h: float = 30.0
 			var sc: float = target_h / float(maxi(1, tex.get_height()))

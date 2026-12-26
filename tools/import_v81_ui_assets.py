@@ -69,16 +69,35 @@ def process_lamp(source_dir: Path, root: Path) -> str:
     source_dst = root / "assets" / "sprite_sources" / "props" / LAMP_NAME
     source_dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src, source_dst)
-    # 复用 normalize_pixel_art.py 的同一规则（含 NEAREST / 暖琥珀调色 / ≤28 色 / --check 幂等）
+    # T-043 Batch2：引魂灯运行期为 2× 画布 56×112（scale=0.5 → 逻辑 56px；硬边 alpha / ≤28 色 / #161b22 描边）
     sys.path.insert(0, str(TOOLS_DIR))
-    import normalize_pixel_art as npa  # type: ignore
+    import numpy as np  # type: ignore
+    from build_refined_hero_2x import (  # type: ignore
+        OUTLINE_RGB, add_ink_outline_inplace, box_downsample_premul, quantize_shared_palette,
+    )
 
-    npa.SPRITES = root / "assets" / "sprites"
-    npa.SOURCES = root / "assets" / "sprite_sources"
-    cfg = npa.SINGLE_TARGETS["props/shrine-lamp-v2.png"]
-    res = npa.process_single("props/shrine-lamp-v2.png", cfg, True)
+    im = Image.open(source_dst).convert("RGBA")
+    bb = im.getchannel("A").getbbox()
+    crop = im.crop(bb) if bb is not None else im
+    tw, th = 56, 112
+    scale = min(float(tw - 4) / float(max(1, crop.width)), float(th - 4) / float(max(1, crop.height)))
+    nw = max(2, int(round(crop.width * scale)))
+    nh = max(2, int(round(crop.height * scale)))
+    arr = np.array(crop).astype(np.float32)
+    rgb = arr[..., :3]
+    a = arr[..., 3] / 255.0
+    rgb[a < 0.01] = 0.0
+    body = box_downsample_premul(rgb, a, nw, nh)
+    canvas = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+    canvas.alpha_composite(body, ((tw - nw) // 2, (th - nh) // 2))
+    quant = quantize_shared_palette([canvas], max_colors=27)[0]
+    final = add_ink_outline_inplace(quant, OUTLINE_RGB)
     runtime = root / "assets" / "sprites" / "props" / LAMP_NAME
-    print(f"[LAMP] imported -> {runtime} ({res['size']} actual={res['actual']} colors={res['colors']})")
+    runtime.parent.mkdir(parents=True, exist_ok=True)
+    final.save(runtime, format="PNG", optimize=False)
+    used = final.getchannel("A").getbbox()
+    used_h = (used[3] - used[1]) if used is not None else 0
+    print(f"[LAMP] imported -> {runtime} ({final.size} used_h={used_h})")
     return "imported"
 
 

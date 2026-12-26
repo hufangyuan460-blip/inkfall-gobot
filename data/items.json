@@ -716,7 +716,7 @@
       "name": "残墨玉片",
       "icon_glyph": "墨玉",
       "description": "凝结阴暮墨气的玉片，可供营地炼化与锻造。",
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_jade_ring.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_ink_jade_shard.png"
     },
     {
       "id": "crimson_ink_seal",
@@ -738,7 +738,7 @@
       "name": "渊墨玄丹",
       "icon_glyph": "玄丹",
       "description": "墨蛟遗落的深墨内丹，蕴含极纯劫气。",
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_ink_crystal.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_abyss_ink_core.png"
     },
     {
       "id": "ch1_torn_seal_strip",
@@ -749,7 +749,7 @@
       "name": "半张旧封条",
       "icon_glyph": "封条",
       "description": "背面写着「内观·藏讳」，似是通往第二卷的线索。",
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_scroll.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_ch1_torn_seal_strip.png"
     },
     {
       "id": "bp_ch1_xuanmo_heavy_sword",
@@ -760,7 +760,7 @@
       "name": "断岳重剑图谱",
       "icon_glyph": "剑谱",
       "description": "玄墨分支解锁的古锻图谱，可在引魂灯锻造玄品重剑。",
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_scroll.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_bp_ch1_xuanmo_heavy_sword.png"
     },
     {
       "id": "bp_ch1_cangqing_qi_ring",
@@ -771,7 +771,7 @@
       "name": "驭气青玉佩图谱",
       "icon_glyph": "玉谱",
       "description": "苍青分支解锁的灵饰图谱，可在引魂灯锻造青玉环佩。",
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_scroll.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_bp_ch1_cangqing_jade_ring.png"
     },
     {
       "id": "med_blood_pill",
@@ -799,7 +799,7 @@
       "use_effect": {
         "heal_ink": 35
       },
-      "icon_path": "res://assets/sprites/ui/icons/gear/icon_ink_crystal.png"
+      "icon_path": "res://assets/sprites/ui/icons/gear/icon_med_ink_pill.png"
     },
     {
       "id": "wpn_v9_iron_greatsword",
@@ -1542,7 +1542,7 @@
       "description": "渡口试炼与暗室隐藏精英所遗的朱砂断齿，集齐 3 枚可于失名铸匠处合炼为完整「赤印钥」。",
       "stats": {},
       "is_unique": false,
-      "icon_path": "res://assets/sprites/ui/icons/key_cinnabar_seal_pixel.png"
+      "icon_path": "res://assets/sprites/ui/icons/key_seal_shard.png"
     },
     {
       "id": "wpn_ch1_frost_sword",

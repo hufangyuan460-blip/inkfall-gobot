@@ -1056,9 +1056,9 @@ func _audit_9_content_gameplay_and_2k_slices() -> void:
 	var biome_dim_ok: bool = true
 	for bf in EXPECTED_2K_BIOMES:
 		var bim: Image = Image.load_from_file(ProjectSettings.globalize_path("res://assets/bg/" + bf))
-		if bim == null or bim.get_width() != 480 or bim.get_height() != 270:
+		if bim == null or bim.get_width() != 960 or bim.get_height() != 540:
 			biome_dim_ok = false
-	_check(biome_dim_ok, "3 张新子区背景全部压制为精确 480×270 像素网格")
+	_check(biome_dim_ok, "3 张新子区背景全部升级为精确 960×540 2× 像素网格（scale=0.5 全屏 480×270）")
 
 	var mobs_px_ok: bool = true
 	for eid_px in EXPECTED_ENEMY_IDS:
@@ -1082,7 +1082,7 @@ func _audit_9_content_gameplay_and_2k_slices() -> void:
 
 # ==================== 10. 套件数量守卫与像素规范核验 ====================
 func _audit_10_suite_guard_and_pixel_norm() -> void:
-	print("--- [10/10] 33 套回归数量守卫与 109 项像素规范检查 ---")
+	print("--- [10/10] 33 套回归数量守卫与 151 项像素规范检查 ---")
 	var vcount: int = 0
 	var da: DirAccess = DirAccess.open("res://tests")
 	if da != null:
@@ -1093,13 +1093,13 @@ func _audit_10_suite_guard_and_pixel_norm() -> void:
 				vcount += 1
 			fn = da.get_next()
 		da.list_dir_end()
-	_check(vcount == 33, "全套回归测试文件数精确 = 33 套（原 29 套 + 3 套第一章扩充验收 + T-043 Batch1 2× 验收；实测 %d）" % vcount)
+	_check(vcount == 34, "全套回归测试文件数精确 = 34 套（原 29 套 + 3 套第一章扩充验收 + T-043 Batch1 2× 验收 + Batch2 场景/机关/掉落 2× 验收；实测 %d）" % vcount)
 
 	var out_norm: Array = []
 	var rc_norm: int = OS.execute("python", [ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py"), "--check"], out_norm, true)
 	var nt: String = str(out_norm[0]) if not out_norm.is_empty() else ""
-	_check(rc_norm == 0 and nt.contains("SUMMARY: 109 items, ALL PASS"),
-		"tools/normalize_pixel_art.py --check 109 项 ALL PASS（rc=%d）" % rc_norm)
+	_check(rc_norm == 0 and nt.contains("SUMMARY: 151 items, ALL PASS"),
+		"tools/normalize_pixel_art.py --check 151 项 ALL PASS（rc=%d）" % rc_norm)
 
 
 func _run_all() -> void:

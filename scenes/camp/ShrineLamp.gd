@@ -24,11 +24,17 @@ func _ready() -> void:
 	_build_visuals()
 
 
+const ART_2X_SCALE: float = 0.5
+
+
 func _build_visuals() -> void:
 	var tex: Texture2D = UiThemeFactory.get_lamp_texture()
 	var use_v2: bool = UiThemeFactory.get_lamp_texture_path() == UiThemeFactory.LAMP_V2_PATH
-	var lamp_h: float = float(tex.get_height()) if tex != null else 56.0
-	var lamp_w: float = float(tex.get_width()) if tex != null else 28.0
+	var tex_h: float = float(tex.get_height()) if tex != null else 112.0
+	var tex_w: float = float(tex.get_width()) if tex != null else 56.0
+	# T-043：2× 贴图（56×112 画布）统一 scale=0.5 → 逻辑视觉高 56px（与原 1× 完全一致）
+	var lamp_h: float = tex_h * ART_2X_SCALE
+	var lamp_w: float = tex_w * ART_2X_SCALE
 
 	# 1. 柔和径向暖光（Additive 混合，平滑衰减，彻底杜绝方形色块假火）
 	_glow_sprite = Sprite2D.new()
@@ -47,7 +53,9 @@ func _build_visuals() -> void:
 	_lamp_sprite.name = "ShrineLampSprite"
 	_lamp_sprite.texture = tex
 	_lamp_sprite.centered = true
-	_lamp_sprite.offset = Vector2(0.0, -lamp_h * 0.5)
+	_lamp_sprite.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
+	# offset 为贴图像素坐标（会被 scale 缩放）：-tex_h*0.5 → 世界 -lamp_h*0.5，脚底精确落于 y=0
+	_lamp_sprite.offset = Vector2(0.0, -tex_h * 0.5)
 	_lamp_sprite.modulate = Color(1.0, 0.96, 0.88, 1.0) if use_v2 else Color(1.10, 1.02, 0.88, 1.0)
 	_lamp_sprite.set_meta("lamp_visual_height", lamp_h)
 	_lamp_sprite.set_meta("lamp_visual_width", lamp_w)

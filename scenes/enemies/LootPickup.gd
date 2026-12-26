@@ -106,9 +106,9 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, 10.0 * pulse, Color(core_col.r, core_col.g, core_col.b, 0.22))
 
 	if _icon_tex != null:
-		# 真实宝箱/钥匙图标
+		# 真实宝箱/钥匙/材料图标：T-043 Batch2 非装备 2× 图标（64×64）与背包/提示/开箱五端同源，按 scale=0.5 落地
 		var bob: float = sin(_time * 3.6) * 1.6
-		var icon_size: float = 21.0
+		var icon_size: float = get_icon_draw_size()
 		draw_texture_rect(_icon_tex, Rect2(Vector2(-icon_size * 0.5, -icon_size * 0.5 - 5.0 + bob), Vector2(icon_size, icon_size)), false, Color(1.0, 1.0, 1.0, 1.0))
 		return
 
@@ -126,6 +126,19 @@ func _draw() -> void:
 		Vector2(-2.8, 0),
 	])
 	draw_colored_polygon(inner, core_col)
+
+
+## 地面拾取物绘制逻辑边长：2× 图标（≥48px 宽）按 scale=0.5（64→32 逻辑）；
+## 未升级的旧 1× 装备图标（32×32，Batch3 处理）保持原 21px 逻辑占位。
+func get_icon_draw_size() -> float:
+	if _icon_tex == null:
+		return 21.0
+	var w: float = float(_icon_tex.get_width())
+	return w * 0.5 if w >= 48.0 else 21.0
+
+
+func get_icon_scale() -> float:
+	return 0.5 if _icon_tex != null and _icon_tex.get_width() >= 48 else 1.0
 
 
 func _on_body_entered(body: Node) -> void:

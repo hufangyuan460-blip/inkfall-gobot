@@ -161,10 +161,10 @@ func _test_1_assets_and_waist_fix() -> void:
 	var biomes_ok: bool = true
 	for bp in EXPECTED_PIXEL_BIOMES:
 		var btex: Texture2D = load(bp) as Texture2D if ResourceLoader.exists(bp) else null
-		if btex == null or btex.get_width() != 480 or btex.get_height() != 270:
+		if btex == null or btex.get_width() != 960 or btex.get_height() != 540:
 			biomes_ok = false
 			printerr("  invalid pixel biome: ", bp)
-	_check(biomes_ok, "3 张新子区背景均统一压制为 480×270 像素网格（枯井墨窟/断钟残廊/沉船苇荡）")
+	_check(biomes_ok, "3 张新子区背景均升级为 960×540 2× 像素网格（运行期 scale=0.5 全屏 480×270）")
 
 	var no_hd2k_dir: bool = not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("res://assets/sprites/hd2k"))
 	_check(no_hd2k_dir, "工程严格禁用 assets/sprites/hd2k/ 高密混搭贴图目录")
@@ -274,9 +274,9 @@ func _test_3_warp_network_and_2k_props() -> void:
 	var lamp: Node = camp.get("shrine_lamp") as Node
 	var lspr: Sprite2D = lamp.call("get_lamp_sprite") as Sprite2D
 	var lamp_eff_h: float = float(lamp.call("get_lamp_sprite_effective_height"))
-	_check(lspr != null and lspr.texture != null and lspr.texture.resource_path.ends_with("shrine-lamp-fallback-lit.png")
-		and lamp_eff_h >= 52.0 and lamp_eff_h <= 58.0,
-		"荒灯亭引魂灯保留 main 原版统一 56px 像素质感（有效高 %.2fpx）" % lamp_eff_h)
+	_check(lspr != null and lspr.texture != null and (lspr.texture.resource_path.ends_with("shrine-lamp-v2.png") or lspr.texture.resource_path.ends_with("shrine-lamp-fallback-lit.png"))
+		and lamp_eff_h >= 52.0 and lamp_eff_h <= 58.0 and absf(lspr.scale.y - 0.5) <= 0.01,
+		"荒灯亭引魂灯升级为 2× P0 母版（112px 高）× scale=0.5 → 逻辑有效高 %.2fpx" % lamp_eff_h)
 
 	# 验证新增子区石碑对 ch1_bell_terrace_pair：先 A 拒传（warp_stele_locked），再 B 激活（warp_stele_lit）持久化并双向互传
 	var r01: Node = await _open_room("ch1_01", true)

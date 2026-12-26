@@ -9,7 +9,8 @@ class_name BossStunPillarMechanic
 signal pillar_collapsed(mechanic_id: String, boss: Node)
 
 const TEX_PILLAR: String = "res://assets/sprites/props/mechanics/prop_bridge_pillar.png"
-const PIXEL_SCALE: float = 1.0
+## T-043：2× 机关贴图统一 scale=0.5 → 逻辑屏幕占位/碰撞范围与 1× 完全一致
+const PIXEL_SCALE: float = 0.5
 
 var is_collapsed: bool = false
 var stun_duration: float = 2.5

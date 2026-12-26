@@ -352,15 +352,15 @@ func _test_pixel_standard() -> void:
 		["res://assets/sprites/enemies_ch1/tablet_shield_guard.png", 136, 136, "持碑盾卫/重甲墨卫（2× 重甲 136px → 逻辑 68px）"],
 		["res://assets/sprites/bosses_npcs/pro_boss_gatekeeper.png", 200, 200, "焚门守卫 Boss（2× 200px → 逻辑 100px）"],
 		["res://assets/sprites/bosses_npcs/elite_duanbei_zhishi.png", 192, 192, "断碑执事大精英（2× 192px → 逻辑 96px）"],
-		["res://assets/sprites/props/prologue/celadon_jar.png", 18, 22, "青釉陶罐（18~22）"],
-		["res://assets/sprites/props/prologue/broken_fence.png", 34, 38, "破木栅（~36）"],
-		["res://assets/sprites/props/prologue/stone_sword.png", 42, 46, "石中残剑（42~46）"],
-		["res://assets/sprites/props/prologue/charcoal_brazier.png", 22, 26, "碎炭火盆（~24）"],
-		["res://assets/sprites/props/exploration/old_stele.png", 54, 62, "古旧石碑（54~62）"],
-		["res://assets/sprites/props/exploration/broken_notice.png", 42, 46, "残破告示牌（~44）"],
-		["res://assets/sprites/props/exploration/cracked_wall.png", 64, 72, "裂纹砖墙（64~72）"],
-		["res://assets/sprites/props/exploration/shortcut_gate.png", 56, 64, "捷径铁门（56~64）"],
-		["res://assets/sprites/props/exploration/tattered_banner.png", 48, 56, "残幡（48~56）"],
+		["res://assets/sprites/props/prologue/celadon_jar.png", 38, 42, "青釉陶罐（T-043 2× 40 → 逻辑 20）"],
+		["res://assets/sprites/props/prologue/broken_fence.png", 70, 74, "破木栅（T-043 2× 72 → 逻辑 36）"],
+		["res://assets/sprites/props/prologue/stone_sword.png", 86, 90, "石中残剑（T-043 2× 88 → 逻辑 44）"],
+		["res://assets/sprites/props/prologue/charcoal_brazier.png", 46, 50, "碎炭火盆（T-043 2× 48 → 逻辑 24）"],
+		["res://assets/sprites/props/exploration/old_stele.png", 114, 118, "古旧石碑（T-043 2× 116 → 逻辑 58）"],
+		["res://assets/sprites/props/exploration/broken_notice.png", 86, 90, "残破告示牌（T-043 2× 88 → 逻辑 44）"],
+		["res://assets/sprites/props/exploration/cracked_wall.png", 134, 138, "裂纹砖墙（T-043 2× 136 → 逻辑 68）"],
+		["res://assets/sprites/props/exploration/shortcut_gate.png", 118, 122, "捷径铁门（T-043 2× 120 → 逻辑 60）"],
+		["res://assets/sprites/props/exploration/tattered_banner.png", 102, 106, "残幡（T-043 2× 104 → 逻辑 52）"],
 	]
 	for s in specs:
 		var path: String = str(s[0])
@@ -464,25 +464,25 @@ func _test_pixel_standard() -> void:
 		mob.queue_free()
 		await _frames(1)
 	_check(mob_ok, "TestMob 普通小怪逻辑 55px / 重甲盾卫逻辑 68px（2× 贴图 scale=0.5，屏幕高度与 1× 一致）")
-	# 序章道具场景：残剑 44 / 陶罐 20 / 木栅 36 均 scale 1
+	# 序章道具场景（T-043 2× + scale=0.5）：残剑 88→逻辑 44 / 陶罐 40→20 / 木栅 72→36
 	await _close_scene(stage)
 	gs.call("start_new_journey")
 	var pro1: Node = await _open_scene("pro_01")
 	var sis: Node = pro1.get("sword_in_stone")
 	var sis_spr: Sprite2D = sis.call("get_visual_sprite") as Sprite2D
-	_check(sis_spr != null and sis_spr.scale.is_equal_approx(Vector2.ONE) and sis_spr.texture.get_height() == 44, "石中残剑运行期 1:1 显示 44px")
+	_check(sis_spr != null and sis_spr.scale.is_equal_approx(Vector2(0.5, 0.5)) and sis_spr.texture.get_height() == 88 and absf(float(sis.call("get_visual_sprite").get("offset").y) - 0.0) <= 0.01, "石中残剑运行期 2× 88px × scale=0.5 → 逻辑 44px")
 	var dests: Array = pro1.get("destructibles") as Array
 	var prop_ok: bool = dests.size() >= 5
 	for d in dests:
 		var dspr: Sprite2D = (d as Node).call("get_visual_sprite") as Sprite2D
-		if dspr == null or not dspr.scale.is_equal_approx(Vector2.ONE):
+		if dspr == null or not dspr.scale.is_equal_approx(Vector2(0.5, 0.5)):
 			prop_ok = false
 		else:
 			var th: int = dspr.texture.get_height()
-			if th != 20 and th != 36:
+			if th != 40 and th != 72:
 				prop_ok = false
-	_check(prop_ok, "陶罐 20px / 木栅 36px 全部 1:1 显示")
-	# 探索道具场景 pro_03 裂墙 scale 1 + 高 68
+	_check(prop_ok, "陶罐 40px / 木栅 72px 全部 2× 贴图 scale=0.5 → 逻辑 20/36px")
+	# 探索道具场景 pro_03 裂墙 2× 136px × scale 0.5 → 逻辑 68
 	await _close_scene(pro1)
 	gs.call("start_new_journey")
 	var pro3: Node = await _open_scene("pro_03")
@@ -491,8 +491,8 @@ func _test_pixel_standard() -> void:
 	if wall_ok:
 		var wvis: Node = (walls[0] as Node).get("_wall_visual") as Node
 		var cut: Sprite2D = wvis.get_node_or_null("CrackedWallCutout") as Sprite2D if wvis != null else null
-		wall_ok = cut != null and cut.scale.is_equal_approx(Vector2.ONE) and cut.texture.get_height() == 68
-	_check(wall_ok, "裂纹砖墙运行期 1:1 显示 68px（仍可劈碎）")
+		wall_ok = cut != null and cut.scale.is_equal_approx(Vector2(0.5, 0.5)) and cut.texture.get_height() == 136
+	_check(wall_ok, "裂纹砖墙运行期 2× 136px × scale=0.5 → 逻辑 68px（仍可劈碎）")
 	await _close_scene(pro3)
 
 

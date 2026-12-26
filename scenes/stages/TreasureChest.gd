@@ -6,6 +6,8 @@ class_name TreasureChest
 
 const INTERACT_RADIUS: float = 34.0
 const TARGET_WIDTH: float = 38.0
+## T-043：世界宝箱 2× 贴图统一 scale=0.5，逻辑占位与撞击/交互半径不变
+const ART_2X_SCALE: float = 0.5
 
 var chest_id: String = ""
 var item_id: String = "chest_wood"
@@ -106,19 +108,26 @@ func _refresh_hint_text() -> void:
 
 
 func _sync_opened_visual() -> void:
-	var tex: Texture2D = IconLibrary.get_chest_icon(item_id)
+	# 开箱态切换对应等级专属开态贴图（木/青/金玉/朱砂），不再只有通用 chest_open + 压暗
+	var tex: Texture2D = null
+	if is_opened:
+		tex = IconLibrary.get_chest_open_icon(item_id)
+	if tex == null:
+		tex = IconLibrary.get_chest_icon(item_id)
 	if tex == null and ResourceLoader.exists("res://assets/sprites/tiles/chest_closed.png"):
 		tex = load("res://assets/sprites/tiles/chest_closed.png") as Texture2D
 	if _sprite != null and tex != null:
 		_sprite.texture = tex
-		_sprite.scale = Vector2.ONE
-		_sprite.position = Vector2(-float(tex.get_width()) * 0.5, -float(tex.get_height()))
+		_sprite.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
+		var logical_w: float = float(tex.get_width()) * ART_2X_SCALE
+		var logical_h: float = float(tex.get_height()) * ART_2X_SCALE
+		_sprite.position = Vector2(-logical_w * 0.5, -logical_h)
 	var unlocked_now: bool = is_unlocked()
 	visible = unlocked_now
 	if _glow != null:
 		_glow.visible = unlocked_now and not is_opened
 	if _sprite != null:
-		_sprite.modulate = Color(0.52, 0.55, 0.58, 0.86) if is_opened else Color(1.0, 1.0, 1.0, 1.0)
+		_sprite.modulate = Color(1.0, 0.97, 0.92, 1.0) if is_opened else Color(1.0, 1.0, 1.0, 1.0)
 	_refresh_hint_text()
 	if is_opened and _hint != null:
 		_hint.visible = false

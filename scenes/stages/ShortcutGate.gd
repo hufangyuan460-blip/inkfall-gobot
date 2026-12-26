@@ -9,6 +9,7 @@ signal gate_unlocked(gate_id: String)
 signal gate_used(gate_id: String, target_room: String)
 
 const INTERACT_RADIUS: float = 38.0
+const ART_2X_SCALE: float = 0.5
 
 var gate_id: String = "shortcut_gate"
 var target_room: String = "camp_temple"
@@ -58,8 +59,10 @@ func _ready() -> void:
 	var tex: Texture2D = IconLibrary.get_prop_texture("shortcut_gate")
 	if tex != null:
 		_sprite.texture = tex
-		_sprite.scale = Vector2.ONE
-		_sprite.position = Vector2(-float(tex.get_width()) * 0.5, -float(tex.get_height()))
+		_sprite.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
+		var logical_w: float = float(tex.get_width()) * ART_2X_SCALE
+		var logical_h: float = float(tex.get_height()) * ART_2X_SCALE
+		_sprite.position = Vector2(-logical_w * 0.5, -logical_h)
 	add_child(_sprite)
 
 	# V8.2 铁门实体阻挡（未解锁时阻断通行；解锁后彻底禁用碰撞层与形状）

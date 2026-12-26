@@ -8,7 +8,8 @@ class_name SluiceWinchMechanic
 signal sluice_drained(mechanic_id: String)
 
 const TEX_WINCH: String = "res://assets/sprites/props/mechanics/prop_sluice_winch.png"
-const PIXEL_SCALE: float = 1.0
+## T-043：2× 机关贴图统一 scale=0.5 → 逻辑屏幕占位/碰撞范围与 1× 完全一致
+const PIXEL_SCALE: float = 0.5
 
 var drained: bool = false
 var flood_world_x: float = 360.0

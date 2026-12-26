@@ -256,7 +256,7 @@ func _test_1_static_and_visual() -> void:
 	var out_norm: Array = []
 	var rc_norm: int = OS.execute("python", [ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py"), "--check"], out_norm, true)
 	var nt: String = str(out_norm[0]) if not out_norm.is_empty() else ""
-	_check(rc_norm == 0 and nt.contains("SUMMARY: 109 items, ALL PASS"),
+	_check(rc_norm == 0 and nt.contains("SUMMARY: 151 items, ALL PASS"),
 		"normalize_pixel_art.py --check 57 项 ALL PASS（未新增未规范化图片）")
 
 
@@ -690,13 +690,13 @@ func _test_6_redlines_and_deliverables() -> void:
 				vcount += 1
 			fn = da.get_next()
 		da.list_dir_end()
-	_check(vcount == 33, "全套回归测试 33 套（旧 29 套 + 新增 3 套第一章扩展验收 + T-043 Batch1 2× 验收，实测 %d）" % vcount)
+	_check(vcount == 34, "全套回归测试 34 套（旧 29 套 + 新增 3 套第一章扩展验收 + T-043 Batch1 2× 验收 + Batch2 场景/机关/掉落 2× 验收，实测 %d）" % vcount)
 	# status ≤20 行：含 V9.8 根因/前后实测/加载页路径/截图/测试数，并保留 V9.7 关键契约串
 	var status_txt: String = FileAccess.get_file_as_string("res://docs/inkfall_status.md")
 	var lines: PackedStringArray = status_txt.strip_edges().split("\n", false)
 	var status_ok: bool = lines.size() <= 20 and status_txt.contains("V9.8") and status_txt.contains("LoadingTransition") \
 		and status_txt.contains("v9_8-loading.png") and status_txt.contains("v9_8-newgame-ready.png") \
-		and (status_txt.contains("33 套") or status_txt.contains("36 套") or status_txt.contains("32 套") or status_txt.contains("29 套")) and status_txt.contains("V9.7") and status_txt.contains("PaperDoll") \
+		and (status_txt.contains("37 套") or status_txt.contains("33 套") or status_txt.contains("36 套") or status_txt.contains("32 套") or status_txt.contains("29 套")) and status_txt.contains("V9.7") and status_txt.contains("PaperDoll") \
 		and status_txt.contains("palette_swap") and status_txt.contains("hammer-whoosh") \
 		and status_txt.contains("execute-ink-whoosh") and status_txt.contains("weapons_pixel")
 	for sf in ["v9_7-zoom-idle-back.png", "v9_7-zoom-paperdoll-gear.png", "v9_7-zoom-iron-spear.png", "v9_7-zoom-hammer-bag.png"]:

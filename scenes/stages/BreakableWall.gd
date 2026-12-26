@@ -8,6 +8,7 @@ signal wall_broken(wall_id: String)
 
 const HINT_RADIUS: float = 72.0
 const TEX_BRICK: String = "res://assets/sprites/tiles/stone_brick.png"
+const ART_2X_SCALE: float = 0.5
 
 var wall_id: String = "pro_act3_cracked_wall"
 var trigger_key: String = "prologue_secret_room"
@@ -47,7 +48,7 @@ func _ready() -> void:
 	var wall_h: float = 68.0
 	var cut0: Texture2D = IconLibrary.get_prop_texture("cracked_wall")
 	if cut0 != null:
-		wall_h = float(cut0.get_height())
+		wall_h = float(cut0.get_height()) * ART_2X_SCALE
 	rect.size = Vector2(24.0, wall_h)
 	_col.shape = rect
 	_col.position = Vector2(0.0, -wall_h * 0.5)
@@ -70,9 +71,10 @@ func _build_wall_visual() -> void:
 		sp_wall.name = "CrackedWallCutout"
 		sp_wall.texture = cut_tex
 		sp_wall.centered = false
-		var wall_h: float = float(cut_tex.get_height())
-		sp_wall.scale = Vector2.ONE
-		sp_wall.position = Vector2(-float(cut_tex.get_width()) * 0.5, -wall_h)
+		var wall_h: float = float(cut_tex.get_height()) * ART_2X_SCALE
+		var wall_w: float = float(cut_tex.get_width()) * ART_2X_SCALE
+		sp_wall.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
+		sp_wall.position = Vector2(-wall_w * 0.5, -wall_h)
 		sp_wall.modulate = Color(0.88, 0.92, 0.92, 1.0)
 		_wall_visual.add_child(sp_wall)
 		return
@@ -164,7 +166,7 @@ func _clamp_hint() -> void:
 	var wall_h: float = 68.0
 	var cut_tex: Texture2D = IconLibrary.get_prop_texture("cracked_wall")
 	if cut_tex != null:
-		wall_h = float(cut_tex.get_height())
+		wall_h = float(cut_tex.get_height()) * ART_2X_SCALE
 	WorldHintClamp.apply(_hint, self, Vector2(-sz.x * 0.5, -wall_h - 18.0 + sin(_time * 3.6) * 1.5))
 
 
@@ -252,7 +254,7 @@ func _build_debris(hit_dir: int) -> void:
 		sp.texture = brick
 		sp.centered = false
 		sp.position = spc[0]
-		sp.scale = Vector2(float((spc[1] as Vector2).x) * float(hit_dir), float((spc[1] as Vector2).y))
+		sp.scale = Vector2(float((spc[1] as Vector2).x) * ART_2X_SCALE * float(hit_dir), float((spc[1] as Vector2).y) * ART_2X_SCALE)
 		sp.rotation = float(spc[2]) * float(hit_dir)
 		sp.modulate = Color(0.42, 0.47, 0.50, 0.96)
 		_debris.add_child(sp)

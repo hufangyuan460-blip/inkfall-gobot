@@ -64,10 +64,13 @@ func _refresh_hint_text() -> void:
 		_hint_label.text = "%s 拔剑" % InputConfigSystem.get_action_glyph("interact")
 
 
+const ART_2X_SCALE: float = 0.5
+
+
 func _build_visuals() -> void:
 	var tex: Texture2D = IconLibrary.get_prop_texture("stone_sword")
 	if tex != null:
-		_visual_height = float(tex.get_height())
+		_visual_height = float(tex.get_height()) * ART_2X_SCALE
 	_glow = SoftGlowFlicker.new()
 	_glow.position = Vector2(0.0, -_visual_height * 0.62)
 	_glow.configure_glow(0.30, VfxTextures.get_radial_glow(), Vector2(0.72, 0.82), Color(1.0, 0.80, 0.46, 1.0), 3.4, 0.20)
@@ -78,8 +81,8 @@ func _build_visuals() -> void:
 	_sprite.texture = tex
 	_sprite.centered = false
 	if tex != null and tex.get_height() > 0:
-		_sprite.scale = Vector2.ONE
-		_sprite.position = Vector2(-float(tex.get_width()) * 0.5, -_visual_height)
+		_sprite.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
+		_sprite.position = Vector2(-float(tex.get_width()) * ART_2X_SCALE * 0.5, -_visual_height)
 	_sprite.modulate = Color(0.90, 0.94, 0.94, 1.0)
 	add_child(_sprite)
 

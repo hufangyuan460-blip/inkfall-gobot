@@ -15,7 +15,8 @@ const TEX_BELLS: Array[String] = [
 	"res://assets/sprites/props/mechanics/prop_bell_mid.png",
 	"res://assets/sprites/props/mechanics/prop_bell_large.png",
 ]
-const PIXEL_SCALE: float = 1.0
+## T-043：2× 机关贴图统一 scale=0.5 → 逻辑屏幕占位/碰撞范围与 1× 完全一致
+const PIXEL_SCALE: float = 0.5
 const BELL_OFFSETS: Array[Vector2] = [
 	Vector2(-32.0, 5.0),
 	Vector2(-4.0, 5.0),

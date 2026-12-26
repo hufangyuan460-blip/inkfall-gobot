@@ -25,12 +25,18 @@ const CHEST_ICON_FILES: Dictionary = {
 	"chest_amber": "chest_amber.png",
 	"chest_vermilion": "chest_vermilion.png",
 }
+const CHEST_OPEN_ICON_FILES: Dictionary = {
+	"chest_wood": "chest_wood_open.png",
+	"chest_cyan": "chest_cyan_open.png",
+	"chest_amber": "chest_amber_open.png",
+	"chest_vermilion": "chest_vermilion_open.png",
+}
 const KEY_ICON_FILES: Dictionary = {
 	"key_iron": "key_iron.png",
 	"key_bronze": "key_bronze.png",
 	"key_gold": "key_gold.png",
 	"key_seal": "key_cinnabar_seal_pixel.png",
-	"key_seal_shard": "key_cinnabar_seal_pixel.png",
+	"key_seal_shard": "key_seal_shard.png",
 }
 const BRANCH_FALLBACK_SKILL: Dictionary = {
 	"xuanmo": "skill_zhenyue_seal",
@@ -51,6 +57,10 @@ const EXPLORATION_FILES: Dictionary = {
 	"old_stele": "old_stele.png",
 	"broken_notice": "broken_notice.png",
 	"tattered_banner": "tattered_banner.png",
+	"ruined_grand_gate": "ruined_grand_gate.png",
+	"broken_bridge_void": "broken_bridge_void.png",
+	"stop_sign": "stop_sign.png",
+	"abandoned_sword": "abandoned_sword.png",
 }
 
 static var _cache: Dictionary = {}
@@ -94,6 +104,16 @@ static func get_chest_icon(chest_id: String) -> Texture2D:
 		if ResourceLoader.exists(p_pix):
 			return _load_tex(p_pix)
 		return _load_tex(ICON_DIR + str(CHEST_ICON_FILES[chest_id]))
+	return null
+
+
+static func get_chest_open_icon(chest_id: String) -> Texture2D:
+	if CHEST_OPEN_ICON_FILES.has(chest_id):
+		var p_open: String = CHEST_PIXEL_DIR + str(CHEST_OPEN_ICON_FILES[chest_id])
+		if ResourceLoader.exists(p_open):
+			return _load_tex(p_open)
+	if ResourceLoader.exists("res://assets/sprites/tiles/chest_open.png"):
+		return _load_tex("res://assets/sprites/tiles/chest_open.png")
 	return null
 
 

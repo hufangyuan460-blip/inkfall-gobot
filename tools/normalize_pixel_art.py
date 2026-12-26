@@ -45,82 +45,8 @@ SINGLE_TARGETS = {
         "target": 112, "tol": 1, "player_sheet": True, "cell": 256, "frames": 4,
         "quantize": False, "luma_cap": 255, "desat": 0.0, "shadow": 0.0,
     },
-    # 坐姿 NPC（明显矮于 56px 站立主角）；V8 对比度强化：1px 深墨外描边 + 边缘高光 + 局部明暗反差
-    # 普通小怪 52~58
-    # 持碑盾卫 / 重甲墨卫 64~72
-    # Boss / 大精英 92~104（硬标尺 86~110）
-    # 序章 / 探索道具比例
-    "props/prologue/celadon_jar.png": {
-        "target": 20, "tol": 2, "luma_cap": 188, "desat": 0.32, "shadow": 0.38,
-    },
-    "props/prologue/broken_fence.png": {
-        "target": 36, "tol": 2, "luma_cap": 184, "desat": 0.32, "shadow": 0.38,
-    },
-    "props/prologue/stone_sword.png": {
-        "target": 44, "tol": 2, "luma_cap": 196, "desat": 0.30, "shadow": 0.36,
-    },
-    "props/prologue/charcoal_brazier.png": {
-        "target": 24, "tol": 2, "luma_cap": 190, "desat": 0.32, "shadow": 0.38,
-    },
-    "props/exploration/old_stele.png": {
-        "target": 58, "tol": 2, "luma_cap": 182, "desat": 0.34, "shadow": 0.38,
-    },
-    # V9.2 双态传送石碑（由 old_stele.png 经 tools/gen_warp_stele_assets.py 离散色板派生，硬边 alpha ≤28 色）
-    "props/exploration/warp_stele_locked.png": {
-        "target": 58, "tol": 2, "quantize": False,
-    },
-    "props/exploration/warp_stele_lit.png": {
-        "target": 58, "tol": 2, "quantize": False,
-    },
-    "props/exploration/broken_notice.png": {
-        "target": 44, "tol": 2, "luma_cap": 184, "desat": 0.34, "shadow": 0.38,
-    },
-    "props/exploration/cracked_wall.png": {
-        "target": 68, "tol": 2, "luma_cap": 186, "desat": 0.30, "shadow": 0.38,
-    },
-    "props/exploration/shortcut_gate.png": {
-        "target": 60, "tol": 2, "luma_cap": 184, "desat": 0.34, "shadow": 0.38,
-    },
-    "props/exploration/tattered_banner.png": {
-        "target": 52, "tol": 2, "luma_cap": 184, "desat": 0.34, "shadow": 0.38,
-    },
-    # V8.1 引魂灯：像素化到 56px 主角同款 texel 密度（52~58），暖琥珀高对比
-    # 兜底：由现有 shrine-lamp-prop.png 亮灯半幅派生（不冒充 v2）；v2 到图后热替换覆写
-    "props/shrine-lamp-fallback-lit.png": {
-        "target": 56, "tol": 2, "luma_cap": 250, "desat": 0.04, "shadow": 0.10, "warm": True,
-    },
-    "props/shrine-lamp-v2.png": {
-        "target": 56, "tol": 3, "luma_cap": 250, "desat": 0.05, "shadow": 0.10, "warm": True,
-        "optional": True,
-    },
-    # ---- T-041 方案 A：第一章 5 类新机关道具（1:1 480×270 逻辑像素硬标尺） ----
-    "props/mechanics/prop_bell_beam.png": {
-        "target": 16, "tol": 2, "luma_cap": 182, "desat": 0.34, "shadow": 0.40,
-    },
-    "props/mechanics/prop_bell_small.png": {
-        "target": 24, "tol": 2, "luma_cap": 188, "desat": 0.30, "shadow": 0.38,
-    },
-    "props/mechanics/prop_bell_mid.png": {
-        "target": 29, "tol": 2, "luma_cap": 188, "desat": 0.30, "shadow": 0.38,
-    },
-    "props/mechanics/prop_bell_large.png": {
-        "target": 34, "tol": 2, "luma_cap": 188, "desat": 0.30, "shadow": 0.38,
-    },
-    "props/mechanics/prop_hanging_lantern.png": {
-        "target": 24, "tol": 2, "luma_cap": 220, "desat": 0.14, "shadow": 0.22, "warm": True,
-    },
-    "props/mechanics/prop_cracked_wall.png": {
-        "target": 64, "tol": 2, "luma_cap": 186, "desat": 0.32, "shadow": 0.40,
-    },
-    "props/mechanics/prop_sluice_winch.png": {
-        "target": 34, "tol": 2, "luma_cap": 184, "desat": 0.34, "shadow": 0.40,
-    },
-    "props/mechanics/prop_bridge_pillar.png": {
-        "target": 64, "tol": 2, "luma_cap": 186, "desat": 0.32, "shadow": 0.40,
-    },
-    # ---- T-041 方案 A：10 种机制新怪（52~56px，对齐 main 普通小怪 55px 标尺） ----
-    # ---- T-041 方案 A：4 名隐藏精英（68~74px，对齐 main 重甲精英 68px 标尺） ----
-    # ---- T-041 方案 A：5 件新绝世朱砂防具/饰品图标（32px 硬边像素） ----
+    # ---- T-043 Batch2：原探索/机关/引魂灯/宝箱/图标已升级 2×，由 tools/build_world_2x.py 重建 ----
+    # 以下仅保留 T-041 绝世朱砂 5 件 1× 图标（Batch3 统一升级装备图标时再处理）
     "ui/icons/gear/icon_cinnabar_cloud_cloak.png": {
         "target": 32, "tol": 2, "luma_cap": 208, "desat": 0.18, "shadow": 0.28,
     },
@@ -135,22 +61,6 @@ SINGLE_TARGETS = {
     },
     "ui/icons/gear/icon_cinnabar_wraps.png": {
         "target": 32, "tol": 2, "luma_cap": 212, "desat": 0.16, "shadow": 0.26,
-    },
-    # ---- T-041 方案 A：四级宝箱（24~28px 世界与图标同源）+ 赤印钥 ----
-    "props/chests/chest_wood.png": {
-        "target": 24, "tol": 2, "luma_cap": 192, "desat": 0.26, "shadow": 0.34,
-    },
-    "props/chests/chest_cyan.png": {
-        "target": 24, "tol": 2, "luma_cap": 198, "desat": 0.22, "shadow": 0.32,
-    },
-    "props/chests/chest_amber.png": {
-        "target": 25, "tol": 2, "luma_cap": 210, "desat": 0.16, "shadow": 0.26,
-    },
-    "props/chests/chest_vermilion.png": {
-        "target": 28, "tol": 2, "luma_cap": 216, "desat": 0.12, "shadow": 0.22,
-    },
-    "ui/icons/key_cinnabar_seal_pixel.png": {
-        "target": 24, "tol": 2, "luma_cap": 216, "desat": 0.12, "shadow": 0.22,
     },
 }
 
@@ -938,6 +848,63 @@ def process_t043_actor_2x(rel: str, target_h: int, write: bool) -> dict:
             "ok": len(reasons) == 0, "colors": color_count, "reason": ",".join(reasons)}
 
 
+def process_t043_world_asset(rel: str, target: tuple[int, int], kind: str, write: bool) -> dict:
+    """T-043 Batch 2 世界物件/机关/宝箱/tiles/图标 2× 资产只读校验（重建由 tools/build_world_2x.py 负责）。"""
+    runtime = SPRITES / rel
+    tw, th = target
+    if not runtime.exists():
+        return {"path": rel, "size": "-", "actual": "missing", "target": f"{tw}x{th}", "tol": 0,
+                "ok": False, "colors": 0, "reason": "missing_runtime"}
+    im = Image.open(runtime).convert("RGBA")
+    reasons: list[str] = []
+    if im.size != (tw, th):
+        reasons.append(f"size:{im.size}!={tw}x{th}")
+    px_ok, color_count, px_reasons = _t043_check_pixels(im)
+    if not px_ok:
+        reasons.extend(px_reasons)
+    return {"path": rel, "size": im.size, "actual": f"{im.width}x{im.height}", "target": f"{tw}x{th}", "tol": 0,
+            "ok": len(reasons) == 0, "colors": color_count, "reason": ",".join(reasons)}
+
+
+def process_t043_world_bg(filename: str) -> dict:
+    rel = f"bg/{filename}"
+    runtime = BG_DIR / filename
+    if not runtime.exists():
+        return {"path": rel, "size": "-", "actual": "missing", "target": "960x540", "tol": 0,
+                "ok": False, "colors": 0, "reason": "missing_runtime"}
+    im = Image.open(runtime).convert("RGB")
+    cols = len(im.getcolors(maxcolors=65536) or [])
+    reasons: list[str] = []
+    if im.size != (960, 540):
+        reasons.append(f"size:{im.size}")
+    if cols > PALETTE_COLORS:
+        reasons.append(f"colors>{PALETTE_COLORS}:{cols}")
+    return {"path": rel, "size": im.size, "actual": f"{im.width}x{im.height}", "target": "960x540", "tol": 0,
+            "ok": len(reasons) == 0, "colors": cols, "reason": ",".join(reasons)}
+
+
+def process_t043_world_fg() -> dict:
+    """2× 竹前景剪影 960×540（硬边 alpha、≤28 色、稀疏框景）。"""
+    rel = "props/bamboo-fg-silhouette.png"
+    runtime = SPRITES / rel
+    if not runtime.exists():
+        return {"path": rel, "size": "-", "actual": "missing", "target": "960x540", "tol": 0,
+                "ok": False, "colors": 0, "reason": "missing_runtime"}
+    im = Image.open(runtime).convert("RGBA")
+    reasons: list[str] = []
+    if im.size != (960, 540):
+        reasons.append(f"size:{im.size}")
+    a_cols = {a for _n, a in (im.getchannel("A").getcolors(maxcolors=256) or [])}
+    if not a_cols.issubset({0, 255}):
+        reasons.append("non_hard_alpha")
+    all_cols = im.getcolors(maxcolors=65536) or []
+    colors = {c[:3] for _n, c in all_cols if c[3] == 255}
+    if len(colors) > PALETTE_COLORS:
+        reasons.append(f"colors>{PALETTE_COLORS}:{len(colors)}")
+    return {"path": rel, "size": im.size, "actual": f"{im.width}x{im.height}", "target": "960x540", "tol": 0,
+            "ok": len(reasons) == 0, "colors": len(colors), "reason": ",".join(reasons)}
+
+
 def process_mojia(write: bool) -> dict:
     """T-043 Batch 1 墨蛟 2× 4 帧 sheet 只读校验（重建由 tools/build_actors_2x.py 负责）。"""
     rel = "boss/boss-mojia-pixel.png"
@@ -1070,8 +1037,21 @@ def main() -> int:
     for rel, target_h in T043_ACTORS_2X.items():
         results.append(process_t043_actor_2x(rel, target_h, write))
     results.append(process_mojia(write))
-    for bg_name, bg_cfg in BG_PIXEL_TARGETS:
-        results.append(process_bg_pixel(bg_name, bg_cfg, write))
+    # ---- T-043 Batch2：世界物件/机关/引魂灯/宝箱/tiles/图标/背景/竹前景 2× 只读校验 ----
+    import build_world_2x as bw  # type: ignore
+    for rel, ent in bw.WORLD_PROPS.items():
+        results.append(process_t043_world_asset(rel, (int(ent[0]), int(ent[1])), "sprite", write))
+    for rel, ent in bw.TILES.items():
+        results.append(process_t043_world_asset(rel, (int(ent[0]), int(ent[1])), "tile", write))
+    for rel, ent in bw.ITEM_ICONS.items():
+        results.append(process_t043_world_asset(rel, (bw.ICON_SIZE, bw.ICON_SIZE), "icon", write))
+    for bg_name in bw.BG_2X:
+        results.append(process_t043_world_bg(bg_name))
+    results.append(process_t043_world_fg())
+    # 旧 1× 背景配置不再参与（3 张第一章子区背景已升级 960×540 2× 像素）
+    if False:
+        for bg_name, bg_cfg in BG_PIXEL_TARGETS:
+            results.append(process_bg_pixel(bg_name, bg_cfg, write))
     from build_equipment import generate
     generate(write)
     for item in _weapon_items_by_id().values():

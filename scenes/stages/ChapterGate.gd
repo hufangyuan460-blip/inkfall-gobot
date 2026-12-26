@@ -7,6 +7,7 @@ class_name ChapterGate
 signal seal_gate_interacted(opened: bool)
 
 const INTERACT_RADIUS: float = 42.0
+const ART_2X_SCALE: float = 0.5
 
 var gate_id: String = "ch2_seal_gate"
 var label: String = "第二章 · 内观·藏讳（封印门）"
@@ -38,8 +39,10 @@ func _ready() -> void:
 	var tex: Texture2D = IconLibrary.get_prop_texture("old_stele")
 	if tex != null:
 		_sprite.texture = tex
-		_sprite.scale = Vector2.ONE
-		_sprite.position = Vector2(-float(tex.get_width()) * 0.5, -float(tex.get_height()))
+		_sprite.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
+		var logical_w: float = float(tex.get_width()) * ART_2X_SCALE
+		var logical_h: float = float(tex.get_height()) * ART_2X_SCALE
+		_sprite.position = Vector2(-logical_w * 0.5, -logical_h)
 	add_child(_sprite)
 
 	_hint = PanelContainer.new()

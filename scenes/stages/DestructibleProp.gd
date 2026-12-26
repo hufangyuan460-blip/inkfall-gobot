@@ -6,6 +6,8 @@ class_name DestructibleProp
 
 signal shattered(kind: String, pos: Vector2)
 
+const ART_2X_SCALE: float = 0.5
+
 var kind: String = "clay_jar"
 var is_broken: bool = false
 var world_id: String = ""
@@ -31,10 +33,10 @@ func _ready() -> void:
 	var rect: RectangleShape2D = RectangleShape2D.new()
 	var tex_h: float = 36.0 if kind == "wood_fence" else 20.0
 	if _sprite != null and _sprite.texture != null:
-		tex_h = float(_sprite.texture.get_height())
+		tex_h = float(_sprite.texture.get_height()) * ART_2X_SCALE
 	var tex_w: float = 30.0 if kind == "wood_fence" else 16.0
 	if _sprite != null and _sprite.texture != null:
-		tex_w = float(_sprite.texture.get_width())
+		tex_w = float(_sprite.texture.get_width()) * ART_2X_SCALE
 	if kind == "wood_fence":
 		rect.size = Vector2(maxf(18.0, tex_w * 0.86), tex_h)
 	else:
@@ -54,8 +56,10 @@ func _build_sprite() -> void:
 	_sprite.name = "PropSprite"
 	_sprite.texture = tex
 	_sprite.centered = false
-	_sprite.scale = Vector2.ONE
-	_sprite.position = Vector2(-float(tex.get_width()) * 0.5, -float(tex.get_height()))
+	_sprite.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
+	var logical_w: float = float(tex.get_width()) * ART_2X_SCALE
+	var logical_h: float = float(tex.get_height()) * ART_2X_SCALE
+	_sprite.position = Vector2(-logical_w * 0.5, -logical_h)
 	_sprite.modulate = Color(0.88, 0.92, 0.91, 1.0)
 	add_child(_sprite)
 

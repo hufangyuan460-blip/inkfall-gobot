@@ -19,6 +19,8 @@ const TEX_STONE_STELE: String = "res://assets/sprites/tiles/stone_stele.png"
 const TEX_HANGING_VINE: String = "res://assets/sprites/tiles/hanging_vine.png"
 const TEX_BAMBOO_CLUMP: String = "res://assets/sprites/tiles/bamboo_clump.png"
 const TEX_BAMBOO_FG: String = "res://assets/sprites/props/bamboo-fg-silhouette.png"
+## T-043 Batch2：全部 2× 地形/竹前景/道具统一 scale=0.5；碰撞体/平台位置/高度保持 1× 逻辑数值
+const ART_2X_SCALE: float = 0.5
 
 
 static func build_room_environment(host: Node2D, room_data: Dictionary) -> void:
@@ -95,6 +97,8 @@ static func _build_single_screen_backdrop(host: Node2D, bg_path: String, has_bam
 		fg.centered = false
 		fg.z_index = 25
 		fg.texture = load(TEX_BAMBOO_FG)
+		# 2× 竹前景 960×540 画布按 scale=0.5 映射回原 480×270 视差占位
+		fg.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
 		fg.modulate = Color(1.0, 1.0, 1.0, 0.84)
 		host.add_child(fg)
 
@@ -179,6 +183,7 @@ static func _build_four_layer_parallax(
 		fg_sp.texture = load(TEX_BAMBOO_FG)
 		fg_sp.centered = false
 		fg_sp.position = Vector2(0.0, 0.0)
+		fg_sp.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
 		fg_sp.modulate = Color(0.85, 0.90, 0.92, 0.46)
 		fg_layer.add_child(fg_sp)
 
@@ -205,7 +210,7 @@ static func _create_midground_silhouette_strip(span_w: float, ground_y: float) -
 			sp.texture = clump_tex
 			sp.centered = true
 			sp.position = Vector2(float(item[0]), ground_y - 26.0 * float(item[1]))
-			sp.scale = Vector2(float(item[1]), float(item[1]))
+			sp.scale = Vector2(float(item[1]) * ART_2X_SCALE, float(item[1]) * ART_2X_SCALE)
 			sp.modulate = Color(0.16, 0.23, 0.26, float(item[2]))
 			holder.add_child(sp)
 
@@ -268,7 +273,7 @@ static func _build_main_ground_tiles(host: Node2D, room_width: float, ground_y: 
 			sp.texture = top1 if (i % 2 == 0 or top2 == null) else top2
 			sp.centered = false
 			sp.position = Vector2(tx, ground_y - 4.0)
-			sp.scale = Vector2(1.0, 0.8)
+			sp.scale = Vector2(ART_2X_SCALE, 0.8 * ART_2X_SCALE)
 			sp.modulate = Color(0.82, 0.88, 0.90, 1.0)
 			ground_node.add_child(sp)
 		if brick != null:
@@ -276,6 +281,7 @@ static func _build_main_ground_tiles(host: Node2D, room_width: float, ground_y: 
 			br.texture = brick
 			br.centered = false
 			br.position = Vector2(tx, ground_y + 26.0)
+			br.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
 			br.modulate = Color(0.68, 0.75, 0.78, 1.0)
 			ground_node.add_child(br)
 
@@ -325,7 +331,7 @@ static func _build_platform(parent: Node2D, cfg: Dictionary, ground_y: float) ->
 				sp.texture = top1 if (c % 2 == 0 or top2 == null) else top2
 				sp.centered = false
 				sp.position = Vector2(lx, -7.0)
-				sp.scale = Vector2(1.0, 0.82)
+				sp.scale = Vector2(ART_2X_SCALE, 0.82 * ART_2X_SCALE)
 				sp.modulate = Color(0.84, 0.89, 0.90, 1.0)
 				body.add_child(sp)
 
@@ -343,7 +349,7 @@ static func _build_platform(parent: Node2D, cfg: Dictionary, ground_y: float) ->
 					br.texture = brick
 					br.centered = false
 					br.position = Vector2(pier_x, fill_y)
-					br.scale = Vector2(0.62, 0.94)
+					br.scale = Vector2(0.62 * ART_2X_SCALE, 0.94 * ART_2X_SCALE)
 					br.modulate = Color(0.58, 0.65, 0.68, 1.0) if idx % 2 == 0 else Color(0.52, 0.59, 0.62, 1.0)
 					body.add_child(br)
 					fill_y += 29.0
@@ -353,7 +359,7 @@ static func _build_platform(parent: Node2D, cfg: Dictionary, ground_y: float) ->
 			beam.texture = brick
 			beam.centered = false
 			beam.position = Vector2(4.0, 10.0)
-			beam.scale = Vector2(maxf(1.0, (pw - 8.0) / 32.0), 0.32)
+			beam.scale = Vector2(maxf(1.0, (pw - 8.0) / 32.0) * ART_2X_SCALE, 0.32 * ART_2X_SCALE)
 			beam.modulate = Color(0.44, 0.50, 0.53, 0.95)
 			body.add_child(beam)
 	else:
@@ -383,9 +389,11 @@ static func _build_platform(parent: Node2D, cfg: Dictionary, ground_y: float) ->
 			sp2.centered = false
 			var lx2: float = float(s) * seg_w
 			var remain: float = pw - lx2
-			var scale_x: float = clampf(remain / float(plank.get_width()), 0.35, 1.0) if s == segs - 1 else (seg_w / float(plank.get_width()))
+			var plank_logical_w: float = float(plank.get_width()) * ART_2X_SCALE
+			var scale_x: float = clampf(remain / plank_logical_w, 0.35, 1.0) if s == segs - 1 else (seg_w / plank_logical_w)
 			sp2.position = Vector2(lx2, -3.0)
-			sp2.scale = Vector2(scale_x, 0.85)
+			# 2× 竹排贴图（144×36）按 scale=0.5 → 逻辑 72×18
+			sp2.scale = Vector2(scale_x * ART_2X_SCALE, 0.85 * ART_2X_SCALE)
 			sp2.modulate = Color(0.84, 0.89, 0.87, 1.0)
 			body.add_child(sp2)
 
@@ -397,7 +405,7 @@ static func _build_platform(parent: Node2D, cfg: Dictionary, ground_y: float) ->
 			vine.texture = vine_tex
 			vine.centered = false
 			vine.position = Vector2(vx, 7.0)
-			vine.scale = Vector2(0.85, 0.85)
+			vine.scale = Vector2(0.85 * ART_2X_SCALE, 0.85 * ART_2X_SCALE)
 			vine.modulate = Color(0.80, 0.88, 0.83, 0.90)
 			body.add_child(vine)
 
@@ -422,51 +430,76 @@ static func _build_prop(parent: Node2D, cfg: Dictionary, ground_y: float) -> voi
 			ex_sp.name = "ExplorationProp_%s_%d" % [kind, int(px)]
 			ex_sp.texture = ex_tex
 			ex_sp.centered = false
-			ex_sp.scale = Vector2.ONE
-			ex_sp.position = Vector2(px - float(ex_tex.get_width()) * 0.5, py - float(ex_tex.get_height()))
+			ex_sp.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
+			var ex_w: float = float(ex_tex.get_width()) * ART_2X_SCALE
+			var ex_h: float = float(ex_tex.get_height()) * ART_2X_SCALE
+			ex_sp.position = Vector2(px - ex_w * 0.5, py - ex_h)
 			ex_sp.modulate = Color(0.86, 0.90, 0.89, 0.95)
 			parent.add_child(ex_sp)
 		return
 
 	if kind == "broken_bridge_void":
-		# 断桥外浓雾留白（柔和径向雾团，彻底移除硬边几何多边形）
+		# T-043 断桥雾口：P0 补绘真实贴图（2× 按 scale=0.5）+ 柔和墨雾粒子
 		var void_root: Node2D = Node2D.new()
 		void_root.name = "BrokenBridgeVoid"
 		void_root.position = Vector2(px, py)
 		void_root.z_index = 4
 		var mist_tex: Texture2D = VfxTextures.get_radial_glow()
-		for i in range(3):
-			var sp: Sprite2D = Sprite2D.new()
-			sp.texture = mist_tex
-			sp.position = Vector2(86.0 + float(i) * 24.0, -72.0 + float(i) * 54.0)
-			sp.scale = Vector2(2.1, 2.4)
-			sp.modulate = Color(0.78, 0.84, 0.86, 0.46)
-			void_root.add_child(sp)
+		for i in range(2):
+			var mist_sp: Sprite2D = Sprite2D.new()
+			mist_sp.texture = mist_tex
+			mist_sp.position = Vector2(72.0 + float(i) * 22.0, -66.0 + float(i) * 48.0)
+			mist_sp.scale = Vector2(1.8, 2.0)
+			mist_sp.modulate = Color(0.78, 0.84, 0.86, 0.24)
+			void_root.add_child(mist_sp)
+		var void_tex: Texture2D = IconLibrary.get_prop_texture("broken_bridge_void")
+		if void_tex != null:
+			var vsp: Sprite2D = Sprite2D.new()
+			vsp.name = "BrokenBridgeVoidSprite"
+			vsp.texture = void_tex
+			vsp.centered = false
+			vsp.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
+			var vw: float = float(void_tex.get_width()) * ART_2X_SCALE
+			var vh: float = float(void_tex.get_height()) * ART_2X_SCALE
+			vsp.position = Vector2(-vw * 0.5, -vh)
+			vsp.modulate = Color(0.94, 0.98, 1.0, 0.98)
+			void_root.add_child(vsp)
 		parent.add_child(void_root)
 		return
 
 	if kind == "stop_sign":
-		var tex_stop: Texture2D = load(TEX_STONE_STELE) if ResourceLoader.exists(TEX_STONE_STELE) else null
+		# T-043 占位道具：P0 补绘路牌/告示牌（50×56 2× 画布 → scale=0.5 → 逻辑 25×28）
+		var tex_stop: Texture2D = IconLibrary.get_prop_texture("stop_sign")
+		if tex_stop == null and ResourceLoader.exists(TEX_STONE_STELE):
+			tex_stop = load(TEX_STONE_STELE) as Texture2D
 		if tex_stop != null:
 			var sp_stop: Sprite2D = Sprite2D.new()
+			sp_stop.name = "StopSignSprite"
 			sp_stop.texture = tex_stop
-			sp_stop.centered = true
-			sp_stop.position = Vector2(px, py)
-			sp_stop.offset = Vector2(0.0, -float(tex_stop.get_height()) * 0.5)
-			sp_stop.scale = Vector2(0.9, 0.82)
-			sp_stop.modulate = Color(0.72, 0.76, 0.76, 0.96)
+			sp_stop.centered = false
+			sp_stop.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
+			var sw: float = float(tex_stop.get_width()) * ART_2X_SCALE
+			var sh: float = float(tex_stop.get_height()) * ART_2X_SCALE
+			sp_stop.position = Vector2(px - sw * 0.5, py - sh)
+			sp_stop.modulate = Color(0.88, 0.92, 0.91, 0.98)
 			parent.add_child(sp_stop)
 		return
 
 	if kind == "abandoned_sword":
-		var sword_tex: Texture2D = IconLibrary.get_prop_texture("stone_sword")
+		# T-043 占位道具：P0 补绘弃剑（58×88 2× 画布 → scale=0.5 → 逻辑 29×44，区别于石中剑）
+		var sword_tex: Texture2D = IconLibrary.get_prop_texture("abandoned_sword")
+		if sword_tex == null:
+			sword_tex = IconLibrary.get_prop_texture("stone_sword")
 		if sword_tex != null:
 			var sp_sw: Sprite2D = Sprite2D.new()
+			sp_sw.name = "AbandonedSwordSprite"
 			sp_sw.texture = sword_tex
 			sp_sw.centered = false
-			sp_sw.scale = Vector2.ONE
-			sp_sw.position = Vector2(px - float(sword_tex.get_width()) * 0.5, py - float(sword_tex.get_height()))
-			sp_sw.modulate = Color(0.56, 0.66, 0.72, 0.82)
+			sp_sw.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
+			var sw2: float = float(sword_tex.get_width()) * ART_2X_SCALE
+			var sh2: float = float(sword_tex.get_height()) * ART_2X_SCALE
+			sp_sw.position = Vector2(px - sw2 * 0.5, py - sh2)
+			sp_sw.modulate = Color(0.82, 0.89, 0.93, 0.94)
 			sp_sw.rotation = 0.18
 			parent.add_child(sp_sw)
 		return
@@ -483,6 +516,7 @@ static func _build_prop(parent: Node2D, cfg: Dictionary, ground_y: float) -> voi
 	sp.texture = tex
 	sp.centered = true
 	sp.position = Vector2(px, py)
+	sp.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
 	if tex != null:
 		sp.offset = Vector2(0.0, -float(tex.get_height()) * 0.5)
 	sp.modulate = Color(0.82, 0.88, 0.88, 0.90)
@@ -499,13 +533,15 @@ static func _build_brazier(parent: Node2D, px: float, py: float) -> void:
 
 	var target_h: float = 24.0
 	if tex != null:
-		target_h = float(tex.get_height())
+		# 2× 火盆（76×48）统一 scale=0.5 → 逻辑高 24px 与 1× 完全一致
+		target_h = float(tex.get_height()) * ART_2X_SCALE
+		var logical_w: float = float(tex.get_width()) * ART_2X_SCALE
 		var sp: Sprite2D = Sprite2D.new()
 		sp.name = "BrazierSprite"
 		sp.texture = tex
 		sp.centered = false
-		sp.scale = Vector2.ONE
-		sp.position = Vector2(-float(tex.get_width()) * 0.5, -target_h)
+		sp.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
+		sp.position = Vector2(-logical_w * 0.5, -target_h)
 		sp.modulate = Color(0.92, 0.92, 0.88, 1.0)
 		holder.add_child(sp)
 
@@ -548,14 +584,24 @@ static func _build_ruined_grand_gate(parent: Node2D, px: float, py: float) -> vo
 	gg.z_index = 0
 	parent.add_child(gg)
 
-	# 山门洞开遮罩：柔和墨色门帘（不再是硬边几何门板），Boss 消散后淡出露出背景正门
+	# T-043：山门残迹改真实贴图（P0 240×280 2× 画布 → scale=0.5 → 逻辑 120×140），Boss 消散后淡出
 	var door: Sprite2D = Sprite2D.new()
 	door.name = "GateDoorPanels"
-	door.texture = VfxTextures.get_soft_ink_veil(96, 96)
-	door.centered = false
-	door.position = Vector2(-72.0, -156.0)
-	door.scale = Vector2(1.5, 1.62)
-	door.modulate = Color(0.82, 0.88, 0.92, 0.96)
+	var gate_tex: Texture2D = IconLibrary.get_prop_texture("ruined_grand_gate")
+	if gate_tex != null:
+		door.texture = gate_tex
+		door.centered = false
+		door.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
+		var gw: float = float(gate_tex.get_width()) * ART_2X_SCALE
+		var gh: float = float(gate_tex.get_height()) * ART_2X_SCALE
+		door.position = Vector2(-gw * 0.5, -gh)
+		door.modulate = Color(0.94, 0.97, 0.98, 0.98)
+	else:
+		door.texture = VfxTextures.get_soft_ink_veil(96, 96)
+		door.centered = false
+		door.position = Vector2(-72.0, -156.0)
+		door.scale = Vector2(1.5, 1.62)
+		door.modulate = Color(0.82, 0.88, 0.92, 0.96)
 	gg.add_child(door)
 
 	# 门内残火微光
@@ -575,10 +621,13 @@ static func _build_point_light_lantern(parent: Node2D, cfg: Dictionary, ground_y
 	parent.add_child(holder)
 
 	if ResourceLoader.exists(TEX_STONE_LANTERN):
+		var stone_tex: Texture2D = load(TEX_STONE_LANTERN)
 		var sp: Sprite2D = Sprite2D.new()
-		sp.texture = load(TEX_STONE_LANTERN)
+		sp.texture = stone_tex
 		sp.centered = true
-		sp.offset = Vector2(0.0, -24.0)
+		sp.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
+		# 2× 石灯笼（56×96）scale=0.5 → 逻辑 28×48，底端落于地面
+		sp.offset = Vector2(0.0, -float(stone_tex.get_height()) * 0.5)
 		sp.modulate = Color(0.90, 0.92, 0.90, 1.0)
 		holder.add_child(sp)
 

@@ -31,8 +31,8 @@ func _build_visuals() -> void:
 	var lamp_tex: Texture2D = UiThemeFactory.get_lamp_texture()
 	if lamp_tex != null:
 		spr.texture = lamp_tex
-		spr.scale = Vector2.ONE
-		spr.position = Vector2(0.0, -float(lamp_tex.get_height()) * 0.5)
+		spr.scale = Vector2(0.5, 0.5)
+		spr.position = Vector2(0.0, -float(lamp_tex.get_height()) * 0.25)
 		spr.modulate = Color(1.0, 0.72, 0.46, 1.0)
 	add_child(spr)
 

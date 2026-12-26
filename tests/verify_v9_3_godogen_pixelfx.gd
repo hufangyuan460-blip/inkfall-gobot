@@ -695,7 +695,7 @@ func _test_6_isolation_and_redlines() -> void:
 		py_out = []
 		nrc = OS.execute("python3", [tool_abs, "--check"], py_out, true)
 	var ntxt: String = str(py_out[0]) if not py_out.is_empty() else ""
-	_check(nrc == 0 and ntxt.contains("SUMMARY: 109 items, ALL PASS"), "normalize_pixel_art.py --check 保持 109 项 ALL PASS（未被新帧表破坏，rc=%d）" % nrc)
+	_check(nrc == 0 and ntxt.contains("SUMMARY: 151 items, ALL PASS"), "normalize_pixel_art.py --check 保持 151 项 ALL PASS（未被新帧表破坏，rc=%d）" % nrc)
 	# 状态文档 ≤20 行并含关键交付
 	var status_txt: String = FileAccess.get_file_as_string("res://docs/inkfall_status.md")
 	var lines: PackedStringArray = status_txt.strip_edges().split("\n", false)

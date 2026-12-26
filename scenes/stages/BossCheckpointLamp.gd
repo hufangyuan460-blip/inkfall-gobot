@@ -8,6 +8,8 @@ signal lamp_interacted
 
 const INTERACT_RADIUS: float = 46.0
 const PROP_TEXTURE_PATH: String = "res://assets/sprites/props/shrine-lamp-prop.png"
+## T-043：全部 2× 升级资产统一以 scale=0.5 渲染，逻辑屏幕高度与 1× 原尺寸一致
+const ART_2X_SCALE: float = 0.5
 
 var label: String = "前哨灯台"
 var _player_near: bool = false
@@ -29,7 +31,8 @@ func configure(cfg: Dictionary) -> void:
 func _ready() -> void:
 	add_to_group("boss_checkpoint")
 	var lamp_tex: Texture2D = UiThemeFactory.get_lamp_texture()
-	var lamp_h: float = float(lamp_tex.get_height()) if lamp_tex != null else 56.0
+	var tex_h: float = float(lamp_tex.get_height()) if lamp_tex != null else 112.0
+	var lamp_h: float = tex_h * ART_2X_SCALE
 	var use_v2: bool = UiThemeFactory.get_lamp_texture_path() == UiThemeFactory.LAMP_V2_PATH
 	_glow = SoftGlowFlicker.new()
 	_glow.name = "CheckpointGlow"
@@ -49,7 +52,8 @@ func _ready() -> void:
 	if lamp_tex != null:
 		_sprite.texture = lamp_tex
 		_sprite.centered = true
-		_sprite.offset = Vector2(0.0, -lamp_h * 0.5)
+		_sprite.scale = Vector2(ART_2X_SCALE, ART_2X_SCALE)
+		_sprite.offset = Vector2(0.0, -tex_h * 0.5)
 		_sprite.modulate = Color(1.0, 0.96, 0.88, 1.0) if use_v2 else Color(1.10, 1.02, 0.88, 1.0)
 		_sprite.set_meta("lamp_visual_height", lamp_h)
 		_sprite.set_meta("lamp_uses_v2", use_v2)

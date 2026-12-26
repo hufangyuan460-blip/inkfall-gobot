@@ -588,7 +588,7 @@ func _test_4_static_guards_and_deliverables() -> void:
 	var out_norm: Array = []
 	var rc: int = OS.execute("python", [ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py"), "--check"], out_norm, true)
 	var norm_txt: String = str(out_norm[0]) if not out_norm.is_empty() else ""
-	_check(rc == 0 and norm_txt.contains("SUMMARY: 109 items, ALL PASS"), "normalize_pixel_art.py --check 109 项 ALL PASS（含 weapons_pixel/*_pixel.png 与第一章像素化资产）")
+	_check(rc == 0 and norm_txt.contains("SUMMARY: 151 items, ALL PASS"), "normalize_pixel_art.py --check 151 项 ALL PASS（含 weapons_pixel/*_pixel.png 与第一章像素化资产）")
 
 	var shots: Array[String] = [
 		"v9_5-zoom-sword-idle-vs-bag.png",

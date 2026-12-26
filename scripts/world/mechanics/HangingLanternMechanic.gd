@@ -9,7 +9,8 @@ signal lantern_severed(mechanic_id: String)
 signal lantern_detonated(mechanic_id: String, hit_enemy_count: int)
 
 const TEX_LANTERN: String = "res://assets/sprites/props/mechanics/prop_hanging_lantern.png"
-const PIXEL_SCALE: float = 1.0
+## T-043：2× 机关贴图统一 scale=0.5 → 逻辑屏幕占位/碰撞范围与 1× 完全一致
+const PIXEL_SCALE: float = 0.5
 const GRAVITY: float = 720.0
 
 enum LanternState { HANGING, FALLING, EXPLODED }

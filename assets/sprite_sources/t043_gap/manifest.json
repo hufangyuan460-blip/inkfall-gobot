@@ -1,0 +1,205 @@
+{
+  "ink_jade_shard": {
+    "file": "ink_jade_shard.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "wuxia_drops_shrine_lamp_4x2_1798273641749.jpg",
+    "mode": "square_icon"
+  },
+  "abyss_ink_core": {
+    "file": "abyss_ink_core.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "wuxia_drops_shrine_lamp_4x2_1798273641749.jpg",
+    "mode": "square_icon"
+  },
+  "med_ink_pill": {
+    "file": "med_ink_pill.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "wuxia_drops_shrine_lamp_4x2_1798273641749.jpg",
+    "mode": "square_icon"
+  },
+  "key_seal_shard": {
+    "file": "key_seal_shard.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "wuxia_drops_shrine_lamp_4x2_1798273641749.jpg",
+    "mode": "square_icon"
+  },
+  "bp_ch1_xuanmo_heavy_sword": {
+    "file": "bp_ch1_xuanmo_heavy_sword.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "wuxia_drops_shrine_lamp_4x2_1798273641749.jpg",
+    "mode": "square_icon"
+  },
+  "bp_ch1_cangqing_jade_ring": {
+    "file": "bp_ch1_cangqing_jade_ring.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "wuxia_drops_shrine_lamp_4x2_1798273641749.jpg",
+    "mode": "square_icon"
+  },
+  "ch1_torn_seal_strip": {
+    "file": "ch1_torn_seal_strip.png",
+    "size": [
+      128,
+      128
+    ],
+    "source_sheet": "wuxia_drops_shrine_lamp_4x2_1798273641749.jpg",
+    "mode": "square_icon"
+  },
+  "shrine_lamp_v2": {
+    "file": "shrine_lamp_v2.png",
+    "size": [
+      112,
+      224
+    ],
+    "source_sheet": "wuxia_drops_shrine_lamp_4x2_1798273641749.jpg",
+    "mode": "fit_canvas"
+  },
+  "ruined_grand_gate": {
+    "file": "ruined_grand_gate.png",
+    "size": [
+      240,
+      280
+    ],
+    "source_sheet": "wuxia_props_open_chests_sheet_1798273392780.jpg",
+    "mode": "fit_canvas"
+  },
+  "stop_sign": {
+    "file": "stop_sign.png",
+    "size": [
+      128,
+      144
+    ],
+    "source_sheet": "wuxia_props_open_chests_sheet_1798273392780.jpg",
+    "mode": "fit_canvas"
+  },
+  "abandoned_sword": {
+    "file": "abandoned_sword.png",
+    "size": [
+      116,
+      176
+    ],
+    "source_sheet": "wuxia_props_open_chests_sheet_1798273392780.jpg",
+    "mode": "fit_canvas"
+  },
+  "shrine_lamp_prop": {
+    "file": "shrine_lamp_prop.png",
+    "size": [
+      128,
+      96
+    ],
+    "source_sheet": "wuxia_props_open_chests_sheet_1798273392780.jpg",
+    "mode": "fit_canvas"
+  },
+  "chest_t1_wood_open": {
+    "file": "chest_t1_wood_open.png",
+    "size": [
+      128,
+      112
+    ],
+    "source_sheet": "wuxia_props_open_chests_sheet_1798273392780.jpg",
+    "mode": "fit_canvas"
+  },
+  "chest_t2_iron_open": {
+    "file": "chest_t2_iron_open.png",
+    "size": [
+      128,
+      112
+    ],
+    "source_sheet": "wuxia_props_open_chests_sheet_1798273392780.jpg",
+    "mode": "fit_canvas"
+  },
+  "chest_t3_gilded_open": {
+    "file": "chest_t3_gilded_open.png",
+    "size": [
+      128,
+      112
+    ],
+    "source_sheet": "wuxia_props_open_chests_sheet_1798273392780.jpg",
+    "mode": "fit_canvas"
+  },
+  "chest_t4_cinnabar_open": {
+    "file": "chest_t4_cinnabar_open.png",
+    "size": [
+      128,
+      112
+    ],
+    "source_sheet": "wuxia_props_open_chests_sheet_1798273392780.jpg",
+    "mode": "fit_canvas"
+  },
+  "broken_bridge_void": {
+    "file": "broken_bridge_void.png",
+    "size": [
+      256,
+      200
+    ],
+    "source_sheet": "enemy_sprite_sheet_4x2_final_1798273485054.jpg",
+    "mode": "fit_canvas"
+  },
+  "bamboo_left": {
+    "file": "bamboo_left.png",
+    "size": [
+      111,
+      96
+    ],
+    "source_sheet": "bamboo_platform_caps_1798273615000.jpg",
+    "mode": "height_tight"
+  },
+  "bamboo_right": {
+    "file": "bamboo_right.png",
+    "size": [
+      111,
+      96
+    ],
+    "source_sheet": "bamboo_platform_caps_1798273615000.jpg",
+    "mode": "height_tight"
+  },
+  "shrine_lamp_fallback": {
+    "file": "shrine_lamp_fallback.png",
+    "size": [
+      112,
+      224
+    ],
+    "derived_from": "shrine_lamp_v2.png"
+  },
+  "_batch2_note": {
+    "used_for": [
+      "shrine_lamp_v2",
+      "shrine_lamp_fallback",
+      "shrine_lamp_prop",
+      "ruined_grand_gate",
+      "broken_bridge_void",
+      "stop_sign",
+      "abandoned_sword",
+      "bamboo_left",
+      "bamboo_right",
+      "chest_t1_wood_open",
+      "chest_t2_iron_open",
+      "chest_t3_gilded_open",
+      "chest_t4_cinnabar_open",
+      "ink_jade_shard",
+      "abyss_ink_core",
+      "med_ink_pill",
+      "key_seal_shard",
+      "bp_ch1_xuanmo_heavy_sword",
+      "bp_ch1_cangqing_jade_ring",
+      "ch1_torn_seal_strip"
+    ]
+  }
+}
