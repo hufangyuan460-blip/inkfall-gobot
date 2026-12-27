@@ -1,0 +1,48 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[PASS] 4 Autoloads present (DataLoader/GameState/AudioManager/SceneRouter)
+[PASS] AudioBus Master exists
+[PASS] AudioBus BGM exists
+[PASS] AudioBus SFX exists
+[PASS] rooms.json defines all 18 maps (4 Prologue + 14 Ch1, got 18)
+[PASS] All 10 room background JPGs exist and are importable
+[PASS] skills.json contains light_1
+[PASS] skills.json contains light_2
+[PASS] skills.json contains light_3
+[PASS] skills.json contains light_4
+[PASS] skills.json contains plunge
+[PASS] All SFX pool variants exist (0 missing)
+[PASS] TitleScene.tscn loads cleanly
+[PASS] TitleScene has 3 buttons Start/Settings/Quit (no Continue)
+[PASS] CampScene.tscn loads cleanly
+[PASS] CampScene spawns sole ShrineLamp
+[PASS] CampScene spawns Player
+[PASS] Player loads all 8 Chinese Wuxia hero animations
+[PASS] Chinese hero foot baseline world offset.y == -48.0 (2x offset=-96 * scale=0.5)
+[PASS] Player clear_all_inputs() executes cleanly
+[PASS] StageScene.tscn loads cleanly
+[PASS] mountain_steps is 3-screen descending map (width=1920)
+[PASS] is_large_map enabled for mountain_steps
+[PASS] 4-layer ParallaxBackground created
+[PASS] 1.25x ForegroundParallax created
+[PASS] Modular stone/bamboo platforms built
+[PASS] PointLight2D warm stone lanterns built
+[PASS] Left & Right MistGates built
+[PASS] Tutorial wood chest spawned on upper terrace (1)
+[PASS] mountain_steps spawns >=4 enemies across 3 screens (got 6)
+[PASS] skins.json defines hero_chinese_swordsman
+[PASS] Active hero skin is hero_chinese_swordsman
+[PASS] skins.json defines enemy_ink_demon
+[PASS] Left mouse click triggers Player light attack on large map
+[PASS] V8 right mouse click no longer triggers heavy attack (removed)
+[PASS] V8 light_4 finisher vertical hitbox reaches across terrace/stair edges (heavy removed)
+[PASS] Ink Demon loads all 7 animations (incl. jump/fall) via CharacterSkinLoader
+[PASS] Ink Demon foot baseline offset matches skin (enemy_sweep_servant)
+[PASS] Ink Demon emits dark ink-mist trail
+[PASS] Ink Demon AI leaps upward to climb stairs/platforms toward elevated player
+[PASS] Ink Demon accepts lethal hit
+[PASS] GameState records defeated enemy across room transitions
+[PASS] GameState tracks player damage
+[PASS] rest_at_shrine restores full HP
+[PASS] rest_at_shrine resets defeated common enemies
+=== VERIFY_V1 ALL CHECKS PASSED ===

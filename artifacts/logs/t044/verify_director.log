@@ -1,0 +1,176 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+END wpn_ch1_nameless_sword/-1/1 f=55 wall_ms=14404 t=0.31666666666667 target=0.31 progress=0.18518519511929
+[PASS] wpn_ch1_nameless_sword/-1/1 uninterrupted buffered inputs
+[PASS] wpn_ch1_nameless_sword/-1/1 tail tick moves
+[PASS] wpn_ch1_nameless_sword/-1/1 behind shoulder and seated
+END wpn_ch1_nameless_sword/-1/2 f=116 wall_ms=14600 t=0.33333333333333 target=0.33 progress=0.18518519511929
+[PASS] wpn_ch1_nameless_sword/-1/2 uninterrupted buffered inputs
+[PASS] wpn_ch1_nameless_sword/-1/2 tail tick moves
+[PASS] wpn_ch1_nameless_sword/-1/2 behind shoulder and seated
+END wpn_ch1_nameless_sword/-1/3 f=198 wall_ms=14868 t=0.46666666666667 target=0.46 progress=0.18518519511929
+[PASS] wpn_ch1_nameless_sword/-1/3 uninterrupted buffered inputs
+[PASS] wpn_ch1_nameless_sword/-1/3 tail tick moves
+[PASS] wpn_ch1_nameless_sword/-1/3 behind shoulder and seated
+END wpn_ch1_nameless_sword/1/1 f=245 wall_ms=15018 t=0.31666666666667 target=0.31 progress=0.18518519511929
+[PASS] wpn_ch1_nameless_sword/1/1 uninterrupted buffered inputs
+[PASS] wpn_ch1_nameless_sword/1/1 tail tick moves
+[PASS] wpn_ch1_nameless_sword/1/1 behind shoulder and seated
+END wpn_ch1_nameless_sword/1/2 f=306 wall_ms=15210 t=0.33333333333333 target=0.33 progress=0.18518519511929
+[PASS] wpn_ch1_nameless_sword/1/2 uninterrupted buffered inputs
+[PASS] wpn_ch1_nameless_sword/1/2 tail tick moves
+[PASS] wpn_ch1_nameless_sword/1/2 behind shoulder and seated
+END wpn_ch1_nameless_sword/1/3 f=388 wall_ms=15480 t=0.46666666666667 target=0.46 progress=0.18518519511929
+[PASS] wpn_ch1_nameless_sword/1/3 uninterrupted buffered inputs
+[PASS] wpn_ch1_nameless_sword/1/3 tail tick moves
+[PASS] wpn_ch1_nameless_sword/1/3 behind shoulder and seated
+END wpn_ch1_xuanmo_greatsword/-1/1 f=454 wall_ms=15728 t=0.63333333333333 target=0.63 progress=0.18518519511929
+[PASS] wpn_ch1_xuanmo_greatsword/-1/1 uninterrupted buffered inputs
+[PASS] wpn_ch1_xuanmo_greatsword/-1/1 tail tick moves
+[PASS] wpn_ch1_xuanmo_greatsword/-1/1 behind shoulder and seated
+END wpn_ch1_xuanmo_greatsword/-1/2 f=547 wall_ms=16025 t=0.65 target=0.64 progress=0.18518519511929
+[PASS] wpn_ch1_xuanmo_greatsword/-1/2 uninterrupted buffered inputs
+[PASS] wpn_ch1_xuanmo_greatsword/-1/2 tail tick moves
+[PASS] wpn_ch1_xuanmo_greatsword/-1/2 behind shoulder and seated
+END wpn_ch1_xuanmo_greatsword/-1/3 f=675 wall_ms=16441 t=0.8 target=0.79 progress=0.18518519511929
+[PASS] wpn_ch1_xuanmo_greatsword/-1/3 uninterrupted buffered inputs
+[PASS] wpn_ch1_xuanmo_greatsword/-1/3 tail tick moves
+[PASS] wpn_ch1_xuanmo_greatsword/-1/3 behind shoulder and seated
+END wpn_ch1_xuanmo_greatsword/1/1 f=741 wall_ms=16646 t=0.63333333333333 target=0.63 progress=0.18518519511929
+[PASS] wpn_ch1_xuanmo_greatsword/1/1 uninterrupted buffered inputs
+[PASS] wpn_ch1_xuanmo_greatsword/1/1 tail tick moves
+[PASS] wpn_ch1_xuanmo_greatsword/1/1 behind shoulder and seated
+END wpn_ch1_xuanmo_greatsword/1/2 f=834 wall_ms=16950 t=0.65 target=0.64 progress=0.18518519511929
+[PASS] wpn_ch1_xuanmo_greatsword/1/2 uninterrupted buffered inputs
+[PASS] wpn_ch1_xuanmo_greatsword/1/2 tail tick moves
+[PASS] wpn_ch1_xuanmo_greatsword/1/2 behind shoulder and seated
+END wpn_ch1_xuanmo_greatsword/1/3 f=962 wall_ms=17361 t=0.8 target=0.79 progress=0.18518519511929
+[PASS] wpn_ch1_xuanmo_greatsword/1/3 uninterrupted buffered inputs
+[PASS] wpn_ch1_xuanmo_greatsword/1/3 tail tick moves
+[PASS] wpn_ch1_xuanmo_greatsword/1/3 behind shoulder and seated
+END wpn_ch1_patrol_spear/-1/1 f=1011 wall_ms=17545 t=0.35 target=0.33653846153846 progress=0.18518519511929
+[PASS] wpn_ch1_patrol_spear/-1/1 uninterrupted buffered inputs
+[PASS] wpn_ch1_patrol_spear/-1/1 tail tick moves
+[PASS] wpn_ch1_patrol_spear/-1/1 behind shoulder and seated
+END wpn_ch1_patrol_spear/-1/2 f=1075 wall_ms=17756 t=0.38333333333333 target=0.375 progress=0.18518519511929
+[PASS] wpn_ch1_patrol_spear/-1/2 uninterrupted buffered inputs
+[PASS] wpn_ch1_patrol_spear/-1/2 tail tick moves
+[PASS] wpn_ch1_patrol_spear/-1/2 behind shoulder and seated
+END wpn_ch1_patrol_spear/-1/3 f=1163 wall_ms=18044 t=0.53333333333333 target=0.51923076923077 progress=0.18518519511929
+[PASS] wpn_ch1_patrol_spear/-1/3 uninterrupted buffered inputs
+[PASS] wpn_ch1_patrol_spear/-1/3 tail tick moves
+[PASS] wpn_ch1_patrol_spear/-1/3 behind shoulder and seated
+END wpn_ch1_patrol_spear/1/1 f=1212 wall_ms=18200 t=0.35 target=0.33653846153846 progress=0.18518519511929
+[PASS] wpn_ch1_patrol_spear/1/1 uninterrupted buffered inputs
+[PASS] wpn_ch1_patrol_spear/1/1 tail tick moves
+[PASS] wpn_ch1_patrol_spear/1/1 behind shoulder and seated
+END wpn_ch1_patrol_spear/1/2 f=1276 wall_ms=18420 t=0.38333333333333 target=0.375 progress=0.18518519511929
+[PASS] wpn_ch1_patrol_spear/1/2 uninterrupted buffered inputs
+[PASS] wpn_ch1_patrol_spear/1/2 tail tick moves
+[PASS] wpn_ch1_patrol_spear/1/2 behind shoulder and seated
+END wpn_ch1_patrol_spear/1/3 f=1364 wall_ms=18710 t=0.53333333333333 target=0.51923076923077 progress=0.18518519511929
+[PASS] wpn_ch1_patrol_spear/1/3 uninterrupted buffered inputs
+[PASS] wpn_ch1_patrol_spear/1/3 tail tick moves
+[PASS] wpn_ch1_patrol_spear/1/3 behind shoulder and seated
+END wpn_ch1_warhammer/-1/1 f=1428 wall_ms=18954 t=0.6 target=0.6 progress=0.18518519511929
+[PASS] wpn_ch1_warhammer/-1/1 uninterrupted buffered inputs
+[PASS] wpn_ch1_warhammer/-1/1 tail tick moves
+[PASS] wpn_ch1_warhammer/-1/1 behind shoulder and seated
+END wpn_ch1_warhammer/-1/2 f=1522 wall_ms=19275 t=0.7 target=0.69 progress=0.18518519511929
+[PASS] wpn_ch1_warhammer/-1/2 uninterrupted buffered inputs
+[PASS] wpn_ch1_warhammer/-1/2 tail tick moves
+[PASS] wpn_ch1_warhammer/-1/2 behind shoulder and seated
+END wpn_ch1_warhammer/-1/3 f=1653 wall_ms=19714 t=0.85 target=0.84 progress=0.18518519511929
+[PASS] wpn_ch1_warhammer/-1/3 uninterrupted buffered inputs
+[PASS] wpn_ch1_warhammer/-1/3 tail tick moves
+[PASS] wpn_ch1_warhammer/-1/3 behind shoulder and seated
+END wpn_ch1_warhammer/1/1 f=1717 wall_ms=19950 t=0.6 target=0.6 progress=0.18518519511929
+[PASS] wpn_ch1_warhammer/1/1 uninterrupted buffered inputs
+[PASS] wpn_ch1_warhammer/1/1 tail tick moves
+[PASS] wpn_ch1_warhammer/1/1 behind shoulder and seated
+END wpn_ch1_warhammer/1/2 f=1811 wall_ms=20247 t=0.7 target=0.69 progress=0.18518519511929
+[PASS] wpn_ch1_warhammer/1/2 uninterrupted buffered inputs
+[PASS] wpn_ch1_warhammer/1/2 tail tick moves
+[PASS] wpn_ch1_warhammer/1/2 behind shoulder and seated
+END wpn_ch1_warhammer/1/3 f=1942 wall_ms=20672 t=0.85 target=0.84 progress=0.18518519511929
+[PASS] wpn_ch1_warhammer/1/3 uninterrupted buffered inputs
+[PASS] wpn_ch1_warhammer/1/3 tail tick moves
+[PASS] wpn_ch1_warhammer/1/3 behind shoulder and seated
+END wpn_v9_bamboo_dart/-1/1 f=1984 wall_ms=20843 t=0.23333333333333 target=0.23076923076923 progress=0.18518519511929
+[PASS] wpn_v9_bamboo_dart/-1/1 uninterrupted buffered inputs
+[PASS] wpn_v9_bamboo_dart/-1/1 tail tick moves
+[PASS] wpn_v9_bamboo_dart/-1/1 behind shoulder and seated
+END wpn_v9_bamboo_dart/-1/2 f=2040 wall_ms=21044 t=0.31666666666667 target=0.30769230769231 progress=0.18518519511929
+[PASS] wpn_v9_bamboo_dart/-1/2 uninterrupted buffered inputs
+[PASS] wpn_v9_bamboo_dart/-1/2 tail tick moves
+[PASS] wpn_v9_bamboo_dart/-1/2 behind shoulder and seated
+END wpn_v9_bamboo_dart/-1/3 f=2113 wall_ms=21301 t=0.4 target=0.38461538461538 progress=0.18518519511929
+[PASS] wpn_v9_bamboo_dart/-1/3 uninterrupted buffered inputs
+[PASS] wpn_v9_bamboo_dart/-1/3 tail tick moves
+[PASS] wpn_v9_bamboo_dart/-1/3 behind shoulder and seated
+END wpn_v9_bamboo_dart/1/1 f=2155 wall_ms=21444 t=0.23333333333333 target=0.23076923076923 progress=0.18518519511929
+[PASS] wpn_v9_bamboo_dart/1/1 uninterrupted buffered inputs
+[PASS] wpn_v9_bamboo_dart/1/1 tail tick moves
+[PASS] wpn_v9_bamboo_dart/1/1 behind shoulder and seated
+END wpn_v9_bamboo_dart/1/2 f=2211 wall_ms=21636 t=0.31666666666667 target=0.30769230769231 progress=0.18518519511929
+[PASS] wpn_v9_bamboo_dart/1/2 uninterrupted buffered inputs
+[PASS] wpn_v9_bamboo_dart/1/2 tail tick moves
+[PASS] wpn_v9_bamboo_dart/1/2 behind shoulder and seated
+END wpn_v9_bamboo_dart/1/3 f=2297 wall_ms=21941 t=0.39266666666667 target=0.38461538461538 progress=0.18518519511929
+[PASS] wpn_v9_bamboo_dart/1/3 uninterrupted buffered inputs
+[PASS] wpn_v9_bamboo_dart/1/3 tail tick moves
+[PASS] wpn_v9_bamboo_dart/1/3 behind shoulder and seated
+END interrupt 74 f=2344 wall_ms=22113 t=0.31666666666667 target=0.31 progress=0.18518519511929
+[PASS] interrupt 74 uninterrupted buffered inputs
+[PASS] interrupt 74 tail tick moves
+[PASS] mid arc
+[PASS] interrupt immediately 74
+CUT 74 none 4 false true
+END interrupt 70 f=2455 wall_ms=22459 t=0.31666666666667 target=0.31 progress=0.18518519511929
+[PASS] interrupt 70 uninterrupted buffered inputs
+[PASS] interrupt 70 tail tick moves
+[PASS] mid arc
+[PASS] interrupt immediately 70
+CUT 70 raise 4 false true
+END interrupt 81 f=2566 wall_ms=22784 t=0.31666666666667 target=0.31 progress=0.18518519511929
+[PASS] interrupt 81 uninterrupted buffered inputs
+[PASS] interrupt 81 tail tick moves
+[PASS] mid arc
+[PASS] interrupt immediately 81
+CUT 81 none 4 false true
+[PASS] press/release through input map mouse=true
+[PASS] same tick stow
+[PASS] turn keeps moving
+[PASS] one seated cloth cue
+[PASS] press/release through input map mouse=false
+[PASS] same tick stow
+[PASS] turn keeps moving
+[PASS] one seated cloth cue
+[PASS] both loss echoes visible
+[PASS] both echoes clear
+[PASS] structured award text
+[PASS] focus loss clears nested slowdown
+[PASS] equipped inventory fits logical canvas [P: (4.0, 3.0), S: (472.0, 264.0)]
+[PASS] five 15px detail lines
+[PASS] inventory labels inside frame at native size
+[PASS] tab padding 装 备
+[PASS] tab padding 匣钥消耗
+[PASS] tab padding 素材墨晶
+[PASS] tab padding 图纸遗物
+[PASS] keyboard pages by whole lines
+[PASS] right stick returns to detail heading
+[PASS] actual room label strike and HP separation
+[PASS] room fits 雨中石阶
+[PASS] room fits 断墙竹廊
+[PASS] room fits 外山安全区
+[PASS] room fits 绝迹石阶
+[PASS] four-digit meters fit
+[PASS] pause action visible 落灯存档（当前槽位）
+[PASS] pause action visible 存档 / 读档
+[PASS] pause action visible 继续修行
+[PASS] pause action visible 归返栖云观
+[PASS] pause action visible 返回标题
+[PASS] foreground mist starts below chest
+[PASS] hit overrides lighting on body and armor
+[PASS] hit flash clears
+DIRECTOR 137 passed, 0 failed

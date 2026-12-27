@@ -1,0 +1,162 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[PASS] seven layer skeleton
+[PASS] idle breathing moves back mount
+[PASS] 9px full title pro_01 序章 外山牌楼
+[PASS] 9px full title pro_02 序章 雨中石阶
+[PASS] 9px full title pro_03 序章 断墙竹廊
+[PASS] 9px full title pro_04 序章 栖云观残门
+[PASS] 9px full title camp_temple 卷一 外山安全区
+[PASS] 9px full title ch1_01 卷一 绝迹石阶
+[PASS] 9px full title ch1_05_broken_bell_corridor 卷一 断钟残廊
+[PASS] 9px full title ch1_06_stone_stele_terrace 卷一 残碑观云台
+[PASS] 9px full title ch1_02 卷一 禁渡竹林
+[PASS] 9px full title ch1_07_sword_grave 卷一 弃剑冢
+[PASS] 9px full title ch1_08_dry_well_cavern 卷一 枯井墨窟
+[PASS] 9px full title ch1_09_well_sluice_chamber 卷一 井底水闸室
+[PASS] 9px full title ch1_03 卷一 雾溪古渡
+[PASS] 9px full title ch1_10_sunken_reed_marsh 卷一 沉船苇荡
+[PASS] 9px full title ch1_11_ghost_ferry_shoal 卷一 鬼渡浅滩
+[PASS] 9px full title ch1_12_bridge_outpost 卷一 断桥前哨
+[PASS] 9px full title ch1_13_ink_vault_sanctum 卷一 墨窟秘境
+[PASS] 9px full title ch1_04 卷一 断桥
+[PASS] one room fills and centers
+[PASS] 14 rooms fitted
+[PASS] 15/15 fits before bag icon
+[PASS] count 999999 fits
+[PASS] count 1000000 fits
+[PASS] count 99999999 fits
+[PASS] count 2147483647 fits
+[PASS] kb_mouse hints
+[PASS] gamepad hints
+EDGE wpn_ch1_nameless_sword [6, 7, 7, 7, 7, 7, 6, 7, 8, 8, 8, 8, 8, 8, 8, 7, 6, 6, 6, 5, 4, 4, 2, 2, 0]
+[PASS] taper through last 25 columns (12.5 logical px) wpn_ch1_nameless_sword
+MOUNT wpn_ch1_nameless_sword dir=1 grip=(7.0, -42.0) a=(13.138, -48.58218) b=(-15.84695, -17.49965)
+MOUNT wpn_ch1_nameless_sword dir=-1 grip=(-7.0, -42.0) a=(-13.13797, -48.58218) b=(15.84692, -17.49965)
+[PASS] opaque endpoints mirror and grip wpn_ch1_nameless_sword
+[PASS] independent icon and fitted slot wpn_ch1_nameless_sword
+EDGE wpn_ch1_bamboo_blade [9, 9, 8, 8, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 5, 5, 5, 3, 3, 1, 0]
+[PASS] taper through last 25 columns (12.5 logical px) wpn_ch1_bamboo_blade
+[PASS] opaque endpoints mirror and grip wpn_ch1_bamboo_blade
+[PASS] independent icon and fitted slot wpn_ch1_bamboo_blade
+[PASS] opaque endpoints mirror and grip wpn_ch1_xuanmo_greatsword
+[PASS] independent icon and fitted slot wpn_ch1_xuanmo_greatsword
+[PASS] opaque endpoints mirror and grip wpn_ch1_bridge_remnant
+[PASS] independent icon and fitted slot wpn_ch1_bridge_remnant
+[PASS] independent icon and fitted slot arm_ch1_grey_shirt
+[PASS] independent icon and fitted slot arm_ch1_stop_raincoat
+[PASS] independent icon and fitted slot trk_ch1_blank_tag
+[PASS] independent icon and fitted slot trk_ch1_cangqing_jade_ring
+[PASS] independent icon and fitted slot trk_ch1_lone_lamp_shard
+EDGE wpn_ch1_patrol_spear [8, 8, 8, 8, 7, 6, 6, 6, 7, 6, 6, 5, 5, 6, 5, 5, 5, 4, 4, 3, 3, 3, 2, 2, 0]
+[PASS] taper through last 25 columns (12.5 logical px) wpn_ch1_patrol_spear
+MOUNT wpn_ch1_patrol_spear dir=1 grip=(-2.0, -35.5) a=(-24.27386, -13.22614) b=(22.74872, -60.24873)
+MOUNT wpn_ch1_patrol_spear dir=-1 grip=(2.0, -35.5) a=(24.27386, -13.22614) b=(-22.74875, -60.24873)
+[PASS] opaque endpoints mirror and grip wpn_ch1_patrol_spear
+[PASS] independent icon and fitted slot wpn_ch1_patrol_spear
+EDGE wpn_ch1_halberd [16, 16, 14, 9, 11, 11, 11, 11, 8, 9, 9, 8, 7, 8, 5, 6, 6, 6, 4, 4, 3, 2, 3, 2, 0]
+[PASS] taper through last 25 columns (12.5 logical px) wpn_ch1_halberd
+[PASS] opaque endpoints mirror and grip wpn_ch1_halberd
+[PASS] independent icon and fitted slot wpn_ch1_halberd
+HAMMER wpn_ch1_warhammer dir=1 head=(-10.83288, -16.68231) floor=5.46188354492188 face_gap=2.53683471679688
+[PASS] lower hammer and clear face and floor wpn_ch1_warhammer 1
+MOUNT wpn_ch1_warhammer dir=1 grip=(9.0, -42.0) a=(14.84875, -49.4861) b=(-15.0108, -11.26758)
+HAMMER wpn_ch1_warhammer dir=-1 head=(10.83288, -16.68231) floor=5.46188354492188 face_gap=2.53683471679688
+[PASS] lower hammer and clear face and floor wpn_ch1_warhammer -1
+MOUNT wpn_ch1_warhammer dir=-1 grip=(-9.0, -42.0) a=(-14.84879, -49.4861) b=(15.0108, -11.26758)
+[PASS] opaque endpoints mirror and grip wpn_ch1_warhammer
+[PASS] independent icon and fitted slot wpn_ch1_warhammer
+[PASS] independent icon and fitted slot arm_ch1_night_vest
+[PASS] independent icon and fitted slot arm_ch1_old_guard_armor
+[PASS] independent icon and fitted slot arm_ch1_ink_heavy_armor
+[PASS] independent icon and fitted slot trk_ch1_ink_jade_ring
+[PASS] independent icon and fitted slot trk_ch1_broken_stele_charm
+[PASS] independent icon and fitted slot trk_ch1_bridge_bell
+[PASS] opaque endpoints mirror and grip wpn_v9_iron_greatsword
+[PASS] independent icon and fitted slot wpn_v9_iron_greatsword
+HAMMER wpn_v9_mountain_hammer dir=1 head=(-10.70992, -17.33239) floor=9.11392211914063 face_gap=2.14285278320313
+[PASS] lower hammer and clear face and floor wpn_v9_mountain_hammer 1
+HAMMER wpn_v9_mountain_hammer dir=-1 head=(10.70992, -17.33239) floor=9.11392211914063 face_gap=2.14285278320313
+[PASS] lower hammer and clear face and floor wpn_v9_mountain_hammer -1
+[PASS] opaque endpoints mirror and grip wpn_v9_mountain_hammer
+[PASS] independent icon and fitted slot wpn_v9_mountain_hammer
+HAMMER wpn_v9_iron_hammer dir=1 head=(-11.52058, -17.34078) floor=8.202880859375 face_gap=2.53683471679688
+[PASS] lower hammer and clear face and floor wpn_v9_iron_hammer 1
+HAMMER wpn_v9_iron_hammer dir=-1 head=(11.52058, -17.34078) floor=8.202880859375 face_gap=2.53683471679688
+[PASS] lower hammer and clear face and floor wpn_v9_iron_hammer -1
+[PASS] opaque endpoints mirror and grip wpn_v9_iron_hammer
+[PASS] independent icon and fitted slot wpn_v9_iron_hammer
+HAMMER wpn_v9_breaker_hammer dir=1 head=(-10.20924, -17.87762) floor=10.0005493164063 face_gap=2.53683471679688
+[PASS] lower hammer and clear face and floor wpn_v9_breaker_hammer 1
+HAMMER wpn_v9_breaker_hammer dir=-1 head=(10.20923, -17.87762) floor=10.0005493164063 face_gap=2.53683471679688
+[PASS] lower hammer and clear face and floor wpn_v9_breaker_hammer -1
+[PASS] opaque endpoints mirror and grip wpn_v9_breaker_hammer
+[PASS] independent icon and fitted slot wpn_v9_breaker_hammer
+HAMMER wpn_v9_crimson_hammer dir=1 head=(-11.01358, -16.36915) floor=6.16372680664063 face_gap=2.53683471679688
+[PASS] lower hammer and clear face and floor wpn_v9_crimson_hammer 1
+HAMMER wpn_v9_crimson_hammer dir=-1 head=(11.01358, -16.36915) floor=6.16372680664063 face_gap=2.53683471679688
+[PASS] lower hammer and clear face and floor wpn_v9_crimson_hammer -1
+[PASS] opaque endpoints mirror and grip wpn_v9_crimson_hammer
+[PASS] independent icon and fitted slot wpn_v9_crimson_hammer
+[PASS] opaque endpoints mirror and grip wpn_v9_bamboo_dart
+[PASS] independent icon and fitted slot wpn_v9_bamboo_dart
+[PASS] opaque endpoints mirror and grip wpn_v9_ink_dart
+[PASS] independent icon and fitted slot wpn_v9_ink_dart
+[PASS] opaque endpoints mirror and grip wpn_v9_frost_dart
+[PASS] independent icon and fitted slot wpn_v9_frost_dart
+[PASS] opaque endpoints mirror and grip wpn_v9_crimson_dart
+[PASS] independent icon and fitted slot wpn_v9_crimson_dart
+EDGE wpn_v9_crimson_sword [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 9, 8, 8, 6, 6, 5, 4, 2, 0]
+[PASS] taper through last 25 columns (12.5 logical px) wpn_v9_crimson_sword
+[PASS] opaque endpoints mirror and grip wpn_v9_crimson_sword
+[PASS] independent icon and fitted slot wpn_v9_crimson_sword
+EDGE wpn_v9_crimson_spear [13, 13, 13, 13, 11, 12, 12, 10, 10, 10, 8, 8, 7, 7, 7, 6, 6, 6, 5, 5, 4, 3, 5, 2, 0]
+[PASS] taper through last 25 columns (12.5 logical px) wpn_v9_crimson_spear
+[PASS] opaque endpoints mirror and grip wpn_v9_crimson_spear
+[PASS] independent icon and fitted slot wpn_v9_crimson_spear
+[PASS] independent icon and fitted slot boot_ch1_cloth_wraps
+[PASS] independent icon and fitted slot boot_ch1_ink_treads
+[PASS] independent icon and fitted slot boot_ch1_iron_greaves
+[PASS] independent icon and fitted slot head_ch1_cloth_band
+[PASS] independent icon and fitted slot head_ch1_bamboo_hat
+[PASS] independent icon and fitted slot head_ch1_ink_crown
+[PASS] independent icon and fitted slot clk_ch1_tattered_cloak
+[PASS] independent icon and fitted slot clk_ch1_ink_cloak
+EDGE wpn_ch1_frost_sword [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 7, 8, 7, 6, 6, 5, 5, 3, 3, 1, 1, 0]
+[PASS] taper through last 25 columns (12.5 logical px) wpn_ch1_frost_sword
+[PASS] opaque endpoints mirror and grip wpn_ch1_frost_sword
+[PASS] independent icon and fitted slot wpn_ch1_frost_sword
+EDGE wpn_ch1_xuanmo_sword [4, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 4, 4, 4, 3, 2, 1, 0]
+[PASS] taper through last 25 columns (12.5 logical px) wpn_ch1_xuanmo_sword
+[PASS] opaque endpoints mirror and grip wpn_ch1_xuanmo_sword
+[PASS] independent icon and fitted slot wpn_ch1_xuanmo_sword
+EDGE wpn_ch1_reed_spear [10, 10, 10, 10, 10, 9, 8, 9, 9, 9, 9, 9, 6, 6, 5, 6, 5, 5, 5, 4, 3, 2, 2, 2, 0]
+[PASS] taper through last 25 columns (12.5 logical px) wpn_ch1_reed_spear
+[PASS] opaque endpoints mirror and grip wpn_ch1_reed_spear
+[PASS] independent icon and fitted slot wpn_ch1_reed_spear
+EDGE wpn_ch1_ferry_spear [11, 11, 10, 10, 8, 8, 8, 9, 9, 9, 9, 9, 9, 9, 9, 9, 8, 7, 6, 5, 5, 5, 4, 3, 0]
+[PASS] taper through last 25 columns (12.5 logical px) wpn_ch1_ferry_spear
+[PASS] opaque endpoints mirror and grip wpn_ch1_ferry_spear
+[PASS] independent icon and fitted slot wpn_ch1_ferry_spear
+[PASS] opaque endpoints mirror and grip wpn_ch1_stone_greatsword
+[PASS] independent icon and fitted slot wpn_ch1_stone_greatsword
+[PASS] opaque endpoints mirror and grip wpn_ch1_bell_greatsword
+[PASS] independent icon and fitted slot wpn_ch1_bell_greatsword
+HAMMER wpn_ch1_bell_hammer dir=1 head=(-11.32041, -17.14546) floor=5.51856994628906 face_gap=2.03683471679688
+[PASS] lower hammer and clear face and floor wpn_ch1_bell_hammer 1
+HAMMER wpn_ch1_bell_hammer dir=-1 head=(11.3204, -17.14546) floor=5.51856994628906 face_gap=2.03683471679688
+[PASS] lower hammer and clear face and floor wpn_ch1_bell_hammer -1
+[PASS] opaque endpoints mirror and grip wpn_ch1_bell_hammer
+[PASS] independent icon and fitted slot wpn_ch1_bell_hammer
+[PASS] opaque endpoints mirror and grip wpn_ch1_shadow_dart
+[PASS] independent icon and fitted slot wpn_ch1_shadow_dart
+[PASS] independent icon and fitted slot clk_ch1_cloud_cloak
+[PASS] independent icon and fitted slot trk_ch1_dragon_jade_pendant
+[PASS] independent icon and fitted slot boot_ch1_cinnabar_greaves
+[PASS] independent icon and fitted slot head_ch1_jade_crown
+[PASS] independent icon and fitted slot arm_ch1_cinnabar_wraps
+[PASS] independent icon and fitted slot trk_ch1_bell_echo_charm
+[PASS] independent icon and fitted slot trk_ch1_ferry_lantern_jade
+[PASS] independent icon and fitted slot trk_ch1_broken_string_pendant
+[PASS] all 53 equipment IDs
+EQUIPMENT 131 passed, 0 failed

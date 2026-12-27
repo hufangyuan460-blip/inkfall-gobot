@@ -1,0 +1,132 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+--- 1. Godogen engine-guide 实文件复制（禁软链）+ 自包含 + git 不忽略 ---
+[PASS] engine-guide/SKILL.md 存在
+[PASS] SKILL.md 非空且含 engine-guide / Godot 指南正文（5188 字符）
+[PASS] SKILL.md 含 Capture/headless 截图验收指引
+[PASS] godot-gdscript.md 存在且含 Godot 4 / GDScript / --headless --import / --write-movie / --fixed-fps 配方原文
+[PASS] engine-guide 自包含 godot.md / setup.md / LICENSE.md（MIT 许可随附）
+[PASS] engine-guide/LICENSE.md 保留上游 MIT 许可
+[PASS] engine-guide 全目录真实普通文件：无 symlink / Windows reparse junction（ENGINE_GUIDE_FILES=9 BAD=0）
+[PASS] engine-guide 目录文件数 9 ≥ 8（SKILL + 各引擎指南 + 许可）
+[PASS] git check-ignore 未忽略 .agents/skills/engine-guide/SKILL.md（rc=1，0 表示被忽略）
+[PASS] .agents/skills 仅落地 engine-guide（无 godogen 其它 skill / asset-gen：["engine-guide"]）
+[PASS] 仓库无 godogen 全仓/asset-gen 残留
+[PASS] engine-guide 标准 8 篇指南完整（含 other engines 参考，便于引擎选型）
+--- 2. engine-guide 自动截图验收：capture_acceptance.gd(--write-movie --fixed-fps) + capture_v9_3 实机截图 ---
+[PASS] tests/capture_acceptance.gd 落地 engine-guide Capture 配方（--write-movie --fixed-fps 30 / gl_compatibility / 真实窗口 fallback 注释）
+[PASS] tests/capture_v9_3.gd 覆盖 HUD + 5 类武器实机 + 帧表对比图（Nearest）
+[PASS] 8 张 V9.3 截图均为 1440×810 PNG 且非空/非黑屏/非纯色（OK）
+[PASS] v9_3-acceptance.png 为按 engine-guide --write-movie 配方实跑产出的 1440×810 关键画面（HUD+长剑帧表+试靶）
+--- 3. Pixelfx 5 套武器帧表：PNG 硬边 RGBA + Aseprite/JSON + 统一 19 色水墨色板（无霓虹/无模糊） ---
+[PASS] 固定水墨色板 19 色：冷灰墨/宣纸白/苍青/暖琥珀/朱砂，HSV 饱和度 ≤0.80 且无霓虹绿/紫/品红越界
+[PASS] sword_arc JSON meta 字段完整（sheet_path/meta_path/frame_count/fps/windup/freeze/recovery/weapon_type/vfx_arc_tag/palette/source/license）
+[PASS] sword_arc JSON sheet_path/meta_path 指向真实 res://assets/vfx/weapons 文件
+[PASS] sword_arc weapon_type=sword 与 vfx_arc_tag/vfx_arc_tags=["sword_arc"] 对齐
+[PASS] sword_arc frame_count=10（frames=10）fps=20 与导出配置一致
+[PASS] sword_arc 时间轴三段均 >0（windup 0.100 / freeze 0.048 / recovery 0.170）
+[PASS] sword_arc 标注 Pixelfx (MIT) 来源/许可与硬边 alpha 模式
+[PASS] sword_arc frameTags 含主标签 + windup/active/freeze/recovery 阶段标签（["sword_arc", "windup", "active", "freeze", "recovery"]）
+[PASS] sword_arc JSON palette 与统一 19 色色板逐色一致
+[PASS] sword_arc PNG 336x288 与 JSON size/frame_size(112x72)/grid(3x4) 一致
+[PASS] sword_arc pivot [22.0, 42.0] 位于帧画布 112x72 内
+[PASS] sword_arc PNG alpha 硬边（仅 0/255，无半透明抗锯齿糊边）且含透明背景
+[PASS] sword_arc 全 10 帧非空且相邻帧均有可读变化（差分 9/9）
+[PASS] sword_arc 实像素不透明色全部属于统一 19 色水墨色板（越界 []，实际用色 7）
+[PASS] sword_arc 总色数 7 ≤ 28 无色板膨胀/霓虹混入
+[PASS] spear_thrust JSON meta 字段完整（sheet_path/meta_path/frame_count/fps/windup/freeze/recovery/weapon_type/vfx_arc_tag/palette/source/license）
+[PASS] spear_thrust JSON sheet_path/meta_path 指向真实 res://assets/vfx/weapons 文件
+[PASS] spear_thrust weapon_type=spear 与 vfx_arc_tag/vfx_arc_tags=["spear_thrust", "spear_sweep"] 对齐
+[PASS] spear_thrust frame_count=10（frames=10）fps=20 与导出配置一致
+[PASS] spear_thrust 时间轴三段均 >0（windup 0.123 / freeze 0.050 / recovery 0.200）
+[PASS] spear_thrust 标注 Pixelfx (MIT) 来源/许可与硬边 alpha 模式
+[PASS] spear_thrust frameTags 含主标签 + windup/active/freeze/recovery 阶段标签（["spear_thrust", "windup", "active", "freeze", "recovery"]）
+[PASS] spear_thrust JSON palette 与统一 19 色色板逐色一致
+[PASS] spear_thrust PNG 408x224 与 JSON size/frame_size(136x56)/grid(3x4) 一致
+[PASS] spear_thrust pivot [20.0, 34.0] 位于帧画布 136x56 内
+[PASS] spear_thrust PNG alpha 硬边（仅 0/255，无半透明抗锯齿糊边）且含透明背景
+[PASS] spear_thrust 全 10 帧非空且相邻帧均有可读变化（差分 9/9）
+[PASS] spear_thrust 实像素不透明色全部属于统一 19 色水墨色板（越界 []，实际用色 7）
+[PASS] spear_thrust 总色数 7 ≤ 28 无色板膨胀/霓虹混入
+[PASS] greatsword_arc JSON meta 字段完整（sheet_path/meta_path/frame_count/fps/windup/freeze/recovery/weapon_type/vfx_arc_tag/palette/source/license）
+[PASS] greatsword_arc JSON sheet_path/meta_path 指向真实 res://assets/vfx/weapons 文件
+[PASS] greatsword_arc weapon_type=greatsword 与 vfx_arc_tag/vfx_arc_tags=["greatsword_arc"] 对齐
+[PASS] greatsword_arc frame_count=12（frames=12）fps=20 与导出配置一致
+[PASS] greatsword_arc 时间轴三段均 >0（windup 0.233 / freeze 0.076 / recovery 0.313）
+[PASS] greatsword_arc 标注 Pixelfx (MIT) 来源/许可与硬边 alpha 模式
+[PASS] greatsword_arc frameTags 含主标签 + windup/active/freeze/recovery 阶段标签（["greatsword_arc", "windup", "active", "freeze", "recovery"]）
+[PASS] greatsword_arc JSON palette 与统一 19 色色板逐色一致
+[PASS] greatsword_arc PNG 432x384 与 JSON size/frame_size(144x96)/grid(3x4) 一致
+[PASS] greatsword_arc pivot [24.0, 58.0] 位于帧画布 144x96 内
+[PASS] greatsword_arc PNG alpha 硬边（仅 0/255，无半透明抗锯齿糊边）且含透明背景
+[PASS] greatsword_arc 全 12 帧非空且相邻帧均有可读变化（差分 11/11）
+[PASS] greatsword_arc 实像素不透明色全部属于统一 19 色水墨色板（越界 []，实际用色 10）
+[PASS] greatsword_arc 总色数 10 ≤ 28 无色板膨胀/霓虹混入
+[PASS] dart_glint JSON meta 字段完整（sheet_path/meta_path/frame_count/fps/windup/freeze/recovery/weapon_type/vfx_arc_tag/palette/source/license）
+[PASS] dart_glint JSON sheet_path/meta_path 指向真实 res://assets/vfx/weapons 文件
+[PASS] dart_glint weapon_type=ranged_dart 与 vfx_arc_tag/vfx_arc_tags=["dart_glint"] 对齐
+[PASS] dart_glint frame_count=8（frames=8）fps=20 与导出配置一致
+[PASS] dart_glint 时间轴三段均 >0（windup 0.103 / freeze 0.033 / recovery 0.160）
+[PASS] dart_glint 标注 Pixelfx (MIT) 来源/许可与硬边 alpha 模式
+[PASS] dart_glint frameTags 含主标签 + windup/active/freeze/recovery 阶段标签（["dart_glint", "windup", "active", "freeze", "recovery"]）
+[PASS] dart_glint JSON palette 与统一 19 色色板逐色一致
+[PASS] dart_glint PNG 224x192 与 JSON size/frame_size(112x48)/grid(2x4) 一致
+[PASS] dart_glint pivot [16.0, 26.0] 位于帧画布 112x48 内
+[PASS] dart_glint PNG alpha 硬边（仅 0/255，无半透明抗锯齿糊边）且含透明背景
+[PASS] dart_glint 全 8 帧非空且相邻帧均有可读变化（差分 7/7）
+[PASS] dart_glint 实像素不透明色全部属于统一 19 色水墨色板（越界 []，实际用色 7）
+[PASS] dart_glint 总色数 7 ≤ 28 无色板膨胀/霓虹混入
+[PASS] assets/vfx/weapons 下 4 套有效帧表 PNG + JSON 成对完整（4/4）
+[PASS] 4 套有效帧表 PNG/JSON 尺寸、帧矩形、alpha、色板、标签全部校验通过
+--- 4. weapon_templates.json 帧表字段/时间轴对齐 + DataLoader get_weapon_vfx_sheet/get_vfx_sheet_for_tag ---
+[PASS] 模板 sword 根字段含 sheet_path/meta_path/frame_count/fps/windup/freeze/recovery（对齐 vfx_arc_tag=sword_arc）
+[PASS] 模板 sword 帧表路径存在且 frame_count/fps 与 sword_arc.json 一致
+[PASS] 模板 sword windup/freeze/recovery = JSON 元数据（0.100/0.048/0.170）
+[PASS] 模板 spear 根字段含 sheet_path/meta_path/frame_count/fps/windup/freeze/recovery（对齐 vfx_arc_tag=spear_thrust）
+[PASS] 模板 spear 帧表路径存在且 frame_count/fps 与 spear_thrust.json 一致
+[PASS] 模板 spear windup/freeze/recovery = JSON 元数据（0.123/0.050/0.200）
+[PASS] 模板 greatsword 根字段含 sheet_path/meta_path/frame_count/fps/windup/freeze/recovery（对齐 vfx_arc_tag=greatsword_arc）
+[PASS] 模板 greatsword 帧表路径存在且 frame_count/fps 与 greatsword_arc.json 一致
+[PASS] 模板 greatsword windup/freeze/recovery = JSON 元数据（0.233/0.076/0.313）
+[PASS] 模板 ranged_dart 根字段含 sheet_path/meta_path/frame_count/fps/windup/freeze/recovery（对齐 vfx_arc_tag=dart_glint）
+[PASS] 模板 ranged_dart 帧表路径存在且 frame_count/fps 与 dart_glint.json 一致
+[PASS] 模板 ranged_dart windup/freeze/recovery = JSON 元数据（0.103/0.033/0.160）
+[PASS] 5 模板 combo_steps 全部 vfx_arc_tag 与顶层 vfx_sheets 映射对齐（sword_arc / spear_thrust+spear_sweep / greatsword_arc / dart_glint）
+[PASS] 5 模板 windup/freeze(hitstop_ms)/recovery/active 与 combo_steps 均值精确对齐（±0.0015s）
+[PASS] 长枪第 3 段 spear_sweep 复用 spear_thrust 帧表并在 vfx_sheets 中显式映射
+[PASS] DataLoader.get_weapon_vfx_sheet(5 类) 与 get_vfx_sheet_for_tag(6 标签) 返回完整帧表配置
+[PASS] 未注册类型/tag（slash_down/test_arc/未知）返回空字典，供程序化回退
+--- 5. 最小接入：InkSlashArc 帧表播放/Nearest/帧推进/朝向/unique 叠层/程序化回退 + WeaponProjectile dart_glint ---
+[PASS] sword_arc InkSlashArc 使用帧表（10 帧 112x72，texture_filter=NEAREST，硬边透明，独立于程序化回退）
+[PASS] sword_arc 帧索引按 active→recovery 推进且单调（序列 [3, 4, 6, 6, 7, 8, 8]，recovery 起点 6）
+[PASS] spear_thrust InkSlashArc 使用帧表（10 帧 136x56，texture_filter=NEAREST，硬边透明，独立于程序化回退）
+[PASS] spear_thrust 帧索引按 active→recovery 推进且单调（序列 [3, 4, 6, 6, 7, 8, 8]，recovery 起点 6）
+[PASS] spear_sweep InkSlashArc 使用帧表（10 帧 136x56，texture_filter=NEAREST，硬边透明，独立于程序化回退）
+[PASS] spear_sweep 帧索引按 active→recovery 推进且单调（序列 [3, 4, 6, 6, 7, 8, 8]，recovery 起点 6）
+[PASS] greatsword_arc InkSlashArc 使用帧表（12 帧 144x96，texture_filter=NEAREST，硬边透明，独立于程序化回退）
+[PASS] greatsword_arc 帧索引按 active→recovery 推进且单调（序列 [3, 6, 8, 8, 9, 10, 10]，recovery 起点 8）
+[PASS] dart_glint InkSlashArc 使用帧表（8 帧 112x48，texture_filter=NEAREST，硬边透明，独立于程序化回退）
+[PASS] dart_glint 帧索引按 active→recovery 推进且单调（序列 [2, 4, 5, 5, 6, 6, 7]，recovery 起点 5）
+[PASS] InkSlashArc 朝左（facing=-1）同样使用帧表（绘制按 facing 水平翻转）
+[PASS] 无帧表 tag（slash_heavy 等旧/场景刀光）保持 V9 程序化绘制回退，不报错不丢失重击/暴击标记
+[PASS] 动态注册无帧表第 6 类武器 test_sixth_v93：get_weapon_vfx_sheet / get_vfx_sheet_for_tag 返回空（不报错）
+[PASS] 第 6 类自定义刀光 tag 走程序化回退（using_sheet=false，无错误）
+[PASS] 测后 reload_weapon_templates 清理，恢复 5 类模板
+[PASS] 绝世（unique）帧表刀光仍叠加朱砂裂痕 + 余烬粒子 + 强化拖尾（帧表不被替换/关闭）
+[PASS] 凡品（common）帧表刀光不叠加朱砂裂痕/余烬（品质数据驱动不变）
+[PASS] WeaponProjectile(ink_dart) 使用 dart_glint 帧表尾迹（8 帧，texture_filter=NEAREST）
+[PASS] WeaponProjectile 帧索引随飞行时间推进（2 → [2, 3, 4, 5]）
+[PASS] 未注册帧表 tag 的投射物走原程序化水墨飞镖回退（不报错）
+--- 6. 暂存隔离红线 + normalize 25 项 + docs/status + 零 ch2/13 动作/键位红线 ---
+[PASS] .gitignore 含 .staging/（暂存隔离）与 artifacts/screenshots/_*（Movie Maker 中间帧）
+[PASS] .staging/ 不存在（Pixelfx 工具链在工程外临时目录运行，仓内无暂存残留）
+[PASS] git ls-files .staging 为空（无暂存文件被提交跟踪）
+[PASS] 无 Pixelfx 工具源码 / node_modules / package.json / .staging/pixelfx 混入 res:// 或 git
+[PASS] assets/vfx/weapons 仅 4 PNG + 4 JSON 有效最终产物（无工具脚本/中间帧/子目录，stray=[]）
+[PASS] normalize_pixel_art.py --check 保持 204 项 ALL PASS（未被新帧表破坏，rc=0）
+[PASS] docs/inkfall_status.md ≤20 行（实际 16 行）且写明 engine-guide 路径 / 5 套帧表导出路径 / 截图命令
+[PASS] 红线保留：rooms.json 18 图 + 零 ch2 房间/物品（ch1_04 封印门占位不动）
+[PASS] 红线保留：13 动作无重击/无单键主动技
+[PASS] 红线保留：execute=V/Y、skill_wheel=Q/RT、parry=F/LT
+[PASS] V9.2 音频配置槽保持 ≥28（5 类武器独立音效 + 传送石碑等）
+=== VERIFY_V9_3_GODOGEN_PIXELFX ALL CHECKS PASSED (123 checks) ===

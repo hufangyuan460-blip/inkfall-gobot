@@ -1,0 +1,293 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+--- 1. difficulty.json 四档弹反韧性/硬直/回复冷却参数 ---
+[PASS] difficulty.json 可解析
+[PASS] story parry_boss_poise_pct = 0.45
+[PASS] story parry_stagger_sec = 1.40s
+[PASS] story posture_regen_delay = 4.5s
+[PASS] GameState 读取 story 弹反/硬直/冷却参数正确
+[PASS] normal parry_boss_poise_pct = 0.32
+[PASS] normal parry_stagger_sec = 1.10s
+[PASS] normal posture_regen_delay = 4.5s
+[PASS] GameState 读取 normal 弹反/硬直/冷却参数正确
+[PASS] hard parry_boss_poise_pct = 0.25
+[PASS] hard parry_stagger_sec = 1.00s
+[PASS] hard posture_regen_delay = 4.5s
+[PASS] GameState 读取 hard 弹反/硬直/冷却参数正确
+[PASS] nightmare parry_boss_poise_pct = 0.20
+[PASS] nightmare parry_stagger_sec = 0.85s
+[PASS] nightmare posture_regen_delay = 4.5s
+[PASS] GameState 读取 nightmare 弹反/硬直/冷却参数正确
+[PASS] HP >75% 韧性回复倍率 1.0
+[PASS] HP <=75% 韧性回复倍率 0.75
+[PASS] HP <=50% 韧性回复倍率 0.5（半速）
+[PASS] HP <=25% 韧性回复几乎停止（<=0.08x）
+--- 2. Boss 完美弹反：立扣高额韧性 / PARRY_STAGGER 不回满 / 4s 冷却 / HP 阶梯 ---
+[PASS] story 完美弹反瞬间扣韧 >= pct*max（135.0 >= 135.0 = 0.45×300）
+[PASS] story 完美弹反进入独立 PARRY_STAGGER（state=10）
+[PASS] story PARRY_STAGGER 时长 1.40s 符合难度配置
+[PASS] story PARRY_STAGGER 期间不进入可处决破韧锁
+[PASS] story 弹反重置 posture_regen_delay = 4.5s
+[PASS] story PARRY_STAGGER 期间稳定承受 3 下平 A（HP -36，状态保持）
+[PASS] story 弹反后 4s 内韧性零回复（不回升）
+[PASS] story PARRY_STAGGER 到期恢复普通 AI
+[PASS] story 退出 PARRY_STAGGER 绝不回满黄条（165.0/300）
+[PASS] story 退出 PARRY_STAGGER 获 1.5s 短暂霸体（1.48s）
+[PASS] story PARRY_STAGGER 正常退出计数
+[PASS] story 退出硬直后 4s 冷却内仍零回复
+[PASS] story 1.5s 霸体窗内削韧被拒绝
+[PASS] story HP>75% 正常缓回速率（18.75/s ≈ max/16）
+[PASS] story HP<=50% 回复约半速（9.38 vs 9.38）
+[PASS] story HP<=25% 几乎不回（0.938 <= 0.08×18.75）
+[PASS] story 被平 A 命中重置韧性回复冷却 4.5s
+[PASS] story 被技能削韧命中重置韧性回复冷却 4.5s
+[PASS] normal 完美弹反瞬间扣韧 >= pct*max（96.0 >= 96.0 = 0.32×300）
+[PASS] normal 完美弹反进入独立 PARRY_STAGGER（state=10）
+[PASS] normal PARRY_STAGGER 时长 1.10s 符合难度配置
+[PASS] normal PARRY_STAGGER 期间不进入可处决破韧锁
+[PASS] normal 弹反重置 posture_regen_delay = 4.5s
+[PASS] normal PARRY_STAGGER 期间稳定承受 3 下平 A（HP -36，状态保持）
+[PASS] normal 弹反后 4s 内韧性零回复（不回升）
+[PASS] normal PARRY_STAGGER 到期恢复普通 AI
+[PASS] normal 退出 PARRY_STAGGER 绝不回满黄条（204.0/300）
+[PASS] normal 退出 PARRY_STAGGER 获 1.5s 短暂霸体（1.48s）
+[PASS] normal PARRY_STAGGER 正常退出计数
+[PASS] normal 退出硬直后 4s 冷却内仍零回复
+[PASS] normal 1.5s 霸体窗内削韧被拒绝
+[PASS] normal HP>75% 正常缓回速率（18.75/s ≈ max/16）
+[PASS] normal HP<=50% 回复约半速（9.38 vs 9.38）
+[PASS] normal HP<=25% 几乎不回（0.938 <= 0.08×18.75）
+[PASS] normal 被平 A 命中重置韧性回复冷却 4.5s
+[PASS] normal 被技能削韧命中重置韧性回复冷却 4.5s
+[PASS] 处决结束才回满韧性 + 1.5s 霸体 + 清空弹反连锁
+[PASS] hard 完美弹反瞬间扣韧 >= pct*max（97.5 >= 97.5 = 0.25×390）
+[PASS] hard 完美弹反进入独立 PARRY_STAGGER（state=10）
+[PASS] hard PARRY_STAGGER 时长 1.00s 符合难度配置
+[PASS] hard PARRY_STAGGER 期间不进入可处决破韧锁
+[PASS] hard 弹反重置 posture_regen_delay = 4.5s
+[PASS] hard PARRY_STAGGER 期间稳定承受 3 下平 A（HP -36，状态保持）
+[PASS] hard 弹反后 4s 内韧性零回复（不回升）
+[PASS] hard PARRY_STAGGER 到期恢复普通 AI
+[PASS] hard 退出 PARRY_STAGGER 绝不回满黄条（292.5/390）
+[PASS] hard 退出 PARRY_STAGGER 获 1.5s 短暂霸体（1.48s）
+[PASS] hard PARRY_STAGGER 正常退出计数
+[PASS] hard 退出硬直后 4s 冷却内仍零回复
+[PASS] hard 1.5s 霸体窗内削韧被拒绝
+[PASS] hard HP>75% 正常缓回速率（24.38/s ≈ max/16）
+[PASS] hard HP<=50% 回复约半速（12.19 vs 12.19）
+[PASS] hard HP<=25% 几乎不回（1.219 <= 0.08×24.38）
+[PASS] hard 被平 A 命中重置韧性回复冷却 4.5s
+[PASS] hard 被技能削韧命中重置韧性回复冷却 4.5s
+[PASS] nightmare 完美弹反瞬间扣韧 >= pct*max（96.0 >= 96.0 = 0.20×480）
+[PASS] nightmare 完美弹反进入独立 PARRY_STAGGER（state=10）
+[PASS] nightmare PARRY_STAGGER 时长 0.85s 符合难度配置
+[PASS] nightmare PARRY_STAGGER 期间不进入可处决破韧锁
+[PASS] nightmare 弹反重置 posture_regen_delay = 4.5s
+[PASS] nightmare PARRY_STAGGER 期间稳定承受 3 下平 A（HP -36，状态保持）
+[PASS] nightmare 弹反后 4s 内韧性零回复（不回升）
+[PASS] nightmare PARRY_STAGGER 到期恢复普通 AI
+[PASS] nightmare 退出 PARRY_STAGGER 绝不回满黄条（384.0/480）
+[PASS] nightmare 退出 PARRY_STAGGER 获 1.5s 短暂霸体（1.48s）
+[PASS] nightmare PARRY_STAGGER 正常退出计数
+[PASS] nightmare 退出硬直后 4s 冷却内仍零回复
+[PASS] nightmare 1.5s 霸体窗内削韧被拒绝
+[PASS] nightmare HP>75% 正常缓回速率（30.00/s ≈ max/16）
+[PASS] nightmare HP<=50% 回复约半速（15.00 vs 15.00）
+[PASS] nightmare HP<=25% 几乎不回（1.500 <= 0.08×30.00）
+[PASS] nightmare 被平 A 命中重置韧性回复冷却 4.5s
+[PASS] nightmare 被技能削韧命中重置韧性回复冷却 4.5s
+--- 3. 连续完美弹反 3~4 次四档均打空韧性进入可斩杀态 ---
+[PASS] story 连续完美弹反 3 次内必破韧（<=4 次）
+[PASS] story 破韧进入 POISE_STAGGER/可处决态且 is_executable=true
+[PASS] story 破韧后 current_poise=0
+[PASS] story 末次弹反削韧有效（12.0）
+[PASS] story 仅破韧硬直结束才回满韧性（300/300）
+[PASS] story 破韧起身附带 1.5s 霸体免疫
+[PASS] story 破韧起身免疫窗内削韧被拒绝
+[PASS] normal 连续完美弹反 3 次内必破韧（<=4 次）
+[PASS] normal 破韧进入 POISE_STAGGER/可处决态且 is_executable=true
+[PASS] normal 破韧后 current_poise=0
+[PASS] normal 末次弹反削韧有效（90.0）
+[PASS] normal 仅破韧硬直结束才回满韧性（300/300）
+[PASS] normal 破韧起身附带 1.5s 霸体免疫
+[PASS] normal 破韧起身免疫窗内削韧被拒绝
+[PASS] hard 连续完美弹反 4 次内必破韧（<=4 次）
+[PASS] hard 破韧进入 POISE_STAGGER/可处决态且 is_executable=true
+[PASS] hard 破韧后 current_poise=0
+[PASS] hard 末次弹反削韧有效（27.3）
+[PASS] hard 仅破韧硬直结束才回满韧性（390/390）
+[PASS] hard 破韧起身附带 1.5s 霸体免疫
+[PASS] hard 破韧起身免疫窗内削韧被拒绝
+[PASS] nightmare 连续完美弹反 4 次内必破韧（<=4 次）
+[PASS] nightmare 破韧进入 POISE_STAGGER/可处决态且 is_executable=true
+[PASS] nightmare 破韧后 current_poise=0
+[PASS] nightmare 末次弹反削韧有效（105.6）
+[PASS] nightmare 仅破韧硬直结束才回满韧性（480/480）
+[PASS] nightmare 破韧起身附带 1.5s 霸体免疫
+[PASS] nightmare 破韧起身免疫窗内削韧被拒绝
+--- 4. 焚门守卫弹反抽查 + 玩家墨意/耐力奖励 + 反馈/技能音挂点 ---
+[PASS] 焚门守卫完美弹反立扣 >= pct*max（96.0）
+[PASS] 焚门守卫进入独立 PARRY_STAGGER（state=8 / 1.1s）
+[PASS] 焚门守卫退出 PARRY_STAGGER 不回满黄条
+[PASS] 焚门守卫退出 PARRY_STAGGER 获 1.5s 霸体
+[PASS] 焚门守卫 hard 连续 <=4 次完美弹反破韧进入 KNEEL_EXECUTABLE
+[PASS] 实战完美弹反触发（不扣血）
+[PASS] 完美弹反即时回满耐力（+92.0）
+[PASS] 完美弹反即时奖励墨意 +35.0（当前 45.0）
+[PASS] 完美弹反奖励计数与反馈标记生效
+[PASS] 完美弹反触发 0.12s 顿帧 + 微推镜
+[PASS] 完美弹反经 on_perfect_parry 立扣 Boss 韧性（520.0 → 353.6）
+[PASS] 实战墨蛟被弹反进入 PARRY_STAGGER
+[PASS] 完美弹反触发 combat.parry_perfect 真实音效（抖动/音量微调在界内）
+[PASS] combat.parry_perfect 进入 SFX 槽位日志
+[PASS] 墨蛟被弹反触发 boss_mojia.stagger 槽位
+[PASS] 完美弹反真实音已写调试日志
+[PASS] 完美弹反奖励受上限钳制（不溢出无限刷资源）
+[PASS] 40ms 弹反奖励短间隔内不重复入账（防刷）
+[PASS] 槽位 0 技能施放触发 skill.blade_wave 真实槽位音效
+[PASS] 槽位 1 技能施放触发 skill.dash_step 真实槽位音效
+[PASS] 槽位 2 技能施放触发 skill.seal_break 真实槽位音效
+[PASS] 槽位 3 技能施放触发 skill.lantern_ward 真实槽位音效
+--- 5. V9.2 旧捷径铁门→配对传送石碑：无 ShortcutGate / 未开 B 锁 A / 开 B 双写 / A↔B 双向 / 持久化 / 旧档迁移 ---
+[PASS] pro_02 场景不再生成任何 ShortcutGate 旧铁门节点
+[PASS] pro_02 原捷径位置挂出配对石碑 point_a（pair=pro_03_duanbi_pair）
+[PASS] pro_02 point_a 未激活时暗石冷灰符文锁闭（warp_stele_locked.png）
+[PASS] pro_02 point_a 未激活时顶部悬浮菱形印隐藏
+[PASS] pro_02 未连通 point_a 提示「需先激活后方石碑」（实际：需先激活后方石碑）
+[PASS] pro_02 未开 point_b 前按 E 拒传并记录提示
+[PASS] pro_02 拒绝后房间不变且未写入 unlocked_warp_pairs
+[PASS] pro_03 挂出配对石碑 point_b（原后侧解锁端）
+[PASS] pro_03 未开启 point_b 提示按交互键激活石碑（[E] 激活石碑 · 断墙回碑）
+[PASS] pro_03 开启 point_b 永久写入 unlocked_warp_pairs + consumed_world_ids("warp:pro_03_duanbi_pair")
+[PASS] pro_03 point_b 点亮暖琥珀符文 + 呼吸 PointLight2D + 余烬 + 顶部悬浮菱形印
+[PASS] pro_03→pro_02 双向回传请求成功且落点精准安全（1414.0）
+[PASS] pro_02↔pro_03 同章内部配对放行（序章内不跨章）
+[PASS] pro_02 切房后 point_a 仍永久暖琥珀点亮 + 悬浮菱形印
+[PASS] pro_02→pro_03 反向双传请求成功且落点精准安全（1836.0）
+[PASS] pro_03_duanbi_pair 引魂灯休整后配对解锁状态保持
+[PASS] pro_03_duanbi_pair 新旅程清空配对传送点
+[PASS] pro_03_duanbi_pair 存读档还原 unlocked_warp_pairs + consumed_world_ids 双写
+[PASS] pro_02 旧档（仅 unlocked_shortcuts[pro_03_shortcut]）可读
+[PASS] pro_02 旧档捷径 pro_03_shortcut 自动迁移为 unlocked_warp_pairs[pro_03_duanbi_pair] + warp 双写
+[PASS] pro_02 旧 unlocked_shortcuts + consumed_world_ids 原字段双写保留兼容
+[PASS] pro_02 旧档迁移后重进房间 point_a 石碑点亮
+[PASS] camp_temple 场景不再生成任何 ShortcutGate 旧铁门节点
+[PASS] camp_temple 原捷径位置挂出配对石碑 point_a（pair=ch1_01_lamp_pair）
+[PASS] camp_temple point_a 未激活时暗石冷灰符文锁闭（warp_stele_locked.png）
+[PASS] camp_temple point_a 未激活时顶部悬浮菱形印隐藏
+[PASS] camp_temple 未连通 point_a 提示「需先激活后方石碑」（实际：需先激活后方石碑）
+[PASS] camp_temple 未开 point_b 前按 E 拒传并记录提示
+[PASS] camp_temple 拒绝后房间不变且未写入 unlocked_warp_pairs
+[PASS] ch1_01 挂出配对石碑 point_b（原后侧解锁端）
+[PASS] ch1_01 未开启 point_b 提示按交互键激活石碑（[E] 激活石碑 · 驿道回灯碑）
+[PASS] ch1_01 开启 point_b 永久写入 unlocked_warp_pairs + consumed_world_ids("warp:ch1_01_lamp_pair")
+[PASS] ch1_01 point_b 点亮暖琥珀符文 + 呼吸 PointLight2D + 余烬 + 顶部悬浮菱形印
+[PASS] ch1_01→camp_temple 双向回传请求成功且落点精准安全（306.0）
+[PASS] camp_temple↔ch1_01 同章内部配对放行（序章内不跨章）
+[PASS] camp_temple 切房后 point_a 仍永久暖琥珀点亮 + 悬浮菱形印
+[PASS] camp_temple→ch1_01 反向双传请求成功且落点精准安全（1506.0）
+[PASS] ch1_01_lamp_pair 引魂灯休整后配对解锁状态保持
+[PASS] ch1_01_lamp_pair 新旅程清空配对传送点
+[PASS] ch1_01_lamp_pair 存读档还原 unlocked_warp_pairs + consumed_world_ids 双写
+[PASS] camp_temple 旧档（仅 unlocked_shortcuts[ch1_01_lamp_shortcut]）可读
+[PASS] camp_temple 旧档捷径 ch1_01_lamp_shortcut 自动迁移为 unlocked_warp_pairs[ch1_01_lamp_pair] + warp 双写
+[PASS] camp_temple 旧 unlocked_shortcuts + consumed_world_ids 原字段双写保留兼容
+[PASS] camp_temple 旧档迁移后重进房间 point_a 石碑点亮
+[PASS] ch1_02 场景不再生成任何 ShortcutGate 旧铁门节点
+[PASS] ch1_02 原捷径位置挂出配对石碑 point_a（pair=ch1_03_ferry_pair）
+[PASS] ch1_02 point_a 未激活时暗石冷灰符文锁闭（warp_stele_locked.png）
+[PASS] ch1_02 point_a 未激活时顶部悬浮菱形印隐藏
+[PASS] ch1_02 未连通 point_a 提示「需先激活后方石碑」（实际：需先激活后方石碑）
+[PASS] ch1_02 未开 point_b 前按 E 拒传并记录提示
+[PASS] ch1_02 拒绝后房间不变且未写入 unlocked_warp_pairs
+[PASS] ch1_03 挂出配对石碑 point_b（原后侧解锁端）
+[PASS] ch1_03 未开启 point_b 提示按交互键激活石碑（[E] 激活石碑 · 古渡残碑）
+[PASS] ch1_03 开启 point_b 永久写入 unlocked_warp_pairs + consumed_world_ids("warp:ch1_03_ferry_pair")
+[PASS] ch1_03 point_b 点亮暖琥珀符文 + 呼吸 PointLight2D + 余烬 + 顶部悬浮菱形印
+[PASS] ch1_03→ch1_02 双向回传请求成功且落点精准安全（1526.0）
+[PASS] ch1_02↔ch1_03 同章内部配对放行（序章内不跨章）
+[PASS] ch1_02 切房后 point_a 仍永久暖琥珀点亮 + 悬浮菱形印
+[PASS] ch1_02→ch1_03 反向双传请求成功且落点精准安全（1506.0）
+[PASS] ch1_03_ferry_pair 引魂灯休整后配对解锁状态保持
+[PASS] ch1_03_ferry_pair 新旅程清空配对传送点
+[PASS] ch1_03_ferry_pair 存读档还原 unlocked_warp_pairs + consumed_world_ids 双写
+[PASS] ch1_02 旧档（仅 unlocked_shortcuts[ch1_03_ferry_shortcut]）可读
+[PASS] ch1_02 旧档捷径 ch1_03_ferry_shortcut 自动迁移为 unlocked_warp_pairs[ch1_03_ferry_pair] + warp 双写
+[PASS] ch1_02 旧 unlocked_shortcuts + consumed_world_ids 原字段双写保留兼容
+[PASS] ch1_02 旧档迁移后重进房间 point_a 石碑点亮
+--- 6. sfx_config.json / boss_audio.json / 10 条真实 48kHz OGG 落盘审计 ---
+[PASS] data/sfx_config.json 可解析
+[PASS] sfx_config schema/version 完整
+[PASS] sfx_config 默认 ±6% 音高抖动
+[PASS] sfx_config 默认 ±1.5dB 音量微调
+[PASS] sfx_config 默认同音冷却 0.05s（0.04~0.08 区间内）
+[PASS] sfx_config 同音冷却配置区间 0.04~0.08s
+[PASS] sfx_config 声明 Master/BGM/SFX/UI/Ambience 五总线
+[PASS] sfx_config 登记 11 个锁定槽（10 条真实文件，stagger/death 共用）
+[PASS] sfx_config 登记 7 个热替换预留槽
+[PASS] sfx_config 清理 axe 后共 28 槽（11 锁定 + 7 预留 + 10 武器独立槽）
+[PASS] 11 个锁定槽 schema/字段/来源/抖动/冷却区间完整
+[PASS] 10 条锁定音频文件全部真实落盘且非空（stagger/death 共用 1 条）
+[PASS] 10 条锁定音频全部为 48kHz OGG Vorbis（解析 OggS/Vorbis 头）
+[PASS] 10 条锁定音频全部为有效 AudioStreamOggVorbis（时长 >0.15s）
+[PASS] 10 条锁定源/路径/pitch 区间与契约逐条一致
+[PASS] skill.dash_step 绑定 Robinhood76 pack 6417 真实录音
+[PASS] boss_mojia.sweep trim_start_sec = 0.7
+[PASS] boss_mojia.intro_roar trim 2s + duck_bgm_db -8.0dB
+[PASS] mojia_sweep 裁前 0.7s 后时长约 2.3s（2.30s）
+[PASS] mojia_intro_roar 裁 2s 后时长约 4.4s（4.41s）
+[PASS] mojia_death_cave 共用文件时长 6.0s（6.00s）
+[PASS] skill_dash 裁剪后时长约 2.6s（2.60s）
+[PASS] 7 个热替换预留槽字段完整、路径可配置且占位文件真实存在
+[PASS] boss_audio.json 三 Boss × 8 必需槽保留
+[PASS] boss_audio.json 零合成波配置
+[PASS] boss_audio.json 墨蛟 8 槽 + 新槽 intro_roar = 9 槽
+[PASS] 墨蛟 6 关键槽（含 intro_roar）全部指向真实存在的 boss_mojia/mojia_*.ogg
+[PASS] 墨蛟全部槽位零金属刀剑池引用（无 swing/crit-metal/parry-clang/iron-golem）
+[PASS] boss_audio intro_roar pitch 0.78~0.88 / duck -8dB
+[PASS] assets/audio/CREDITS.md 已登记 V8.2 来源/作者/ID/许可
+[PASS] 音频系统/主角/Boss 零 AudioStreamGenerator/正弦合成
+--- 7. AudioManager 5 总线 / ±6% ±1.5dB / 冷却 / intro_roar duck / 缺失降级 ---
+[PASS] AudioManager 保证 5 总线存在（Master/BGM/SFX/UI/Ambience）
+[PASS] AudioServer 存在 Master 总线
+[PASS] AudioServer 存在 BGM 总线
+[PASS] AudioServer 存在 SFX 总线
+[PASS] AudioServer 存在 UI 总线
+[PASS] AudioServer 存在 Ambience 总线
+[PASS] BGM 总线挂接 Master
+[PASS] SFX 总线挂接 Master
+[PASS] UI 总线挂接 Master
+[PASS] Ambience 总线挂接 Master
+[PASS] SFX 总线 AudioEffectLimiter 保留
+[PASS] SFX Limiter 幂等仅 1 个
+[PASS] AudioManager 读取 sfx_config 默认抖动/音量微调
+[PASS] play_sfx_slot(boss_mojia.intro_roar) 加载真实录音
+[PASS] intro_roar 槽位触发 BGM duck -8.0dB
+[PASS] AudioManager duck state 实际压低到 -8dB（current=-8.00）
+[PASS] intro_roar pitch_base 落在 0.78~0.88（0.798）
+[PASS] 音高抖动在 ±6% 内（实际 +0.6%）
+[PASS] 音量微调在 ±1.5dB 内（-1.05 dB）
+[PASS] 槽位同音冷却 0.04~0.08s（0.08s）
+[PASS] 同音短间隔内第二次播放被冷却跳过（防刷屏）
+[PASS] 12 次 blade_wave 播放：pitch base 1.05~1.20、抖动 ±6%、音量微调 ±1.5dB 全部在界内
+[PASS] 音高抖动随机生效（多次播放非固定值）
+[PASS] 技能分类 blade_wave 经 sfx_config 映射到 skill.blade_wave 并可播放
+[PASS] 技能分类 dash_step 经 sfx_config 映射到 skill.dash_step 并可播放
+[PASS] 技能分类 seal_break 经 sfx_config 映射到 skill.seal_break 并可播放
+[PASS] 技能分类 lantern_ward 经 sfx_config 映射到 skill.lantern_ward 并可播放
+[PASS] BossMojia 登场 wake_up 触发 intro_roar 槽位（intro_roar_count=1）
+[PASS] BossMojia intro_roar 实机触发 BGM duck -8.0dB
+[PASS] BossMojia intro_roar 加载 mojia_intro_roar.ogg 真实录音
+[PASS] 未配置 sfx 槽静默降级（missing_slot_config）不崩
+[PASS] 缺失音频文件静默降级（missing_file）不崩、不改用合成音
+[PASS] 技能刀波槽日志可查
+--- 8. 保留约束：零 ch2 / 9 图 / 13 动作 / 外部配置 / 测试套 ---
+[PASS] rooms.json 为 18 图且零 ch2 地图（保留 ch1_04 封印门占位）
+[PASS] 13 动作键位与无重击约束保留
+[PASS] boss_audio.json 与 sfx_config.json 双层外置表存在
+[PASS] BossMojia.gd 零硬编码音频路径 / 零金属刀剑 play_sfx
+[PASS] 新增 verify_v8_2_parry_shortcut_audio.gd 后验收套 >=17（实际 38）
+[PASS] 新目录 assets/audio/boss_mojia 与 assets/audio/sfx_custom 已落盘
+TOTAL CHECKS: 280
+FAILURES: 0
+=== VERIFY_V8_2_PARRY_SHORTCUT_AUDIO ALL CHECKS PASSED ===

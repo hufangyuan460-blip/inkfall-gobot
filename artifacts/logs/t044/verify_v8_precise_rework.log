@@ -1,0 +1,451 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+--- 1. 移除重击 + 核心循环 + 持盾兵破盾联动 ---
+[PASS] project.godot 无 heavy_attack 且新增 skill_wheel
+[PASS] InputMap 彻底移除 heavy_attack 与 active_skill_1..4
+[PASS] Player.gd 无重击输入/蓄力/数据引用残留
+[PASS] skills.json 删除玩家重击/蓄力重击动作，保留 4 段轻击与下劈
+[PASS] 行囊 heavy_bonus_dmg 属性标签改为「终结处决」
+[PASS] 精通被动「斩渡」描述改为普攻第 4 段 / 空中下劈破韧与处决伤害 +25%
+[PASS] 玄墨分支持久 focus 改为「破韧 / 护甲 / 终结」
+[PASS] 绝墨处决印描述更新为气血≤20% 时第 4 段终结 / 下劈 / 暴击即斩
+[PASS] 玄墨终结节点文案更新且保留 heavy_super_armor 机制 id 兼容旧档
+[PASS] 全仓玩家可见 data/*.json、scenes/scripts 源码与 project.godot 无「重击」「蓄力重斩」残留（命中=[]）
+[PASS] Player.gd 实际消费 heavy_super_armor 机制（玄墨终结霸体）
+[PASS] difficulty.json story 含 execute_boss_pct / execute_mob_kill
+[PASS] difficulty.json normal 含 execute_boss_pct / execute_mob_kill
+[PASS] difficulty.json hard 含 execute_boss_pct / execute_mob_kill
+[PASS] difficulty.json nightmare 含 execute_boss_pct / execute_mob_kill
+[PASS] 四档处决参数：normal 15%% / hard 11%% / nightmare 8%% / story 高额且可秒小怪
+[PASS] 鼠标右键不再触发重击/攻击
+[PASS] 键盘 L 不再触发重击/攻击
+[PASS] 手柄 Y 不再触发重击/攻击
+[PASS] 鼠标左键触发轻击连招（light_1）
+[PASS] 轻击动作 light_attack 触发连招
+[PASS] 闪避动作 dash 可用
+[PASS] 格挡/弹反动作 parry 可用
+[PASS] 跳跃动作 jump 可用
+[PASS] 处决动作解锁并对破韧小怪生效（story 残血/破韧直接斩杀）
+[PASS] 盾卫初始持盾
+[PASS] 普攻第 4 段终结击碎盾防
+[PASS] 空中下劈击碎盾防
+[PASS] 完美弹反击碎盾防
+[PASS] seal_break 系技能（镇岳印）击碎盾防
+[PASS] 未解锁玄墨终结时：light_4 受击正常结算伤害并打断攻击/进入硬直
+[PASS] GameState 暴露 heavy_super_armor 解锁态（当前未处终结段时不激活）
+[PASS] 解锁玄墨终结后：light_4 第 4 段终结受击不打断、不击退且正常承伤
+[PASS] 解锁玄墨终结后：空中下劈受击全程霸体不打断且正常承伤
+[PASS] 玄墨终结霸体仅作用于 light_4 / plunge：light_1 受击仍被打断
+[PASS] V8.1 HUD 已移除底部常驻键位栏且无 1-4 单键墨技/重击文案
+--- 2. Boss 音频完全外置 boss_audio.json ---
+[PASS] data/boss_audio.json 可解析
+[PASS] boss_audio.json 定义 8 个槽位（telegraph/roar/sweep/slam/dive/ink_wave/stagger/death）
+[PASS] boss_audio.json 覆盖 3 Boss（pro_boss_gatekeeper / ch1_elite_stele_warden 断碑执事 / ch1_boss_mojia）
+[PASS] 三 Boss × 8 槽位 + 墨蛟 intro_roar 均含 paths/pitch_min/pitch_max/volume_db/bus 完整 schema
+[PASS] boss_audio.json 全部 paths 指向真实存在非金属 CC0 录音文件（无刀剑池）
+[PASS] 全部槽位 pitch_min <= pitch_max
+[PASS] V8.2 墨蛟 roar 已绑定真实录音 assets/audio/boss_mojia/mojia_roar.ogg
+[PASS] V8.2 墨蛟新槽 intro_roar 指向 mojia_intro_roar.ogg 且 duck_bgm_db=-8.0dB
+[INFO] boss_audio 空槽/TODO 清单：[]
+[PASS] BossMojia.gd 零硬编码音频路径 / 零 play_sfx(swing) / 零合成波
+[PASS] BossGatekeeper.gd 零硬编码音频路径 / 零 play_sfx(swing) / 零合成波
+[PASS] 音频系统/主角/Boss 全无 AudioStreamGenerator 廉价合成波
+[PASS] play_boss_slot 加载墨蛟 telegraph 槽位
+[PASS] telegraph 槽位 1 轨全部写入日志（配置路径数一致）
+[PASS] 槽位日志 pitch 落在 pitch_min~pitch_max、volume_db/bus 与配置一致、文件真实存在
+[PASS] SFX 日志同步记录 Boss 槽位（layered 与多轨配置一致）
+[PASS] 多轨叠层保留：焚门守卫 telegraph 2 轨 layered=true
+[PASS] V8.2 墨蛟 roar 真实龙吟槽位可播放（不再空槽 TODO）
+[PASS] 未配置 Boss 槽位静默降级
+[PASS] boss_slot_call_count 记录调用次数
+[PASS] 墨蛟实机横扫+墨浪调用配置槽位 sweep / ink_wave
+[PASS] Boss 音频调用经外置表槽位记录
+[PASS] Boss 战场景正常加载无报错
+--- 3. 一次性地图物件 consumed_world_ids 永久持久化 ---
+[PASS] 新旅程 consumed_world_ids 初始为空
+[PASS] pro_02 初始生成裂墙与固定宝箱
+[PASS] 裂墙击碎写入 consumed_world_ids
+[PASS] 固定宝箱开启写入 consumed_world_ids
+[PASS] 破木栅栏击碎写入 consumed_world_ids
+[PASS] 一次性剧情触发点写入 consumed_world_ids（story:pro_02:prologue_secret_room）
+[PASS] pro_01 初始生成石中剑
+[PASS] 石中剑拔取写入 consumed_world_ids
+[PASS] consumed_world_ids 写入存档
+[PASS] start_new_journey 清空 consumed_world_ids
+[PASS] consumed_world_ids 存档回读
+[PASS] 读档完整恢复 consumed_world_ids（8 项）
+[PASS] 读档后 pro_02 宝箱/裂墙绝不重新刷新
+[PASS] 读档后 pro_02 破木栅栏绝不重新刷新
+[PASS] 读档后 pro_01 石中剑绝不重新刷新
+[PASS] 引魂灯休整不清空 consumed_world_ids
+[PASS] 引魂灯休整后 pro_02 一次性物件仍不刷新
+[PASS] ch1_01 生成 1 残卷 + 1 技能卷轴
+[PASS] 残卷收集成功并写入 collected_lore_ids
+[PASS] 残卷收集写入 consumed_world_ids
+[PASS] 技能卷轴解锁飞白掠
+[PASS] 技能卷轴拾取写入 consumed_world_ids
+[PASS] 独一掉落拥有确定性 consumed_world id
+[PASS] 独一掉落地拾取后写入 consumed_world_ids
+[PASS] 同一独一掉落消耗后不再刷新
+[PASS] 残卷/卷轴/独一掉落状态存盘
+[PASS] 读档后 ch1_01 残卷/技能卷轴不再刷新
+[PASS] 读档后独一掉落不再刷新
+[PASS] 旧档（无 consumed_world_ids）可读
+[PASS] 旧档 opened_chests 自动迁移并入 consumed_world_ids
+[PASS] 旧档已开宝箱读档后不重新刷新
+--- 4. 三槽位完整存档 + Boss 门前存档点 + Boss 战禁存 ---
+[PASS] 空槽新建：slot_1 从 pro_01 开局并生成摘要（房间/等级/难度/时长/保存时间）
+[PASS] 新档仅持有 0~1 个基础技能
+[PASS] 完整状态写入测试存档
+[PASS] 完整存档回读成功
+[PASS] 读档还原当前房间与章节（pro_03 / ch0_prologue）
+[PASS] 读档还原难度与检查点（hard / camp_temple）
+[PASS] 读档还原独立等级与四维加点
+[PASS] 读档还原灯油葫芦当前/上限与墨意
+[PASS] 读档还原五墨能量
+[PASS] 读档还原技能解锁与分类装配（skill_cangqing_wave）
+[PASS] 读档还原装备与强化等级（+1）
+[PASS] 读档还原装备精通进度
+[PASS] 读档还原残卷 / 捷径 / consumed_world_ids
+[PASS] 读档还原剧情旗标与汇总属性
+[PASS] 读档 100% 还原主角坐标（(777.0, 230.0) vs (777.0, 230.0)）
+[PASS] 3 槽位独立存档互不串档（slot1 ch1_02 Lv3 / slot2 camp Lv2 / slot3 空）
+[PASS] load_save_slot(1) 读取对应槽位
+[PASS] 删除 slot2 不影响 slot1
+[PASS] slot1 删除其他槽后仍可读
+[PASS] 旧版 inkfall_save.json 自动无损迁移至 slot_1
+[PASS] 迁移后 slot_1 内容无损
+[PASS] slot_1 已存在时旧档不覆盖迁移
+[PASS] ch1_04 Boss 房门前固定放置可交互存档点（前哨灯台）
+[PASS] Boss 初始沉睡，开战前未进入劫战禁存
+[PASS] 开战前 Boss 门前存档点可交互
+[PASS] 存档点交互打开完整存档/休整菜单
+[PASS] 开战前存档按钮可用且无禁存提示
+[PASS] 存档菜单保存按钮可用并存盘成功
+[PASS] 踏入战区/Boss 唤醒后进入 Boss 战状态
+[PASS] Boss 战 API can_save_now 拒绝并返回「劫战未歇，不可落灯」
+[PASS] Boss 战进行中读写接口全部拒绝（save_game/save_to_slot/load_game/load_save_slot）
+[PASS] Boss 战禁存记录原因且不改写已有存档
+[PASS] Boss 战中存档点交互被拒并提示「劫战未歇，不可落灯」
+[PASS] Boss 战暂停菜单存档按钮置灰并提示「劫战未歇，不可落灯」
+[PASS] Boss 战存档菜单保存/读取按钮全部置灰且顶部提示禁存
+[PASS] 置灰生效：强行触发保存仍被拒绝并提示
+[PASS] B 关闭 Boss 战存档菜单恢复游戏
+[PASS] Boss 击败后解除劫战禁存
+[PASS] Boss 战后恢复正常存档
+[PASS] pro_04 焚门守卫房门前存档点存在
+[PASS] ch1_02 断碑执事房门前存档点存在
+--- 5. 「一笔绝墨」按四档难度外置平衡 ---
+[PASS] story execute_boss_pct = 0.50
+[PASS] story execute_mob_kill 数据驱动（story=true 其余残血规则）
+[PASS] normal execute_boss_pct = 0.15
+[PASS] normal execute_mob_kill 数据驱动（story=true 其余残血规则）
+[PASS] hard execute_boss_pct = 0.11
+[PASS] hard execute_mob_kill 数据驱动（story=true 其余残血规则）
+[PASS] nightmare execute_boss_pct = 0.08
+[PASS] nightmare execute_mob_kill 数据驱动（story=true 其余残血规则）
+[PASS] story Boss 处决扣 3250/6500 最大生命（期望 3250，剩 3250 不秒杀）
+[PASS] story 处决标记 was_executed（保留掉落激励）
+[PASS] normal Boss 处决扣 1500/10000 最大生命（期望 1500，剩 8500 不秒杀）
+[PASS] normal 处决标记 was_executed（保留掉落激励）
+[PASS] hard Boss 处决扣 1705/15500 最大生命（期望 1705，剩 13795 不秒杀）
+[PASS] hard 处决标记 was_executed（保留掉落激励）
+[PASS] nightmare Boss 处决扣 1760/22000 最大生命（期望 1760，剩 20240 不秒杀）
+[PASS] nightmare 处决标记 was_executed（保留掉落激励）
+[PASS] story 难度处决可直接秒杀小怪
+[PASS] normal 难度满血破韧小怪处决重创但不直接抹除（剩 650/1000）
+[PASS] normal 难度残血小怪（15%%≤20%%）处决直接斩杀
+[PASS] 「一笔绝墨」处决触发三拍演出 Beat1（水墨定格/居合）
+[PASS] 全屏水墨定格 + 朱砂印章 Overlay 启动
+[PASS] 处决保留掉落激励（生成掉落 ["ink_jade_shard", "chest_wood", "key_iron", "wpn_v9_bamboo_dart"]）
+[PASS] 处决延迟战利品喷泉爆发（fountain count=1）
+[PASS] 处决经验/掉落双倍激励保留（获得经验增量 120）
+--- 6. Boss 硬直三重保护 + 墨蛟/焚门守卫机制 + 断桥栏栅收紧 ---
+[PASS] 墨蛟硬直保护参数：上限 ≤2.2s / 免疫窗 1.5s
+[PASS] 墨蛟破韧进入 STAGGER 且计时 ≤2.2s（2.10s）
+[PASS] 硬直期间累计受击 3 次立刻触发霸体强制脱离（reason=hit_count）
+[PASS] 强制脱离瞬间回满韧性并附带 1.5s 霸体免疫窗（1.50s）
+[PASS] 强制脱离附带霸体震退主角
+[PASS] 1.5s 霸体免疫窗内削韧被拒绝
+[PASS] apply_poise_stagger 任意参数被钳制 ≤2.2s（2.20s）
+[PASS] 硬直计时到期自动脱离并回满韧性 + 1.5s 免疫窗
+[PASS] 硬直期间承受伤害达阈值同样强制脱离（reason=damage_threshold）
+[PASS] 墨蛟半血转场触发 PHASE_ROAR 吼叫（phase_roar_count=1）
+[PASS] 转场吼叫震退主角
+[PASS] 二阶段震碎两侧桥栏（2 处栏栅碎屑/隐藏）
+[PASS] 二阶段断桥战场收紧至 168..792
+[PASS] 二阶段玩家被夹紧回新战场边界内（x=182.0）
+[PASS] 桥栏震碎后战场碰撞/边界实际收窄
+[PASS] 墨蛟横扫 + 墨浪弹幕（状态 SWEEP_WAVE，新增 3 发墨水弹幕）
+[PASS] 横扫/墨浪经 boss_audio 槽位播放
+[PASS] 红光扑击可被完美弹反（免疫伤害并反削 Boss 韧性）
+[PASS] 墨蛟潜入墨雾（submerged=true, state=MIST_SUBMERGE）
+[PASS] 墨雾潜行生成地面涟漪预警位置（x=420.0）
+[PASS] 涟漪预警结束触发墨雾突袭（mist_ambush_count=1）
+[PASS] 墨蛟残血进入三阶段并再次吼叫转场
+[PASS] 焚门守卫破韧跪地硬直计时 ≤2.2s（2.00s）
+[PASS] 焚门守卫硬直受击 3 次强制脱离 + 回满韧性 + 1.5s 霸体窗
+[PASS] 焚门守卫强制脱离进入霸体反击（PHASE_ROAR）
+[PASS] 焚门守卫半血转场吼叫进入二阶段
+[PASS] 焚门守卫转场吼叫震退主角
+[PASS] 焚门守卫二阶段战场收紧 96..864 并震碎栏栅
+[PASS] 焚门守卫横扫 + 炽墨弹幕（新增 3 发）
+[PASS] 焚门守卫红光扑击进入 RED_WINDUP 前摇
+[PASS] 焚门守卫红光扑击进入 CLEAVE（可弹反）
+[PASS] 焚门守卫机制音效走外置槽位
+--- 7. V9.2 旧捷径铁门→配对传送石碑：未开 B 锁 A / 开 B 双写 / A↔B 双向 / 持久化 ---
+[PASS] camp_temple 不再生成 ShortcutGate 旧捷径铁门
+[PASS] camp_temple 原捷径位置为配对石碑 point_a 暗石锁闭态
+[PASS] camp_temple 未激活 point_b 前 point_a 拒传并提示需先激活后方石碑
+[PASS] ch1_01 挂出配对石碑 point_b 解锁端
+[PASS] camp_temple 开启 point_b 永久写入 unlocked_warp_pairs + consumed_world_ids warp 双写
+[PASS] camp_temple 激活后石碑点亮 + 顶部悬浮菱形印可见
+[PASS] camp_temple B→A 双向互传请求成功
+[PASS] camp_temple A→B 双向互传请求成功
+[PASS] ch1_01_lamp_pair 新旅程清空配对石碑解锁
+[PASS] camp_temple 配对石碑存档回读成功
+[PASS] camp_temple 读档后 point_a/point_b 仍双向互传
+[PASS] camp_temple 读档重进 point_a 仍暖琥珀点亮
+[PASS] camp_temple 构造仅 unlocked_shortcuts 旧档
+[PASS] camp_temple 旧档回读成功
+[PASS] camp_temple 旧档捷径 ch1_01_lamp_shortcut 迁移至配对石碑 ch1_01_lamp_pair（旧字段兼容保留）
+[PASS] ch1_02 不再生成 ShortcutGate 旧捷径铁门
+[PASS] ch1_02 原捷径位置为配对石碑 point_a 暗石锁闭态
+[PASS] ch1_02 未激活 point_b 前 point_a 拒传并提示需先激活后方石碑
+[PASS] ch1_03 挂出配对石碑 point_b 解锁端
+[PASS] ch1_02 开启 point_b 永久写入 unlocked_warp_pairs + consumed_world_ids warp 双写
+[PASS] ch1_02 激活后石碑点亮 + 顶部悬浮菱形印可见
+[PASS] ch1_02 B→A 双向互传请求成功
+[PASS] ch1_02 A→B 双向互传请求成功
+[PASS] ch1_03_ferry_pair 新旅程清空配对石碑解锁
+[PASS] ch1_02 配对石碑存档回读成功
+[PASS] ch1_02 读档后 point_a/point_b 仍双向互传
+[PASS] ch1_02 读档重进 point_a 仍暖琥珀点亮
+[PASS] ch1_02 构造仅 unlocked_shortcuts 旧档
+[PASS] ch1_02 旧档回读成功
+[PASS] ch1_02 旧档捷径 ch1_03_ferry_shortcut 迁移至配对石碑 ch1_03_ferry_pair（旧字段兼容保留）
+[PASS] pro_02 不再生成 ShortcutGate 旧捷径铁门
+[PASS] pro_02 原捷径位置为配对石碑 point_a 暗石锁闭态
+[PASS] pro_02 未激活 point_b 前 point_a 拒传并提示需先激活后方石碑
+[PASS] pro_03 挂出配对石碑 point_b 解锁端
+[PASS] pro_02 开启 point_b 永久写入 unlocked_warp_pairs + consumed_world_ids warp 双写
+[PASS] pro_02 激活后石碑点亮 + 顶部悬浮菱形印可见
+[PASS] pro_02 B→A 双向互传请求成功
+[PASS] pro_02 A→B 双向互传请求成功
+[PASS] pro_03_duanbi_pair 新旅程清空配对石碑解锁
+[PASS] pro_02 配对石碑存档回读成功
+[PASS] pro_02 读档后 point_a/point_b 仍双向互传
+[PASS] pro_02 读档重进 point_a 仍暖琥珀点亮
+[PASS] pro_02 构造仅 unlocked_shortcuts 旧档
+[PASS] pro_02 旧档回读成功
+[PASS] pro_02 旧档捷径 pro_03_shortcut 迁移至配对石碑 pro_03_duanbi_pair（旧字段兼容保留）
+--- 8. 13 动作键位 / 组合键时停轮盘 / 技能无敌帧 / 四类单槽 ---
+[PASS] InputConfigSystem 精确 13 动作（无 heavy/active_skill_*）：["move_left", "move_right", "jump", "dash", "light_attack", "parry", "skill_wheel", "execute", "interact", "use_gourd", "open_inventory", "open_skill_board", "pause"]
+[PASS] 默认键位：skill_wheel = Q / RT（轴5）
+[PASS] 默认键位：parry = F/C / LT（轴4）
+[PASS] 默认键位：execute = V / Y（V8.3.1）
+[PASS] 其余既有默认键位全部保持不动（A/D/Space/W/Shift/J/左键/F/C/V/E/H/5/Tab/I/B/K/Esc）
+[PASS] 手柄其余默认绑定保持（A跳/B闪/X轻击/D-Up交互/D-Down葫芦/Back行囊/Share灵盘/Start暂停）
+[PASS] 右键/手柄 Y 不再占用任何攻击动作
+[PASS] KeybindSettingsPanel 双列 13 项
+[PASS] 按键设置显示 skill_wheel = Q / RT，无重击与单键技能行
+[PASS] 旧 JSON 加载：旧动作静默忽略，仍为 13 动作
+[PASS] 旧 JSON 保留自定义 skill_wheel 绑定（R / Y）
+[PASS] 旧 JSON parry=LB 兼容迁移至 LT 默认
+[PASS] 旧动作未被写入 InputMap
+[PASS] 单键 1/2/3/4/I/J/K/L/Y/X/B/A/R/Guide/L3/R3 均不触发任何技能/冷却/耗墨（零单键直出）
+[PASS] 按住 Q 进入时停技能轮盘（time stop active，平滑缓动开始）
+[PASS] V9.7 时停轮盘真暂停 SceneTree.paused=true 且 freeze 管理器写 time_scale=0.0（实际 0.000）
+[PASS] 暗墨晕影 + 去色 shader + 技能轮盘 Overlay 显示
+[PASS] 轮盘四槽键鼠提示为 Q+1/I、Q+2/J、Q+3/K、Q+4/L（旧 Q+方向 已移除）
+[PASS] 轮盘上槽对应 blade_wave 槽（墨波）
+[PASS] Q+1 释放槽 0「墨波」并关闭轮盘
+[PASS] 技能起手即进入全程无敌帧
+[PASS] 组合键技能消耗墨意并进入冷却
+[PASS] 施放/松开后解除真暂停并恢复 Engine.time_scale≈1.0（实际 1.000）
+[PASS] 技能释放后轮盘关闭隐藏
+[PASS] 无敌帧期间冷白/飞白描边光晕与「无敌中」标签可见
+[PASS] 无敌帧免疫伤害/红光杀招/击退（take_hit 返回 false 且数据不变）
+[PASS] 技能收招后无敌帧结束、标签隐藏
+[PASS] 技能结束后恢复正常受击
+[PASS] Q+1 → 槽 0（skill_ink_wave）
+[PASS] Q+2 → 槽 1（skill_feibai_dash）
+[PASS] Q+3 → 槽 2（skill_zhenyue_seal）
+[PASS] Q+4 → 槽 3（skill_soul_ward）
+[PASS] 再次按住 Q 打开轮盘并真暂停（time_scale=0.000）
+[PASS] 松开 Q 关闭轮盘并干净恢复 time_scale≈1.0（1.000）
+[PASS] 按住手柄 RT 打开时停轮盘
+[PASS] 手柄 RT 时停真暂停（time_scale=0.000）
+[PASS] 轮盘手柄提示动态切换为 RT+Y/B/A/X
+[PASS] RT+A → 槽 2（镇岳印）
+[PASS] RT+A 释放技能不触发跳跃（无 jump buffer）
+[PASS] RT+B → 槽 1（飞白掠）而非闪避
+[PASS] 轮盘期间左摇杆/旧方向键不再选择技能也不误触技能
+[PASS] 受击/暂停/模态/失焦 request_input_reset 立即关闭轮盘
+[PASS] request_input_reset 关闭后解除暂停并恢复 time_scale≈1.0（1.000）
+[PASS] 正常新档仅解锁 1 个基础技能「墨波」并装配槽 0
+[PASS] skills.json 所有主动技均标注 4 大类 category（blade_wave/dash_step/seal_break/lantern_ward）
+[PASS] 解锁飞白掠自动装入 dash_step 槽（右）
+[PASS] 跨分类装配被拒：飞白掠不可装入 blade_wave 槽（上）
+[PASS] 同类别解锁新技能自动替换旧招，同类严格仅 1 槽（槽0 青岚剑气 / 槽1 飞白掠）
+[PASS] 同类槽位切换已解锁技能（青岚剑气 → 墨波）仅保留 1 个
+[PASS] 旧档技能快照向下兼容恢复 4 槽位
+[PASS] GM 一键解锁全部 9 个既有主动招式
+[PASS] 五墨灵盘四类槽位按钮：仅所属分类槽可装配，异类按钮置灰
+[PASS] 五墨灵盘跨类装配（断岳破韧势→槽0）被拒绝
+[PASS] 五墨灵盘可装配同系技能至对应震岳槽
+[PASS] V9.2 HUD 紧凑技能槽显示极简键帽 1/Y、4/A（键盘模式）
+[PASS] HUD 无 1-4 单键/重击残留且无底部常驻键位栏
+[PASS] V9.2 HUD 技能槽键帽 1/Y 2/X 3/B 4/A 为固定紧凑角标（手柄模式不变）
+[PASS] 手柄 glyph：skill_wheel=[RT] / parry=[LT] / execute=[Y]
+[PASS] 组合键 glyph API：键鼠 Q+1/I / 手柄 RT+B
+--- 9. 荒灯亭 2 NPC 对比度强化（工具 + 像素 + 运行时） ---
+[PASS] normalize_pixel_art.py 保留 NPC 对比度/描边/边缘高光公共函数，运行期 NpcActor 保留接触阴影配置
+[PASS] normalize/build_actors_2x/NpcActor 全链路保留 2 NPC 专属配置与 T-043 2× 检查清单（铸匠暖琥珀 1.0/0.72/0.38 / 盲女冷月白 0.78/0.88/1.0；#161b22 描边 / 硬边 alpha / ≤28 色 / 无白边）
+[PASS] normalize_pixel_art.py --check 幂等校验全部 204 项 PASS（含 V8.1 引魂灯 + V9.2 双态石碑 + 第一章像素化，rc=0）
+[PASS] npc_blacksmith.png T-043 2× 像素硬标尺 88px（67x88，运行期 scale=0.5 → 逻辑 44px）
+[PASS] npc_blacksmith.png 含 1px 深墨外描边(355 px) + 边缘高光(55 px) + 高反差(min 22 / max 166)
+[PASS] npc_blind_musician.png T-043 2× 像素硬标尺 88px（85x88，运行期 scale=0.5 → 逻辑 44px）
+[PASS] npc_blind_musician.png 含 1px 深墨外描边(303 px) + 边缘高光(152 px) + 高反差(min 23 / max 174)
+[PASS] assets/sprite_sources 源规则文件保留（重跑工具不被覆盖）
+[PASS] 荒灯亭 2 NPC（失名铸匠 + 断琴盲女）生成
+[PASS] 找到失名铸匠与断琴盲女节点
+[PASS] 2 NPC 运行时逻辑立绘高度均为 44px（2× 88px 贴图 × scale 0.5）
+[PASS] 2 NPC 运行期均以 2× 88px 贴图 + scale=0.5 渲染（屏幕尺寸与 1× 一致）
+[PASS] 2 NPC 对比度元数据：1px 深墨描边 + 接触阴影
+[PASS] 铸匠暖琥珀微光 / 盲女冷月白微光区分生效
+[PASS] 2 NPC 脚下接触阴影（扁平径向暗斑）实际挂载可见
+[PASS] 2 NPC 边缘微光节点存在
+--- 10. 序章清理残卷/任务阻塞 + 新开局仅基础技能 + GM 解锁 ---
+[PASS] 正常新开局仅解锁 0~1 个基础技能（实际 1）
+[PASS] 其余技能新开局全部 locked（需探索/灵盘/Boss 解锁）
+[PASS] pro_01 房间数据无 lore_tablets 残卷与技能卷轴残留
+[PASS] pro_02 房间数据无 lore_tablets 残卷与技能卷轴残留
+[PASS] pro_03 房间数据无 lore_tablets 残卷与技能卷轴残留
+[PASS] pro_04 房间数据无 lore_tablets 残卷与技能卷轴残留
+[PASS] pro_01 实机场景无残卷/残卷技能点
+[PASS] 序章一保留拔剑动作教学
+[PASS] 序章一拔剑教学完成并恢复战斗教学
+[PASS] pro_02 实机场景无残卷/残卷技能点
+[PASS] 序章二保留裂墙/宝匣动作战斗教学
+[PASS] pro_03 实机场景无残卷/残卷技能点
+[PASS] 序章三保留战斗教学敌人（无残卷）
+[PASS] pro_04 实机场景无残卷/残卷技能点
+[PASS] 序章四保留焚门守卫 Boss 教学 + 门前存档点
+[PASS] 旧档/手动解锁 4 主动技能保留
+[PASS] 解锁技能写入存档
+[PASS] 新旅程重置回 ≤1 基础技能
+[PASS] 旧档读档保留既有技能解锁（不回退为仅 1 个）
+[PASS] 开发构建 F1 GM 面板挂载
+[PASS] GM 解锁前新档仍 ≤1 技能
+[PASS] GM F1 一键解锁全部 9 个既有主动技能
+[PASS] GM 解锁后核心与进阶技能均可用
+--- 11. 严守边界：无 ch2 实质内容 / 9 图 / 封印门悬念占位 ---
+[PASS] 房间列表为 18 图（序章 4 + 营地 + 第一章 13，含全部核心 9 图）
+[PASS] rooms.json 无任何 ch2_* 房间/跳转（仅 ch1_04 保留封印门悬念）
+[PASS] items.json 无 ch2 装备/物品
+[PASS] lore.json 无 ch2 / 序章残卷（第一章 15 条残卷）
+[PASS] skins.json 无 ch2 Boss/皮肤（无赤灯门神）
+[PASS] 数据/工程无 ch2 地图/怪物/Boss/装备/残卷条目
+[PASS] 无 BossRedLantern 脚本/场景文件
+[PASS] ch1_04 保留 baseline 封印门悬念占位 ch2_seal_gate
+[PASS] 封印门交互只显示预留悬念提示、不跳转任何 ch2 房间
+[PASS] 封印门解锁后仍为悬念占位不崩不跳 ch2
+[PASS] SceneRouter 未发生 ch2 跳转
+--- 12. 新标题页 + 3 槽位选择页 + 全手柄实操链 ---
+[PASS] 标题主菜单移除独立「继续」按钮
+[PASS] 标题仅保留 3 个按钮：开始/设置/退出（["BtnStart", "BtnSettings", "BtnQuit"]）
+[PASS] 标题字色改为宣纸微黄（(0.93, 0.87, 0.7, 1.0)）
+[PASS] 标题去除厚重黑体白字描边（outline=1）
+[PASS] 主菜单按钮使用半透明水墨笔刷样式与选中金边 stylebox
+[PASS] 主菜单按钮使用统一暗墨古铜 NinePatch 样式（StyleBoxTexture + 九宫格边距，非默认灰框）
+[PASS] 标题页初始焦点在开始按钮
+[PASS] 手柄 A 确认「开始」进入 3 槽位存档选择页
+[PASS] 存档选择页覆盖主菜单（主菜单隐藏）
+[PASS] 存档选择页平滑淡入（alpha=1.00）
+[PASS] 3 个独立存档槽位卡片
+[PASS] 有档槽位显示章节·房间/等级/难度角标/游玩时长/最后保存时间
+[PASS] 空槽显示淡雅虚框 +「空灯 · 点击启程」
+[PASS] 存档页自动聚焦首个槽位
+[PASS] 手柄方向键切换槽位卡片焦点（槽1→槽2）
+[PASS] X 触发删档二次确认且尚未删除
+[PASS] B 取消二次确认，存档保留（防误删）
+[PASS] A 确认删除 slot1（其余槽不受影响）
+[PASS] 空槽 2 按 A 新建存档：自序章 pro_01 开局且仅有 ≤1 基础技能
+[PASS] 有档槽按 A 直接读取进入对应存档（camp_temple Lv.7）
+[PASS] B 从存档选择页平滑退回标题主菜单
+[PASS] 返回主菜单后焦点恢复至「开始」按钮
+[PASS] 标题设置打开（基础页）
+[PASS] 标题设置按键页签 13 项
+[PASS] 切换到按键设置页签
+[PASS] 手柄 B 关闭标题设置面板
+[PASS] 行囊面板打开并暂停
+[PASS] 行囊打开自动聚焦面板内控件
+[PASS] 行囊 4 页签按钮可聚焦
+[PASS] 手柄 RB 切行囊页签
+[PASS] 手柄切页后焦点落到新页有效格
+[PASS] 手柄 LB 切回装备页
+[PASS] 行囊网格含装备「守阶竹刃」
+[PASS] 手柄 A 在装备格弹出操作子菜单且焦点自动落「穿戴」
+[PASS] 手柄再按 A 立刻穿戴装备并关闭子菜单
+[PASS] 穿戴后焦点稳回背包内控件
+[PASS] 装备槽可聚焦
+[PASS] 手柄 A 在装备槽点击卸下武器
+[PASS] 手柄 X 快捷切换装备锁定
+[PASS] 手柄 X 再次切换解锁
+[PASS] 再次按 A 打开操作子菜单用于 B 分层测试
+[PASS] 手柄 B 先只关闭操作子菜单（背包保持打开）
+[PASS] 关闭子菜单后焦点回到原背包格
+[PASS] 手柄 A 触发一键分解凡品（无崩溃）
+[PASS] 匣钥页签显示素木匣
+[PASS] 宝匣格 A 子菜单首项为「开启宝匣」
+[PASS] 手柄 A 开箱成功消耗素木匣与铁钥
+[PASS] 手柄 B 关闭行囊恢复游戏
+[PASS] 五墨灵盘打开并暂停
+[PASS] 五墨灵盘自动聚焦星盘画布
+[PASS] 手柄 D-Pad 在星盘方向切换节点（xm_t1_iron_body → xm_t2_trinket_slot）
+[PASS] 星盘当前节点展示（不可解锁时按钮禁用逻辑正常）
+[PASS] 手柄 B 关闭五墨灵盘
+[PASS] 失名铸匠菜单打开并暂停
+[PASS] 铸匠强化按钮可聚焦
+[PASS] 手柄 A 强化装备 +1 生效
+[PASS] 铸匠钥匙合成按钮存在
+[PASS] 手柄 A 钥匙 3 合 1 成功
+[PASS] 铸匠分解按钮手柄 A 可执行
+[PASS] 手柄 B 关闭铸匠菜单
+[PASS] 断琴盲女对话打开（≥2 段往事碎片）
+[PASS] 盲女对话翻页按钮可聚焦
+[PASS] 手柄 A 对话翻页切换往事文本
+[PASS] 手柄 RB 在盲女对话内翻页仍保持对话
+[PASS] 盲女对话残卷回看按钮可聚焦
+[PASS] 盲女处回看残卷打开残卷面板
+[PASS] 残卷回看全部 15 行均可聚焦
+[PASS] 残卷面板方向键可移动焦点（LoreRow_lore_ch1_02_bamboo）
+[PASS] 手柄 B 关闭残卷回看
+[PASS] 引魂灯菜单打开（休整页）
+[PASS] 手柄 RB 切换引魂灯页签
+[PASS] 引魂灯休整按钮可聚焦
+[PASS] 手柄 A 休整回满气血并存盘关闭菜单
+[PASS] 引魂灯存档菜单按钮可聚焦
+[PASS] 引魂灯内手柄 A 打开完整存档菜单
+[PASS] 手柄 B 关闭存档菜单
+[PASS] 完整存档菜单打开并暂停
+[PASS] 存档槽 1 保存按钮可聚焦可用
+[PASS] 手柄 A 保存到槽 1 成功
+[PASS] 手柄 A 点击删除槽 3 成功
+[PASS] 手柄 B 关闭完整存档菜单
+[PASS] GM 面板打开并暂停
+[PASS] GM 面板打开自动聚焦可交互按钮
+[PASS] GM 补满葫芦按钮可聚焦
+[PASS] 手柄 A 触发 GM 补满葫芦 5/5
+[PASS] 手柄 A 触发 GM 一键解锁技能
+[PASS] 手柄 B 关闭 GM 面板
+[PASS] 手柄 Start/pause 打开暂停设置
+[PASS] 暂停设置手柄 RB 切到按键设置（13 项）
+[PASS] 按键设置 skill_wheel 绑定按钮可聚焦
+[PASS] 手柄 A 在按键设置栏位进入监听态
+[PASS] 监听态按 B 不被暂停桥接误关面板
+[PASS] InputConfigSystem 捕获 B 取消监听
+[PASS] 再次 pause 关闭暂停设置
+
+=== VERIFY_V8_PRECISE_REWORK ALL CHECKS PASSED (434 checks) ===

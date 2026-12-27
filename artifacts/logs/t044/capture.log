@@ -1,0 +1,43 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 NVIDIA 621.47 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 4060 Laptop GPU
+
+portal cell ch1_01 ch1_01_to_bell_corridor dir=up unlocked=true hint=[E] 前往 · 断钟残廊
+portal cell ch1_02 ch1_02_to_sword_grave dir=up unlocked=true hint=[E] 前往 · 弃剑冢
+portal cell ch1_08_dry_well_cavern ch1_08_back_to_ch1_02 dir=up unlocked=true hint=[E] 前往 · 返回止步坡
+portal cell ch1_10_sunken_reed_marsh ch1_10_back_to_ch1_03 dir=up unlocked=true hint=[E] 前往 · 返回雾溪古渡
+portal cell ch1_05_broken_bell_corridor ch1_05_back_to_ch1_01 dir=down unlocked=true hint=[E] 下行 · 下山驿道
+portal cell ch1_02 ch1_02_to_dry_well dir=down unlocked=true hint=[E] 下行 · 枯井墨窟
+portal cell ch1_07_sword_grave ch1_07_back_to_ch1_02 dir=down unlocked=true hint=[E] 下行 · 止步坡
+portal cell ch1_03 ch1_03_to_reed_marsh dir=down unlocked=true hint=[E] 下行 · 沉船苇荡
+portal cell ch1_13_ink_vault_sanctum ch1_13_back_to_ch1_12 dir=down unlocked=true hint=[E] 下行 · 返回断桥前哨
+portal cell ch1_08_dry_well_cavern ch1_08_to_sluice_chamber dir=left unlocked=false hint=墨水没道 · 需先绞开水闸退水
+portal cell ch1_08_dry_well_cavern ch1_08_to_sluice_chamber dir=left unlocked=true hint=[E] 前往 · 井底水闸室
+portal cell ch1_12_bridge_outpost ch1_12_to_ink_vault dir=secret unlocked=false hint=裂墙封秘 · 需击碎前哨暗墙
+portal cell ch1_12_bridge_outpost ch1_12_to_ink_vault dir=secret unlocked=true hint=[E] 踏入 · 墨窟秘境
+SAVED t044-portals-coverage.png (5760, 3240) cells=16
+bag cell arm_ch1_grey_shirt slot=armor sheet=res://assets/sprites/paperdoll/arm_ch1_grey_shirt.png
+bag cell arm_ch1_night_vest slot=armor sheet=res://assets/sprites/paperdoll/arm_ch1_night_vest.png
+bag cell arm_ch1_old_guard_armor slot=armor sheet=res://assets/sprites/paperdoll/arm_ch1_old_guard_armor.png
+bag cell arm_ch1_stop_raincoat slot=armor sheet=res://assets/sprites/paperdoll/arm_ch1_stop_raincoat.png
+bag cell arm_ch1_ink_heavy_armor slot=armor sheet=res://assets/sprites/paperdoll/arm_ch1_ink_heavy_armor.png
+bag cell arm_ch1_cinnabar_wraps slot=armor sheet=res://assets/sprites/paperdoll/arm_ch1_cinnabar_wraps.png
+bag cell boot_ch1_cloth_wraps slot=boots sheet=res://assets/sprites/paperdoll/boot_ch1_cloth_wraps.png
+bag cell boot_ch1_ink_treads slot=boots sheet=res://assets/sprites/paperdoll/boot_ch1_ink_treads.png
+bag cell boot_ch1_iron_greaves slot=boots sheet=res://assets/sprites/paperdoll/boot_ch1_iron_greaves.png
+bag cell boot_ch1_cinnabar_greaves slot=boots sheet=res://assets/sprites/paperdoll/boot_ch1_cinnabar_greaves.png
+bag cell head_ch1_cloth_band slot=head sheet=res://assets/sprites/paperdoll/head_ch1_cloth_band.png
+bag cell head_ch1_bamboo_hat slot=head sheet=res://assets/sprites/paperdoll/head_ch1_bamboo_hat.png
+bag cell head_ch1_ink_crown slot=head sheet=res://assets/sprites/paperdoll/head_ch1_ink_crown.png
+bag cell head_ch1_jade_crown slot=head sheet=res://assets/sprites/paperdoll/head_ch1_jade_crown.png
+bag cell clk_ch1_tattered_cloak slot=cloak sheet=res://assets/sprites/paperdoll/clk_ch1_tattered_cloak.png
+bag cell clk_ch1_ink_cloak slot=cloak sheet=res://assets/sprites/paperdoll/clk_ch1_ink_cloak.png
+bag cell clk_ch1_cloud_cloak slot=cloak sheet=res://assets/sprites/paperdoll/clk_ch1_cloud_cloak.png
+bag cell arm_ch1_grey_shirt slot=armor sheet=res://assets/sprites/paperdoll/arm_ch1_grey_shirt.png
+SAVED t044-wearables-coverage.png (4320, 4860) cells=18
+motion run arm_ch1_stop_raincoat anim=run
+motion jump arm_ch1_old_guard_armor anim=fall y=218.076599121094
+motion attack arm_ch1_ink_heavy_armor want=attack1 got=attack1
+motion attack arm_ch1_cinnabar_wraps want=attack2 got=attack2
+motion parry arm_ch1_grey_shirt anim=parry phase=hold
+SAVED t044-wearables-motion.png (5760, 2430) cells=12
+T-044 CAPTURE OK

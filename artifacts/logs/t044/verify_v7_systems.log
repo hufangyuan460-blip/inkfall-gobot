@@ -1,0 +1,161 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[PASS] difficulty.json 定义 4 档难度
+[PASS] story 游刃：0.65 / 0.55 / 弹反窗 +40% / 掉率 0.9
+[PASS] normal 寻常：1.0 / 1.0 / 标准窗 / 掉率 1.0
+[PASS] hard 苦劫：1.55 / 1.45 / 韧性 1.3 / 掉率 1.25
+[PASS] nightmare 无间：2.2 / 1.9 / 韧性 1.6 / 出招 1.18x / 掉率 1.6 / 专属朱砂称号
+[PASS] 新旅程默认 normal 难度
+[PASS] 标题页可切换难度 → hard
+[PASS] 战斗中禁止切换难度
+[PASS] 引魂灯处可切换难度 → nightmare
+[PASS] 非法难度 ID 被拒绝
+[PASS] v3 存档写入成功
+[PASS] 存档版本升级为 v4+（完整 3 槽位/consumed/v5 字段）
+[PASS] v3 存档写入难度/葫芦/残卷/捷径字段
+[PASS] 存读档保留 difficulty_id
+[PASS] 旧 v2 存档可正常读取（向下兼容）
+[PASS] 旧 v2 存档缺省回落 normal / 葫芦 3 次
+[PASS] HUD 难度角标实时显示 nightmare（无间）
+[PASS] HUD 难度角标随切换实时更新 → 寻常
+[PASS] 灯油葫芦初始 3/3
+[PASS] 葫芦键位 H / 5 已绑定且无冲突
+[PASS] use_gourd 消耗 1 次并回复气血（+80）
+[PASS] V8.4 寻常难度灯油葫芦一口回满气血（138 / 138）
+[PASS] 葫芦耗尽后不可再饮用
+[PASS] 引魂灯休整补满灯油葫芦
+[PASS] 点亮琥珀节点 hp_t1_soul_vitality
+[PASS] 点亮前置 hp_t2_lamp_ward
+[PASS] 点亮 hp_t3_eternal_ember
+[PASS] 灵盘可将灯油葫芦上限提升到 5 次
+[PASS] 葫芦上限 5 时休整补满 5 次
+[PASS] 主角按 H/5 饮用葫芦回血并扣次数
+[PASS] 饮用葫芦触发短动作/回复特效计时
+[PASS] HUD 葫芦图标接入新切图 icon_gourd.png
+[PASS] items.json 共 >=37 件装备（含旧装备/武器 + V9.7 分层装备 + 第一章扩展，实际 53）
+[PASS] 装备分布达标：武器 26 / 护甲 6 / 靴子 4 / 头饰 4 / 披风 3 / 饰品 10
+[PASS] 含多件独一装备（15 件）
+[PASS] 18 件装备全携带 chapter_id / 遗言 / 精通 / 神识 / 独一 / icon_path 且图标存在
+[PASS] 18 件装备图标全部接入新切图库
+[PASS] 装备含「无名铁剑」
+[PASS] 装备含「守阶竹刃」
+[PASS] 装备含「重岳大剑」
+[PASS] 装备含「断桥·残锋」
+[PASS] 装备含「旧观灰衫」
+[PASS] 装备含「止步蓑衣」
+[PASS] 装备含「无字腰牌」
+[PASS] 装备含「孤灯残片」
+[PASS] 装备含「守山旧铠」
+[PASS] 隐藏独一防具「守山旧铠」配置正确
+[PASS] 独一武器「断桥·残锋」携带前任主人遗言
+[PASS] 失名铸匠强化接口：装备 +1 成功
+[PASS] 强化 +1 正确消耗墨晶（2）
+[PASS] 强化 +1 提升基础属性约 12%（8.00 -> 8.96）
+[PASS] 装备可连续强化至 +5
+[PASS] 强化上限 +5 生效，+6 被拒绝
+[PASS] 强化 +5 后基础属性为 1.6 倍（8.00 -> 12.80）
+[PASS] 强化后 v3 存档写入
+[PASS] 存读档完整保留装备 enhance_level (+5)
+[PASS] 失名铸匠单件分解凡品获得墨晶
+[PASS] 锁定装备不可被分解
+[PASS] 旧存档装备实例缺 enhance_level 时兼容回落 0
+[PASS] 五墨灵盘共 25 节点（实际 25）
+[PASS] 灵盘节点 xm_t1_iron_body 携带 chapter_id
+[PASS] 灵盘节点 xm_t2_heavy_break 携带 chapter_id
+[PASS] 灵盘节点 xm_t2_trinket_slot 携带 chapter_id
+[PASS] 灵盘节点 xm_t3_heavy_blueprint 携带 chapter_id
+[PASS] 灵盘节点 fb_t1_swift_step 携带 chapter_id
+[PASS] 灵盘节点 fb_t2_double_jump 携带 chapter_id
+[PASS] 灵盘节点 fb_t2_air_dash 携带 chapter_id
+[PASS] 灵盘节点 fb_t3_shadow_flurry 携带 chapter_id
+[PASS] 灵盘节点 cq_t1_qi_edge 携带 chapter_id
+[PASS] 灵盘节点 cq_t2_pickup_magnet 携带 chapter_id
+[PASS] 灵盘节点 cq_t2_sword_wave 携带 chapter_id
+[PASS] 灵盘节点 cq_t3_qi_blueprint 携带 chapter_id
+[PASS] 灵盘节点 hp_t1_soul_vitality 携带 chapter_id
+[PASS] 灵盘节点 hp_t2_lamp_ward 携带 chapter_id
+[PASS] 灵盘节点 hp_t2_mind_vessel 携带 chapter_id
+[PASS] 灵盘节点 hp_t3_eternal_ember 携带 chapter_id
+[PASS] 灵盘节点 zs_t1_crimson_edge 携带 chapter_id
+[PASS] 灵盘节点 zs_t2_execute_mark 携带 chapter_id
+[PASS] 灵盘节点 zs_t2_fortune_ink 携带 chapter_id
+[PASS] 灵盘节点 zs_t3_crimson_verdict 携带 chapter_id
+[PASS] 灵盘节点 xm_t4_heavy_super_armor 携带 chapter_id
+[PASS] 灵盘节点 fb_t4_ink_stride 携带 chapter_id
+[PASS] 灵盘节点 cq_t4_trinket_magnet_core 携带 chapter_id
+[PASS] 灵盘节点 hp_t4_parry_core 携带 chapter_id
+[PASS] 灵盘节点 zs_t4_execute_key_core 携带 chapter_id
+[PASS] 五墨灵盘 5 分支 × 5 节点 = 25（{ "xuanmo": 5, "feibai": 5, "cangqing": 5, "hupo": 5, "zhusha": 5 }）
+[PASS] 五墨灵盘包含核心机制节点 heavy_super_armor
+[PASS] 五墨灵盘包含核心机制节点 air_dash
+[PASS] 五墨灵盘包含核心机制节点 parry_double_ink
+[PASS] 五墨灵盘包含核心机制节点 trinket_slot_plus_2_magnet
+[PASS] 五墨灵盘包含核心机制节点 execute_thresh_12_key_shard
+[PASS] 灵盘 3:1 跨色墨能兑换生效（3 飞白 → 1 玄墨）
+[PASS] GM DebugPanel 挂载
+[PASS] F1 GM 面板可打开并暂停
+[PASS] GM 一键点亮整盘 25 节点
+[PASS] 核心机制「驭气纳物·极」饰品槽 +2（满配 6 槽）
+[PASS] 核心机制 heavy_super_armor 实际解锁到 GameState
+[PASS] 核心机制 air_dash 实际解锁到 GameState
+[PASS] 核心机制 parry_double_ink 实际解锁到 GameState
+[PASS] 核心机制 trinket_slot_plus_2_magnet 实际解锁到 GameState
+[PASS] 核心机制 execute_thresh_12_key_shard 实际解锁到 GameState
+[PASS] 核心机制 double_jump 实际解锁到 GameState
+[PASS] 核心机制 pickup_magnet 实际解锁到 GameState
+[PASS] 处决阈值新增 +12% 生效（当前 0.42）
+[PASS] GM 面板关闭恢复游戏
+[PASS] 核心机制「重击移除」：heavy_attack 动作与 heavy 数据已删除
+[PASS] V8 非法重击请求回落轻击连段（light_1）
+[PASS] 核心机制「琥珀回照」：完美弹反回墨翻倍（+70，当前 70）
+[PASS] 核心机制「空中冲刺」：冷却中仍可触发额外空中冲刺
+[PASS] 核心机制「拾取磁吸」：96px 内掉落物被吸向主角（x=258.3）
+[PASS] 核心机制「朱砂绝墨·钥碎」：处决额外爆出钥匙碎片（铁钥）
+[PASS] lore.json 定义 >=14 块第一章残碑/残卷（序章残卷已清理，实际 15）
+[PASS] 6 条残卷归属第一章，序章无残卷残留
+[PASS] gs.collect_lore 永久记录残卷
+[PASS] 重复收集同一残卷不会重复计数
+[PASS] 残卷收集进度正确（1/6）
+[PASS] 残卷回看面板打开自动暂停
+[PASS] 残卷回看面板展示全部 15 条（含未收集占位）
+[PASS] 残卷面板显示已收集进度 x/15
+[PASS] 残卷面板关闭恢复游戏
+[PASS] 存读档保留 collected_lore_ids
+[PASS] 营地荒灯亭生成 2 位 NPC（失名铸匠 / 断琴盲女）
+[PASS] 失名铸匠与断琴盲女 NPC 节点就绪
+[PASS] 失名铸匠使用新切图真实立绘
+[PASS] E 交互失名铸匠打开铸匠菜单并暂停
+[PASS] 铸匠菜单列出装备强化按钮
+[PASS] 铸匠菜单强化装备成功（+1）
+[PASS] 强化已穿戴装备后属性重算生效
+[PASS] 铸匠钥匙 3 合 1 合炼成功（铁钥→青铜钥）
+[PASS] 铸匠分解凡品接口可用（本次分解 0 件）
+[PASS] 关闭铸匠菜单恢复游戏
+[PASS] 断琴盲女使用新切图真实立绘
+[PASS] E 交互断琴盲女打开对话并暂停
+[PASS] 盲女依据独一装备与残卷生成往事碎片（2 段）
+[PASS] 盲女往事碎片数据驱动且含独一装备/残卷专属台词
+[PASS] 拨弦可切换下一段往事
+[PASS] 盲女处可回看残卷面板
+[PASS] 关闭盲女对话/残卷后恢复游戏
+[PASS] 4 个主动墨技均武器无关、耗墨意、携带真实新切图 icon_path
+[PASS] 升级赠 2 潜能点
+[PASS] 力量潜能：攻击 +4
+[PASS] 敏捷潜能：暴击率 +2.5%
+[PASS] 体魄潜能：气血上限 +14
+[PASS] 墨意潜能：墨意上限 +10
+[PASS] GM 面板在序章房间挂载
+[PASS] GM 面板提供 4 档难度一键切换按钮
+[PASS] GM 一键切换难度 → hard
+[PASS] GM 补满葫芦 5/5
+[PASS] GM 一键集齐全部 15 残卷
+[PASS] GM 面板 9 图直跳按钮齐备（9/9）
+[PASS] 满配测试号等级 Lv.15（实际 15）
+[PASS] 满配测试号整盘 25 节点全开
+[PASS] 满配测试号全 15 残卷
+[PASS] 满配测试号全套穿戴装备强化 ≥ +3
+[PASS] 满配测试号 4 主动墨技解锁
+[PASS] 满配测试号葫芦 5/5
+[PASS] 满配测试号 6 饰品槽
+[PASS] GM 面板关闭恢复游戏
+=== VERIFY_V7_SYSTEMS ALL CHECKS PASSED ===

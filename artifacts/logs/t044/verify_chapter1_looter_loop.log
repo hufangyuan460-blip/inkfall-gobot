@@ -1,0 +1,35 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[PASS] ActiveSkillSystem and CraftingSystem Autoloads present
+[PASS] skills.json defines all 5 ch1 active skills (got 5)
+[PASS] recipes.json defines ch1 blueprint forge recipes (got 2)
+[PASS] recipes.json defines ch1 affix pool (got 7)
+[PASS] Unlocking first skill node auto-equips skill_cangqing_wave into Q slot
+[PASS] Forging without blueprint/materials is rejected
+[PASS] Forging xuanmo greatsword succeeds once blueprint & materials owned
+[PASS] Mystic forged weapon rolls 2 non-duplicate sub-affixes (got 2)
+[PASS] Rolled sub-affixes on same gear are distinct
+[PASS] Equipping forged greatsword succeeds
+[PASS] Reforging mystic equipment with ink_crystal succeeds
+[PASS] Reforging consumes ink_crystal
+[PASS] Forging cangqing jade ring succeeds
+[PASS] Cooldown reduction from gear lowers active skill cooldown (2.87s -> 2.17s)
+[PASS] All 5 chapter 1 active skills unlocked (plus initial basic skills; total 6)
+[PASS] StageScene ready for all 5 active skill casts
+[PASS] Casting skill_hupo_ward (ward_shield, lantern_ward slot 3) succeeds
+[PASS] ward_shield grants Soul Shield (89) and heals HP
+[PASS] Soul Shield absorbs incoming damage before HP drops
+[PASS] Casting skill_cangqing_wave (projectile_wave, blade_wave slot 0) succeeds
+[PASS] Piercing sword-qi projectile hits enemy across distance
+[PASS] Casting skill_xuanmo_shatter (shockwave_slam, seal_break slot 2) succeeds
+[PASS] shockwave_slam deals AoE damage and applies poise stagger
+[PASS] Casting skill_feibai_flurry (dash_flurry, dash_step slot 1) succeeds
+[PASS] dash_flurry deals rapid multi-hit damage
+[PASS] Casting skill_zhusha_verdict (execute_verdict, blade_wave slot 0) succeeds
+[PASS] execute_verdict instantly executes enemy below enhanced execute threshold (hp=0 thr=0.30)
+[PASS] v2 save writes active skills & forged affixes
+[PASS] New journey resets to initial 1 basic skill before reload
+[PASS] Reload restores v2 save cleanly
+[PASS] Reload preserves blade_wave slot0 & dash_step slot1 equipped active skills
+[PASS] Reload preserves exact rolled equipment affixes
+=== VERIFY_CHAPTER1_LOOTER_LOOP ALL CHECKS PASSED ===

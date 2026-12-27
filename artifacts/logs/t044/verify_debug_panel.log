@@ -1,0 +1,28 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[PASS] Headless test runs in debug build (OS.is_debug_build() == true)
+[PASS] RoomSceneBase mounts DebugPanel in debug build
+[PASS] Pressing F1 opens DebugPanel and pauses the game
+[PASS] Pressing F1 again closes DebugPanel and resumes the game
+[PASS] GM grant_all_energies(50) grants +50 to all 5 ink energies
+[PASS] GM grant_all_chests_and_keys(5) grants +5 of all 4 chests & 4 keys
+[PASS] GM fill_mind_capacity_test raises mind capacity to 20 via GameState
+[PASS] GM max_equipped_mastery masters equipped weapon & armor (got 2)
+[PASS] GM max_equipped_mastery triggers real StoryToast epitaph banner
+[PASS] GM max_equipped_mastery permanently unlocks corresponding passives
+[PASS] GM unlock_all_skill_nodes unlocks all 25 nodes via SkillBoardSystem.unlock_node
+[PASS] All skill nodes unlocked expands trinket slots to 6
+[PASS] GM reset_save_to_fresh cleanly resets save state
+[PASS] Preset [满配体验号] unlocks full skill board
+[PASS] Preset [满配体验号] has 6 trinket slots
+[PASS] Preset [满配体验号] equips mastered passives
+[PASS] Preset [满配体验号] has full end-chapter attack stats
+[PASS] Preset [开局号] restores clean starter state
+[PASS] Boss room lookup for ch1 resolves to ch1_04 (got ch1_04)
+[PASS] StageScene has Player and Enemies for combat switches test
+[PASS] God mode blocks incoming damage cleanly
+[PASS] One-hit kill mode eliminates high-HP enemy in a single strike
+[PASS] Loot mode 100_chest guarantees chest + key drop on 10/10 rolls
+[PASS] Loot mode switches to 5x
+[PASS] Loot mode restores to 1x
+=== VERIFY_DEBUG_PANEL ALL CHECKS PASSED ===

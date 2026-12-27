@@ -1,0 +1,71 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[PASS] All 9 Autoloads present (incl. 6 core systems under scripts/core/)
+[PASS] skill_board.json defines 5 ink branches (got 5)
+[PASS] skill_board.json defines chapter 1 skill nodes (got 25)
+[PASS] chests_keys.json defines 4 chest tiers
+[PASS] chests_keys.json defines 4 key tiers
+[PASS] chests_keys.json defines 3 key 3:1 synthesis recipes
+[PASS] items.json defines ch1 unique weapon + unique trinket (got 15)
+[PASS] passives.json defines passive pool for all ch1 gear
+[PASS] story.json reserves ch1 + ch2/ch3 chapter slots
+[PASS] New journey starts with 2 trinket slots
+[PASS] Data-driven starter weapon equipped
+[PASS] Data-driven starter armor equipped
+[PASS] StageScene spawns enemies for kill loot test
+[PASS] Killing TestMob grants ink energies
+[PASS] Killing TestMob advances equipped gear mastery
+[PASS] Loot table rolls five ink energies
+[PASS] Loot table rolls chest
+[PASS] Loot table rolls key
+[PASS] StageScene mounts InventoryPanel
+[PASS] Opening InventoryPanel automatically pauses the game
+[PASS] Closing InventoryPanel resumes the game
+[PASS] Opening chest_vermilion without key_seal is strictly rejected
+[PASS] Opening chest_vermilion with key_seal succeeds
+[PASS] Vermilion chest guarantees a chapter-1 unique equipment (got wpn_ch1_bridge_remnant)
+[PASS] Opening chest strictly consumes 1 key_seal
+[PASS] Opened chest adds equipment instance to bag
+[PASS] Hover stat comparison computes positive green delta for higher-tier equipment
+[PASS] Equipping unique equipment succeeds
+[PASS] Equipping unique gear increases computed player attack (8 -> 35)
+[PASS] Equipment lock toggle protects item
+[PASS] One-click dismantle breaks down unlocked common gear
+[PASS] Locked common gear survives dismantle
+[PASS] Unlocked common gear is removed by dismantle
+[PASS] Dismantle yields ink_crystal material
+[PASS] Equipment reaches 100% mastery
+[PASS] Mastery permanently unlocks corresponding passive (pas_ch1_cleave_ferry)
+[PASS] StoryToast displays mastery epitaph banner
+[PASS] Equipping unlocked passive within mind capacity succeeds
+[PASS] Equipped unique passive boosts player stats/mechanics
+[PASS] Switching to passive Preset 2 succeeds
+[PASS] Preset 2 is independent from Preset 1
+[PASS] Switching back to Preset 1 restores passive
+[PASS] StageScene mounts SkillBoardPanel
+[PASS] Opening SkillBoardPanel automatically pauses the game
+[PASS] Closing SkillBoardPanel resumes the game
+[PASS] SkillBoard 3:1 energy exchange converts 3 other energies to +1 xuanmo
+[PASS] 3:1 exchange balances exact (xuanmo=2, feibai=0)
+[PASS] Unlocking tier-1 xuanmo node succeeds
+[PASS] Unlocking tier-2 trinket slot node succeeds
+[PASS] SkillBoard node expands trinket slots from 2 to 3
+[PASS] Unlocking feibai tier-1 succeeds
+[PASS] Unlocking double_jump mechanic node succeeds
+[PASS] GameState exposes unlocked double_jump mechanic
+[PASS] 3:1 key crafting converts 3 key_iron into 1 key_bronze
+[PASS] save_game writes v2 unified JSON save
+[PASS] State reset clears energies before reload check
+[PASS] load_game restores v2 unified JSON save
+[PASS] Reload preserves ink_energies (7)
+[PASS] Reload preserves skill board & trinket slots (3)
+[PASS] Reload preserves unlocked mechanics
+[PASS] Reload preserves mastery progress and equipped passives
+[PASS] Reload preserves stackable inventory
+[PASS] Reload reproduces exact computed attack (40)
+[PASS] Death resets defeated common enemies
+[PASS] Death preserves all mastery, ink energies, and loot
+[PASS] CampScene mounts ShrineLampMenu
+[PASS] Opening ShrineLampMenu automatically pauses the game
+[PASS] Closing ShrineLampMenu resumes the game
+=== VERIFY_CORE_SYSTEMS ALL CHECKS PASSED ===

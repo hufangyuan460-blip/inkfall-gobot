@@ -1,0 +1,246 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+--- 1. docs/inkfall_status.md ≤20 行与关键交付/实测/门禁文案 ---
+[PASS] docs/inkfall_status.md 行数 ∈[8,20]（实际 16 行）
+[PASS] 状态含分支 feat/T-043-unified-2x-pixel-upgrade 与基线 4c76770
+[PASS] 状态含 4 批提交列表（5bfb1ad/16f2b1d/7f96519/Batch4 收尾）
+[PASS] 状态含 Batch1 25 项 / Batch2 71 项 / Batch3 85 项（53 装备+26 武器）
+[PASS] 状态含 normalize 204 项 / 39 套全量回归 / 0 FAIL 实测
+[PASS] 状态含 v9_8 首帧 ≤150ms、v9_4 slowmo 460ms 回紧结果
+[PASS] 状态含架构师 43 个补绘母版接入/使用情况
+[PASS] 状态含 4 张最终验收截图路径
+[PASS] 状态说明未 push、未合 main 待主人试玩合并
+[PASS] 状态保留 V9.8/LoadingTransition 与历史截图路径
+[PASS] 状态保留 V9.7 契约串（PaperDoll/palette_swap/音效槽/weapons_pixel/greatsword）
+[PASS] 状态保留 V9.3~V9.5 契约串（engine-guide/VFX/capture_acceptance/WeaponMount）
+[PASS] 状态列明已知边界（武器 VFX 4 套未 2× 重绘/归档旧 1× 文件不运行）
+[PASS] 状态保留 V9.7 4 张历史特写截图路径
+--- 2. 最终 4 张 2K/高清实机验收截图存在/尺寸/非黑/无品红边 ---
+[PASS] 最终截图存在且可读：t043-final-camp-actors.png
+[PASS] t043-final-camp-actors.png 尺寸 2048x1152 == 期望 2048x1152
+[PASS] t043-final-camp-actors.png 非黑非空（平均亮度 0.265 / 非黑 0.93 / 采样色 9976 / 品红边 0）
+[PASS] 最终截图存在且可读：t043-final-combat.png
+[PASS] t043-final-combat.png 尺寸 2880x2430 == 期望 2880x2430
+[PASS] t043-final-combat.png 非黑非空（平均亮度 0.188 / 非黑 0.91 / 采样色 11128 / 品红边 0）
+[PASS] 最终截图存在且可读：t043-final-props-drops.png
+[PASS] t043-final-props-drops.png 尺寸 2880x3240 == 期望 2880x3240
+[PASS] t043-final-props-drops.png 非黑非空（平均亮度 0.232 / 非黑 0.93 / 采样色 18923 / 品红边 0）
+[PASS] 最终截图存在且可读：t043-final-wysiwyg.png
+[PASS] t043-final-wysiwyg.png 尺寸 2880x810 == 期望 2880x810
+[PASS] t043-final-wysiwyg.png 非黑非空（平均亮度 0.204 / 非黑 0.80 / 采样色 5042 / 品红边 0）
+--- 3. 2× 构建工具 --check 与 normalize --check 实跑摘要 ---
+[PASS] build_actors_2x.py --check 25 项 ALL PASS（rc=0）
+[PASS] build_world_2x.py --check 71 项 ALL PASS（rc=0）
+[PASS] build_equipment_2x.py --check 85 项 ALL PASS（rc=0）
+[PASS] normalize_pixel_art.py --check 204 项 ALL PASS（rc=0）
+[PASS] build_equipment.py 53/53 独立剪影 + 288 接缝 ALL PASS（rc=0）
+--- 4. Batch1 全部 25 项 2× 角色资产：存在/尺寸/硬边 alpha/色数/描边 ---
+[PASS] 2× 角色 bosses_npcs/npc_blacksmith.png 尺寸符合（67x88）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 bosses_npcs/npc_blind_musician.png 尺寸符合（85x88）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 bosses_npcs/pro_boss_gatekeeper.png 尺寸符合（188x200）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 bosses_npcs/elite_duanbei_zhishi.png 尺寸符合（123x192）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 enemies_ch1/elite_faceless_bellringer.png 尺寸符合（154x144）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 enemies_ch1/elite_well_warden.png 尺寸符合（158x144）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 enemies_ch1/elite_marsh_helmsman.png 尺寸符合（158x140）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 enemies_ch1/elite_stele_deacon_ex.png 尺寸符合（177x148）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 enemies_ch1/sweep_servant.png 尺寸符合（103x110）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 enemies_ch1/red_blade_soldier.png 尺寸符合（68x110）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 enemies_ch1/talisman_archer.png 尺寸符合（76x110）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 enemies_ch1/tablet_shield_guard.png 尺寸符合（91x136）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 enemies_ch1/eave_ink_shadow.png 尺寸符合（87x110）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 enemies_ch1/miasma_lantern_wraith.png 尺寸符合（96x110）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 enemies_ch1/enemy_fire_puppet.png 尺寸符合（81x108）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 enemies_ch1/enemy_chain_ferryman.png 尺寸符合（99x110）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 enemies_ch1/enemy_kite_child.png 尺寸符合（103x108）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 enemies_ch1/enemy_bamboo_spear_corpse.png 尺寸符合（131x112）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 enemies_ch1/enemy_lantern_mimic.png 尺寸符合（94x108）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 enemies_ch1/enemy_cinnabar_beetle.png 尺寸符合（165x104）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 enemies_ch1/enemy_weeping_scroll.png 尺寸符合（90x108）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 enemies_ch1/enemy_bronze_drummer.png 尺寸符合（84x110）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 enemies_ch1/enemy_drowned_oarsman.png 尺寸符合（110x112）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 enemies_ch1/enemy_forbidden_page_wraith.png 尺寸符合（100x110）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 2× 角色 boss/boss-mojia-pixel.png 尺寸符合（1536x320）+ 硬边 alpha/≤32 色/#161b22 描边/无死黑/无白边（[]）
+[PASS] 墨蛟 2× sheet 4 帧 384×320 每帧角色高精确 200px（去掉旧 1× 白边）
+--- 5. Batch2 全部 71 项 2× 世界资产：34 物件/机关/箱 + 12 tiles + 21 图标 + 3 背景 + 竹前景 ---
+[PASS] 2× 物件 props/prologue/celadon_jar.png 32x40 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/prologue/charcoal_brazier.png 76x48 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/prologue/broken_fence.png 72x72 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/prologue/stone_sword.png 58x88 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/exploration/old_stele.png 66x116 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/exploration/broken_notice.png 84x88 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/exploration/tattered_banner.png 58x104 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/exploration/cracked_wall.png 128x136 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/exploration/shortcut_gate.png 100x120 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/exploration/warp_stele_lit.png 66x116 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/exploration/warp_stele_locked.png 66x116 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/exploration/ruined_grand_gate.png 240x280 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/exploration/broken_bridge_void.png 256x200 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/exploration/stop_sign.png 50x56 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/exploration/abandoned_sword.png 58x88 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/mechanics/prop_bell_beam.png 174x32 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/mechanics/prop_bell_small.png 34x48 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/mechanics/prop_bell_mid.png 42x58 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/mechanics/prop_bell_large.png 56x68 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/mechanics/prop_hanging_lantern.png 32x48 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/mechanics/prop_sluice_winch.png 78x68 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/mechanics/prop_bridge_pillar.png 110x128 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/mechanics/prop_cracked_wall.png 144x128 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/shrine-lamp-v2.png 56x112 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/shrine-lamp-fallback-lit.png 56x112 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/shrine-lamp-prop.png 128x96 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/chests/chest_wood.png 58x48 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/chests/chest_cyan.png 54x48 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/chests/chest_amber.png 56x50 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/chests/chest_vermilion.png 66x56 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/chests/chest_wood_open.png 58x54 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/chests/chest_cyan_open.png 54x54 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/chests/chest_amber_open.png 56x56 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 物件 props/chests/chest_vermilion_open.png 66x62 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 地形 tiles/stone_top_1.png 64x80 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 地形 tiles/stone_top_2.png 64x80 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 地形 tiles/stone_brick.png 64x64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 地形 tiles/bamboo_plank.png 144x36 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 地形 tiles/bamboo_left.png 144x76 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 地形 tiles/bamboo_right.png 144x56 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 地形 tiles/bamboo_clump.png 68x104 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 地形 tiles/stone_lantern.png 56x96 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 地形 tiles/stone_stele.png 84x68 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 地形 tiles/hanging_vine.png 56x72 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 地形 tiles/chest_closed.png 52x42 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 地形 tiles/chest_open.png 56x54 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 图标 ui/icons/gear/icon_ink_crystal.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 图标 ui/icons/gear/icon_seal.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 图标 ui/icons/gear/icon_ink_amber_bead.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 图标 ui/icons/gear/icon_gourd.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 图标 ui/icons/gear/icon_scroll.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 图标 ui/icons/gear/icon_ink_jade_shard.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 图标 ui/icons/gear/icon_abyss_ink_core.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 图标 ui/icons/gear/icon_med_ink_pill.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 图标 ui/icons/gear/icon_bp_ch1_xuanmo_heavy_sword.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 图标 ui/icons/gear/icon_bp_ch1_cangqing_jade_ring.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 图标 ui/icons/gear/icon_ch1_torn_seal_strip.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 图标 ui/icons/key_iron.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 图标 ui/icons/key_bronze.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 图标 ui/icons/key_gold.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 图标 ui/icons/key_seal.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 图标 ui/icons/key_cinnabar_seal_pixel.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 图标 ui/icons/key_seal_shard.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 图标 ui/icons/chest_wood.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 图标 ui/icons/chest_cyan.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 图标 ui/icons/chest_amber.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 图标 ui/icons/chest_vermilion.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 2× 子区背景 bg/bg_broken_bell_corridor.png 960×540 + ≤28 色（colors=28）
+[PASS] 2× 子区背景 bg/bg_dry_well_cavern.png 960×540 + ≤28 色（colors=28）
+[PASS] 2× 子区背景 bg/bg_sunken_reed_marsh.png 960×540 + ≤28 色（colors=28）
+[PASS] 2× 竹前景 bamboo-fg-silhouette.png 960×540 + 硬边 alpha + ≤28 色（colors=2）
+--- 6. Batch3 53 件装备图标 + 26 武器 2× 逐项硬约束 ---
+[PASS] 装备总数 53（含武器 26）实测 53 / 26
+[PASS] 装备图标 wpn_ch1_nameless_sword → gear_2x/wpn_ch1_nameless_sword.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_ch1_bamboo_blade → gear_2x/wpn_ch1_bamboo_blade.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_ch1_xuanmo_greatsword → gear_2x/wpn_ch1_xuanmo_greatsword.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_ch1_bridge_remnant → gear_2x/wpn_ch1_bridge_remnant.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 arm_ch1_grey_shirt → gear_2x/arm_ch1_grey_shirt.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 arm_ch1_stop_raincoat → gear_2x/arm_ch1_stop_raincoat.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 trk_ch1_blank_tag → gear_2x/trk_ch1_blank_tag.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 trk_ch1_cangqing_jade_ring → gear_2x/trk_ch1_cangqing_jade_ring.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 trk_ch1_lone_lamp_shard → gear_2x/trk_ch1_lone_lamp_shard.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_ch1_patrol_spear → gear_2x/wpn_ch1_patrol_spear.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_ch1_halberd → gear_2x/wpn_ch1_halberd.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_ch1_warhammer → gear_2x/wpn_ch1_warhammer.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 arm_ch1_night_vest → gear_2x/arm_ch1_night_vest.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 arm_ch1_old_guard_armor → gear_2x/arm_ch1_old_guard_armor.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 arm_ch1_ink_heavy_armor → gear_2x/arm_ch1_ink_heavy_armor.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 trk_ch1_ink_jade_ring → gear_2x/trk_ch1_ink_jade_ring.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 trk_ch1_broken_stele_charm → gear_2x/trk_ch1_broken_stele_charm.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 trk_ch1_bridge_bell → gear_2x/trk_ch1_bridge_bell.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_v9_iron_greatsword → gear_2x/wpn_v9_iron_greatsword.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_v9_mountain_hammer → gear_2x/wpn_v9_mountain_hammer.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_v9_iron_hammer → gear_2x/wpn_v9_iron_hammer.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_v9_breaker_hammer → gear_2x/wpn_v9_breaker_hammer.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_v9_crimson_hammer → gear_2x/wpn_v9_crimson_hammer.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_v9_bamboo_dart → gear_2x/wpn_v9_bamboo_dart.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_v9_ink_dart → gear_2x/wpn_v9_ink_dart.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_v9_frost_dart → gear_2x/wpn_v9_frost_dart.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_v9_crimson_dart → gear_2x/wpn_v9_crimson_dart.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_v9_crimson_sword → gear_2x/wpn_v9_crimson_sword.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_v9_crimson_spear → gear_2x/wpn_v9_crimson_spear.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 boot_ch1_cloth_wraps → gear_2x/boot_ch1_cloth_wraps.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 boot_ch1_ink_treads → gear_2x/boot_ch1_ink_treads.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 boot_ch1_iron_greaves → gear_2x/boot_ch1_iron_greaves.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 head_ch1_cloth_band → gear_2x/head_ch1_cloth_band.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 head_ch1_bamboo_hat → gear_2x/head_ch1_bamboo_hat.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 head_ch1_ink_crown → gear_2x/head_ch1_ink_crown.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 clk_ch1_tattered_cloak → gear_2x/clk_ch1_tattered_cloak.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 clk_ch1_ink_cloak → gear_2x/clk_ch1_ink_cloak.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_ch1_frost_sword → gear_2x/wpn_ch1_frost_sword.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_ch1_xuanmo_sword → gear_2x/wpn_ch1_xuanmo_sword.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_ch1_reed_spear → gear_2x/wpn_ch1_reed_spear.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_ch1_ferry_spear → gear_2x/wpn_ch1_ferry_spear.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_ch1_stone_greatsword → gear_2x/wpn_ch1_stone_greatsword.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_ch1_bell_greatsword → gear_2x/wpn_ch1_bell_greatsword.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_ch1_bell_hammer → gear_2x/wpn_ch1_bell_hammer.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 wpn_ch1_shadow_dart → gear_2x/wpn_ch1_shadow_dart.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 clk_ch1_cloud_cloak → gear_2x/clk_ch1_cloud_cloak.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 trk_ch1_dragon_jade_pendant → gear_2x/trk_ch1_dragon_jade_pendant.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 boot_ch1_cinnabar_greaves → gear_2x/boot_ch1_cinnabar_greaves.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 head_ch1_jade_crown → gear_2x/head_ch1_jade_crown.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 arm_ch1_cinnabar_wraps → gear_2x/arm_ch1_cinnabar_wraps.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 trk_ch1_bell_echo_charm → gear_2x/trk_ch1_bell_echo_charm.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 trk_ch1_ferry_lantern_jade → gear_2x/trk_ch1_ferry_lantern_jade.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 装备图标 trk_ch1_broken_string_pendant → gear_2x/trk_ch1_broken_string_pendant.png 64×64 + 硬边/≤32 色/#161b22 描边（[]）
+[PASS] 53 件装备 64×64 图标两两内容哈希唯一（实测 53 个唯一哈希）
+[PASS] 武器 2× wpn_ch1_nameless_sword(sword) 86x27 区间[84, 90] + 握点[18, 11]/背负角度133/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_ch1_bamboo_blade(sword) 86x30 区间[84, 90] + 握点[18, 11]/背负角度133/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_ch1_xuanmo_greatsword(greatsword) 114x37 区间[110, 116] + 握点[22, 21]/背负角度135/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_ch1_bridge_remnant(greatsword) 114x44 区间[110, 116] + 握点[22, 21]/背负角度135/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_ch1_patrol_spear(spear) 134x28 区间[130, 136] + 握点[63, 16]/背负角度-45/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_ch1_halberd(spear) 134x39 区间[130, 136] + 握点[63, 16]/背负角度-45/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_ch1_warhammer(hammer) 98x58 区间[96, 100] + 握点[19, 29]/背负角度128/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_v9_iron_greatsword(greatsword) 114x35 区间[110, 116] + 握点[22, 21]/背负角度135/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_v9_mountain_hammer(hammer) 98x50 区间[96, 100] + 握点[19, 29]/背负角度128/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_v9_iron_hammer(hammer) 98x51 区间[96, 100] + 握点[19, 29]/背负角度128/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_v9_breaker_hammer(hammer) 98x53 区间[96, 100] + 握点[19, 29]/背负角度128/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_v9_crimson_hammer(hammer) 98x52 区间[96, 100] + 握点[19, 29]/背负角度128/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_v9_bamboo_dart(ranged_dart) 48x28 区间[44, 48] + 握点[9, 17]/背负角度131/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_v9_ink_dart(ranged_dart) 46x26 区间[44, 48] + 握点[9, 17]/背负角度131/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_v9_frost_dart(ranged_dart) 45x30 区间[44, 48] + 握点[9, 17]/背负角度131/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_v9_crimson_dart(ranged_dart) 46x30 区间[44, 48] + 握点[9, 17]/背负角度131/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_v9_crimson_sword(sword) 86x36 区间[84, 90] + 握点[18, 11]/背负角度133/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_v9_crimson_spear(spear) 134x46 区间[130, 136] + 握点[63, 16]/背负角度-45/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_ch1_frost_sword(sword) 86x29 区间[84, 90] + 握点[18, 11]/背负角度133/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_ch1_xuanmo_sword(sword) 86x32 区间[84, 90] + 握点[18, 11]/背负角度133/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_ch1_reed_spear(spear) 134x37 区间[130, 136] + 握点[63, 16]/背负角度-45/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_ch1_ferry_spear(spear) 134x40 区间[130, 136] + 握点[63, 16]/背负角度-45/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_ch1_stone_greatsword(greatsword) 114x41 区间[110, 116] + 握点[22, 21]/背负角度135/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_ch1_bell_greatsword(greatsword) 114x39 区间[110, 116] + 握点[22, 21]/背负角度135/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_ch1_bell_hammer(hammer) 98x58 区间[96, 100] + 握点[19, 29]/背负角度128/2× 同源五字段（[]）
+[PASS] 武器 2× wpn_ch1_shadow_dart(ranged_dart) 46x26 区间[44, 48] + 握点[9, 17]/背负角度131/2× 同源五字段（[]）
+[PASS] 26 武器类型分布 5 剑 / 5 枪 / 5 大剑 / 6 锤 / 5 镖（实测 { "sword": 5, "greatsword": 5, "spear": 5, "hammer": 6, "ranged_dart": 5 }）
+[PASS] 26 把武器 2× 尺寸/像素硬约束/握点实心/背负角度/五端同源全部通过
+[PASS] Player.gd 保留 STOW_TWEEN_DURATION = 0.18s 收背时序
+--- 7. 五端同源数据/衣物纸娃娃/无旧 1× 运行引用 ---
+[PASS] 53 件装备 icon_path 全部指向 ui/icons/gear_2x/ 且文件存在（无旧 1× 装备图标运行引用，违规 0）
+[PASS] 17 件衣装 paperdoll_sheet 全部指向 2× 纸娃娃层且存在（实测 17）
+[PASS] 10 件饰品全部注册（实测 10）
+[PASS] 25 个 NPC/怪/精英/Boss 活跃皮肤全部 sprite_scale=0.5 且 2× 贴图路径存在（实测 25）
+[PASS] Batch2 21 件非装备/掉落/钥匙/宝箱 2× 图标运行路径存在（gear/ 64×64 与 icons/）
+--- 8. 架构师 43 个补绘母版接入/使用核验 ---
+[PASS] t043_gap 母版 35 个 PNG + manifest 35 条有效登记（实测 35 / 35）
+[PASS] t043_masters/p1 P1 补绘母版 7 个（6 旧怪 + 断碑执事，实测 7）
+[PASS] 43 个架构师补绘母版中 42 个已接入仓库（35 gap + 7 p1）；余 1 个 shrine_lamp_v2_56x112 为同源缩略变体，原图 shrine_lamp_v2 已接入
+--- 9. 红线自动体检：ch2/ch3/axe/音效/时停/门禁/绝世池/UI/2× 密度 ---
+[PASS] 红线：18 图、零 ch2/ch3 房间与物品泄露（rooms=18 bad=0/0）
+[PASS] 纯中文 UI：enemies.json 29 个名称均为中文且无 mimic 英文泄露
+[PASS] 红线：5 类武器模板/物品/音效零 axe（旧重兵已清理）
+[PASS] 红线：hammer swing/hit + combat.execute 实际槽位只含 hammer-whoosh/hit-heavy-thud/execute-ink-whoosh，零 sword/blade/slash/metal/clang，音效文件存在
+[PASS] 红线：全部 scripts/scenes 零 AudioStreamGenerator / sine_wave 合成波
+[PASS] 红线：GameState.gd 为唯一 Engine.time_scale 与 SceneTree.paused 写点（违规 ts=[] paused=[]）
+[PASS] 红线：rooms.json 8 对配对传送石碑全部 unlock_order=point_b_first
+[PASS] 红线：未击败序章焚门守卫前禁止直跳 ch1_01 / camp_temple（序章门禁不可跳过）
+[PASS] 红线：10 件绝世朱砂池均 cinnabar_vault_only；仅 T4 朱砂宝箱（赤印钥 key_seal / guaranteed_chapter_unique / unique_pool_source=cinnabar_vault_only）产出，Boss/精英/通用掉落池零泄露
+[PASS] 红线：四级宝箱钥匙与 3 条合成配方数据保持完整
+[PASS] 红线：纯中文 UI 文案（items/enemies/npcs/story/lore JSON 可解析，名称无裸字典/英文占位）
+[PASS] 红线：480×270 逻辑视口 + canvas_items + fractional + 默认 NEAREST（project.godot）
+[PASS] 红线：NPC/宝箱/可破坏物/灯/机关/断墙/章节门全部统一 2× 贴图 scale=0.5（屏幕占位/碰撞不变）
+[PASS] 门禁收尾：复位 time_scale=1.0 / paused=false
+=== T-043 FINAL GATES：PASS=234 FAIL=0 ===

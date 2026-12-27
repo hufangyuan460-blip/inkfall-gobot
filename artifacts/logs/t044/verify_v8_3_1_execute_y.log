@@ -1,0 +1,43 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+--- 1. 默认映射：execute = V / Y，其余 12 动作不变；glyph [Y]；HUD/按键设置无 RB 处决残留 ---
+[PASS] 13 动作保持（默认映射更新不增删动作）
+[PASS] 手柄默认 13 项：execute=Y（其余 12 项 A/B/X/LT/RT/D-Up/D-Down/Back/Share/Start/左右摇杆全部不变）
+[PASS] InputMap 默认 execute = 键鼠 V + 手柄 Y（不再绑定 RB）
+[PASS] skill_wheel=Q/RT 与 parry=F/LT 默认保持不变
+[PASS] 手柄 RB 默认不再占用任何动作（仅保留模态/页签 LB/RB 语义）
+[PASS] 手柄字形：execute 显示 Y / glyph [Y]
+[PASS] 手柄 HUD 提示为 Y绝墨 且无 RB 处决残留（摇杆移 · A跳 · B闪 · X攻 · LT弹 · RT+YBXA 墨技 · Y绝墨 · D↑交互 · D↓葫芦 · Back行囊 · Start暂停）
+[PASS] 手柄 glyphize：{gc:execute} → [Y]（处决印/序章微引导即时显示 Y）
+[PASS] 键鼠字形：execute 保持 [V]（glyphize [V]）
+[PASS] 键鼠 HUD 提示仍为 V绝墨
+[PASS] 按键设置面板 13 项齐全
+[PASS] 按键设置 execute 双列显示：键鼠 V / 手柄 Y（实际 V / Y）
+[PASS] 按键设置 skill_wheel=Q/RT、parry=F/LT 保持不变
+[PASS] 按键设置无任何动作占用 RB（处决 RB 残留为 0）
+--- 2. 旧版绑定存档迁移：旧默认 execute=RB → Y，自定义 execute 保留，冲突/损坏/恢复默认正常 ---
+[PASS] 旧版默认 execute=RB（未自定义）加载后自动迁移为 Y 且标记默认
+[PASS] 迁移后 InputMap execute 为 Y、RB 已释放
+[PASS] 迁移后仍 13 动作且 RB 无占用
+[PASS] 迁移后保存文件升级为 version 3 且 execute 手柄写入 Y
+[PASS] 旧档自定义 execute（非 RB）保留自定义且不被迁移覆盖
+[PASS] 恢复默认后 execute 回到 键鼠 V / 手柄 Y
+[PASS] version 1 旧档旧动作 heavy_attack/active_skill_* 继续静默忽略
+[PASS] version 1 旧档 parry=LB 迁移 LT 且旧默认 execute=RB 迁移 Y
+[PASS] 旧档其它动作自定义 Y 时不覆盖用户自定义（execute 暂留 RB 避免冲突）
+[PASS] 该类旧档恢复默认后 execute=Y / interact=D-Up
+[PASS] 损坏绑定 JSON 静默回退默认（execute=Y）不崩
+[PASS] 绑定文件缺失回退默认 execute=Y
+[PASS] 重绑 interact→RB 不冲突，execute=Y 保持
+--- 3. 实机输入：RB 不再处决、Y 触发处决、RT+Y 仅上槽墨技不处决、松开 RT 后 Y 恢复处决 ---
+[PASS] 试靶破韧进入可处决态
+[PASS] 未按 RT 时手柄 RB 不再触发「一笔绝墨」处决
+[PASS] 未按 RT 时手柄 Y 正常触发「一笔绝墨」处决
+[PASS] 后置试靶处于可处决态（x=180 在墨波弹道后方）
+[PASS] 按住 RT 打开时停轮盘
+[PASS] RT 轮盘期间按 Y：槽 0 冷却中不处决试靶且轮盘保持开启（Y 被轮盘消费）
+[PASS] RT + Y 仅释放上槽墨技「墨波」，不触发处决/其他动作
+[PASS] 松开 RT 后不残留误触发处决/技能
+[PASS] 轮盘/松键后试靶仍保持可处决（未被墨波误杀）
+[PASS] 轮盘关闭后 Y 恢复触发处决（无残留吞 Y）
+=== VERIFY_V8_3_1_EXECUTE_Y ALL CHECKS PASSED (37 checks) ===

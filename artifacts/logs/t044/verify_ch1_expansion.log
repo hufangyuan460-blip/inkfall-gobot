@@ -1,0 +1,78 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== T-040 阶段 4 终审综合自动规则体检（verify_ch1_expansion.gd）开始 ===
+--- [1/10] 14 图连通性与第一章版图体检 ---
+[PASS] 全图精确 18 房（序章 4 + 第一章 14；实际 all=18 pro=4 ch1=14）
+[PASS] 全部 18 个房间 ID 非空且唯一
+[PASS] 新增 9 张第一章扩展房（ch1_05..ch1_13）全部注册在位
+[PASS] 第一章 14 房覆盖荒灯亭 hub + 4 大立体子区（["hub", "mountain_steps", "bamboo_well", "ferry_marsh", "broken_bridge"]）
+[PASS] 全部 18 个房间出口目标 ID 均有效无悬空引用
+[PASS] 从 camp_temple 出发经正常与机关通路 BFS 可达 14/14（实测 14/14）
+[PASS] 全部 14 个第一章房间均可回返荒灯亭（零死胡同）
+--- [2/10] point_b_first 双向传送石碑全量体检 ---
+[PASS] rooms.json 配置 8 对双向传送石碑（序章 1 + 第一章 7；实际 8）
+[PASS] 全部 8 对双向传送石碑均显式声明 unlock_order == point_b_first
+[PASS] 全部石碑严格同章配对（序章 1 + 第一章 7），严禁跨章直连
+[PASS] DataLoader.validate_warp_pair 双重拦截非 point_b_first 与跨章石碑配置
+[PASS] 实机未开 B 前，point_a 呈 main 统一像素暗碑、拒传并提示「需先激活后方石碑」
+[PASS] 实机交互 point_b 切换 main 统一像素亮碑并双源持久化（unlocked_warp_pairs + consumed_world_ids）
+[PASS] 石碑解锁经存读档持久化还原且支持 A↔B 双向互传
+[PASS] 全部 7 对第一章石碑均严格遵循未开必拒、开后双向互通
+--- [3/10] 绝世朱砂掉落池绝对隔离体检 ---
+[PASS] 绝世朱砂池精确 10 件（5 类绝世朱砂武器全覆盖 + 5 件顶级朱砂防具/饰品）
+[PASS] 静态零交集：焚门守卫 / 墨蛟 / 4 隐藏精英 / 10 新怪 / 掉落表 / 悬赏 / 渡口试炼 / 配方零越界含绝世朱砂池（leaks=[]）
+[PASS] T4 朱砂宝箱缺少赤印钥（key_seal）时严禁开启
+[PASS] 实机开启 90 次 T1~T3 宝箱（木/青铜/琥珀各 30 次，实际开 90 次）：绝世朱砂池越界 = 0（必为 0）
+[PASS] 实机 10 次 T4 朱砂宝箱消耗 10 枚赤印钥，100% 产出且不重样集齐 10/10 件绝世朱砂池
+--- [4/10] 武器模板、零新增 axe 与解耦体检 ---
+[PASS] weapon_templates.json 精确 5 类模板（sword/spear/greatsword/hammer/ranged_dart，零 axe）
+[PASS] 5 类武器模板每类均具 ≥3 段地面连招 + 空中技 + 下落技
+[PASS] 全 data/*.json 静态扫描零 axe 武器模板/物品/音效槽（hits=[]）
+[PASS] Player.gd 与 WeaponProjectile.gd 零 weapon_type 与武器名字面量硬编码
+[PASS] 全部代表与 5 把绝世朱砂像素武器 pixel_grip_pivot_px 位于实心握柄像素
+--- [5/10] 音频红线与零合成波体检 ---
+[PASS] sfx_config.json 维持 28 槽契约且零 axe 音效槽（实际 28 槽）
+[PASS] combat.execute 严格使用通用水墨破风「咻」声（execute-ink-whoosh-*，零剑/刃/金属）
+[PASS] sfx.weapon.hammer.swing/hit 仅用重物破风与钝击真实 OGG（零剑声、零金属斩击）
+[PASS] sfx_config.json 全部 28 槽真实 OGG 资产（含 CC0 回退）落盘存在
+[PASS] 全仓 scripts/ & scenes/ 零 AudioStreamGenerator 与 sine_wave 合成波兜底（hits=[]）
+--- [6/10] 无 Ch2 / Ch3 泄露体检 ---
+[PASS] rooms.json 零 ch2_*/ch3_* 房间/出口，新增 9 房零第二/三章剧透（leaks=[]）
+[PASS] items.json 零 ch2_*/ch3_* 物品与装备（leaks=[]）
+[PASS] lore.json 全部属第一章，新增 9 块残碑零「内观·藏讳」/第二/三章剧透
+[PASS] 敌人/悬赏/词条/符文/试炼/蚀度/掉落表全文件零 Ch2/Ch3 泄露（leaks=[]）
+--- [7/10] 序章「焚门守卫」门锁不可跳过体检 ---
+[PASS] 新开局未击杀焚门守卫时 is_prologue_boss_defeated == false
+[PASS] 门禁路 1（切房）：未杀焚门守卫严禁经 SceneRouter 进入 camp_temple 或任何 ch1_*（全 14 房均拒）
+[PASS] 门禁路 2（引魂灯传送）：未杀焚门守卫严禁传送至任何第一章引魂灯
+[PASS] 门禁路 3（传送石碑）：未杀焚门守卫严禁经跨章隧道或任意第一章石碑（全 7 对）传送
+[PASS] 门禁路 4（读档入口）：未杀焚门守卫篡改存档指向第一章，经 SceneRouter 标准读档入口必被硬拒
+[PASS] 击败序章焚门守卫后正确解锁第一章通行权限
+--- [8/10] 无裸英文/字典 UI、480×270 统一像素管线、35°~45° 斜背、0.15~0.20s 收背与唯一时间缩放写点 ---
+[PASS] project.godot 保持 480×270 + canvas_items + fractional + NEAREST 零黑边 2× 精绘管线
+[PASS] 严禁 assets/sprites/hd2k/ 混搭高密贴图，彻底杜绝高低分辨率拼贴感
+[PASS] 唯一写点：全仓仅 GameState.gd 写入 Engine.time_scale（["res://scripts/core/GameState.gd"]）
+[PASS] 唯一写点：全仓仅 GameState.gd 写入 tree.paused（["res://scripts/core/GameState.gd"]）
+[PASS] 全 7 大核心 480×270 像素 UI 零裸字典/英文内部键/mimics/Null（hits=[]）
+[PASS] 480×270 HUD 五区（含 14 图小地图与蚀度角标）完整在屏且严格零重叠
+[PASS] 5 类武器左右朝向实机均为 35°~45° 斜背（枪尖朝上，剑锤朝下、误差 <0.5px、镜像对称 <0.05px）
+[PASS] 平 A 结束立即启动 0.15~0.20s 收背（实测 0.18s），+0.25s 稳落 BackSocket 零滞留
+--- [9/10] 内容体量、6 套玩法闭环与 9 张 2K 源图全部切片落盘核验 ---
+[PASS] 10 种机制新怪全部注册且具备 10 种差异化原型（纯中文零 mimics）
+[PASS] 4 名隐藏精英全部具备 is_elite / persist_defeat / 多招式 moves
+[PASS] 第一章装备池 ≥36 件（实达 53 件）且 100% 含中文遗言留白 epitaph
+[PASS] 第一章残碑总量 15 块（含新增 9 块 ≥8）
+[PASS] 5 类环境机关（叩钟/悬灯/暗墙/水闸/断桥石柱）全部装配进第一章 14 图
+[PASS] 玩法① 残页摹写：锁定词条保留、其余重洗、手柄焦点稳留原地不跳离开
+[PASS] 玩法④ 碎片合成：3 枚赤印钥碎片在铸匠处合炼 1 枚赤印钥
+[PASS] 玩法② 劫墨蚀度：0~3 档生效并精准开关遗言词条池
+[PASS] 玩法③&⑥：6 项盲女微悬赏 + 6 枚形态墨技符文变体 + 阴阳墨盘【阴阳和鸣】全闭环
+[PASS] 3 张新子区背景全部升级为精确 960×540 2× 像素网格（scale=0.5 全屏 480×270）
+[PASS] 10 种机制新怪（2× 104~112px）与 4 名隐藏精英（2× 140~148px）100%% 匹配 T-043 统一 2× 像素标尺
+[PASS] 2× 精绘 256×256 纸娃娃同画布层 18/18 张 1536×2304 PNG（含 4 件绝世朱砂套装）
+--- [10/10] 33 套回归数量守卫与 204 项像素规范检查 ---
+[PASS] 全套回归测试文件数精确 = 38 套（根目录；含子目录共 41 套）（原 29 套 + 3 套第一章扩充验收 + T-043 Batch1/2/3 验收 + Batch4 最终门禁验收 + T-044 门廊/穿戴验收；实测 38）
+[PASS] tools/normalize_pixel_art.py --check 204 项 ALL PASS（rc=0）
+TOTAL CHECKS: 62
+STAGE4_EXPANSION_CHECKS=62 PASS=62 FAIL=0
+=== VERIFY_CH1_EXPANSION ALL CHECKS PASSED (62 checks) ===

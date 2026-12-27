@@ -1,0 +1,21 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[PASS] ch1_04 生成守桥人·墨蛟 Boss
+[PASS] 墨蛟韧性打空进入 STAGGER 硬直（state=4）
+[PASS] 初次破韧硬直时长约 2.1s（实际 2.10s）
+[PASS] 硬直期间持续约 1s 连续削韧仍处于 STAGGER
+[PASS] 硬直计时未被后续削韧刷新（2.10s → 1.12s）
+[PASS] 硬直期间不会把剩余韧性重置
+[PASS] 持续受击下墨蛟仍必须在有限时间内自动脱离 STAGGER（等待 1.13s）
+[PASS] 起身后进入可用反击状态而非继续硬直/死亡（state=1）
+[PASS] 起身时回满韧性（520/520）
+[PASS] 起身获得 1.5s 削韧免疫（实际 1.50s，V8 硬直保护契约）
+[PASS] 起身顺势进入 IDLE_COIL / ROAR_TELEGRAPH 反击起手（state=1）
+[PASS] 起身免疫期内不可再次被削韧硬直
+[PASS] 起身免疫期内韧性不被扣除
+[PASS] 约 1.5s 后起身削韧免疫结束
+[PASS] 免疫结束后可再次正常破韧进入 STAGGER
+[PASS] Boss 血条文案 Label 存在
+[PASS] Boss 血条文案框放宽并居中在视口内（x=40 w=400）
+[PASS] 五位数血量二阶段文案完整容纳不截断（文字 196px ≤ 框 400px：守桥人 · 墨蛟  ·  二阶段·残桥收紧  17951/40000）
+=== VERIFY_V7_2_MOJIA_STAGGER ALL CHECKS PASSED ===

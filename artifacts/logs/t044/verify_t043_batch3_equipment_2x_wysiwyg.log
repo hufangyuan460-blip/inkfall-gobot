@@ -1,0 +1,47 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+--- 1. 53 件装备 64×64 2× 图标（存在/尺寸/硬边/≤32 色/#161b22/独立剪影/无 32×32 运行引用）---
+[PASS] data/items.json 共 53 件装备（实测 53）
+[PASS] 53 件装备 icon_path 全部指向 gear_2x/<id>.png、64×64、硬边 alpha、≤32 色、#161b22 描边、无死黑/白边/品红边（失败 []）
+[PASS] 装备构成 26 武器 / 6 甲 / 4 靴 / 4 头 / 3 披风 / 10 饰品 = 53（实测 { "weapon": 26, "armor": 6, "boots": 4, "head": 4, "cloak": 3, "trinket": 10 }）
+[PASS] 53 件图标两两独立剪影 IoU<0.85（最差 0.815 wpn_v9_iron_hammer/wpn_v9_crimson_hammer）
+[PASS] 运行期零 32×32 旧装备图标引用：items.json 全 gear_2x；IconLibrary/LootPickup/ChestRewardPopup/InventoryPanel 统一走 icon_path
+--- 2. 26 把武器 2× 精修（尺寸/长宽比/标志色相/独立剪影/刃口/枪尖/锤头/握点/模板）---
+[PASS] 26 把武器 2× 源尺寸落区间、硬边 alpha、≤28 色、#161b22 描边、握点实心、图标握点实心、哈希唯一（失败 []）
+[PASS] 26 把武器同类型两两独立剪影 IoU<0.85（最差 0.828 wpn_v9_iron_hammer/wpn_v9_crimson_hammer）
+[PASS] 26 把武器标志色相保留：朱砂赤 / 寒溪霜蓝 / 玄墨青玉 / 竹刃暗金 / 铜铃山户暗金（失败 []）
+[PASS] 26 把武器刃口/枪尖/锤头/暗器特征保留（长剑收尖、长枪亮钢枪头、战锤钝头、暗器扇/刃/囊/星/血羽差异；失败 []）
+[PASS] 5 类武器模板 3 段/散射 3 发/穿透 3 目标/音效标签 sfx.weapon.<type>.swing|hit 不退化（失败 []）
+--- 3. 17 衣装纸娃娃 256×256/8 动画/全帧/脚底/288 接缝/独立剪影 + P0 母版来源 ---
+[PASS] 17 件衣装纸娃娃 1536×2304（9×6 格 256×256）、硬边 alpha、≤28 色、24 帧全非空；6 件 P0 升级层 #161b22 描边/无死黑白边（失败 []）
+[PASS] 17 件衣装同槽位两两独立剪影 IoU<0.85（最差 0.841 arm_ch1_night_vest/arm_ch1_old_guard_armor）
+[PASS] 6 件 P0 升级衣装（旧观灰衫/巡夜短褐/守山旧铠/踏墨云靴/素布头巾/残墨披风）脚底 y<=222、底行 #161b22、与同槽其它衣装 IoU<0.85、源码/母版记录齐全（失败 []）
+[PASS] P0 15 件母版入仓 assets/sprite_sources/t043_gap + manifest 记录；G 武器/朱砂/甲/配件/2K 武器母版入仓 t043_masters（失败 []）
+[PASS] 17 衣装 288 接缝（4 头 × 24 + 4 靴 × 48）全部通过：checks=288 min=16/441 fails=[]
+--- 4. tools/build_equipment_2x.py --check / build_equipment.py / normalize_pixel_art.py --check ---
+[PASS] tools/build_equipment_2x.py --check 85 项 ALL PASS（26 武器 2× + 53 图标 64×64 + 6 P0 纸娃娃层 + 数据同步）
+[PASS] tools/build_equipment.py 53/53 + 288 接缝（8 行 / 288 项）全通过，P0 踏墨云靴/素布头巾接缝 min 92/53
+[PASS] normalize_pixel_art.py --check 204 项 ALL PASS（含 53 件 gear_2x 图标 + 26 把 2× 武器 + 17 件纸娃娃层）
+--- 5. 五端同源运行时遍历 53 件装备（地面掉落 == 背包 grid == 左穿戴槽 == ChestRewardPopup == IconLibrary；预览 == 实机）---
+[PASS] 五端同源：53 件装备 IconLibrary 全部返回 gear_2x/<id>.png 64×64（失败 []）
+[PASS] 背包右侧网格 53 件装备图标全部为同源 64×64 gear_2x 纹理且可见（失败 []）
+[PASS] 行囊左侧 5 穿戴槽 + 6 饰品槽全部显示「清晰 2× 图标 + 名称」（非纯文字；失败 []）
+[PASS] 行囊人物 2× 预览：武器背负/衣装各层与实机同一 2× 纹理，手持武器待机隐藏（失败 []）
+[PASS] 实机角色 2× 武器/衣装：贴图路径/scale=0.5/握点<0.5px/背负角度 43/45/38/45/41/0.18s 收背/左右镜像（失败 []）
+[PASS] 装备/卸下只替换对应纸娃娃层，其它层保持不变（失败 []）
+[PASS] 地面掉落 LootPickup 53 件装备全部使用同源 64×64 图标、scale=0.5 绘制 32px（失败 []）
+[PASS] ChestRewardPopup 53 件装备奖励卡全部使用同源 64×64 图标（失败 []）
+[PASS] 行囊预览层级顺序与实机一致（Cape < BackWeapon < BaseBody < Boots < Armor < HeadAcc < HandWeapon；实测 ["CapeLayer", "BackWeaponSprite", "BaseBodyLayer", "BootsLayer", "ArmorLayer", "HeadAccLayer", "PreviewHandWeapon"]）
+[PASS] 地面拾取实机流程：LootPickup 2× 图标同源 → 拾取入包 → 背包可见（wpn_ch1_nameless_sword node=false tex_ok=true owned=true）
+--- 6. 红线保持（18 图/零 ch2/ch3/零 axe/零合成波/唯一 time_scale/序章门禁/绝世池/13 动作）---
+[PASS] 红线保留：18 房间 + 零 ch2/ch3 内容
+[PASS] 红线保留：sfx_config/weapon_templates 零 axe、零合成波配置
+[PASS] 红线保留：零合成波、零按武器名硬编码剑/锤音效误混
+[PASS] 红线保留：scripts/ scenes/ 仅 GameState.gd 一处 Engine.time_scale 写点（84 个 gd 检查，违规 []）
+[PASS] 红线保留：未击败序章焚门守卫前 SceneRouter 禁止直跳 ch1_01 / camp_temple（序章门禁不可跳过）
+[PASS] 红线保留：T4 朱砂宝箱必出本卷独一 + 10 件绝世朱砂池严格隔离
+[PASS] 红线保留：13 动作无重击/无单键主动技
+[PASS] 红线保留：行囊预览刷新/小地图 9px 标题/时停 BGM 低通/处决保底超时逻辑保持
+--- 7. 实机截图证据 ---
+[PASS] 实机截图落盘且 ≥1440×810：t043-b3-bag-wysiwyg.png / t043-b3-equipment-lineup.png（失败 []）
+=== T-043 BATCH 3 EQUIPMENT 2X WYSIWYG：PASS=37 FAIL=0 ===

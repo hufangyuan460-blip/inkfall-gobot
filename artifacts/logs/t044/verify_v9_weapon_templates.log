@@ -1,0 +1,121 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+--- 1. 数据层：weapon_templates.json 5 类完整 schema + DataLoader 接口 + items 绑定 + 掉落分层 ---
+[PASS] weapon_templates.json 存在
+[PASS] V9.7 锁定 5 套武器种类模板（sword/spear/greatsword/ranged_dart/hammer，实际 5）
+[PASS] 5 类 type_id 齐全：sword/spear/greatsword/ranged_dart/hammer（["sword", "spear", "greatsword", "ranged_dart", "hammer"]）
+[PASS] 5 类模板顶层字段 + combo_steps 每段 20 字段 + air_attack_step 全部完整
+[PASS] 模板 sfx_tag 全部复用现有真实音效池（零合成新音），vfx_arc_tag 全部在 vfx_arcs 注册
+[PASS] projectiles 注册表 ink_dart 含速度/寿命/尺寸/穿透/水墨配色/命中音效
+[PASS] 投射物 hit_sfx_tag 复用现有真实音效池（hit_flesh）
+[PASS] rarity_fx 5 阶表驱动：unique 拖尾更强 + 朱砂裂痕 + 余烬粒子（不按武器名硬编码）
+[PASS] DataLoader.get_weapon_template / get_weapon_templates 正常返回 5 类
+[PASS] 未知/缺失 weapon_type 回退默认 sword 模板
+[PASS] DataLoader.get_projectile_def 正常读取/缺失返回空
+[PASS] register_weapon_template 拒绝非法模板（缺 combo_steps/air_attack_step）
+[PASS] DataLoader.register_weapon_template 纯数据动态注册第 6 类 test_katana 成功
+[PASS] reload_weapon_templates 清除动态模板还原 5 类
+[PASS] items.json 全部 26 把武器均绑定合法 weapon_type
+[PASS] 5 类武器每类≥2 件不同品质示例（含 hammer 多品质，{ "sword": { "common": true, "spirit": true, "unique": true, "rare": true, "mystic": true }, "greatsword": { "mystic": true, "unique": true, "common": true, "spirit": true, "rare": true }, "spear": { "rare": true, "mystic": true, "unique": true, "common": true, "spirit": true }, "hammer": { "mystic": true, "common": true, "rare": true, "unique": true, "spirit": true }, "ranged_dart": { "common": true, "spirit": true, "rare": true, "unique": true, "mystic": true } }）
+[PASS] 旧档武器缺 weapon_type / 未知类型自动回退 sword
+[PASS] loot_tables.json 全部章节/层级零 unique 武器（绝世仅走朱砂匣池）
+[PASS] pro_04 Boss 必掉池保留过渡好武器且零 unique 武器
+[PASS] ch1_04 Boss 必掉池保留过渡好武器且零 unique 武器
+[PASS] 5 类模板各有绝世朱砂武器进入朱砂匣独一池（原重兵绝世已并入 hammer；["greatsword", "hammer", "ranged_dart", "sword", "spear"]）
+[PASS] GM 测试包自动选品覆盖 5 类×≥2 品质（共 15 件）
+[PASS] V9/V9.4 新增多品质武器（含粗铁镇锤）接入 ch1 普通/精英掉落池（实际可刷）
+[PASS] 红线保留：rooms 18 图 + 零 ch2 房间/物品（ch1_04 封印门占位）
+[PASS] skills.json 保留 7 个基础动作兼容接口（light_1..4/air_1/2/plunge，无 heavy）
+--- 2. 5 类模板装备后 Player 模板/段数/时序/判定框/位移/倍率/削韧/顿帧/霸体/破盾/投射物严格读表 ---
+[PASS] 5 类模板每段 windup/active/recovery/cancel_window/lunge_vx/hitbox_size/offset/dmg_mult/posture_mult/hitstop_ms/hyper_armor/breaks_shield/projectile_id/vfx/pose/animation 全部严格读表（OK）
+[PASS] V9.7 锁定 5 类段数：剑 3 / 枪 3 / 大剑 3 / 暗器 3 / 锤子 3（全部 ≥3 段）
+[PASS] 长枪 3 段差异：直刺横向 ≥1.6×剑且窄（[78.0, 16.0]）/ 扫堂横拨宽横扫（[70.0, 26.0]）/ 远距穿心刺更长探（[94.0, 18.0]）
+[PASS] 大剑 3 段重劈（重竖劈→回旋横斩→跳砸重劈）：前摇明显更慢（0.22s vs 0.08s）、顿帧 65~90ms、全程 hyper_armor 霸体
+[PASS] 重锤 3 段：横抡→过顶砸地（shock_radius=92）→蓄力震波砸（shock_radius=138、更深顿帧 90ms、破盾）
+[PASS] 暗器：category=ranged、无前冲 lunge_vx<=0（末段后撤）、零近战框、posture_mult 明显低于近战、projectile_id=ink_dart、基础耗墨 3.0/次
+[PASS] 单段节奏差异：轻快（长剑 0.31s / 长枪 0.35s）< 锤子 0.60s < 大剑 0.63s
+--- 3. 同模板不同品质：共享 combo_steps，实际命中伤害随面板/品质缩放；unique 特效独立于招式 ---
+[PASS] 「无名铁剑」实际命中伤害 32 == 面板公式值 32（面板攻 8.0）
+[PASS] 「守阶竹刃」实际命中伤害 40 == 面板公式值 40（面板攻 16.0）
+[PASS] 「朱砂·照夜剑」实际命中伤害 56 == 面板公式值 56（面板攻 32.0）
+[PASS] 同 sword 模板三品质武器共享完全一致的 combo_steps / dmg_mult 1.00 / flat 24.0 / posture 1.00 / hitbox [46.0, 28.0]（品质不改招式）
+[PASS] 品质→面板→实际伤害正确缩放：凡 32 / 良 40 / 绝 56（面板 8.0 / 16.0 / 32.0）
+[PASS] 长枪稀有「巡山铁枪」与绝世「朱砂·断江枪」共享同一套 3 段 combo_steps 模板
+[PASS] 绝世朱砂叠加朱砂裂痕+余烬粒子且拖尾强度 1.32 > 凡品 1.00（数据驱动，不按武器名硬编码）
+[PASS] 绝世武器出招生成余烬粒子节点（weapon_unique_embers）
+--- 4. 动态注册第 6 类 test_katana：零状态机改动可解析/可攻击/自定义段数时序判定倍率 ---
+[PASS] 纯数据注册 test_katana 模板成功（含内联 vfx_arcs）
+[PASS] 动态注册第 6 类武器实例 wpn_test_katana 成功
+[PASS] 装备第 6 类武器后 Player 立即解析模板（无需修改状态机）
+[PASS] 第 6 类自定义 2 段连击与内联刀光 tag 生效
+[PASS] 第 6 类第 1 段：_attack_id=katana_1 命中伤害 50 == 表驱动公式 50
+[PASS] 第 6 类第 1 段自定义时序/判定框/倍率/削韧严格读表
+[PASS] 第 6 类第 2 段：_attack_id=katana_2 命中伤害 62 == 表驱动公式 62
+[PASS] 第 6 类第 2 段自定义时序/判定框/倍率/削韧严格读表
+[PASS] 第 6 类第 1 段不触发玄墨终结霸体
+[PASS] 第 6 类自定义 2 段模板末段自动判定为玄墨终结（通用末段，零代码改动）
+[PASS] 第 6 类末段解锁玄墨终结后受击不打断、不击退、正常承伤
+[PASS] 动态第 6 类测试后清理：注销动态物品/模板还原 5 类，不污染存档与后续测试
+[PASS] 清理后 Player 回到长剑模板
+--- 5. 远程暗器：生成数据驱动投射物 + 扣墨意 + 命中伤害 + 撞墙/过期回收 + 墨意不足安全提示 ---
+[PASS] 暗器起手扣除少量墨意 50.0 → 47.0（模板 resource_cost）
+[PASS] 暗器招式走 projectile_id 不启用近战判定框
+[PASS] 暗器出手生成真实投射物实体（WeaponProjectile）
+[PASS] 投射物节点速度/寿命/尺寸/穿透/水墨配色/命中音效全部来自 projectiles.ink_dart 注册表
+[PASS] 投射物伤害按暗器面板 × 模板 dmg_mult + 底值结算（8）
+[PASS] 暗器弹道命中试靶造成面板/模板伤害 8（实际 8）
+[PASS] 暗器轻削韧：单发削韧 5.00（posture_mult 0.25，远低于近战）
+[PASS] 命中后投射物回收（pierce=0 单目标即销毁）
+[PASS] 暗器连发第 2 段（3 枚扇形散射）扣墨意 50 → 44（_attack_id=dart_2）
+[PASS] 暗器弹道飞行至寿命上限后自动回收（无残留节点）
+[PASS] 墨意不足（2.0 < 4）时拒绝起手：不进入攻击、不扣墨（仍 2.0，不扣成负数）
+[PASS] 墨意不足弹出安全轻提示「墨意不足 · 无法催动暗器」
+[PASS] 墨意不足不生成投射物实体
+[PASS] 墨意为 0 时同样安全拒绝且不扣负、不报错不卡死
+[PASS] refill_ink_intent / consume_ink_intent 旧墨意接口保持正常
+[PASS] 墨意回满后暗器恢复正常出手
+--- 6. 背包热切换：equipment_changed 即时切换模板/判定框/刀光/投射物（不重载场景），出招中切换安全复位 ---
+[PASS] 切换 剑→枪→大剑→重锤→暗器→剑 全部即时生效且场景/Player 实例未重载（OK）
+[PASS] 长剑出招中（_is_attacking=true）
+[PASS] 出招中切换武器：安全结束旧招式、关闭旧 hitbox、清空命中记录（无旧判定残留）
+[PASS] 切换后立即生效大剑模板：判定框/刀光/霸体标记全部刷新
+[PASS] 切回长剑恢复 3 段/剑弧/无投射物配置
+--- 7. 静态守卫：Player.gd 无 weapon_type 分支/五种武器名硬编码；DataLoader 模板驱动接口齐备 ---
+[PASS] Player.gd 零 weapon_type 分支/比较（静态正则 + 无 token）
+[PASS] Player.gd 攻击状态机零五种武器名硬编码字面量
+[PASS] Player.gd 完全由模板字段驱动（combo_steps/projectile_id/hyper_armor/breaks_shield/air/plunge/终结通用判定）
+[PASS] DataLoader 提供 get/register 武器模板 + 投射物 + 动态物品接口
+[PASS] DataLoader 本身也不含按 weapon_type 分支逻辑（纯数据查表）
+--- 8. 兼容与红线：通用玄墨终结霸体 / heavy_super_armor / 13 动作 / execute=V/Y / skill_wheel=Q/RT / 真实音频池 / V8.4 保留 ---
+[PASS] 长剑第 2 段非终结段：不激活玄墨终结霸体
+[PASS] 长剑第 3 段（末段）通用判定为玄墨终结（等价旧第 4 段终结）
+[PASS] 长剑末段解锁 heavy_super_armor 后受击不打断、不击退、正常承伤（xm_t4 机制保持）
+[PASS] 大剑第 1 段不激活玄墨终结霸体（仅有招式自带 hyper_armor）
+[PASS] 大剑第 2 段（回旋横扫）非终结段：不激活玄墨终结霸体
+[PASS] 大剑第 3 段（跳劈重砸）模板末段通用判定为玄墨终结
+[PASS] 大剑末段受击不打断（玄墨终结 + 招式霸体）
+[PASS] 大剑出招期间 hyper_armor=true：即使未解锁玄墨终结，受击也不打断
+[PASS] 未解锁/非终结段（长剑第 1 段）受击仍正常打断进入硬直
+[PASS] 空中下劈（plunge）通用判定为玄墨终结（旧数据兼容）
+[PASS] 空中连击非下劈不触发玄墨终结霸体
+[PASS] 13 动作无重击/无单键主动技保留
+[PASS] 键位红线：execute=V/Y、skill_wheel=Q/RT、parry=F/LT 保持
+[PASS] 灵盘玄墨终结节点保留 heavy_super_armor 机制 id 兼容旧档
+[PASS] GameState 旧技能伤害/斩杀口径兼容接口正常（light1=32 ref=56 exec=350）
+[PASS] V8.4 真时停暂停源栈/战前自动存档/斩杀公式/难度葫芦回血保留
+[PASS] Player.gd 仍消费 heavy_super_armor 机制（通用终结/下劈）
+[PASS] 5 类模板所有 sfx_tag 均复用现有真实录音池（零新增合成/金属挥剑音）
+--- 9. UI/GM：行囊武器详情（种类/段数/攻速/范围/5 阶品质亮色）+ 子菜单可读 + GM「发放 5 类武器测试包」 ---
+[PASS] 营地房间挂载 InventoryPanel 与 DebugConsole
+[PASS] 5 阶品质精确色保持：凡 #8a8f96 / 良 #38c97a / 稀 #4a9eff / 极 #f2b63d / 绝 #ef4b3f
+[PASS] 行囊武器详情明确展示 武器种类/连击段数/攻速/范围 + 品质亮框与 5 阶精确色（OK）
+[PASS] 手柄操作子菜单顶部可读武器种类/连击段数/攻速/范围（武器种类：长枪  连击段数：3 段
+攻速：迅捷  范围：窄长）
+[PASS] GM 测试包 helper 由 OS.is_debug_build() 门控
+[PASS] F1 GM 面板新增按钮「发放 5 类武器测试包」且 Debug 构建可见
+[PASS] 一键发放 5 类武器测试包：新发 14 件（背包 2 → 16）
+[PASS] 测试包同步回满墨意 100.0/100.0
+[PASS] 测试包后背包内 5 类武器每类≥2 品质可装备（{ "sword": { "common": true, "rare": true, "unique": true }, "spear": { "common": true, "rare": true, "unique": true }, "greatsword": { "common": true, "rare": true, "unique": true }, "ranged_dart": { "common": true, "rare": true, "unique": true }, "hammer": { "common": true, "rare": true, "unique": true } }）
+[PASS] 重复点击测试包不重复叠加（跳过已有 15 件，装备总数仍 16）
+[PASS] GM 测试包发放的 5 类武器逐类穿戴后 Player 模板即时热切换（无需重载）
+=== VERIFY_V9_WEAPON_TEMPLATES ALL CHECKS PASSED (108 checks) ===

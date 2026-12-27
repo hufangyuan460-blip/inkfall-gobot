@@ -1,0 +1,130 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[PASS] 切图道具 assets/sprites/props/prologue/stone_sword.png 存在且为真实透明 PNG
+[PASS] 切图道具 assets/sprites/props/prologue/celadon_jar.png 存在且为真实透明 PNG
+[PASS] 切图道具 assets/sprites/props/prologue/charcoal_brazier.png 存在且为真实透明 PNG
+[PASS] 切图道具 assets/sprites/props/prologue/broken_fence.png 存在且为真实透明 PNG
+[PASS] 主动墨技图标 skill_ink_wave.png 切图就绪
+[PASS] 主动墨技图标 skill_feibai_dash.png 切图就绪
+[PASS] 主动墨技图标 skill_zhenyue_seal.png 切图就绪
+[PASS] 主动墨技图标 skill_soul_ward.png 切图就绪
+[PASS] 宝箱/钥匙图标 chest_wood.png 切图就绪
+[PASS] 宝箱/钥匙图标 chest_cyan.png 切图就绪
+[PASS] 宝箱/钥匙图标 chest_amber.png 切图就绪
+[PASS] 宝箱/钥匙图标 chest_vermilion.png 切图就绪
+[PASS] 宝箱/钥匙图标 key_iron.png 切图就绪
+[PASS] 宝箱/钥匙图标 key_bronze.png 切图就绪
+[PASS] 宝箱/钥匙图标 key_gold.png 切图就绪
+[PASS] 宝箱/钥匙图标 key_seal.png 切图就绪
+[PASS] items.json 全条目携带 chapter_id (共 71 条)
+[PASS] items.json 含全部 7 件指定装备（3 武器 / 2 防具 / 2 饰品）
+[PASS] 无名铁剑 mastery_max=30 且遗言文本精确一致
+[PASS] 装备携带 mastery_passive_id / mind_cost / is_unique 字段
+[PASS] skills.json 全部主动墨技携带 chapter_id
+[PASS] 武器无关主动墨技 skill_ink_wave 已配置 ink_cost 与 weapon_independent
+[PASS] 武器无关主动墨技 skill_feibai_dash 已配置 ink_cost 与 weapon_independent
+[PASS] 武器无关主动墨技 skill_zhenyue_seal 已配置 ink_cost 与 weapon_independent
+[PASS] 武器无关主动墨技 skill_soul_ward 已配置 ink_cost 与 weapon_independent
+[PASS] 五墨灵盘 25 节点全部携带 chapter_id
+[PASS] 五墨灵盘 5 分支均携带 chapter_id
+[PASS] skill_board.json 大节点解锁核心机制 double_jump
+[PASS] skill_board.json 大节点解锁核心机制 air_dash
+[PASS] skill_board.json 大节点解锁核心机制 pickup_magnet
+[PASS] skill_board.json 大节点解锁核心机制 trinket_slot_xm
+[PASS] skill_board.json 大节点解锁核心机制 execute_threshold
+[PASS] 四级宝箱 / 四钥 / 3:1 合炼配方齐备
+[PASS] chests_keys.json 宝箱与钥匙携带 chapter_id
+[PASS] story.json 预留 ch2「内观·藏讳」/ ch3「书心·砚渊」章节槽位
+[PASS] story.json 录入序章第 1 幕进场短句
+[PASS] story.json prologue_act1 进场文案就绪
+[PASS] story.json prologue_act2 进场文案就绪
+[PASS] story.json prologue_act3 进场文案就绪
+[PASS] story.json prologue_act4 进场文案就绪
+[PASS] story.json prologue_act5 进场文案就绪
+[PASS] story.json 引魂灯台词就绪（camp_temple on_shrine）
+[PASS] loot_tables.json 按 chapter_id 提供 ch0_prologue 独立掉落表
+[PASS] 序章规范 4 图全部映射新中式栖云观夜雨背景，无西式石柱/山墙穿帮
+[PASS] 序章所有平台严格单跳可达（高差 <= 46px）
+[PASS] 序章规范 4 图 2~4 屏宽且具备 2~3 层高程
+[PASS] 全部启用房间不再引用西式遗迹背景
+[PASS] 第 3 幕断崖裂隙宽 64px 可单跳跨越（理论跳距 85.9px）
+[PASS] 第 1 幕生成主角、石中残剑与 5 件可破坏道具
+[PASS] 石中残剑使用 prologue-props-sheet 切出的真实贴图（非几何绘制）
+[PASS] 青釉裂陶罐 / 破木栅栏全部使用真实透明贴图，旧几何占位彻底清除
+[PASS] 第 1 幕摆放真实碎炭火盆场景道具（2 座）
+[PASS] 暖琥珀 PointLight2D 径向光源已布设（7 个，含呼吸闪烁）
+[PASS] 暖光源采用柔和径向渐变 WarmPointLight（禁止硬边三角形光锥）
+[PASS] 雨夜地面微光 WaterShimmer 已生成
+[PASS] 序章提灯使用 PointLight2D 腰间暖光并随提灯状态开关
+[PASS] 第 1 幕 [E] 拔出石中残剑成功
+[PASS] 拔剑后开启战斗并熄灭腰间提灯
+[PASS] 拔剑后自动装备「无名铁剑」
+[PASS] 劈碎青釉陶罐获得 +8 墨意
+[PASS] 劈碎破木栅栏成功
+[PASS] 第 2 幕生成 2 只弱杂役与红光蓄力刀兵
+[PASS] 红光刀兵 archetype 配置正确
+[PASS] 击杀 2 只弱杂役触发首次升级（Lv.1 -> Lv.2）
+[PASS] 升级赠送四维潜能点（当前 2 点）
+[PASS] 按下 F 立刻进入架刀姿态与弹反窗口（_parry_stance_timer / _is_blocking 生效，不再站桩）
+[PASS] 完美弹反瞬间回满体力
+[PASS] 完美弹反猛涨墨意（+35）
+[PASS] 完美弹反造成高额破韧
+[PASS] 完美弹反触发 0.15s 慢动作
+[PASS] 完美弹反爆发十字金属火花 + 墨色涟漪 VFX 节点
+[PASS] 第 3 幕生成裂墙、暗室宝匣与断崖墨弓手（V8 序章移除残简/残卷）
+[PASS] 暗室素木匣使用新切图宝箱图标
+[PASS] V8 新开局自带基础主动墨技「墨波」（序章无残简收集阻塞）
+[PASS] 真实挥剑劈碎裂墙打开隐藏暗室
+[PASS] 开启素木匣获得宝匣与铁钥
+[PASS] 墨波已初始装配至上方向槽位（无残简）
+[PASS] 施放「墨波」消耗墨意
+[PASS] 「墨波」生成远程贯穿剑气弹道
+[PASS] 跨崖墨波成功击杀断崖墨弓手
+[PASS] 第 4 幕生成近战 + 盾兵 + 远程混编敌人
+[PASS] 第 4 幕多层高低台廊道平台数量充足
+[PASS] 「镇岳印」重砸直接击碎持盾墨卫正面盾防
+[PASS] 无名铁剑 30 精通满级并永久解锁被动「稳握」
+[PASS] 首次弹朱砂印记并显示无名铁剑遗言「柄上刻了个浅浅的“停”字，没刻完。」（当前：无名铁剑已精通  ·  解锁「稳握」 「柄上刻了个浅浅的“停”字，没刻完。」）
+[PASS] 第 5 幕生成终幕 Boss「焚门守卫」
+[PASS] 残门山门帘幕使用柔和墨雾贴图（非硬边几何）
+[PASS] 焚门守卫血量过半进入二阶段·炽墨狂袭
+[PASS] 二阶段战场边界收紧（96..864）
+[PASS] 转阶段吼叫结束后解除短暂无敌
+[PASS] 残血/破韧后焚门守卫进入可处决状态
+[PASS] 以「一笔绝墨」处决收尾焚门守卫
+[PASS] 处决后触发山门洞开与《墨劫》标题演出流程
+[PASS] 山门门帘开始淡出洞开
+[PASS] 标题演出结束后无缝切换至第一章营地 camp_temple（荒灯亭）
+[PASS] 营地挂载背包 / 五墨灵盘 / 引魂灯菜单 / HUD
+[PASS] 打开背包自动暂停游戏
+[PASS] 背包匣钥页 4 级宝箱 + 4 把钥匙全部渲染真实切图图标（8 格）
+[PASS] 关闭背包恢复游戏
+[PASS] 打开五墨灵盘自动暂停游戏
+[PASS] 五墨灵盘节点详情显示新主动墨技图标
+[PASS] 五墨灵盘含 4 枚主动墨技图标总览与节点图标
+[PASS] 打开引魂灯菜单自动暂停游戏
+[PASS] 引魂灯钥匙合炼页展示四阶钥匙真实图标
+[PASS] GM 调试面板挂载
+[PASS] F1 呼出 GM 面板并暂停
+[PASS] GM 五墨能各 +50
+[PASS] GM 四级宝箱与钥匙各 +5
+[PASS] GM 神识容量测试值生效
+[PASS] GM 一键解锁并装配 4 主动墨技
+[PASS] GM 一键升级生效
+[PASS] GM 一键刷满升级至 Lv.20（当前 Lv.20）
+[PASS] GM 一键解锁整盘灵盘
+[PASS] GM 一键刷满当前穿戴装备熟练度（当前 2 件均已精通）
+[PASS] GM 场景跳转章节 Boss 房解析正确
+[PASS] GM 满配体验号：灵盘全开
+[PASS] GM 开局号：恢复初始干净状态
+[PASS] 再次 F1 关闭 GM 面板恢复游戏
+[PASS] HUD 四主动墨技槽全部使用新图标
+[PASS] HUD 显示气血/体力/墨意/经验条
+[PASS] HUD 经验条随经验增长
+[PASS] 升级后四维潜能点可分配至力量
+[PASS] V6 统一存档写入成功
+[PASS] V6 统一存档读取成功
+[PASS] 存读档完整保留等级 / 墨能 / 四维潜能加成
+[PASS] 存读档完整保留 4 主动墨技解锁与装配
+[PASS] 存读档完整保留装备精通
+=== VERIFY_V6_PROLOGUE ALL CHECKS PASSED ===

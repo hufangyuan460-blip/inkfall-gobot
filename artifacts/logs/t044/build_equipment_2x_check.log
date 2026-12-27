@@ -1,0 +1,5 @@
+[PASS] 26 weapons 2x (5 types, pivot {'sword': (18, 11), 'greatsword': (22, 21), 'hammer': (19, 29), 'spear': (63, 16), 'ranged_dart': (9, 17)})
+[PASS] 53 equipment icons 64x64 (unique hashes, worst IoU 0.815 ui/icons/gear_2x/wpn_v9_iron_hammer.png vs ui/icons/gear_2x/wpn_v9_crimson_hammer.png)
+[PASS] 6 P0 garment paperdoll sheets (seams {'boot_ch1_ink_treads': 92, 'head_ch1_cloth_band': 53}, 17 garments IoU<0.85)
+[PASS] data/items.json + data/weapon_templates.json in sync; P0/G masters archived
+SUMMARY: 85 items, ALL PASS

@@ -1,0 +1,126 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[PASS] F1 opens within native viewport
+[PASS] all GM controls present
+[PASS] GM measured 收起 [F1]
+[PASS] GM measured 五墨能各 +50 · 四阶宝箱钥匙各 +5
+[PASS] GM measured 神识 20 + 满墨意
+[PASS] GM measured 补满葫芦
+[PASS] GM measured 满熟练度
+[PASS] GM measured 升级 +1
+[PASS] GM measured 满级 Lv.20
+[PASS] GM measured 解锁 4 主动
+[PASS] GM measured 解锁整盘
+[PASS] GM measured 集齐残卷
+[PASS] GM measured 开局号
+[PASS] GM measured 满配 Lv.15
+[PASS] GM measured 重置
+[PASS] GM measured 无敌
+[PASS] GM measured 秒杀
+[PASS] GM measured 1x
+[PASS] GM measured 5x
+[PASS] GM measured 100% 掉箱
+[PASS] GM measured 游刃
+[PASS] GM measured 寻常
+[PASS] GM measured 苦劫
+[PASS] GM measured 无间
+[PASS] GM measured 卷一 · 外山·禁渡
+[PASS] GM measured 第一章一 · 绝迹石阶·下山驿道
+[PASS] GM measured 直跳选中房间
+[PASS] GM measured 直达 Boss 房
+[PASS] GM measured 刷新 Boss（测试重置）
+[PASS] GM measured 发放 5 类武器测试包
+[PASS] GM measured 序1
+[PASS] GM measured 序2
+[PASS] GM measured 序3
+[PASS] GM measured 序4
+[PASS] GM measured 营地
+[PASS] GM measured 1-1
+[PASS] GM measured 1-2
+[PASS] GM measured 1-3
+[PASS] GM measured 1-4
+[PASS] GM measured GM 调试控制台  ·  仅开发版
+[PASS] GM measured 一、资源发放
+[PASS] GM measured 二、进度直达
+[PASS] GM measured 三、满配 · 全套+3 / 灵盘 / 残卷
+[PASS] GM measured 四、战斗开关
+[PASS] GM measured 掉率
+[PASS] GM measured 五、难度（战斗中锁定）
+[PASS] GM measured 六、场景跳转 · 共 9 图
+[PASS] GM measured 就绪 · 全部指令均走正式系统接口 · 发布构建自动禁用
+[PASS] embedded bitmap strike, no smoothing or oversampling
+[PASS] expanded popup focus, font and bounds 卷一 · 外山·禁渡
+[PASS] popup radio and text 序章 · 破雾·执灯
+[PASS] popup radio and text 卷一 · 外山·禁渡
+[PASS] popup radio and text 卷二 · 内观·藏讳
+[PASS] popup radio and text 卷三 · 书心·砚渊
+[PASS] expanded popup focus, font and bounds 第一章一 · 绝迹石阶·下山驿道
+[PASS] popup radio and text 荒灯亭 · 外山安全区
+[PASS] popup radio and text 第一章一 · 绝迹石阶·下山驿道
+[PASS] popup radio and text 第一章五 · 断钟残廊
+[PASS] popup radio and text 第一章六 · 残碑观云台
+[PASS] popup radio and text 第一章二 · 禁渡竹林·止步坡
+[PASS] popup radio and text 第一章七 · 弃剑冢
+[PASS] popup radio and text 第一章八 · 枯井墨窟
+[PASS] popup radio and text 第一章九 · 井底水闸室
+[PASS] popup radio and text 第一章三 · 雾溪古渡·残驿
+[PASS] popup radio and text 第一章十 · 沉船苇荡
+[PASS] popup radio and text 第一章十一 · 鬼渡浅滩
+[PASS] popup radio and text 第一章十二 · 断桥前哨
+[PASS] popup radio and text 第一章十三 · 墨窟秘境
+[PASS] popup radio and text 第一章四 · 断桥·墨蛟 [Boss房]
+[PASS] chapter selection ch0_prologue
+[PASS] chapter selection ch1
+[PASS] chapter selection ch2
+[PASS] chapter selection ch3
+[PASS] active slots reflect the actual keyboard binding
+[PASS] focused weapon pack and result
+[PASS] maxed preset receipt uses live totals
+[PASS] F1 closes and releases pause
+[PASS] native parry reward
+[PASS] skill iframe tag during zoom
+[PASS] camera zoom leaves text unscaled and separated
+[PASS] critical hit shares native font
+[PASS] wheel slot spacing 0
+[PASS] slot 0 墨波
+[PASS] slot 0 墨 25
+[PASS] slot 0 就绪 0.8s
+[PASS] slot 0 Q+1/I
+[PASS] wheel slot spacing 1
+[PASS] slot 1 飞白掠
+[PASS] slot 1 墨 25
+[PASS] slot 1 就绪 1.1s
+[PASS] slot 1 Q+2/J
+[PASS] wheel slot spacing 2
+[PASS] slot 2 镇岳印
+[PASS] slot 2 墨 35
+[PASS] slot 2 就绪 1.6s
+[PASS] slot 2 Q+3/K
+[PASS] wheel slot spacing 3
+[PASS] slot 3 引魂障
+[PASS] slot 3 墨 30
+[PASS] slot 3 就绪 2.0s
+[PASS] slot 3 Q+4/L
+[PASS] long notice wraps below HUD
+[PASS] stele prompt on screen
+[PASS] rest tab 拨亮引魂灯 · 休整存盘（满血并刷新普通妖邪）
+[PASS] rest tab 存档 / 读档（3 槽）
+[PASS] rest tab 设置（难度 / 音量）
+[PASS] rest tab 0·清明
+[PASS] rest tab 1·初蚀
+[PASS] rest tab 2·深蚀
+[PASS] rest tab 3·劫满
+[PASS] filled save metadata on two lines
+[PASS] smith scroll follows focus
+[PASS] dialogue fragment 0
+[PASS] dialogue fragment 1
+[PASS] dialogue fragment 2
+[PASS] dialogue fragment 3
+[PASS] dialogue fragment 4
+[PASS] dialogue fragment 5
+[PASS] dialogue fragment 6
+[PASS] dialogue fragment 7
+[PASS] dialogue fragment 8
+[PASS] active skill long detail pages
+[PASS] simultaneous tutorial and reward
+TEXT 123 pass, 0 fail

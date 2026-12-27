@@ -1,0 +1,41 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== T-043 Batch 1 人物/NPC + 双 Boss + 4 隐藏精英 + 全量小怪 2× 统一像素升级验收 ===
+--- 1. 24 个单帧 2× 资产硬标尺与像素规则 ---
+[PASS] 24 个单帧 2× 资产全部存在、alpha bbox 高度精确等于 2× 目标（88/200/192/140~148/104~136px）且 = 旧逻辑高×2
+[PASS] 24 个单帧 2× 资产全部硬边 alpha{0,255}、色数≤32、#161b22 1px 外描边完整、无死黑/白边/品红边（失名铸匠（NPC 2× 88px） 67x88 28色, 断琴盲女（NPC 2× 88px） 85x88 28色, 焚门守卫（Boss 2× 200px） 188x200 28色, 断碑执事·普通态（精英 2× 192px） 123x192 25色）
+--- 2. 守桥人·墨蛟 2× 4 帧 sheet（1536×320 / 384×320 cell / 高 200 / 脚底 304） ---
+[PASS] 墨蛟 2× sheet 尺寸 1536×320（4 帧 × 384×320 cell）
+[PASS] 墨蛟全表硬边 alpha、≤32 色（实际 27）、#161b22 描边完整、无死黑/白边/品红边（）
+[PASS] 墨蛟 4 帧每帧可见角色高 200px、脚底基线 y=304（[200, 200, 200, 200]）
+[PASS] 墨蛟 4 帧姿态 bbox 互不重复（4/4 姿态唯一且非空）
+[PASS] 墨蛟 4 帧无旧白边/灰白残留/品红边（由 archive 1493×640 四姿态去底重建）
+--- 3. 母版来源签名 / 确定性重建 / normalize 100% 覆盖 ---
+[PASS] 只读高清母版齐备（2K enemies/elites/bosses + archive 墨蛟 + P1 补绘 6 旧怪 + 断碑执事）
+[PASS] tools/build_actors_2x.py --check 25 项确定性重建字节一致（切图顺序/来源签名/色板/描边可复现，rc=0）
+[PASS] normalize_pixel_art.py --check 204 项 ALL PASS 且包含全部 25 项 Batch1 2× 资产（rc=0）
+[PASS] 10 种机制新怪 10 张 2× 切图互不重复、全部非空（2K 5×2 行列顺序与 data/enemies.json 一致）
+[PASS] 新怪切图轮廓签名正确：朱砂墨甲虫横向宽(165px)/执枪竹尸长枪(131px)/铁索渡卒(99px)/引火墨俑(81px) 未切错
+--- 4. 数据映射：全部 2× 尺寸 + scale=0.5 + foot_offset，无旧 1× 混用 ---
+[PASS] 全部 24 个 NPC/Boss/精英/小怪 skin 均切换为新 2× 贴图尺寸、sprite_scale=0.5、foot_offset=-2×高/2，无旧 1× 路径混用
+[PASS] 墨蛟 skin：frame 384×320、sprite_scale=0.5、foot_offset=-144、4 帧均引用 2× boss-mojia-pixel.png
+[PASS] data/npcs.json 2 名营地 NPC 的 sprite_path 均指向 2× 88px 资源
+--- 5. 营地实机：主角 + 失名铸匠 + 断琴盲女 ---
+[PASS] camp_temple 营地场景实机加载成功
+[PASS] 荒灯亭营地生成 2 名 NPC（失名铸匠 + 断琴盲女）
+[PASS] 2 名 NPC 运行时均用 2× 88px 贴图 + scale=0.5 → 逻辑高 44px，接触阴影仍为逻辑尺寸（未被 2× 放大）
+[PASS] 营地主角 T-042 2× 精绘纸娃娃节点保持未破坏
+--- 6. 全量小怪 16 种 + 双 Boss 实机逻辑高度/碰撞/攻击框与 1× 一致 ---
+[PASS] 16 种小怪/精英（含重甲盾卫共用）运行期均为 2× 贴图 scale=0.5，逻辑视觉高与碰撞体/攻击框完全保持 1× 数值
+[PASS] 焚门守卫 pro_04 实机加载：2× 200px 贴图 scale≈0.5，碰撞体 36×84@(0,-42) 与攻击框逻辑保持 1× 不变
+[PASS] 墨蛟 ch1_04 实机加载：2× 1536×320 sheet × scale≈0.5、脚底偏移 -144，碰撞体 78×90 与攻击框 96×84 保持 1× 不变
+--- 7. 红线：零 ch2/ch3 / 零 axe / 音频无合成波 / GameState 唯一时间缩放写点 / 序章门禁 / 绝世池隔离 ---
+[PASS] 红线保留：18 图、零 ch2/ch3 房间与物品泄露
+[PASS] 红线保留：零第二章/第三章数据或场景入口
+[PASS] 红线保留：sfx_config 5 总线、武器模板与音效槽零 axe（旧重兵槽已清理）
+[PASS] 红线保留：Player/WeaponProjectile/AudioManager 零合成波、零按武器名硬编码剑/锤音效（hammer/combat.execute 槽保留）
+[PASS] 红线保留：scripts/ scenes/ 仅 GameState.gd 一处 Engine.time_scale 写点（84 个 gd 检查，违规 []）
+[PASS] 红线保留：未击败序章焚门守卫前 SceneRouter 禁止直跳 ch1_01 / camp_temple（序章门禁不可跳过）
+[PASS] 序章内部房间仍归属 prologue（门禁仅拦 camp_temple / ch1_*）
+[PASS] 红线保留：T4 朱砂宝箱 guaranteed_chapter_unique=true，10 件绝世朱砂池 cinnabar_vault_only 严格隔离于 T1~T3/Boss/精英/悬赏
+=== T-043 BATCH 1 ACTORS 2X：PASS=30 FAIL=0 ===

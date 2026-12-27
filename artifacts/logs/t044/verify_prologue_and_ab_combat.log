@@ -1,0 +1,57 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[PASS] Core Autoloads + InkExecutionOverlay present
+[PASS] skills.json attack 'light_1' defined with poise_damage
+[PASS] skills.json attack 'light_2' defined with poise_damage
+[PASS] skills.json attack 'light_3' defined with poise_damage
+[PASS] skills.json attack 'light_4' defined with poise_damage
+[PASS] skills.json attack 'air_1' defined with poise_damage
+[PASS] skills.json attack 'air_2' defined with poise_damage
+[PASS] skills.json attack 'plunge' defined with poise_damage
+[PASS] V8 heavy / heavy_charged removed from skills.json
+[PASS] Active Ink Art 'skill_ink_wave' defined with ink_cost
+[PASS] Active Ink Art 'skill_feibai_dash' defined with ink_cost
+[PASS] Active Ink Art 'skill_zhenyue_seal' defined with ink_cost
+[PASS] Active Ink Art 'skill_soul_ward' defined with ink_cost
+[PASS] Prologue room 'prologue_act1' defined in rooms.json
+[PASS] Prologue room 'prologue_act2' defined in rooms.json
+[PASS] Prologue room 'prologue_act3' defined in rooms.json
+[PASS] Prologue room 'prologue_act4' defined in rooms.json
+[PASS] Prologue room 'prologue_act5' defined in rooms.json
+[PASS] All Prologue platforms satisfy single-jump reachability (step <= 46px)
+[PASS] add_xp(110) levels up from Lv.1 to Lv.2
+[PASS] Level up grants +2 potential points (got 2)
+[PASS] Allocating STR potential point raises attack (8 -> 14)
+[PASS] Act 1 spawns Player, SwordInStone, and 5 destructibles (got 5)
+[PASS] Act 1 starts with dark ink fog & warm waist lantern aura
+[PASS] Act 1 drawing SwordInStone succeeds & sets prologue_sword_drawn
+[PASS] Drawing sword enables combat & clears waist lantern darkness
+[PASS] Smashing Act 1 clay jar grants +8 Ink Intent (40.0 -> 48.0)
+[PASS] Act 2 spawns 2 laborers + 1 red_glint_blade
+[PASS] Killing Act 2's 2 laborers triggers first Level-Up (Lv.1 -> Lv.2)
+[PASS] Perfect Parry on Red-Glint attack refills 100% stamina (100.0)
+[PASS] Perfect Parry grants +35 Ink Intent (45.0)
+[PASS] Perfect Parry deals heavy poise break (80.0 -> 0.0)
+[PASS] Poise-broken red blade enters executable state
+[PASS] Player try_execute_nearby() executes enemy with 一笔绝墨
+[PASS] Execution grants 2x XP bonus (gained ~150 XP)
+[PASS] V8 Act 3 spawns cracked BreakableWall and cliff sniper (prologue scrolls/tablets removed)
+[PASS] Act 3 cracked wall shatters cleanly from real Player light attack
+[PASS] V8 new journey starts with basic 墨波 (skill_ink_wave) only; Act 3 has no secret scroll
+[PASS] Casting 墨波 consumes Ink Intent (100.0 -> 75.0)
+[PASS] All 4 weapon-independent Active Ink Arts equipped in slots 1~4
+[PASS] Act 4 spawns shield_guard with intact frontal shield
+[PASS] 镇岳印 (slot 3) breaks shield_guard frontal shield
+[PASS] 引魂障 (slot 4) grants shield + counter-shock poise
+[PASS] Nameless iron sword (wpn_ch1_nameless_sword) reaches 30/30 mastery and unlocks epitaph/passive
+[PASS] Act 5 spawns BossGatekeeper「焚门守卫」
+[PASS] Act 5 renders RuinedGrandGate with GateDoorPanels
+[PASS] Massive hit in phase 1 is clamped to 50%% and forces phase 2 roar (no phase skip)
+[PASS] BossGatekeeper enters KNEEL_EXECUTABLE state at low HP
+[PASS] Player finishes BossGatekeeper with 一笔绝墨 execution
+[PASS] Defeating BossGatekeeper marks prologue_cleared = true
+[PASS] GM DebugPanel mounts cleanly in Prologue rooms
+[PASS] GM DebugPanel debug_level_up() executes cleanly
+[PASS] GM DebugPanel unlock_all_four_ink_arts() executes cleanly
+=========================================
+ALL PROLOGUE & A+B COMBAT CHECKS PASSED!

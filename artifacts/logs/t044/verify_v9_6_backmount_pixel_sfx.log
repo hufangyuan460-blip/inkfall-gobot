@@ -1,0 +1,61 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+--- 1. 纸娃娃双挂点 BackSocket/HandSocket + 0.20s 收背 Tween + 全动画/左右/跳跃跟随 <0.5px ---
+[PASS] Player.tscn 明确声明 BackSocket/BackWeaponSprite + HandSocket/WeaponSprite/HandGripOverlay/WeaponQualityFx 双挂点节点
+[PASS] 双挂点节点齐备且两 Sprite 均 TEXTURE_FILTER_NEAREST / centered=false
+[PASS] 换装后非出招立即背挂 BackSocket（无 1.5s 滞留），Back 可见/Hand 隐藏
+[PASS] 待机必为 BackSocket 背负态：back_z=-2 < char_z=0、Back 可见/Hand 隐藏互斥、握点与背部锚点误差 0.000px、无滞留计时
+[PASS] 6 类武器 × 左右 flip × 8 套动画 20 帧：背挂锚点最大误差 0.0000px / 握点最大误差 0.0000px 均 < 0.5px，Back z<角色 z，手/背互斥
+[PASS] 真实跳跃上升/下落位移（最高 y=186.1，jump/fall 帧均触发）：全程 BackSocket 背负、背挂跟随误差 0.0000px < 0.5px
+[PASS] 出招前处于 BackSocket 背负态
+[PASS] 按下攻击瞬间切 HandSocket：socket=hand、Hand/Back 互斥、握点锁死手掌误差 0.000px < 0.5px
+[PASS] 出招全程（19 物理帧）保持 HandSocket、Back 隐藏零双显、握点最大误差 0.0000px < 0.5px
+[PASS] 平 A 尾段无续招缓存：立即启动收背 Tween（active=true, duration=0.18s ∈ 0.16~0.24s），无 1.5s 滞留
+[PASS] 收背 Tween 过渡中：同一 active 武器 sprite 平滑滑向 BackSocket（active=true）
+[PASS] 收背 Tween 完成后切回 BackSocket 背负态（Back 可见/Hand 隐藏互斥，tween 结束）
+[PASS] 收背 Tween 期间再次按攻击：瞬间 kill tween 切回 HandSocket 出招（零延迟）
+[PASS] 弹反/格挡瞬间切 HandSocket（socket=hand、Back 隐藏、握点误差 0.000px、guard_angle=-78.0°）
+[PASS] 弹反/格挡结束脱战后切回 BackSocket
+[PASS] 暗器非出招腰侧收挂不浮空：stow_mode=waist、挂点 local=(-7.0,-28.0)、握点误差 0.000px、手隐藏
+[PASS] 换装即时刷新 Hand/Back 两 Sprite 到新 weapons_pixel/_pixel.png（refresh_count 递增），非出招立即背挂不双显
+[PASS] 朝向翻转 BackSocket 严格镜像：facing=-1 时 scale.x=-1、rotation 取反、背挂锚点误差 < 0.5px
+--- 2. 统一像素化管线：26 把 weapons_pixel/*_pixel.png（含 V9.7 精修细长铁枪）尺寸/硬边/描边/色板/源图标派生 + 双 Sprite NEAREST 1:1 ---
+[PASS] 旧资产 assets/sprites/weapons/mount_*.png 已移除且 items.json / Player.gd 零引用
+[PASS] data/items.json 共 >=26 把武器（实测 26）
+[PASS] 全部 26 把武器 pixel_sprite_path/mount_sprite_path 指向 weapons_pixel/<id>_pixel.png 且 pixel_source_icon == icon_path（图标源保留）
+[PASS] 26 把 _pixel.png 2× 精修尺寸均落区间：剑 84~90 / 枪 130~136 / 大剑 110~116 / 锤 96~100 / 暗器 44~48 且长兵横置（scale=0.5 屏幕逻辑尺寸与 T-042 一致）
+[PASS] 26 把 _pixel.png 全部硬边 alpha（仅 0/255，无抗锯齿/半透明）
+[PASS] 26 把 _pixel.png 统一 1px 深墨 #161b22 外描边 + ≤28 色冷墨量化（低饱和冷墨基色占比 85% / maxS=0.64 / maxV=0.84）
+[PASS] 26 把 _pixel.png 保留各自背包图标标志色相（朱砂/琥珀/竹青/霜蓝等，色相差 ≤ 0.10）
+[PASS] 26 把 pixel_grip_pivot_px 均落在 _pixel.png 实心像素（握柄近端）
+[PASS] 图标→_pixel 派生关系一一对应（同源图标共享同像素图、不同图标不共用，绝不换成另一把武器）
+[PASS] normalize_pixel_art.py --check 204 项 ALL PASS 且清单含全部 26 把 2× weapons_pixel/*_pixel.png（同源像素图确定性渲染校验）
+[PASS] 运行时逐把切换全部 26 把武器：WeaponSprite/BackWeaponSprite 均加载 2× _pixel.png、TEXTURE_FILTER_NEAREST、scale=0.5、手/背握点误差 < 0.5px
+--- 3. hammer/axe 剑声根因清除 + 3 段命中/落空/暴击实际 SFX 捕获 + sword 回归 + 零合成 ---
+[PASS] Player.gd 零硬编码 swing_light / 默认剑池回退，Player.tscn 零 AnimationPlayer 残余 SFX 轨道事件
+[PASS] AudioManager/Player/WeaponProjectile 零默认 sword 回退、零 AudioStreamGenerator/正弦合成波
+[PASS] hammer（锤子）模板数据驱动禁用额外 hit_heavy_thud/hit_crit_metal 金属层，仅 swing/hit 槽；模板表无独立 axe 注册
+[PASS] sfx_config 清理 axe 槽后 28 槽/10 武器槽：hammer.swing=hammer-whoosh-*（CC0 真实重型 whoosh）、hit=hit-heavy-thud-*、combat.execute=execute-ink-whoosh-*（clean whoosh），零重叠零 sword/blade/slash/metal
+[PASS] hammer（镇阶重锤 + 山户铁锤）实测各 3 段普攻（命中/落空）+ 强制暴击命中：实际播放仅 hammer.swing + hammer.hit 槽，零 sword/blade/slash/swing-light/hit-crit-metal/额外 hit_heavy_thud 层
+[PASS] 旧物品 ID/weapon_type 别名兼容映射 canonical 新 ID + hammer：绝世朱砂锤 wpn_v9_crimson_hammer 与锤子共用模板且仅播放 hammer.swing/hit 槽
+[PASS] 长剑回归：sword.swing(swing-light-1.ogg) + sword.hit(hit-flesh-1.ogg) 原音效保持正常播放
+--- 4. 5 类左右朝向几何核对：近竖直背挂 12°~20°、柄端露肩、刃口/锤面/枪尖朝外、左右严格镜像 ---
+[PASS] 5 类模板均带 orientation 元数据：grip -x / tip +x、剑类 edge=(0,1) 刃侧 / 锤枪暗器 edge=(1,0) 头端、back_angle 偏离竖直 35~45° 斜背、暗器 stow_mode=waist 其余 back
+[PASS] 全部武器背挂相对垂直轴夹角严格 35°~45° 斜背（实测 38.00°~45.00°）
+[PASS] 全部武器左右背挂（暗器腰侧收挂除外）：BackEquipLayer 后层、握点/锚点误差 < 0.5px、手/背互斥
+[PASS] 全部武器 35°~45° 斜背：柄端在上露前肩、尖端/锤头/枪尖斜向后下方
+[PASS] 全部武器左右手持待机：握点在手掌、刃口/锤面/枪尖朝前外、尖端远端超前、Back 隐藏零双显
+[PASS] 长剑/大剑斜背柄端自然露出前肩上方 4~14px 且位于前肩外上侧
+[PASS] 26 把武器左右朝向翻转：刃口外法线 x 严格取反 y 同号、背挂柄端相对角色严格镜像、不镜像错刃
+[PASS] 5 类代表武器左右挥砍帧：HandSocket 握点锁死 < 0.5px、刃口/锤面/枪尖朝前外（大剑绝不反刃）、不倒持、Back 隐藏
+--- 5. 4 张 3×~4× 放大实机截图 + status ≤20 行 + 红线 + 28 套 + headless 0 ERROR ---
+[PASS] 4 张 V9.7 3×~4× 放大实机截图全部落盘且尺寸 ≥1440×810、非黑非空
+[PASS] docs/inkfall_status.md ≤20 行（实际 16 行）含 V9.7 架构模块/根因/铁枪/截图路径与测试数
+[PASS] 静态守卫：Player.gd / WeaponProjectile.gd 零 weapon_type 分支与 5 类武器名字面量（纸娃娃/朝向/音效全部数据驱动）
+[PASS] 红线保留：全仓仅 GameState.gd 单点写 Engine.time_scale（实测 ["res://scripts/core/GameState.gd"]）
+[PASS] 红线保留：18 房间 + 零 ch2 内容
+[PASS] 红线保留：13 动作 / 键位 execute / parry / skill_wheel 在位 / 无重击与单键主动技
+[PASS] 全套回归测试文件数 = 38 套（根目录；含子目录共 41 套）（旧 29 套 + 新增 3 套第一章扩展验收 + T-043 Batch1/2/3 验收 + Batch4 最终门禁验收 + T-044 门廊/穿戴验收；实测 38）
+[PASS] godot --headless --quit 0 SCRIPT ERROR / 0 ERROR（rc=0）
+TOTAL CHECKS: 52
+=== VERIFY_V9_6_BACKMOUNT_PIXEL_SFX ALL CHECKS PASSED (52 checks) ===

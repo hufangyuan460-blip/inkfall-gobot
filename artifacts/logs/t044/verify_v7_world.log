@@ -1,0 +1,76 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[PASS] rooms.json 规范 18 图（含全部核心 9 图 + 第一章扩展 9 图）顺序与 ID 正确：18 图
+[PASS] 9 图宽度符合规范（2.5/3.5/4/2屏 + 营地 + 4/5/3.5/2屏）
+[PASS] 旧 ID 别名映射完整保留（prologue_act1..5 / mountain_steps / bamboo_mist / stone_bridge）
+[PASS] 别名房间章节归属正确
+[PASS] 序章 2/3 与第一章 2 的裂墙暗室配置齐备
+[PASS] 全部 9 图平台均存在 <=46px 单跳支撑（或二段跳 85px 秘密台）
+[PASS] 非 Boss 地图均具备 2~3 层高程，断崖裂隙 64px 可跨
+[PASS] 实机物理：主角从地面单跳可落在 pro_01 y=194 平台（落点 y=194.0）
+[PASS] ch1_02 秘密高台高差 66px 需二段跳
+[PASS] 实机物理：二段跳可登上 ch1_02 秘密高台（y=90.0）
+[PASS] pro_03 裂墙暗室生成裂墙 + 素木匣（V8 序章清理残简/残卷）
+[PASS] 裂墙可被挥剑劈碎打开暗室
+[PASS] 裂墙破碎后物理碰撞层归零，暗室可通行
+[PASS] V8 新开局自带基础技能「墨波」，序章残简/残碑已移除
+[PASS] pro_03 StageScene 构建无报错
+[PASS] pro_03 不再包含残卷
+[PASS] 第一章 15 块残碑/残卷全部布置对应房间且坐标合法（序章 0 残卷）
+[PASS] ch1_01 不再生成旧捷径铁门 ShortcutGate 节点
+[PASS] ch1_01 挂出配对石碑 point_b 后侧解锁端（初始锁闭）
+[PASS] 未连通 point_b 使用 V9.2 暗石冷灰符文像素石碑贴图
+[PASS] E 激活 point_b 永久写入 unlocked_warp_pairs（旧铁门→配对石碑）
+[PASS] 已激活 point_b 使用 V9.2 暖琥珀发光符文像素石碑贴图
+[PASS] camp_temple 挂出 ch1_01_lamp_pair point_a 前侧端并随 point_b 激活点亮
+[PASS] pro_03 旧捷径铁门替换为序章内配对石碑 point_b 解锁端（守门小精英保留作普通敌人，不再有铁门）
+[PASS] pro_03 石碑仅限序章内部互传，严禁跨入第一章 camp_temple/ch1_*
+[PASS] pro_03 裂墙击碎写入 consumed_world_ids
+[PASS] 世界进度存档写入
+[PASS] 新旅程清空配对石碑解锁记录
+[PASS] 世界进度存档回读
+[PASS] 存读档保留 unlocked_warp_pairs 与 consumed_world_ids
+[PASS] ch1_03 旧古渡短捷径替换为 ch1_03_ferry_pair 石碑 point_b 解锁端（重甲墨卫保留，石碑初始锁闭）
+[PASS] ch1_02 挂出 ch1_03_ferry_pair 前侧 point_a（未激活暗石锁闭）
+[PASS] ch1_02 point_a 未激活前拒传并提示需先激活后方石碑
+[PASS] 8 种敌种/精英原型全部上桌且皮肤切图路径有效
+[PASS] 焚门守卫（pro_04）与守桥人·墨蛟（ch1_04）Boss 配置就绪
+[PASS] 新批次 5 探索道具 + 6 敌立绘 + 4 Boss/NPC 切图全部就绪
+[PASS] icons-gear-consumables-sheet 切出 12 枚真实图标就绪
+[PASS] 瘴灯游魂浮空漂移 + 程序化骨架非站桩（sprite.y=-4.07）
+[PASS] 瘴灯游魂发射追踪墨火弹道（EnemyProjectile kind=wraith_fire）
+[PASS] 敌怪受击触发白闪 shader flash_timer
+[PASS] 红光刀兵进入红光蓄力前摇（带十字预警与提示音挂点）
+[PASS] pro_04 生成序章 Boss 焚门守卫
+[PASS] pro_04 残门山门帘幕存在
+[PASS] 焚门守卫使用新切图 skin boss_gatekeeper 动画帧
+[PASS] 焚门守卫血量过半进入二阶段
+[PASS] 二阶段燃起琥珀残火坠火星粒子
+[PASS] 二阶段战场收紧 96..864
+[PASS] 焚门守卫残血跪地亮起朱砂处决印
+[PASS] 焚门守卫被「一笔绝墨」处决终结，不卡死
+[PASS] 处决焚门守卫后标记序章通关
+[PASS] 山门洞开触发《墨劫》标题演出
+[PASS] 山门门帘淡出洞开
+[PASS] 标题演出结束后无缝切入第一章营地 camp_temple
+[PASS] ch1_02 弃剑冢生成精英断碑执事
+[PASS] 断碑执事使用新切图 skin elite_duanbei_zhishi
+[PASS] 断碑执事被打空韧性亮朱砂处决印
+[PASS] 断碑执事可被「一笔绝墨」处决且不卡死
+[PASS] ch1_02 弃剑冢首通必掉独一「孤灯残片」+ 琥珀匣
+[PASS] 断碑执事永久击杀记录
+[PASS] 击败断碑执事后 ch1_02 右端雾门解锁
+[PASS] ch1_04 生成守桥人·墨蛟 Boss
+[PASS] ch1_04 生成第二章封印门且初始封禁
+[PASS] 未击败墨蛟时封印门保持锁定
+[PASS] 墨蛟血量过半进入二阶段
+[PASS] 二阶段震碎/收紧断桥两侧栏栅（168..792）
+[PASS] 墨蛟残血进入三阶段·残血狂潮（2.5 阶段）
+[PASS] 墨蛟破韧/残血亮起朱砂处决印
+[PASS] 守桥人·墨蛟可被「一笔绝墨」处决终结不卡死
+[PASS] ch1_04 墨蛟首通必掉朱砂匣 + 赤印钥 + 半张旧封条
+[PASS] 墨蛟永久击杀记录
+[PASS] 击败墨蛟后第二章封印门解锁状态写入
+[PASS] 墨蛟战后弹出第一章章末悬念字幕
+[PASS] 封印门解锁后可交互进入预留第二章提示（不崩）
+=== VERIFY_V7_WORLD ALL CHECKS PASSED ===

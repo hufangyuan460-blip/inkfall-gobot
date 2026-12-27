@@ -1,0 +1,67 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== T-040 阶段 2 专项验收：第一章 14 图 × 2K 道具子区 × 5 类机关 × 14 图小地图 ===
+--- 1. 480×270 统一像素道具与子区背景校验（严禁 hd2k 混搭） ---
+[PASS] 全部 11 张统一像素机关/引魂灯/双态石碑贴图存在且尺寸有效
+[PASS] 3 张新子区背景均升级为 960×540 2× 像素网格（运行期 scale=0.5 全屏 480×270）
+[PASS] 工程严格禁用 assets/sprites/hd2k/ 高密混搭贴图目录
+--- 2. 第一章 14 图拓扑连通性、零 ch2_* 与序章 Boss 门禁 ---
+[PASS] 总计 18 图（序章 4 图 + 第一章 14 图，实际 all=18 pro=4 ch1=14）
+[PASS] 零 ch2_* 房间与物品，14 个第一章房间 chapter_id 全为 ch1
+[PASS] 第一章 14 房完整覆盖 hub + 4 大子区（["hub", "mountain_steps", "bamboo_well", "ferry_marsh", "broken_bridge"]）
+[PASS] 自荒灯亭 BFS 连通可达全部 14/14 第一章房间（实际 14/14）
+[PASS] 全部 14 个第一章房间均可回返荒灯亭（无死胡同单向陷阱）
+[PASS] 未击败序章焚门守卫时，全部 14 个第一章房间（含新增 9 房）均被门禁硬拒
+--- 3. 2K 引魂灯/传送石碑全局替换 + 8 对 point_b_first 传送网 ---
+[PASS] 配对传送石碑网扩充至 8 对（含全部新子区回路）
+[PASS] 全部配对石碑数据均显式声明 unlock_order = point_b_first
+[PASS] DataLoader.validate_warp_pair 硬拒非 point_b_first 传送配对
+[PASS] 荒灯亭引魂灯升级为 2× P0 母版（112px 高）× scale=0.5 → 逻辑有效高 56.00px
+[PASS] 新增配对石碑 ch1_bell_terrace_pair point_a 初始使用 main 统一像素 warp_stele_locked.png
+[PASS] 未激活 B 端前，point_a 交互被拒且保持锁闭
+[PASS] 残碑观云台（ch1_06）存在 ch1_bell_terrace_pair point_b 实体
+[PASS] point_b 交互激活持久化写入 unlocked_warp_pairs 并切换 main 统一像素 warp_stele_lit.png
+[PASS] 激活后 B→A 双向传送请求成功
+[PASS] 激活后 A→B 双向传送请求成功
+--- 4. 5 类数据驱动环境机关实机验证 ---
+[PASS] 断钟残廊（ch1_05）通过 JSON 装配 1 组三声叩钟机关
+[PASS] 三声叩钟未解前，对应隐藏奖励宝匣保持锁闭不可开
+[PASS] 错序叩钟立即清空进度并计数重置（wrong_reset_count=1）
+[PASS] 正序叩钟 [2,0,1] 音高有别（小1.38>大0.74）、解谜成功并持久化写入 consumed_world_ids
+[PASS] 三声叩钟解开后隐藏奖励宝匣实时显露解锁
+[PASS] 重载房间后三声叩钟保持已解状态
+[PASS] 断钟残廊装配可斩落悬墨灯笼（数量 2）
+[PASS] 悬墨灯笼被斩断开始坠落
+[PASS] 悬墨灯笼坠地炸开：真实扣血（420→245）+ 破韧（88→0）
+[PASS] 悬墨灯笼爆炸绝不伤害玩家（玩家血量保持 120）
+[PASS] 重新进房后悬墨灯笼自动重置完好
+[PASS] 残碑观云台装配 2K 易碎裂缝暗墙
+[PASS] 裂缝暗墙轻击精确 3 击劈碎（3→2→1→0）且立即关闭物理碰撞
+[PASS] 断桥前哨暗墙未破前，通往墨窟秘境（ch1_13）的分支入口处于封阻态
+[PASS] 重型攻击（is_heavy=true）精确 2 击劈碎裂缝暗墙并持久化
+[PASS] 击碎断桥前哨暗墙后，墨窟秘境（ch1_13）入口实时解锁开放
+[PASS] 重载房间后暗墙保持已碎持久化状态
+[PASS] 枯井墨窟水闸未开前，墨水屏障生效且井底水闸室（ch1_09）通道封阻
+[PASS] 退水前水闸挡道碰撞有效
+[PASS] 交互绞开暗井水闸：退水并禁用墨水挡道碰撞 + 持久化写入 consumed_world_ids
+[PASS] 退水后通往井底水闸室（ch1_09）的入口实时开放
+[PASS] 重载枯井墨窟后水闸保持退水开放状态
+[PASS] 断桥前哨灯台同步升级 2K 引魂灯（有效高 56.00px）
+[PASS] 断桥 ch1_04 装配 2 根可撞塌石柱且守桥人·墨蛟在场
+[PASS] 2 根石柱均位于二阶段收紧断桥战区（168..792）内：x=296, 664
+[PASS] 一阶段不触发石柱撞塌
+[PASS] 二阶段墨蛟撞柱触发石柱崩塌 + 眩晕破韧窗口（timer=2.50s, poise=0）
+[PASS] Boss 重开/调试刷新自动复原全部 2 根断桥石柱
+--- 5. 右上角极简暗墨 14 图小地图检查 ---
+[PASS] GameHud 挂载升级版 MiniMapWidget
+[PASS] 小地图精确定位 480×270 右上安全区 (398, 4) 78×40.5
+[PASS] 小地图完整呈现 14 个第一章房间与 13 条正交连通边
+[PASS] 小地图包含荒灯亭 + 4 大子区（共 5 分组）
+[PASS] 全部 14 个小地图房间格严格落在 78×40.5 面板内，零溢出
+[PASS] 打开全屏行囊面板时小地图自动隐藏
+[PASS] 关闭全屏面板后小地图自动恢复显示
+--- 6. 静态架构与数据红线守卫 ---
+[PASS] scripts/world/mechanics/ 全目录零房间 ID 硬编码、零越权时间缩放、零合成正弦波
+[PASS] Player.gd 与 WeaponProjectile.gd 保持零具体武器名字面量硬编码
+[PASS] data/sfx_config.json 保持 28 槽位契约完整（实际 28）
+=== T-040 阶段 2 验收统计：通过 57/57，失败 0 ===

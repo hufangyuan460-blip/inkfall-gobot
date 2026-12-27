@@ -1,0 +1,174 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+--- 1. 数据层 paired_warp_points + DataLoader 索引/校验 + 初始锁闭态 ---
+[PASS] rooms.json 存在
+[PASS] rooms.json 顶层新增 paired_warp_points（8 对）
+[PASS] 配对 schema 完整：pair_id/chapter_id + point_a/point_b（room_id, x, y, label, landing_offset_x）
+[PASS] DataLoader.get_warp_pairs / get_warp_pair 读取全部配对（8 对）
+[PASS] 当前数据中全部配对通过 validate_warp_pair 校验
+[PASS] 两端房间挂出配对 ch1_yidao_dukou_pair 的实体端点（ch1_01 共 4 端点 / ch1_03 共 3 端点）
+[PASS] get_warp_points_for_room 双端互指：a→ch1_03 / b→ch1_01
+[PASS] 端点坐标 / 落点偏移 landing_offset_x 与数据一致（a 落点偏移 -38 / b 落点偏移 38）
+[PASS] 两端提示名 label 与互指目标正确（驿道回碑 ↔ 古渡渡碑）
+[PASS] 原 3 条捷径铁门全部替换为同章内成对传送石碑（pro_03 序章内部 / ch1_01↔camp / ch1_03↔ch1_02）
+[PASS] rooms.json 无旧 shortcut_gates 残留；全部石碑端点半径同章（零跨序章↔第一章）
+[PASS] pro_01/pro_04/ch1_04 无任何配对传送实体（序章 pro_04 Boss 房零传送）
+[PASS] V9.1 配对两端均位于第一章 ch1，绝不触碰序章 ch0_prologue
+[PASS] validate_warp_pair 拒绝跨序章→第一章非法配对（pro_04↔camp_temple）
+[PASS] validate_warp_pair 拒绝跨第一章→序章非法配对（camp_temple↔pro_03）
+[PASS] validate_warp_pair 拒绝同房自连 / 缺字段 / chapter_id 不符 / 未知房间
+[PASS] is_warp_passage_allowed：任何序章↔第一章硬拒；同章内部（含序章 pro_01↔pro_02 / 第一章）允许
+[PASS] 新档 unlocked_warp_pairs / unlocked_teleport_ids 均为空（不预解锁）
+[PASS] 配对默认有效但未连通
+[PASS] 初始状态 reason=需先激活后方石碑
+[PASS] 未激活 point_b 前 request_warp_pair(a) 拒传且原因=需先激活后方石碑，房间不变
+[PASS] 从错误端点（当前不在 b 房）请求同样被拒绝
+[PASS] 不存在的 / 伪造跨序章 pair_id 不可解锁
+[PASS] 伪造 pair 状态 valid=false
+--- 2. 实体 point_a：未开启前暗淡锁闭、靠近仅提示需先激活后方石碑、按 E 不可传送 ---
+[PASS] ch1_01 场景挂出配对 ch1_yidao_dukou_pair 的 point_a 实体（本房共 4 个石碑端点）
+[PASS] point_a 实体落位 (1690,230)，pair_id/warp_end 数据一致
+[PASS] 未连通 point_a 使用清晰可见的暗淡锁闭态像素石碑（warp_stele_locked.png）
+[PASS] 未连通态暖琥珀点光/余烬关闭（非点亮态），但石碑实体非隐形
+[PASS] 远离时不显示交互提示
+[PASS] 玩家靠近 point_a 自动显示交互提示
+[PASS] 未连通 point_a 提示文本=「需先激活后方石碑」（实际：需先激活后方石碑）
+[PASS] 按 E 交互：未开启前无法传送，pair 仍锁闭，房间不变
+[PASS] 拒绝交互并记录提示「需先激活后方石碑」
+[PASS] 拒传后玩家位置未被瞬移
+[PASS] get_paired_warp_point 端点查询正确
+[PASS] 测试夹具：玩家位于可走地面
+--- 3. 实体 point_b：按 E 开启 → 永久写入 unlocked_warp_pairs/存档；旧档兼容/双源互齐 ---
+[PASS] ch1_03 场景挂出配对 ch1_yidao_dukou_pair 的 point_b 后侧解锁端实体（本房共 3 个石碑端点）
+[PASS] 开启前 point_b 同为清晰可见的暗淡锁闭态石碑（两端均进场景，非单侧实体）
+[PASS] 玩家靠近 point_b 生效
+[PASS] 未开启 point_b 提示按交互键激活石碑（[E] 激活石碑 · 古渡渡碑）
+[PASS] 开启瞬间处于可落盘状态（非战斗/非 Boss 战）
+[PASS] 按 E 开启 point_b：pair_id 永久写入 GameState.unlocked_warp_pairs
+[PASS] 同步登记 consumed_world_ids["warp:<pair_id>"] 兼容持久
+[PASS] 开启后 point_b 切换暖琥珀点亮贴图（warp_stele_lit.png）
+[PASS] 开启后暖琥珀呼吸点光 + 余烬粒子点亮
+[PASS] 开启后提示升级为可传送（[E] 传送 · 驿道回碑）
+[PASS] 与引魂灯规则独立：配对解锁不污染 unlocked_teleport_ids
+[PASS] 重复开启同一 pair 幂等返回 false
+[PASS] 存档 JSON 同时落盘 unlocked_warp_pairs 与 consumed_world_ids(warp:<pair_id>)
+[PASS] 读档后 pair 永久解锁状态保持（unlocked_warp_pairs 还原）
+[PASS] 读档后配对集合与引魂灯集合互不串扰
+[PASS] 旧档缺 unlocked_warp_pairs 字段自动兼容为空集合（不凭空解锁）
+[PASS] 仅 consumed_world_ids 单源记录时读档自动补齐 unlocked_warp_pairs（双源互齐）
+[PASS] 仅 unlocked_warp_pairs 单源记录时读档自动补齐 consumed_world_ids（双源互齐）
+[PASS] 存档中伪造/跨序章 pair_id 读档被剔除
+[PASS] 测试夹具：玩家仍存于场景
+--- 4. 双向互传：A→B / B→A 真实交互键 + 淡入淡出 + 安全落点 + ~0.45s 短无敌 ---
+[PASS] 夹具：在 point_b 侧解锁 pair（真实流程见第 3 节）
+[PASS] 解锁后 ch1_01 point_a 自动点亮
+[PASS] point_a 点亮态：暖琥珀贴图 + 呼吸点光
+[PASS] 已连通 point_a 提示传送至另一端（[E] 传送 · 古渡渡碑）
+[PASS] A→B：按 E 经 SceneRouter 水墨淡入淡出切至 ch1_03（ch1_03）
+[PASS] A→B 落点精准=point_b.x+landing_offset_x（实际 (188.0, 230.0)，预期 x=188.0）
+[PASS] B 落点避开墙体/悬崖/裂隙（x=188.0 位于可走地面）
+[PASS] 落地淡入后自带 ~0.45s 短无敌（剩余 0.42s）
+[PASS] 落点短无敌期间真实免疫受击（take_hit 被拒，HP 不变）
+[PASS] 切房后 ch1_03 point_b 仍保持暖琥珀点亮态
+[PASS] 已连通 point_b 提示传送回另一端（[E] 传送 · 驿道回碑）
+[PASS] B→A：按 E 经 SceneRouter 淡入淡出切回 ch1_01（ch1_01）
+[PASS] B→A 落点精准=point_a.x+landing_offset_x（实际 (1652.0, 230.0)，预期 x=1652.0）
+[PASS] A 落点安全且自带短无敌（剩余 0.42s）
+[PASS] 传回 ch1_01 后 point_a 保持点亮（且本房只有 a 端实体，无重复）
+[PASS] 传送落地后小地图当前房高亮与两端亮标即时同步
+--- 5. 小地图：尺寸/安全区/节点连线/当前房高亮+相对位置/引魂灯与传送点状态 ---
+[PASS] GameHud 挂载 MiniMapWidget
+[PASS] 小地图整体 mouse_filter=IGNORE，不阻挡鼠标挥砍
+[PASS] 小地图底框采用 ui-indie-kit 暗墨细铜框 inset 九宫格风格（ink_ui_skin=dark_ink_bronze）
+[PASS] 小地图为半透明水墨底（底框 alpha=0.86）
+[PASS] 小地图实际尺寸 78×40.5 逻辑像素（(78.0, 40.5)）
+[PASS] 小地图贴右上边缘（x=398,y=4，右边距 4px）（(398.0, 4.0)）
+[PASS] 小地图与顶行 HUD（残卷/行囊/[M]音/难度/景名）/葫芦/提示条/技能槽/序章微引导均不重叠（重叠项：[]）
+[PASS] 小地图显示当前章节 14 个房间节点（camp_temple → … → ch1_04）
+[PASS] 房间节点按 rooms.json 出口拓扑生成正交连通边（边数 13 >= 13）
+[PASS] 玩家当前所在房间高亮标记为 camp_temple
+[PASS] 已探索 camp_temple 亮显；未到达 ch1_01 呈未探索暗格
+[PASS] 玩家相对位置脉动圆点落在当前房节点内（rel_x=0.50，预期 0.50）
+[PASS] 玩家房内左右移动，小地图相对位置标记同步（rel_x=0.13）
+[PASS] 引魂灯图标：已到达解锁 camp_temple=暖琥珀亮标；未解锁 ch1_02/ch1_04 前哨灯台=暗灰锁闭标
+[PASS] 无灯房间不显示引魂灯图标
+[PASS] 未解锁时两端配对传送图标均为暗灰锁闭小标
+[PASS] 未解锁时不绘制配对连通虚线
+[PASS] 两端房间节点均挂出配对 ch1_yidao_dukou_pair 传送点标记状态（locked）
+[PASS] 切至 ch1_01 后当前房高亮随之切换，且已到达房间标记为已探索
+[PASS] 仅到达前侧 point_a、未开 point_b：两端仍暗灰锁闭
+[PASS] 未到达的 ch1_02 前哨灯保持暗灰锁闭
+[PASS] 当前房高亮切至 ch1_03
+[PASS] 激活 point_b 后两端配对传送图标均转为暖琥珀亮标
+[PASS] 已连通配对绘制两端细虚线配对连通（1 条）
+[PASS] 配对虚线两端落在两端房间节点下方图标位（(37.4, 49.0) → (89.6, 49.0)）
+[PASS] 到达 ch1_02 前哨灯台后其引魂灯图标点亮（ch1_04 仍未解锁暗灰）
+[PASS] 序章章节小地图显示 4 个序章房间节点（pro_01..pro_04）
+[PASS] 序章 pro_04 前哨灯未到达=暗灰标；序章内部石碑对未激活=两端暗灰锁闭且无连线
+[PASS] 到达 pro_04 后前哨灯图标亮起且当前房高亮正确
+--- 6. 小地图自动隐藏：行囊/暂停/灵盘/引魂灯/铸匠/盲女/对话/存档/GM/技能轮盘/处决/标题演出 ---
+[PASS] 正常探索态小地图可见（is_hidden_by_ui=false）
+[PASS] 打开行囊（背包）全屏 UI → 小地图自动隐藏
+[PASS] 关闭行囊后小地图自动恢复显示
+[PASS] 打开引魂灯菜单 → 小地图自动隐藏
+[PASS] 关闭引魂灯菜单后小地图恢复
+[PASS] 打开暂停/设置 → 小地图自动隐藏
+[PASS] 关闭暂停后小地图恢复
+[PASS] 打开五墨灵盘（技能盘） → 小地图自动隐藏
+[PASS] 关闭五墨灵盘（技能盘）后小地图自动恢复
+[PASS] 打开铸匠 → 小地图自动隐藏
+[PASS] 关闭铸匠后小地图自动恢复
+[PASS] 打开盲女对话 → 小地图自动隐藏
+[PASS] 关闭盲女对话后小地图自动恢复
+[PASS] 打开残卷/剧情对话 → 小地图自动隐藏
+[PASS] 关闭残卷/剧情对话后小地图自动恢复
+[PASS] 打开存档菜单 → 小地图自动隐藏
+[PASS] 关闭存档菜单后小地图自动恢复
+[PASS] 打开GM 调试台 → 小地图自动隐藏
+[PASS] 关闭GM 调试台后小地图自动恢复
+[PASS] 打开技能轮盘（真时停）→ 小地图自动隐藏
+[PASS] 关闭技能轮盘后小地图恢复
+[PASS] 触发处决演出 → 小地图自动隐藏
+[PASS] 处决演出结束后小地图恢复
+[PASS] 触发《墨劫》标题演出 → 小地图自动隐藏
+[PASS] 标题演出结束后小地图恢复
+--- 7. 小地图与开箱战利品 Toast 互不重叠；Toast 显示时小地图保持可见 ---
+[PASS] RoomSceneBase 挂载 ChestRewardPopup
+[PASS] 开箱战利品 Toast 显示
+[PASS] 开箱 Toast ([P: (4.0, 56.0), S: (134.0, 153.0)]) 与小地图 ([P: (398.0, 4.0), S: (78.0, 40.5)]) 坐标互不重叠
+[PASS] ChestRewardPopup 与小地图均完整位于 480×270 视口内
+[PASS] 非模态开箱 Toast 展示期间小地图保持可见（不误隐藏）
+[PASS] V9.2 Toast 位于左上状态坞下方安全位（[P: (4.0, 56.0), S: (134.0, 153.0)]），与小地图/资源条/状态坞互不重叠
+--- 8. 切房与读档后：双向传送点实体与小地图图标状态保持一致 ---
+[PASS] 切房到 ch1_01：point_a 实体为暖琥珀点亮态
+[PASS] 切房到 ch1_01：小地图当前房高亮 + 两端亮标 + 配对虚线保持已连通
+[PASS] 切房到 ch1_03：point_b 实体保持暖琥珀点亮态
+[PASS] 切房到 ch1_03：小地图当前房高亮 + 两端亮标 + 配对虚线保持一致
+[PASS] 读档恢复 unlocked_warp_pairs
+[PASS] 读档后 ch1_03 的 point_b 实体仍为点亮态
+[PASS] 读档后小地图传送点图标 / 配对虚线与实体状态一致
+[PASS] 读档后 request_warp_pair(a) 仍成功：目标 ch1_03、落点 (188.0, 230.0)（预期 (188.0, 230.0)）
+--- 9. 序章→第一章 Boss 门禁未破坏 + 既有引魂灯 unlocked_teleport_ids 规则保持 ---
+[PASS] 新档自序章 pro_01 开始，prologue_cleared=false
+[PASS] 序章开局 unlocked_teleport_ids / unlocked_warp_pairs 均为空
+[PASS] 未击败焚门守卫前第一章引魂灯/前哨灯均未点亮
+[PASS] 序章未杀焚门守卫：request_teleport 去 camp_temple/第一章被门禁硬拒（山门未开，此途不通），unlocked_teleport_ids 不变
+[PASS] 未到达序章后段时亦不可借引魂灯跳到 pro_04
+[PASS] 序章中请求配对传送（a/b）一律被拒，房间不变
+[PASS] 序章 pro_04 场景无任何配对传送点实体（零提前通行/回退通道）
+[PASS] pro_04 仍生成「焚门守卫」Boss 且序章未通关
+[PASS] pro_04 无右出口 / 无第一章通道（击杀焚门守卫前绝无提前通行）
+[PASS] pro_04 Boss 战期间左退雾门锁闭（不可回退 pro_03）
+[PASS] 即使序章/第一章房间相邻判定，is_warp_passage_allowed 也硬拒 pro_04↔camp_temple
+[PASS] pro_04 前哨灯沿用既有登记规则；配对集合仍为空
+[PASS] 序章期间第一章 camp_temple 仍未解锁（不可借灯提前进第一章）
+[PASS] 序章通关标记本身不会凭空解锁第一章配对传送点或引魂灯
+[PASS] 序章通关后、未真实到达并开启 point_b 前，配对传送仍不可用
+[PASS] 第一章新旅程仍从 camp_temple 开始；新档配对传送与引魂灯均不预解锁
+[PASS] 到达/进入 camp_temple 后按既有规则点亮其引魂灯
+[PASS] 引魂灯仍严格按到达/点亮解锁（未到达的 ch1_01/ch1_03 保持未解锁）
+[PASS] 未点灯的 ch1_01 仍不可经引魂灯传送
+[PASS] 已点亮引魂灯 ch1_02 仍可按既有规则传送
+[PASS] 解锁配对传送点不会把 ch1_01/ch1_03 写入 unlocked_teleport_ids（两套规则完全独立）
+[PASS] 配对传送解锁后既有已点亮引魂灯集合保持完整不变
+=== VERIFY_V9_1_WARPS_MINIMAP ALL CHECKS PASSED (162 checks) ===

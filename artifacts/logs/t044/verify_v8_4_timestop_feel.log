@@ -1,0 +1,253 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+--- 1. 技能轮盘真·全时停（SceneTree.paused 多源暂停栈 + 世界完全冻结 + 道具 + 干净恢复） ---
+[PASS] V8.4 单键 1-4/IJKL/YXBA 仍零触发技能
+[PASS] 按住 Q 进入轮盘时停并压入 skill_wheel 暂停源
+[PASS] V9.7 轮盘时停：SceneTree.paused=true 且经唯一 TimeScale 管理器 freeze 写 Engine.time_scale=0.0（0.000）
+[PASS] 暂停期间敌人/弹道不可处理（can_process=false），主角/轮盘输入层可处理（ALWAYS）
+[PASS] 轮盘暗墨晕影 + 去色 shader 保留
+[PASS] 时停期间敌人位置与弹道位置完全静止（敌 (357.8666, 229.9253) / 弹 (303.25, 200.0)）
+[PASS] 受击白闪/硬直/霸体/弹道计时器在轮盘期间 100% 静止
+[PASS] 主角位置静止且暂停/时停状态（paused=true / time_scale=0.0）持续稳定
+[PASS] 时停按 LB 饮灯油葫芦：真实扣 1 次且回满气血（78→138）
+[PASS] 时停喝葫芦后轮盘/暂停保持且反馈条显示（饮灯油葫芦 · 气血 +60（回满100% · 余 2/3））
+[PASS] 时停按十字键右服凝血丹：真实扣背包 1 枚并回血（94→138）
+[PASS] 松开 Q 立即清除 skill_wheel 暂停源并关闭轮盘
+[PASS] 退出时停后 SceneTree.paused=false 且 time_scale=1.0（1.000）
+[PASS] 退出时停后敌人/弹道恢复可处理（can_process=true）
+[PASS] 恢复后弹道继续飞行（303.3→326.0）且受击白闪计时恢复推进（0.45→0.33）
+[PASS] Q 打开真暂停轮盘（待测键 1）
+[PASS] 键盘 Q+1 → 槽 0（skill_ink_wave）并恢复时间
+[PASS] Q+1 输入被消费不误触跳跃/平A/闪避
+[PASS] Q 打开真暂停轮盘（待测键 I）
+[PASS] 键盘 Q+I → 槽 0（skill_ink_wave）并恢复时间
+[PASS] Q+I 输入被消费不误触跳跃/平A/闪避
+[PASS] Q 打开真暂停轮盘（待测键 2）
+[PASS] 键盘 Q+2 → 槽 1（skill_feibai_dash）并恢复时间
+[PASS] Q+2 输入被消费不误触跳跃/平A/闪避
+[PASS] Q 打开真暂停轮盘（待测键 J）
+[PASS] 键盘 Q+J → 槽 1（skill_feibai_dash）并恢复时间
+[PASS] Q+J 输入被消费不误触跳跃/平A/闪避
+[PASS] Q 打开真暂停轮盘（待测键 3）
+[PASS] 键盘 Q+3 → 槽 2（skill_zhenyue_seal）并恢复时间
+[PASS] Q+3 输入被消费不误触跳跃/平A/闪避
+[PASS] Q 打开真暂停轮盘（待测键 K）
+[PASS] 键盘 Q+K → 槽 2（skill_zhenyue_seal）并恢复时间
+[PASS] Q+K 输入被消费不误触跳跃/平A/闪避
+[PASS] Q 打开真暂停轮盘（待测键 4）
+[PASS] 键盘 Q+4 → 槽 3（skill_soul_ward）并恢复时间
+[PASS] Q+4 输入被消费不误触跳跃/平A/闪避
+[PASS] Q 打开真暂停轮盘（待测键 L）
+[PASS] 键盘 Q+L → 槽 3（skill_soul_ward）并恢复时间
+[PASS] Q+L 输入被消费不误触跳跃/平A/闪避
+[PASS] 手柄 RT 打开真暂停轮盘
+[PASS] 手柄 RT+3 → 槽 0（skill_ink_wave）并恢复时间
+[PASS] RT+3 输入被消费不误触跳跃/平A/闪避
+[PASS] 手柄 RT 打开真暂停轮盘
+[PASS] 手柄 RT+1 → 槽 1（skill_feibai_dash）并恢复时间
+[PASS] RT+1 输入被消费不误触跳跃/平A/闪避
+[PASS] 手柄 RT 打开真暂停轮盘
+[PASS] 手柄 RT+0 → 槽 2（skill_zhenyue_seal）并恢复时间
+[PASS] RT+0 输入被消费不误触跳跃/平A/闪避
+[PASS] 手柄 RT 打开真暂停轮盘
+[PASS] 手柄 RT+2 → 槽 3（skill_soul_ward）并恢复时间
+[PASS] RT+2 输入被消费不误触跳跃/平A/闪避
+[PASS] 真实输入路由按住 Q 进入 SceneTree.paused 真时停
+[PASS] 真实输入路由 Q+1 释放槽 0 并干净解除暂停
+[PASS] 模态暂停（暂停菜单）压入 modal 源
+[PASS] 模态暂停期间拒绝打开技能轮盘
+[PASS] 关闭模态恢复游戏树
+[PASS] 轮盘时停压入 skill_wheel 源
+[PASS] 轮盘中打开暂停菜单：skill_wheel 源被清、modal 源接管且树保持暂停
+[PASS] 关闭 modal 后仅当无其它暂停源才恢复游戏树
+[PASS] 攻击后摇/受击硬直中仍可切入真时停轮盘
+[PASS] clear_all_inputs 关闭轮盘并解除暂停
+[PASS] 再次进入轮盘时停（待测受击退出）
+[PASS] 受击立即退出轮盘时停并解除暂停
+[PASS] 失焦/request_input_reset 干净退出轮盘时停
+[PASS] 生命归零/死亡触发 GameState 自动清除轮盘暂停源
+--- 2. 灯油葫芦回血按难度外置（1.0 / 1.0 / 0.68 / 0.52）+ HUD/轮盘/描述文本 ---
+[PASS] difficulty.json 四档 gourd_heal_ratio 外置存在且为 1.0/1.0/0.68/0.52
+[PASS] story 难度 get_gourd_heal_ratio=1.00（100%）
+[PASS] story use_gourd 扣减 1 次葫芦
+[PASS] story 喝葫芦直接回满气血（138/138）
+[PASS] story 葫芦道具描述按难度显示比例（灯油葫芦 · 回满气血（100%））
+[PASS] story V9.2 紧凑葫芦方槽显示余量数字 + tooltip 同步难度比例（2 / 灯油葫芦 2/3 · [H] · 回满100%）
+[PASS] story 轮盘葫芦提示显示当前难度比例（[H] 灯油葫芦 2/3 · 回满100%）
+[PASS] normal 难度 get_gourd_heal_ratio=1.00（100%）
+[PASS] normal use_gourd 扣减 1 次葫芦
+[PASS] normal 喝葫芦直接回满气血（138/138）
+[PASS] normal 葫芦道具描述按难度显示比例（灯油葫芦 · 回满气血（100%））
+[PASS] normal V9.2 紧凑葫芦方槽显示余量数字 + tooltip 同步难度比例（2 / 灯油葫芦 2/3 · [H] · 回满100%）
+[PASS] normal 轮盘葫芦提示显示当前难度比例（[H] 灯油葫芦 2/3 · 回满100%）
+[PASS] hard 难度 get_gourd_heal_ratio=0.68（68%）
+[PASS] hard use_gourd 扣减 1 次葫芦
+[PASS] hard 喝葫芦回复 65%~70% 最大气血（+94 / 138）
+[PASS] hard 葫芦道具描述按难度显示比例（灯油葫芦 · 回复 68% 气血）
+[PASS] hard V9.2 紧凑葫芦方槽显示余量数字 + tooltip 同步难度比例（2 / 灯油葫芦 2/3 · [H] · 回复68%）
+[PASS] hard 轮盘葫芦提示显示当前难度比例（[H] 灯油葫芦 2/3 · 回复68%）
+[PASS] nightmare 难度 get_gourd_heal_ratio=0.52（52%）
+[PASS] nightmare use_gourd 扣减 1 次葫芦
+[PASS] nightmare 喝葫芦回复 50%~55% 最大气血（+72 / 138）
+[PASS] nightmare 葫芦道具描述按难度显示比例（灯油葫芦 · 回复 52% 气血）
+[PASS] nightmare V9.2 紧凑葫芦方槽显示余量数字 + tooltip 同步难度比例（2 / 灯油葫芦 2/3 · [H] · 回复52%）
+[PASS] nightmare 轮盘葫芦提示显示当前难度比例（[H] 灯油葫芦 2/3 · 回复52%）
+[PASS] 引魂灯休整页葫芦文案随难度显示 52%%
+--- 3. 已点亮引魂灯 A↔B 双向互传 + 当前房禁用自传 + 未点亮拒传 + 持久化 ---
+[PASS] 新旅程营地引魂灯已点亮，未到达 ch1_02 保持未解锁
+[PASS] 点亮/激活 ch1_02 引魂灯并登记 unlocked_teleport_ids
+[PASS] 已点亮 A→B：camp_temple → ch1_02 成功
+[PASS] 当前所在灯位禁用自传（get_teleport_status 返回 is_current/已在当前灯位）
+[PASS] 已点亮 B→A：ch1_02 → camp_temple 成功（双向互传）
+[PASS] 往返传送后出发/目的两盏灯仍在 unlocked_teleport_ids 中
+[PASS] 未点亮/未到达节点严格拒传并提示灯未点亮
+[PASS] 传送列表仅列出已点亮节点（不含未点亮灯）
+[PASS] 当前所在引魂灯标记「当前所在」并禁用自传
+[PASS] 已点亮的另一盏灯（刚离开节点）保持可传送未被过滤或单向锁死
+[PASS] 双向解锁集合写入当前槽位存档
+[PASS] 读档后双向解锁集合完整保留且不凭空解锁未去灯
+[PASS] 读档后 A↔B 仍可双向互传
+[PASS] 进入带 Boss 前哨灯台的房间即自动登记为已点亮节点
+--- 4. 铸匠强化手柄焦点原地保持（成功/材料不足不跳离开，可连按 A） ---
+[PASS] 铸匠菜单打开并压入 modal 暂停源
+[PASS] 强化按钮 EnhanceBtn_<uid> 存在且可聚焦
+[PASS] 手柄 A 强化第 1 次成功（+1）
+[PASS] 强化成功后焦点原地保持在原强化按钮（EnhanceBtn_eq_1）未跳去离开
+[PASS] 手柄 A 强化第 2 次成功（+2）
+[PASS] 强化成功后焦点原地保持在原强化按钮（EnhanceBtn_eq_1）未跳去离开
+[PASS] 材料不足按 A 强化失败并提示（无法强化：残墨晶不足（需 4））
+[PASS] 材料不足后焦点仍原地停留原强化按钮（EnhanceBtn_eq_1）
+[PASS] 铸匠强化列表方向下/上焦点链顺滑（EnhanceBtn_eq_2 ↔ EnhanceBtn_eq_1）
+[PASS] 钥匙 3 合 1 手柄 A 合炼成功
+[PASS] 钥匙合炼刷新后焦点留在原合炼按钮非离开
+[PASS] 手柄 B 关闭铸匠菜单并解除暂停/释放焦点
+[PASS] SmithMenu 强化前记录焦点键并在刷新后 call_deferred 回焦原强化按钮
+--- 5. 一笔绝墨斩杀严格挂钩实际面板攻击（每轮按 case 真切换面板；mob >= 平A/可斩杀必杀；Boss 成长且高难不秒杀） ---
+[PASS] 低面板初始 场景切换/重算成功（实际 panel_atk=8.0，base=8.0）
+[PASS] 低面板初始 真实面板落在预期量级 5.0~20.0（实际 8.0）
+[PASS] 低面板确为初始基线（panel=8.0 < 20）
+[V84-PANEL] 低面板初始 id=low panel_atk=8.0 base=8.0 light1=32 light_ref=56 mob_exec=350
+[PASS] 低面板初始：mob 斩杀 350 ≥ 单次平 A 32 / 最强平 A 参考 56 / 2.5×panel(8.0)
+[PASS] 低面板初始：实际 mob 处决扣血 350 ≥ 平A 参考 56（剩 650）
+[PASS] 低面板初始：mob 记录 last_execute_damage ≥ 单次平 A
+[PASS] 低面板初始：平 A 可秒的小怪（HP=32）斩杀必杀（exec=56）
+[PASS] 低面板初始：panel_atk(8) ≥ 敌血(8) 时斩杀 >= panel 且必杀（exec=56）
+[PASS] 装备强化+3 场景切换/重算成功（实际 panel_atk=11.0，base=8.0）
+[PASS] 装备强化+3 真实面板落在预期量级 8.0~24.0（实际 11.0）
+[PASS] 装备强化+3 实际提攻且严格高于低面板（8.0 → 11.0，强化 +3）
+[V84-PANEL] 装备强化+3 id=equip_enhance panel_atk=11.0 base=8.0 light1=35 light_ref=59 mob_exec=350
+[PASS] 装备强化+3：mob 斩杀 350 ≥ 单次平 A 35 / 最强平 A 参考 59 / 2.5×panel(11.0)
+[PASS] 装备强化+3：实际 mob 处决扣血 350 ≥ 平A 参考 59（剩 650）
+[PASS] 装备强化+3：mob 记录 last_execute_damage ≥ 单次平 A
+[PASS] 装备强化+3：平 A 可秒的小怪（HP=35）斩杀必杀（exec=59）
+[PASS] 装备强化+3：panel_atk(11) ≥ 敌血(11) 时斩杀 >= panel 且必杀（exec=59）
+[PASS] 灵盘/词条加成 场景切换/重算成功（实际 panel_atk=13.0，base=8.0）
+[PASS] 灵盘/词条加成 真实面板落在预期量级 10.0~30.0（实际 13.0）
+[PASS] 灵盘/词条攻击节点 +5 实际生效（8.0 → 13.0）
+[V84-PANEL] 灵盘/词条加成 id=skill_board panel_atk=13.0 base=8.0 light1=37 light_ref=61 mob_exec=350
+[PASS] 灵盘/词条加成：mob 斩杀 350 ≥ 单次平 A 37 / 最强平 A 参考 61 / 2.5×panel(13.0)
+[PASS] 灵盘/词条加成：实际 mob 处决扣血 350 ≥ 平A 参考 61（剩 650）
+[PASS] 灵盘/词条加成：mob 记录 last_execute_damage ≥ 单次平 A
+[PASS] 灵盘/词条加成：平 A 可秒的小怪（HP=37）斩杀必杀（exec=61）
+[PASS] 灵盘/词条加成：panel_atk(13) ≥ 敌血(13) 时斩杀 >= panel 且必杀（exec=61）
+[PASS] 中面板(强化+灵盘+潜能) 场景切换/重算成功（实际 panel_atk=38.0，base=8.0）
+[PASS] 中面板(强化+灵盘+潜能) 真实面板落在预期量级 25.0~90.0（实际 38.0）
+[PASS] 中面板由强化+灵盘+等级/潜能叠加而成（38.0，> 装备强化 11.0）
+[V84-PANEL] 中面板(强化+灵盘+潜能) id=mid panel_atk=38.0 base=8.0 light1=62 light_ref=86 mob_exec=350
+[PASS] 中面板(强化+灵盘+潜能)：mob 斩杀 350 ≥ 单次平 A 62 / 最强平 A 参考 86 / 2.5×panel(38.0)
+[PASS] 中面板(强化+灵盘+潜能)：实际 mob 处决扣血 350 ≥ 平A 参考 86（剩 650）
+[PASS] 中面板(强化+灵盘+潜能)：mob 记录 last_execute_damage ≥ 单次平 A
+[PASS] 中面板(强化+灵盘+潜能)：平 A 可秒的小怪（HP=62）斩杀必杀（exec=114）
+[PASS] 中面板(强化+灵盘+潜能)：panel_atk(38) ≥ 敌血(38) 时斩杀 >= panel 且必杀（exec=114）
+[PASS] 高潜能高面板 场景切换/重算成功（实际 panel_atk=310.0，base=8.0）
+[PASS] 高潜能高面板 真实面板落在预期量级 240.0~420.0（实际 310.0）
+[PASS] 高面板显著高于中面板（310.0 vs 38.0，>3x）
+[V84-PANEL] 高潜能高面板 id=high panel_atk=310.0 base=8.0 light1=334 light_ref=358 mob_exec=930
+[PASS] 高潜能高面板：mob 斩杀 930 ≥ 单次平 A 334 / 最强平 A 参考 358 / 2.5×panel(310.0)
+[PASS] 高潜能高面板：实际 mob 处决扣血 930 ≥ 平A 参考 358（剩 70）
+[PASS] 高潜能高面板：mob 记录 last_execute_damage ≥ 单次平 A
+[PASS] 高潜能高面板：平 A 可秒的小怪（HP=334）斩杀必杀（exec=930）
+[PASS] 高潜能高面板：panel_atk(310) ≥ 敌血(310) 时斩杀 >= panel 且必杀（exec=930）
+[PASS] 五轮面板场景真实切换且不空转（low=8.0 / equip=11.0 / skill=13.0 / mid=38.0 / high=310.0）
+[PASS] 低面板 story Boss 处决按难度保底 3250/6500（实际 3250，不秒杀）
+[PASS] 低面板 normal Boss 处决按难度保底 1500/10000（实际 1500，不秒杀）
+[PASS] 低面板 hard Boss 处决按难度保底 1705/15500（实际 1705，不秒杀）
+[PASS] 低面板 nightmare Boss 处决按难度保底 1760/22000（实际 1760，不秒杀）
+[PASS] 高面板 310.0 显著高于低面板 8.0 且足够触发 Boss 成长
+[PASS] 高面板 story Boss 处决伤害成长（3250 → 4225，上限 4225）
+[PASS] 高面板 story Boss 处决不秒杀/不融化满血 Boss（剩 2275/6500）
+[PASS] 高面板 normal Boss 处决伤害成长（1500 → 3500，上限 3500）
+[PASS] 高面板 normal Boss 处决不秒杀/不融化满血 Boss（剩 6500/10000）
+[PASS] 高面板 hard Boss 处决伤害成长（1705 → 3875，上限 3875）
+[PASS] 高面板 hard Boss 处决不秒杀/不融化满血 Boss（剩 11625/15500）
+[PASS] 高面板 nightmare Boss 处决伤害成长（1760 → 4400，上限 4400）
+[PASS] 高面板 nightmare Boss 处决不秒杀/不融化满血 Boss（剩 17600/22000）
+[PASS] 「一笔绝墨」触发三拍处决演出 Beat1（挂钩面板后行为保留）
+[PASS] 全屏水墨定格 + 朱砂印章 Overlay 启动
+[PASS] 处决保留双倍掉落激励（掉落 ["ink_jade_shard", "chest_wood", "chest_cyan", "key_iron"]）
+--- 6. F1 GM「刷新 Boss」Debug 门控（满血/phase1/回韧/白闪0/AI/门禁，不污染正式存档） ---
+[PASS] Debug 构建房间挂载 F1 GM 面板
+[PASS] GM 面板 refresh Boss helper 在 Debug 构建可用
+[PASS] F1 GM 面板打开并进入 modal 暂停
+[PASS] GM 面板新增可见可聚焦「刷新 Boss（测试重置）」按钮
+[PASS] 刷新 Boss 受 OS.is_debug_build() 严格门控（发布构建不可用/隐藏）
+[PASS] Boss 初始满血存活
+[PASS] 手柄 A 点击 GM 刷新 Boss 重新生成活体 Boss 实例
+[PASS] 刷新后 Boss 满血（32000/32000）
+[PASS] 刷新后 Boss 回到一阶段初始 AI 状态
+[PASS] 刷新后 Boss 韧性回满
+[PASS] 刷新后 Boss 受击白闪清零
+[PASS] 刷新后 Boss 物理帧/AI 恢复且可直接再战
+[PASS] 刷新后劫战状态/门禁栏栅重建且标记为测试重置 Boss
+[PASS] 刷新测试不写入永久击杀标记
+[PASS] 测试重置 Boss 被击倒后不写永久 boss_killed、不改写正式存档
+[PASS] 关闭 GM 面板恢复游戏树
+[PASS] 永久击杀标记存在时进入 Boss 房不再自然生成 Boss
+[PASS] 此前已击杀 Boss 仍可被 GM 刷新临时拉起为满血活体
+[PASS] 刷新已击杀 Boss 后永久击杀标记保持不被篡改
+[PASS] 刷新操作本身不写正式存档
+[PASS] GM 测试后可正常读档
+[PASS] 读档后 Boss 永久击杀状态合理保持
+--- 7. Boss 战前自动存档 + 门前附近复活（自动写当前槽/死亡就近/战中禁存/读档还原） ---
+[PASS] ch1_04 Boss 房前哨灯台与 Boss 就绪
+[PASS] 进入 Boss 房自动触发 Boss 战前自动存档（记录当前房间/Boss id）
+[PASS] 自动存档记录 Boss 门前安全坐标且距存档灯台 <=160px（18.0px）
+[PASS] 自动存档写入当前槽位摘要含当前 Boss 房间（ch1_04）
+[PASS] 自动存档 payload 完整记录房间/门前复活坐标/玩家状态与坐标
+[PASS] 踏入战区/Boss 唤醒进入 Boss 战状态
+[PASS] Boss 战进行中手动 save_game 仍严格拒绝并提示「劫战未歇，不可落灯」
+[PASS] Boss 战中手动存档拒绝且不改写战前自动存档
+[PASS] Boss 战阵亡后复活房保持当前 Boss 房 ch1_04（非旧引魂灯营地）
+[PASS] Boss 战阵亡后复活坐标位于 Boss 门前安全点（距存档灯 <=160px）
+[PASS] 阵亡后解除劫战状态并回满气血
+[PASS] 阵亡复活存档写入门前安全坐标（18.0px）
+[PASS] 读档还原 Boss 房门前安全坐标与房间
+[PASS] 重新进入 Boss 房后主角就近复活于门前灯台（18.0px <= 160px）
+[PASS] 序章 Boss 房阵亡同样就近复活于 pro_04 门前灯台（不回 camp_temple）
+--- 8. 开宝箱战利品展示精简 Toast（角落安全区/1.8s/新开即跳/保留图标亮边/A/空格/点击） ---
+[PASS] RoomSceneBase 挂载精简后 ChestRewardPopup
+[PASS] 自动淡出时长压短至 1.6~2.0s（默认 1.80s）
+[PASS] 精简战利品 Toast 显示且保留宝箱标题
+[PASS] V9.2 Toast 尺寸紧凑（134×103）移至左上状态坞下方安全位且不压小地图（(4.0, 56.0)）
+[PASS] Toast 不遮挡画面中央战斗区且完整位于 480×270 视口内
+[PASS] Toast 保留物品图标 / 5 阶稀有度亮边 / 中文名 ×数量
+[PASS] Toast 不阻塞鼠标/操作输入（mouse_filter=IGNORE）
+[PASS] 连续开箱第二次立即替换第一次展示（同一实例、旧 tween 被 kill、无排队）
+[PASS] 当前展示内容为第二箱（朱砂匣/unique 赤红呼吸光保留）
+[PASS] 当前卡片列表为第二箱物品且不残留第一箱卡片/无第二实例
+[PASS] 全局仅单一展示槽/单实例（无叠层遮挡）
+[PASS] 第二次展示重置计时不累加旧队列（0.95s 时仍显示在 0.8s+淡出窗口内未误关）
+[PASS] 重置后的展示 0.8s 后自动淡出关闭
+[PASS] 紧凑 Toast 保留手柄 A 秒关
+[PASS] 紧凑 Toast 保留空格秒关
+[PASS] 紧凑 Toast 保留鼠标左键秒关
+[PASS] 背包暂停中开箱：紧凑 Toast 正常展示且不阻塞/不关闭背包
+--- 9. 保留约束：零 ch2 / 无多武器攻击模板 / 13 动作 / 20 套回归 / 无 0.04 轮盘残留 ---
+[PASS] rooms.json 为 18 图且零 ch2 新内容（ch1_04 封印门占位保留）
+[PASS] items.json 零 ch2 内容
+[PASS] skills.json 保持 7 个基础动作模板（无多武器攻击模板新增）
+[PASS] 13 动作无重击 + V8.3.1 execute=V/Y + skill_wheel=Q/RT 保留
+[PASS] 回归测试套件 >= 20 套（旧 19 套 + verify_v8_4_timestop_feel.gd，实际 38）
+[PASS] GameState 暂停源栈 / auto_save_pre_boss / compute_execute_damage / gourd_heal_ratio 外置落地且旧 0.38 硬编码移除
+TOTAL CHECKS: 235
+=== VERIFY_V8_4_TIMESTOP_FEEL ALL CHECKS PASSED ===

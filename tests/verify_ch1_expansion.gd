@@ -1093,7 +1093,7 @@ func _audit_10_suite_guard_and_pixel_norm() -> void:
 				vcount += 1
 			fn = da.get_next()
 		da.list_dir_end()
-	_check(vcount == 36, "全套回归测试文件数精确 = 36 套（根目录；含子目录共 39 套）（原 29 套 + 3 套第一章扩充验收 + T-043 Batch1/2/3 验收 + Batch4 最终门禁验收；实测 %d）" % vcount)
+	_check(vcount == 38, "全套回归测试文件数精确 = 38 套（根目录；含子目录共 41 套）（原 29 套 + 3 套第一章扩充验收 + T-043 Batch1/2/3 验收 + Batch4 最终门禁验收 + T-044 门廊/穿戴验收；实测 %d）" % vcount)
 
 	var out_norm: Array = []
 	var rc_norm: int = OS.execute("python", [ProjectSettings.globalize_path("res://tools/normalize_pixel_art.py"), "--check"], out_norm, true)

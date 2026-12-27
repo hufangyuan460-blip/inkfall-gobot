@@ -1,0 +1,118 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+--- 1. 加载过渡页存在/暗墨水墨样式/NEAREST/实机截图 ---
+[PASS] V9.8 加载过渡页资源存在：res://scenes/ui/LoadingTransition.tscn + res://scenes/ui/LoadingTransition.gd
+[PASS] SceneRouter 挂载唯一 LoadingTransition（CanvasLayer）实例
+[PASS] 加载页 CanvasLayer.layer=120（位于后处理90/旧过渡100之上）
+[PASS] 加载页 process_mode = ALWAYS（不受 time_scale/paused 影响）
+[PASS] 加载页初始隐藏且不拦截输入
+[PASS] 加载页绘制画布强制 TEXTURE_FILTER_NEAREST + 全屏 mouse_filter=STOP
+[PASS] 加载页全屏拦截鼠标穿透
+[PASS] 加载页提供显示/进度/淡出/强制隐藏/真实耗时统计完整 API
+[PASS] 加载页动画/淡出全部走 Time.get_ticks_msec() 真实单调时钟；输入全屏拦截
+[PASS] 加载页为暗墨水墨风：墨渍晕染/枯笔横锋/提灯余烬/朱砂印/细古铜进度线（非几何色块占位）
+[PASS] 加载页以 480×270 逻辑像素程序化绘制（无新增高清大图/无外部大图依赖）
+[PASS] 加载页脚本零 AudioStreamGenerator / 零 weapon_type / 零 ch2 内容
+[PASS] artifacts/screenshots/v9_8-loading.png 实机截图 1440×810 落盘
+[PASS] artifacts/screenshots/v9_8-newgame-ready.png 实机截图 1440×810 落盘
+[INFO] v9_8-loading.png mean_lum=0.046 nonblack=14397/14400 distinct=42 warm_ratio=0.002
+[PASS] 加载页实机截图：暗墨冷灰底非黑非空（均值亮度 0.046、非黑 14397/14400、色阶 42）
+[PASS] 加载页实机截图：暖色点克制 ≤10%（实测 0.17%：朱砂印/余烬/古铜进度线）
+[PASS] v9_8-newgame-ready.png 进入序章实机画面非黑非空（色阶 84）
+[PASS] normalize_pixel_art.py --check 204 项 ALL PASS（未新增未规范化图片）
+--- 2. 标题页就绪后后台线程预载 StageScene（主线程帧不阻塞） ---
+[PASS] 标题页加载成功（无预载抢占 GDScript 编译锁）
+[PASS] headless 下默认不做后台预载（保持旧 28 套确定性），需显式验证时由测试驱动
+[PASS] 后台预载 StageScene 已启动（state=loading）
+[INFO] 后台预载耗时 9852ms（主线程 max_frame=9ms，1428 帧持续可响应）
+[PASS] 后台线程完成 StageScene 预载并缓存（9852ms）
+[PASS] 预载期间主线程不被同步阻塞（1428 帧可响应，最大单帧 9ms ≤300ms）
+[PASS] 预载结果缓存为 PackedScene（标题页停留期间完成脚本编译/依赖解包）
+--- 3. 加载页安全收口：超时兜底 / 取消 / force_hide / 不残留 ---
+[PASS] begin_loading_entry 当帧立即显示加载页并进入阻断态
+[PASS] 加载页显示时间戳为真实单调时钟（误差 ≤150ms）
+[PASS] force_hide 立即隐藏并仅 emit 一次 hidden 信号（支持失败/取消保底）
+[PASS] 加载页进入加载态等待超时兜底
+WARNING: SceneRouter: loading overlay safety timeout triggered
+   at: push_warning (core/variant/variant_utility.cpp:1034)
+   GDScript backtrace (most recent call first):
+       [0] _on_loading_timeout (res://scripts/autoload/SceneRouter.gd:323)
+       [1] _process (res://scenes/ui/LoadingTransition.gd:365)
+[PASS] 超时兜底触发后自动隐藏加载页并释放阻断（不永久卡死）
+[PASS] cancel_loading_transition 取消加载、隐藏遮罩、复位过渡态与时间缩放
+[PASS] 取消后无残留淡出协程/无输入阻断
+[PASS] 安全收口后标题页槽位页仍可正常开启
+--- 4. 新存档开局：点击→首帧反馈 / 加载页动画 / 输入锁 / 分帧构建 / 新档状态 / 可操作 ---
+[PASS] 点击空槽后标题页立即进入开场锁（_startup_in_progress=true）
+[PASS] 首次点击触发 1 次开局入口
+[PASS] 标题页记录点击真实单调时钟时间戳（误差 ≤5ms）
+[PASS] 点击处理函数返回前加载页已可见（同步置 visible，不等待重活完成）
+[PASS] 点击→加载页显示真实耗时 0ms ≤150ms（目标即时反馈）
+[PASS] 本次开局只显示 1 次加载页（show_count +1）
+[PASS] 加载页文案：标题「墨 迹 渐 干」+ 地点副标题「序 章 · 荒 山 古 楼」+ 小贴士
+[PASS] 加载期间全屏 STOP 拦截 + is_blocking=true（鼠标/触摸不可穿透）
+[PASS] 加载期间连点/重复 start 信号/删档键全被锁定，仅触发 1 次开局、槽位/房间未被改写
+[PASS] 点击处理同步段仅 20ms ≤150ms（状态初始化+存档写盘已优化为单次，不阻塞首帧反馈）
+[PASS] 测试冻结：time_scale=0 / paused=true（仅经 GameState 管理器）
+[PASS] paused + time_scale=0 期间加载页仍持续 _process 绘制（帧计数 0→8）
+[PASS] 加载页动画按真实单调时钟推进（anim 0.000s→0.396s，真实经过 374ms）
+[PASS] 加载进度在冻结期间仍推进/保持（0.000→1.000），不因 time_scale=0 卡死
+[PASS] 释放测试冻结后真实复位 time_scale=1.0 / paused=false
+[INFO] 实测优化后：点击→加载页=0ms / 点击→首帧反馈=29ms / 首绘=-1ms / 加载等待=0ms / 切场景=1ms / 分帧建房=370ms / 淡出=186ms / 点击→可操作=593ms / 全程最大单帧=8ms / 加载页活跃帧=28
+[PASS] 点击→首帧反馈真实耗时 29ms ≤150ms（先出加载页帧，再开始重活）
+[PASS] 加载页在切入重活前已完成至少 1 帧渲染（overlay_frames_before_heavy=1）
+[PASS] 预载命中后获取 StageScene 等待 0ms（后台预载消除 4~5s 同步脚本编译阻塞）
+[PASS] 房间分帧构建总耗时 370ms ≤1500ms（由 staged build 拆帧，非单帧长阻塞）
+[PASS] 加载页淡出真实耗时 186ms ∈[120,300]（约 0.18s 平滑过渡避免闪切）
+[PASS] 优化后点击→主角可操作总耗时 593ms ≤1500ms（预热命中路径，显著短于优化前 5s+ 同步卡顿）
+[PASS] 点击→可操作全程无 >300ms 长阻塞帧（实测最大单帧 8ms）
+[PASS] 加载页在加载/分帧构建/淡出期间持续多帧可见（28 个活跃帧，总绘制帧 37）
+[PASS] 分帧构建顺序正确：先加载页帧，再房间/主角/UI 分帧搭建
+[PASS] 加载完成：加载页完全隐藏、active=false、画布 mouse_filter=IGNORE（无残留遮罩/不拦截输入）
+[PASS] 切房完成：is_transitioning=false / time_scale=1.0 / paused=false / 无时停请求残留
+[PASS] 加载页生命周期收口：hide_count +1 且 hidden 信号发出
+[PASS] 加载页节点复用无重复实例（show_count +1）
+[PASS] 当前场景为 StageScene
+[PASS] 房间分帧构建完整收口（is_room_build_complete=true）
+[PASS] 房间完整挂载：Player / HUD / 背包 / 灵盘 / 存档菜单 / 技能轮盘
+[PASS] 新档落点 = 序章起始房 pro_01（章节 ch0_prologue）
+[PASS] 新档初始状态正确：Lv.1 / XP 0 / 潜能 0 / 葫芦 3/3
+[PASS] 新档状态干净：满血 / 无击杀与世界消耗残留 / 石中剑未拔（序章起点）
+[PASS] 新存档初始状态：序章未拾装备（0 装备，待拔石中剑）/ 行囊与堆叠为空（无旧档污染）
+[PASS] 新档存档已写入槽位 1 文件
+[PASS] 槽位 1 存档 JSON 合法且 room=pro_01 / level=1（单次写盘内容完整）
+[PASS] 主角 controls_enabled=true（序章开场可操作）
+[PASS] 真实方向输入可驱动主角移动（x 68.0 → 85.1）
+[PASS] HUD 可见可操作：未暂停 / 小地图未遮挡 / 地区副字已刷新（外山牌楼）
+[PASS] V9.7 纸娃娃保留：Base + 4 换装层（+Weapon/BackEquip 共 6 层）8 动画同网格驱动正常
+[PASS] V9.7 纸娃娃像素层全部 TEXTURE_FILTER_NEAREST
+[PASS] V9.7 两层武器模板仍为 5 类（sword/spear/greatsword/hammer/ranged_dart）
+[PASS] V9.7 纯配置音频 28 槽 / 10 武器槽保留
+[PASS] V9.7 唯一时间缩放管理器 API 保留
+[INFO] 新存档实机表现：room=pro_01 player_x=85.1 hp=120/120 level=1 gourd=3/3
+--- 5. 回标题再开新档：清旧状态 / 无重复 overlay / 无泄漏节点 / 重入正常 ---
+[PASS] 回标题过渡完成：TitleScene 就绪、加载页隐藏、is_transitioning=false
+[PASS] 回标题复用同一加载页（show/hide 各 +1，无重复实例）
+[PASS] 新 TitleScene 实例入口锁清零，可再次开局
+[PASS] 回标题后仅 1 个 TitleScene 与 1 个 LoadingTransition（无泄漏节点/无重复 overlay）
+[PASS] 回标题后再次新开档成功进入序章房间（重复开局不残旧状态/不卡死）
+[PASS] 二次新档点击→可操作 429ms ≤1500ms（与首次同样快）
+[PASS] 二次新档同样仅显示/隐藏 1 次加载页（重复点击被锁）
+[PASS] 二次新档状态完全干净：Lv.1/XP0/满血/葫芦3/未拔剑/无世界消耗/槽位2
+[PASS] 二次新档行囊无旧档物品残留（ink_crystal 已清空），序章初始 0 装备重建
+[PASS] 二次新档完成后时间缩放/暂停/过渡状态全部复位
+[PASS] 二次进入后场景唯一（无残留旧 Stage/TitledScene/overlay 节点泄漏）
+[PASS] 二次进入房间构建完整、HUD 与主角可操作
+[PASS] 二次新档主角仍可真实移动（x 68.0 → 80.8）
+--- 6. 红线 / 29 套测试数 / status / headless --quit / 截图 ---
+[PASS] 静态守卫：全仓仅 GameState.gd 写 Engine.time_scale（违规：["res://scripts/core/GameState.gd"]）
+[PASS] 静态守卫：全仓仅 GameState.gd 写 tree.paused（违规：["res://scripts/core/GameState.gd"]）
+[PASS] 红线：18 张地图 / 零 ch2 房间与物品
+[PASS] 红线：13 动作无重击/单键主动技；execute=V/Y、skill_wheel=Q/RT、parry=F/LT 保留
+[PASS] 红线：零 AudioStreamGenerator / 无合成波兜底（含新增加载页/路由脚本）
+[PASS] 全套回归测试 38 套（根目录；含子目录共 41 套）（旧 29 套 + 新增 3 套第一章扩展验收 + T-043 Batch1/2/3 验收 + Batch4 最终门禁验收 + T-044 门廊/穿戴验收，实测 38）
+[PASS] docs/inkfall_status.md ≤20 行（实际 16 行）含根因/前后实测/LoadingTransition/截图/29 套并保留 V9.7 契约串
+[PASS] V9.7 4 张实机截图仍有效未被影响（1440×810+ 落盘）
+[PASS] godot --headless --quit 0 SCRIPT ERROR / 0 ERROR（rc=0）
+[PASS] 场景线程已回收，贴图队列清空，关卡缓存可复用
+=== VERIFY_V9_8_STARTUP_LOADING ALL CHECKS PASSED (100 checks) ===

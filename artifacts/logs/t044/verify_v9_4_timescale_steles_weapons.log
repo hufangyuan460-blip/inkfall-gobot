@@ -1,0 +1,171 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+--- 1. 单一真相源时间缩放管理器：静态唯一写点 / 真实时钟硬超时 / 全路径保底复位 ---
+[PASS] 静态守卫：scripts/ scenes/ 共 84 个 .gd 中除 GameState.gd 外零裸写 Engine.time_scale（违规：[]）
+[PASS] GameState.gd 为全工程唯一写点（仅 _apply_time_scale 一处 Engine.time_scale = clamped）
+[PASS] 时间缩放管理器 API 存在：request_time_scale
+[PASS] 时间缩放管理器 API 存在：release_time_scale
+[PASS] 时间缩放管理器 API 存在：reset_all_time_scale_and_pause
+[PASS] 时间缩放管理器 API 存在：clear_time_scale_requests
+[PASS] 时间缩放管理器 API 存在：get_active_time_scale_requests
+[PASS] 时间缩放管理器 API 存在：get_time_scale_deadline_ms
+[PASS] 管理器硬上限常量：hitstop<=220ms / slowmo<=450ms / 缩放下限 0.04 防 0 死锁
+[PASS] 初始状态 Engine.time_scale=1.0、未暂停、无残留请求
+[PASS] request_time_scale(hitstop 80ms) 立即生效（time_scale=0.040）
+[PASS] hitstop 请求写入真实单调截止时间（+80ms <= 220ms）
+[PASS] hitstop 超时自动复位 1.0（真实等待 147ms <= 220ms）
+[PASS] request_time_scale(slowmo 0.24/300ms) 生效（time_scale=0.240）
+[PASS] slowmo 超时自动复位 1.0（真实等待 365ms <= 450ms）
+[PASS] 并发请求取最小 scale（0.20 vs 0.50 → 0.20）
+[PASS] 先到期请求清理后由剩余请求接管（time_scale=0.50）
+[PASS] 全部请求到期后无请求无条件恢复 1.0
+[PASS] 超长 hitstop（99999ms）硬夹紧到 <=220ms
+[PASS] 超长 slowmo（99999ms）硬夹紧到 <=450ms
+[PASS] scale 下限夹紧防 0 死锁（0.0 → 0.04）
+[PASS] cancel_hitstop 清空请求并复位 1.0
+[PASS] 弹反连招：hitstop+slowmo 并发请求生效
+[PASS] 弹反顿帧+慢动作均在真实时钟内自动复位 1.0
+[PASS] 玩家受击打断清理全部时间缩放请求并复位 1.0
+[PASS] request_input_reset 清理慢动作请求并复位 1.0
+[PASS] force_abort_execution 清空缩放请求并复位 1.0
+[PASS] 玩家死亡/复活路径强制复位 Engine.time_scale=1.0 且 paused=false
+[PASS] 打开模态菜单 → SceneTree.paused=true
+[PASS] 关闭模态菜单保底清理缩放请求、复位 time_scale=1.0 且 paused=false
+[PASS] V9.7 真·时停技能轮盘：paused=true、freeze 管理器写 time_scale=0.0
+[PASS] 轮盘时停 freeze 期间 time_scale 保持 0.0
+[PASS] SceneTree.paused 期间 GameState(PROCESS_MODE_ALWAYS) 仍按真实时钟到期清理请求且 freeze=0.0 不挂死
+[PASS] 退出技能轮盘强制保底复位：time_scale=1.0、paused=false、无请求残留
+[PASS] 测试夹具：房间内顿帧+菜单暂停生效
+[PASS] 场景卸载（RoomSceneBase._exit_tree）强制复位 time_scale=1.0、paused=false、请求清空
+[PASS] GameState._exit_tree 强制复位 time_scale=1.0 且不残留 paused
+[PASS] SceneRouter 切房（camp_temple→ch1_01）强制复位 time_scale=1.0、paused=false、无请求残留
+--- 2. 配对传送石碑：point_a 前侧早到达锁闭 / point_b 后侧晚到达解锁源 / 4 对修正 / 双向互传/存档/小地图/迁移 ---
+[PASS] rooms.json 保留全部 8 对配对传送石碑
+[PASS] ch1_yidao_dukou_pair 前后顺序：point_a 前侧早到达=ch1_01 / point_b 后侧晚到达=ch1_03
+[PASS] ch1_yidao_dukou_pair 端点坐标与落点偏移随前后端语义同步（a 1690/-38 · b 150/+38）
+[PASS] ch1_yidao_dukou_pair 通过 validate_warp_pair 同章校验
+[PASS] pro_03_duanbi_pair 前后顺序：point_a 前侧早到达=pro_02 / point_b 后侧晚到达=pro_03
+[PASS] pro_03_duanbi_pair 端点坐标与落点偏移随前后端语义同步（a 1450/-36 · b 1806/+30）
+[PASS] pro_03_duanbi_pair 通过 validate_warp_pair 同章校验
+[PASS] ch1_01_lamp_pair 前后顺序：point_a 前侧早到达=camp_temple / point_b 后侧晚到达=ch1_01
+[PASS] ch1_01_lamp_pair 端点坐标与落点偏移随前后端语义同步（a 338/-32 · b 1540/-34）
+[PASS] ch1_01_lamp_pair 通过 validate_warp_pair 同章校验
+[PASS] ch1_03_ferry_pair 前后顺序：point_a 前侧早到达=ch1_02 / point_b 后侧晚到达=ch1_03
+[PASS] ch1_03_ferry_pair 端点坐标与落点偏移随前后端语义同步（a 1560/-34 · b 1470/+36）
+[PASS] ch1_03_ferry_pair 通过 validate_warp_pair 同章校验
+[PASS] 配对通道硬门禁：同章内部允许 / 序章↔第一章永远拒绝
+[PASS] 序章 pro_04 焚门守卫 Boss 房零配对石碑、无右出口（不可绕过 Boss 门禁）
+[PASS] ch1_yidao_dukou_pair 前侧 ch1_01 point_a 初始暗灰锁闭
+[PASS] ch1_yidao_dukou_pair point_a 使用暗石冷灰锁闭贴图
+[PASS] ch1_yidao_dukou_pair point_a 未激活提示「需先激活后方石碑」（需先激活后方石碑）
+[PASS] ch1_yidao_dukou_pair 未激活 point_b 前 point_a 拒传且提示需先激活后方石碑、不提前解锁
+[PASS] ch1_yidao_dukou_pair 后侧 ch1_03 point_b 初始锁闭
+[PASS] ch1_yidao_dukou_pair 后侧 point_b 按 E 激活：双写 unlocked_warp_pairs + consumed_world_ids(warp:) 并点亮
+[PASS] ch1_yidao_dukou_pair 激活后小地图两端石碑图标同步亮标
+[PASS] ch1_yidao_dukou_pair B→A 双向互传成功且落点=point_a+offset（1652）
+[PASS] ch1_yidao_dukou_pair A→B 双向互传成功且落点=point_b+offset（188）
+[PASS] ch1_yidao_dukou_pair 新旅程清空配对石碑解锁
+[PASS] ch1_yidao_dukou_pair 存读档还原 unlocked_warp_pairs + consumed_world_ids 双写
+[PASS] pro_03_duanbi_pair 前侧 pro_02 point_a 初始暗灰锁闭
+[PASS] pro_03_duanbi_pair point_a 使用暗石冷灰锁闭贴图
+[PASS] pro_03_duanbi_pair point_a 未激活提示「需先激活后方石碑」（需先激活后方石碑）
+[PASS] pro_03_duanbi_pair 未激活 point_b 前 point_a 拒传且提示需先激活后方石碑、不提前解锁
+[PASS] pro_03_duanbi_pair 后侧 pro_03 point_b 初始锁闭
+[PASS] pro_03_duanbi_pair 后侧 point_b 按 E 激活：双写 unlocked_warp_pairs + consumed_world_ids(warp:) 并点亮
+[PASS] pro_03_duanbi_pair 激活后小地图两端石碑图标同步亮标
+[PASS] pro_03_duanbi_pair B→A 双向互传成功且落点=point_a+offset（1414）
+[PASS] pro_03_duanbi_pair A→B 双向互传成功且落点=point_b+offset（1836）
+[PASS] pro_03_duanbi_pair 新旅程清空配对石碑解锁
+[PASS] pro_03_duanbi_pair 存读档还原 unlocked_warp_pairs + consumed_world_ids 双写
+[PASS] ch1_01_lamp_pair 前侧 camp_temple point_a 初始暗灰锁闭
+[PASS] ch1_01_lamp_pair point_a 使用暗石冷灰锁闭贴图
+[PASS] ch1_01_lamp_pair point_a 未激活提示「需先激活后方石碑」（需先激活后方石碑）
+[PASS] ch1_01_lamp_pair 未激活 point_b 前 point_a 拒传且提示需先激活后方石碑、不提前解锁
+[PASS] ch1_01_lamp_pair 后侧 ch1_01 point_b 初始锁闭
+[PASS] ch1_01_lamp_pair 后侧 point_b 按 E 激活：双写 unlocked_warp_pairs + consumed_world_ids(warp:) 并点亮
+[PASS] ch1_01_lamp_pair 激活后小地图两端石碑图标同步亮标
+[PASS] ch1_01_lamp_pair B→A 双向互传成功且落点=point_a+offset（306）
+[PASS] ch1_01_lamp_pair A→B 双向互传成功且落点=point_b+offset（1506）
+[PASS] ch1_01_lamp_pair 新旅程清空配对石碑解锁
+[PASS] ch1_01_lamp_pair 存读档还原 unlocked_warp_pairs + consumed_world_ids 双写
+[PASS] ch1_03_ferry_pair 前侧 ch1_02 point_a 初始暗灰锁闭
+[PASS] ch1_03_ferry_pair point_a 使用暗石冷灰锁闭贴图
+[PASS] ch1_03_ferry_pair point_a 未激活提示「需先激活后方石碑」（需先激活后方石碑）
+[PASS] ch1_03_ferry_pair 未激活 point_b 前 point_a 拒传且提示需先激活后方石碑、不提前解锁
+[PASS] ch1_03_ferry_pair 后侧 ch1_03 point_b 初始锁闭
+[PASS] ch1_03_ferry_pair 后侧 point_b 按 E 激活：双写 unlocked_warp_pairs + consumed_world_ids(warp:) 并点亮
+[PASS] ch1_03_ferry_pair 激活后小地图两端石碑图标同步亮标
+[PASS] ch1_03_ferry_pair B→A 双向互传成功且落点=point_a+offset（1526）
+[PASS] ch1_03_ferry_pair A→B 双向互传成功且落点=point_b+offset（1506）
+[PASS] ch1_03_ferry_pair 新旅程清空配对石碑解锁
+[PASS] ch1_03_ferry_pair 存读档还原 unlocked_warp_pairs + consumed_world_ids 双写
+[PASS] 构造旧档 unlocked_shortcuts 存档
+[PASS] 旧档 unlocked_shortcuts[ch1_01_lamp_shortcut] 自动迁移为 ch1_01_lamp_pair
+--- 3. 独立 hammer 模板 + 2 档重锤武器 + 独立钝重音效（零剑声/零合成）+ 实测挥动命中槽 ---
+[PASS] weapon_templates.json 新增独立 hammer 模板（melee / 3 段 / 独立 hammer 音效槽）
+[PASS] hammer 模板携带 mount 握持块
+[PASS] hammer 第 2/3 段携带震荡范围/伤害/削韧数据（92 → 138）
+[PASS] hammer 更深顿帧/微震/破盾/霸体（80ms→90ms / shake 6.8）
+[PASS] items.json 重锤武器 ≥2 档稀有度（["mystic", "common", "rare", "unique", "spirit"]：["wpn_ch1_warhammer", "wpn_v9_mountain_hammer", "wpn_v9_iron_hammer", "wpn_v9_breaker_hammer", "wpn_v9_crimson_hammer", "wpn_ch1_bell_hammer"]）
+[PASS] 新重锤 wpn_v9_iron_hammer 接入 ch1 普通掉落池
+[PASS] sfx_config.json 清理 axe 后 28 槽（11 锁定 + 7 预留 + 10 武器槽，含 hammer.swing/hit 独立槽）
+[PASS] hammer.swing/hit 槽与 sword 槽完全独立（非同一文件/槽）
+[PASS] hammer 音高区间显著偏低且与长剑零重叠（swing 0.60~0.66 / hit 0.62~0.68）
+[PASS] hammer.swing 回退真实重物破风（hammer-whoosh-*）/ hit 回退真实沉重钝击（hit-heavy-thud-*），零剑声/零 swing-light/零金属斩击/零缺失
+[PASS] hammer 槽具备热替换 pending_file / CC0 来源 / 0.04~0.08s 冷却 / 全字段 schema
+[PASS] 零合成波兜底（无 AudioStreamGenerator/sine）/ Player 与投射物零按种类硬编码武器槽
+[PASS] 实测重锤普攻挥动/命中分别走 sfx.weapon.hammer.swing / hammer.hit（零剑声串槽）
+[PASS] 重锤实测回退重物破风/钝击真实 OGG（swing=res://assets/audio/sfx/hammer-whoosh-1.ogg hit=res://assets/audio/sfx/hit-heavy-thud-1.ogg）
+[PASS] 重锤命中顿帧按表加深（last_hitstop_ms=70）
+[PASS] hammer_2 震荡触发：shock_radius=92、记录 1 个范围目标
+[PASS] hammer_2 震荡范围实测：主目标/范围内额外敌人受伤，范围外敌人不受（主 99999→99914 / 额外 99999→99956 / 范围外 99999）
+[PASS] hammer_2 震荡额外命中同步削韧（extra poise=99969.3）
+[PASS] hammer_3 震荡触发：shock_radius=138、记录 1 个范围目标
+[PASS] hammer_3 震荡范围实测：主目标/范围内额外敌人受伤，范围外敌人不受（主 99999→99882 / 额外 99999→99926 / 范围外 99999）
+[PASS] hammer_3 震荡额外命中同步削韧（extra poise=99955.5）
+--- 4. 全部 5 类武器 combo_steps ≥3 段明显差异化 + 纯数据驱动（散射/穿透/震荡实测） ---
+[PASS] 5 类模板全部 combo_steps >= 3 且每段含完整 mount_keys 挥舞关键帧（windup/active/recovery 角度与偏移）
+[PASS] sword 3 段连招在判定/位移/节奏/姿态/刀光/倍率上各不相同（3 种差异签名）
+[PASS] spear 3 段连招在判定/位移/节奏/姿态/刀光/倍率上各不相同（3 种差异签名）
+[PASS] greatsword 3 段连招在判定/位移/节奏/姿态/刀光/倍率上各不相同（3 种差异签名）
+[PASS] hammer 3 段连招在判定/位移/节奏/姿态/刀光/倍率上各不相同（3 种差异签名）
+[PASS] ranged_dart 3 段连招在判定/位移/节奏/姿态/刀光/倍率上各不相同（3 种差异签名）
+[PASS] sword 3 段：平斩 → 反手斜挑（上偏/上挑姿态）→ 突进终结斩（末段长突进与刀光差异）
+[PASS] spear 3 段：直刺（≥1.6×剑宽、窄）→ 扫堂横拨（宽横扫）→ 远距穿心刺（更长探/前冲）
+[PASS] greatsword 3 段：重竖劈 → 回旋横斩 → 跳砸重劈（前冲/倍率递增、65~90ms 顿帧、全程霸体）
+[PASS] hammer 3 段：横抡 → 过顶砸地（震荡）→ 蓄力震波砸（更大范围/更深顿帧/破盾）
+[PASS] ranged_dart 3 段：单枚快投 → 3 发扇形散射（projectile_count=3 / spread_deg=16）→ 后撤穿透针（pierce_count=3）
+[PASS] Player/WeaponProjectile 零 weapon_type 分支/零五类字面量，散射/穿透/震荡全部按 combo_steps[] 数据字段通用读取
+[PASS] 不同品质重锤（凡品粗铁镇锤 / 极品镇阶重锤）共享完全相同的 3 段 hammer combo_steps
+[PASS] 暗器第 2 段实测生成 3 发扇形散射（angles=[-8.0, 0.0, 8.0]，飞行 y 分离 12.0px）
+[PASS] 散射一次施放只扣一次墨意（100 → 94，不按发数重复扣）
+[PASS] 暗器第 3 段实测为穿透墨针（pierce_count=3 / max_hits=4）
+[PASS] 穿透墨针同一发连续贯穿 3 个目标（伤害 16 / 16 / 16）
+[PASS] 穿透墨针施放扣墨意 100 → 92
+--- 5. 纸娃娃手持挂载：HandSocket/WeaponSprite(NEAREST)/品质特效 + 5 类热切换 + 挥舞关键帧/朝向/格挡/品质联动 ---
+[PASS] Player.tscn 声明独立双挂点 HandSocket/BackSocket + WeaponSprite/BackWeaponSprite/WeaponQualityFx 节点
+[PASS] 5 类模板 mount 块完整（grip_pivot/hand_offset/mount_scale/idle_angle/guard_angle/guard_offset）
+[PASS] 手持视觉总长匹配 56px 主角比例区间：长枪 68 > 大剑 56 > 锤子 50 > 剑 36 > 暗器 20 px（重武器明显大于短刃/暗器且不过度遮身）
+[PASS] mount_scale 数据字段齐备且保持克制比例（枪 1.00 / 大剑 1.00 / 锤 1.00 / 剑 1.00 / 暗器 1.00）
+[PASS] items.json 全部 26 把武器 pixel_sprite_path 指向由背包 icon_path 像素化派生的 weapons_pixel/*_pixel.png（零旧 mount_*.png）
+[PASS] 5 类同源武器贴图四角透明、无方框背景、有效裁剪框非空
+[PASS] Player 挂载 HandSocket/WeaponSprite + BackSocket/BackWeaponSprite（均 NEAREST/centered=false）+ WeaponQualityFx
+[PASS] 背包切换 5 类武器即时刷新同源 WeaponSprite 贴图/尺寸/握持参数且零悬浮（无需重载场景，Player/房间实例不变）
+[PASS] 1 段攻击挥舞关键帧实时插值：idle -38.0° → windup -35.9° → active 70.0° → recovery 22.1° 且全程锁死手锚点（误差 0.00/0.00/0.00px）
+[PASS] 收招后立即启动 0.16~0.24s 收背 Tween（无 1.5s 滞留，stow_duration=0.18s）
+[PASS] 收背完成回 BackSocket/idle 姿态（rotation -38.0° = idle_angle）
+[PASS] 朝向翻转 facing=-1：WeaponMount 水平镜像（scale.x=-1.0）且手部偏移镜像（x=-11.1）
+[PASS] 格挡/弹反姿态切到 guard_angle=-78° + guard_offset=[0.0, 0.0]
+[PASS] 凡品武器：WeaponQualityFx 关闭（无微光/余烬，守 70/20/10 克制）
+[PASS] 极品（mystic）武器：沿刃口/锤面/枪尖克制暖琥珀微光轮廓（alpha=0.43）+ 极少量贴刃余烬 2 枚
+[PASS] 绝世（unique）武器：朱砂微光轮廓（alpha=0.67，红>蓝）+ 沿武器局部轨迹余烬 4 枚（位置数=4）
+[PASS] 重锤装备后实时显示像素化贴图 wpn_ch1_warhammer_pixel.png 且按极品品质联动微光；HandSocket 不盖头脸（z=0）
+--- 6. 静态守卫 / 红线 / normalize 31 项 / 截图 / 状态文档 ---
+[PASS] 静态守卫：Player.gd 零 weapon_type 分支/零六种武器名字面量（新 hammer 逻辑同样数据驱动）
+[PASS] normalize_pixel_art.py --check 204 项 ALL PASS（含 26 把 2× 武器 _pixel.png、53 件 64×64 装备图标与纸娃娃分层资源）
+[PASS] 红线保留：18 图房间表 + 零 ch2 房间/物品
+[PASS] 红线保留：13 动作无重击/无单键主动技，execute/skill_wheel/parry 键位在位
+[PASS] 实机截图落盘：v9_4-hammer-mount / v9_4-spear-mount / v9_4-hammer-swing（≥1440×810 级实机渲染）
+[PASS] docs/inkfall_status.md ≤20 行（实际 16 行）含 V9.4/WeaponMount/hammer 且保留 V9.3 关键文案
+TOTAL CHECKS: 161
+=== VERIFY_V9_4_TIMESCALE_STELES_WEAPONS ALL CHECKS PASSED (161 checks) ===

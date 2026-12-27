@@ -690,7 +690,7 @@ func _test_6_redlines_and_deliverables() -> void:
 				vcount += 1
 			fn = da.get_next()
 		da.list_dir_end()
-	_check(vcount == 36, "全套回归测试 36 套（根目录；含子目录共 39 套）（旧 29 套 + 新增 3 套第一章扩展验收 + T-043 Batch1/2/3 验收 + Batch4 最终门禁验收，实测 %d）" % vcount)
+	_check(vcount == 38, "全套回归测试 38 套（根目录；含子目录共 41 套）（旧 29 套 + 新增 3 套第一章扩展验收 + T-043 Batch1/2/3 验收 + Batch4 最终门禁验收 + T-044 门廊/穿戴验收，实测 %d）" % vcount)
 	# status ≤20 行：含 V9.8 根因/前后实测/加载页路径/截图/测试数，并保留 V9.7 关键契约串
 	var status_txt: String = FileAccess.get_file_as_string("res://docs/inkfall_status.md")
 	var lines: PackedStringArray = status_txt.strip_edges().split("\n", false)

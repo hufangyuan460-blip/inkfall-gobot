@@ -1,0 +1,35 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+--- 1. 全部 18 把武器同源贴图（icon_path）+ 透明抠图 + 实心握点 + 运行时切换 ---
+[PASS] data/items.json 与 Player.gd 零 mount_*.png 独立贴图引用
+[PASS] data/items.json 共 >=18 把武器（实测 26）
+[PASS] 全部 18 把武器 mount_sprite_path == pixel_sprite_path 且 pixel_source_icon == icon_path（源图标身份同源）
+[PASS] 全部 18 把武器 grip_pivot_px 均落在图标实心手柄像素上（alpha > 0.5）
+[PASS] 全部 18 把武器背包图标透明抠图（零方框底板，4 把去底剑图标四角全透明）
+[PASS] 全部 18 把武器 _pixel.png 由对应 2× 母版派生（weapons_pixel/<id>_pixel.png、握点实心、2× 精修像素非高清原图）
+[PASS] HandSocket/WeaponSprite + BackSocket/BackWeaponSprite(z<0) + HandGripOverlay（z_index > WeaponSprite，NEAREST，提供手握遮挡）
+[PASS] 运行时逐把切换全部 18 把武器：WeaponSprite/BackWeaponSprite.texture.resource_path == item[pixel_sprite_path]、2× 贴图 scale=0.5、NEAREST、region 关闭、手/背 grip_error_px < 0.5
+--- 2. 逐帧手掌锚点锁死（误差 < 0.5px）+ 左右真水平镜像 + 旧剑擦除校验 ---
+[PASS] data/skins.json hero_chinese_swordsman 携带完整 9 套动画 × 24 帧 hand_sockets
+[PASS] 左右朝向 × 6 组动画全部帧：握点与手部锚点最大误差 0.0000px < 0.5px
+[PASS] 左右朝向真水平镜像：WeaponMount.scale == Vector2(facing, 1.0) 且 rotation == deg_to_rad(angle * facing)
+[PASS] 长剑与重锤左右挥舞（windup/active/recovery）全程握点锁死手掌（最大误差 0.0000px < 0.5px）
+[PASS] 长枪直刺轴向滑移 thrust_px=18.5px（≤ 握点至枪尾 31.5px 不脱手）且手掌锚点误差 0.0000px < 0.5px
+[PASS] player_cn/Idle.png 与 Attack1.png 原画旧剑像素已彻底擦除（alpha == 0，零双武器重影）
+--- 3. 6 类 × 3 段精确参数核对 + 暗器 3 态/大剑全程霸体/重锤独立音效实测 ---
+[PASS] data/weapon_templates.json 全部 5 类 × 3 段 15 个招式参数与 V9.7 规格 100% 精确一致
+[PASS] 暗器第 1 段：1 枚快投 + 耗墨 3（100 → 97.0）
+[PASS] 暗器第 2 段：3 枚扇形散射 angles=[-8.0, 0.0, 8.0] + 耗墨 6（100 → 94.0）
+[PASS] 暗器第 3 段：后撤位移（vx=-26.0）+ 穿透针（pierce=3）+ 耗墨 8（100 → 92.0）
+[PASS] 大剑全部 3 段（未解锁灵盘终结霸体时）自带 hyper_armor 受击均不打断
+[PASS] 重锤音效独立走 sfx.weapon.hammer.swing/hit（与长剑 0 混用）
+--- 4. 静态守卫 + 红线 + 4 张特写截图 + normalize + 状态文档 ---
+[PASS] Player.gd / WeaponProjectile.gd 零 weapon_type 分支与 6 类武器名字面量
+[PASS] 全仓仅 GameState.gd 一处写 Engine.time_scale（实测 ["res://scripts/core/GameState.gd"]）
+[PASS] 红线保留：18 房间 + 零 ch2 内容
+[PASS] 红线保留：13 动作无重击/无单键主动技
+[PASS] normalize_pixel_art.py --check 204 项 ALL PASS（含 26 把 2× weapons_pixel/*_pixel.png、53 件 64×64 装备图标与第一章像素化资产）
+[PASS] 4 张 V9.5 3×~4× 实机特写截图全部落盘且 ≥1440×810
+[PASS] docs/inkfall_status.md ≤20 行（实测 16 行）且含 V9.5/V9.4/WeaponMount/hammer
+TOTAL CHECKS: 27
+=== VERIFY_V9_5_WEAPON_MOUNT_REWORK ALL CHECKS PASSED (27 checks) ===

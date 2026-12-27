@@ -1,0 +1,223 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+--- 1. 多次斩杀不变白罚站：Boss/小怪受击白闪复位 + 硬直/处决防死锁 ---
+[PASS] nightmare 焚门守卫第 1 次非致死处决后仍存活（HP 28336）
+[PASS] 第 1 次处决结束白闪强制复位（flash_amount=0 / shader=0）
+[PASS] 第 1 次处决后 Boss 恢复正常颜色 modulate=Color.WHITE
+[PASS] 第 1 次处决后退出 KNEEL_EXECUTABLE/DEAD 锁
+[PASS] 第 1 次处决后存在 1.5s 霸体保护窗（1.50s）
+[PASS] 第 1 次处决后 Boss 物理帧/AI 已恢复运行
+[PASS] 第 1 次处决后霸体窗内不可重复处决
+[PASS] nightmare 焚门守卫第 2 次非致死处决后仍存活（HP 25872）
+[PASS] 第 2 次处决结束白闪强制复位（flash_amount=0 / shader=0）
+[PASS] 第 2 次处决后 Boss 恢复正常颜色 modulate=Color.WHITE
+[PASS] 第 2 次处决后退出 KNEEL_EXECUTABLE/DEAD 锁
+[PASS] 第 2 次处决后存在 1.5s 霸体保护窗（1.50s）
+[PASS] 第 2 次处决后 Boss 物理帧/AI 已恢复运行
+[PASS] 第 2 次处决后霸体窗内不可重复处决
+[PASS] nightmare 焚门守卫第 3 次非致死处决后仍存活（HP 23408）
+[PASS] 第 3 次处决结束白闪强制复位（flash_amount=0 / shader=0）
+[PASS] 第 3 次处决后 Boss 恢复正常颜色 modulate=Color.WHITE
+[PASS] 第 3 次处决后退出 KNEEL_EXECUTABLE/DEAD 锁
+[PASS] 第 3 次处决后存在 1.5s 霸体保护窗（1.50s）
+[PASS] 第 3 次处决后 Boss 物理帧/AI 已恢复运行
+[PASS] 第 3 次处决后霸体窗内不可重复处决
+[PASS] nightmare 焚门守卫第 4 次非致死处决后仍存活（HP 20944）
+[PASS] 第 4 次处决结束白闪强制复位（flash_amount=0 / shader=0）
+[PASS] 第 4 次处决后 Boss 恢复正常颜色 modulate=Color.WHITE
+[PASS] 第 4 次处决后退出 KNEEL_EXECUTABLE/DEAD 锁
+[PASS] 第 4 次处决后存在 1.5s 霸体保护窗（1.50s）
+[PASS] 第 4 次处决后 Boss 物理帧/AI 已恢复运行
+[PASS] 第 4 次处决后霸体窗内不可重复处决
+[PASS] nightmare 焚门守卫第 5 次非致死处决后仍存活（HP 18480）
+[PASS] 第 5 次处决结束白闪强制复位（flash_amount=0 / shader=0）
+[PASS] 第 5 次处决后 Boss 恢复正常颜色 modulate=Color.WHITE
+[PASS] 第 5 次处决后退出 KNEEL_EXECUTABLE/DEAD 锁
+[PASS] 第 5 次处决后存在 1.5s 霸体保护窗（1.50s）
+[PASS] 第 5 次处决后 Boss 物理帧/AI 已恢复运行
+[PASS] 第 5 次处决后霸体窗内不可重复处决
+[PASS] 焚门守卫 1.5s 霸体窗自然到期
+[PASS] 第 5 次处决后仍能再次打破韧进入可处决态（不罚站）
+[PASS] 焚门守卫硬直极限超时自动脱离并回满韧性 + 1.5s 霸体
+[PASS] nightmare 小怪第 1 次非致死处决后仍存活（HP 1650）
+[PASS] 小怪第 1 次处决后白闪复位为 0
+[PASS] 小怪第 1 次处决后退出 POISE_BROKEN/DEAD 锁
+[PASS] 小怪第 1 次处决后韧性回满
+[PASS] 小怪第 1 次处决后存在 1.5s 霸体窗
+[PASS] 小怪第 1 次处决后物理帧/AI 恢复
+[PASS] 小怪第 1 次处决后免疫窗内不可重复处决
+[PASS] nightmare 小怪第 2 次非致死处决后仍存活（HP 1650）
+[PASS] 小怪第 2 次处决后白闪复位为 0
+[PASS] 小怪第 2 次处决后退出 POISE_BROKEN/DEAD 锁
+[PASS] 小怪第 2 次处决后韧性回满
+[PASS] 小怪第 2 次处决后存在 1.5s 霸体窗
+[PASS] 小怪第 2 次处决后物理帧/AI 恢复
+[PASS] 小怪第 2 次处决后免疫窗内不可重复处决
+[PASS] nightmare 小怪第 3 次非致死处决后仍存活（HP 1650）
+[PASS] 小怪第 3 次处决后白闪复位为 0
+[PASS] 小怪第 3 次处决后退出 POISE_BROKEN/DEAD 锁
+[PASS] 小怪第 3 次处决后韧性回满
+[PASS] 小怪第 3 次处决后存在 1.5s 霸体窗
+[PASS] 小怪第 3 次处决后物理帧/AI 恢复
+[PASS] 小怪第 3 次处决后免疫窗内不可重复处决
+[PASS] nightmare 小怪第 4 次非致死处决后仍存活（HP 1650）
+[PASS] 小怪第 4 次处决后白闪复位为 0
+[PASS] 小怪第 4 次处决后退出 POISE_BROKEN/DEAD 锁
+[PASS] 小怪第 4 次处决后韧性回满
+[PASS] 小怪第 4 次处决后存在 1.5s 霸体窗
+[PASS] 小怪第 4 次处决后物理帧/AI 恢复
+[PASS] 小怪第 4 次处决后免疫窗内不可重复处决
+[PASS] nightmare 小怪第 5 次非致死处决后仍存活（HP 1650）
+[PASS] 小怪第 5 次处决后白闪复位为 0
+[PASS] 小怪第 5 次处决后退出 POISE_BROKEN/DEAD 锁
+[PASS] 小怪第 5 次处决后韧性回满
+[PASS] 小怪第 5 次处决后存在 1.5s 霸体窗
+[PASS] 小怪第 5 次处决后物理帧/AI 恢复
+[PASS] 小怪第 5 次处决后免疫窗内不可重复处决
+[PASS] 小怪 1.5s 霸体窗自然到期
+[PASS] 小怪处决后恢复 CHASE/PATROL 正常 AI（state=1）
+[PASS] 小怪第 5 次处决后仍能再次破韧进入可处决态（不罚站）
+[PASS] 小怪破韧硬超时自动脱离并回满韧性
+[PASS] 真实一笔绝墨起手不冻结目标物理帧（白闪计时与 AI 可继续运行）
+[PASS] 真实处决三拍结束 execution_active 复位
+[PASS] 真实处决后小怪无白闪滞留、退出破韧锁（state=2）
+[PASS] 真实处决后小怪物理帧保持启用（不罚站）
+[PASS] GameState.execution_active 3s 保底超时强制复位并发出 execution_force_reset(timeout)
+--- 2. pro_04 门洞悬空石灯落地校准 ---
+[PASS] pro_04 全部石灯均落在 ground_y 或实体平台顶面（无半空悬空）
+[PASS] pro_04 门洞 480 处石灯 Y 已由 124 修正为地面 230
+[PASS] 实景 StoneLantern_480 节点落于地面 y=230
+--- 3. 暂停面板 ScrollContainer 防裁切 + 统一暗墨古铜 NinePatch 主题 ---
+[PASS] UiThemeFactory 统一皮肤标识 dark_ink_bronze
+[PASS] 统一面板样式为九宫格 StyleBoxTexture（暗墨古铜角花纹理，非默认灰框/纯色块）
+[PASS] 统一按钮焦点样式为琥珀微光 NinePatch StyleBoxTexture
+[PASS] 菱形古铜分割线纹理生成成功
+[PASS] (1440, 810) 暂停面板含自适应垂直 ScrollContainer（follow_focus=true，可手柄滚动）
+[PASS] (1440, 810) 暂停面板应用统一暗墨古铜 NinePatch 样式
+[PASS] (1440, 810) 最低端按钮「归返栖云观 / 返回标题」均存在
+[PASS] (1440, 810) 聚焦「返回标题」后 follow_focus 自动滚动至完整可见（rect=[P: (297.0, 211.0), S: (106.0, 19.0)] scroll=[P: (77.0, 28.0), S: (326.0, 214.0)]）
+[PASS] (1440, 810) 最低端按钮全局 rect 完整位于视口内无裁切（rect=[P: (297.0, 211.0), S: (106.0, 19.0)] vp=[P: (0.0, 0.0), S: (480.0, 270.0)]）
+[PASS] (1440, 810) 手柄 D-Pad Down 可滚动并聚焦最低端「返回标题」
+[PASS] (1440, 810) 手柄 A 在「归返栖云观」上真实触发并关闭暂停（可操作）
+[PASS] (1024, 576) 暂停面板含自适应垂直 ScrollContainer（follow_focus=true，可手柄滚动）
+[PASS] (1024, 576) 暂停面板应用统一暗墨古铜 NinePatch 样式
+[PASS] (1024, 576) 最低端按钮「归返栖云观 / 返回标题」均存在
+[PASS] (1024, 576) 聚焦「返回标题」后 follow_focus 自动滚动至完整可见（rect=[P: (297.0, 211.0), S: (106.0, 19.0)] scroll=[P: (77.0, 28.0), S: (326.0, 214.0)]）
+[PASS] (1024, 576) 最低端按钮全局 rect 完整位于视口内无裁切（rect=[P: (297.0, 211.0), S: (106.0, 19.0)] vp=[P: (0.0, 0.0), S: (480.0, 270.0)]）
+[PASS] (1024, 576) 手柄 D-Pad Down 可滚动并聚焦最低端「返回标题」
+[PASS] (1024, 576) 手柄 A 在「归返栖云观」上真实触发并关闭暂停（可操作）
+[PASS] (960, 540) 暂停面板含自适应垂直 ScrollContainer（follow_focus=true，可手柄滚动）
+[PASS] (960, 540) 暂停面板应用统一暗墨古铜 NinePatch 样式
+[PASS] (960, 540) 最低端按钮「归返栖云观 / 返回标题」均存在
+[PASS] (960, 540) 聚焦「返回标题」后 follow_focus 自动滚动至完整可见（rect=[P: (297.0, 211.0), S: (106.0, 19.0)] scroll=[P: (77.0, 28.0), S: (326.0, 214.0)]）
+[PASS] (960, 540) 最低端按钮全局 rect 完整位于视口内无裁切（rect=[P: (297.0, 211.0), S: (106.0, 19.0)] vp=[P: (0.0, 0.0), S: (480.0, 270.0)]）
+[PASS] (960, 540) 手柄 D-Pad Down 可滚动并聚焦最低端「返回标题」
+[PASS] (960, 540) 手柄 A 在「归返栖云观」上真实触发并关闭暂停（可操作）
+[PASS] (480, 270) 暂停面板含自适应垂直 ScrollContainer（follow_focus=true，可手柄滚动）
+[PASS] (480, 270) 暂停面板应用统一暗墨古铜 NinePatch 样式
+[PASS] (480, 270) 最低端按钮「归返栖云观 / 返回标题」均存在
+[PASS] (480, 270) 聚焦「返回标题」后 follow_focus 自动滚动至完整可见（rect=[P: (297.0, 211.0), S: (106.0, 19.0)] scroll=[P: (77.0, 28.0), S: (326.0, 214.0)]）
+[PASS] (480, 270) 最低端按钮全局 rect 完整位于视口内无裁切（rect=[P: (297.0, 211.0), S: (106.0, 19.0)] vp=[P: (0.0, 0.0), S: (480.0, 270.0)]）
+[PASS] (480, 270) 手柄 D-Pad Down 可滚动并聚焦最低端「返回标题」
+[PASS] (480, 270) 手柄 A 在「归返栖云观」上真实触发并关闭暂停（可操作）
+[PASS] 标题页设置面板使用统一暗墨古铜 NinePatch 面板样式
+[PASS] 标题主按钮使用统一暗墨古铜 NinePatch 按钮样式
+[PASS] 3 槽位存档卡片使用统一暗墨古铜九宫格样式
+[PASS] 背包 主面板切换为统一暗墨古铜 NinePatch 样式
+[PASS] 五墨灵盘 主面板切换为统一暗墨古铜 NinePatch 样式
+[PASS] 引魂灯 主面板切换为统一暗墨古铜 NinePatch 样式
+[PASS] 铸匠 主面板切换为统一暗墨古铜 NinePatch 样式
+[PASS] 存档菜单 主面板切换为统一暗墨古铜 NinePatch 样式
+[PASS] 背包按钮同步应用统一 NinePatch 按钮样式
+--- 4. 底栏常驻键位移除 + 序章事件微引导 ---
+[PASS] 序章房间 HUD 无底部常驻键位文字（无 A/D移 / Space跳 / Q+方向 常驻行）
+[PASS] HUD 底栏 DeviceKeysHint 节点与字段彻底移除
+[PASS] 底部技能槽 HUD 仍保留（仅删常驻键位文字）
+[PASS] 切换手柄后仍不常驻铺满底部键位行
+[PASS] 序章首次遇敌事件浮现微引导（含动态按键字形）
+[PASS] 序章微引导非阻塞（MOUSE_FILTER_IGNORE）且不遮挡顶部血条/底部技能栏
+[PASS] 序章微引导自动淡出隐藏
+[PASS] 同一序章引导键仅首次触发
+[PASS] 序章首次遇敌事件自动弹出攻击微引导
+[PASS] 序章首次红光预警自动弹出格挡弹反微引导
+[PASS] 序章首次破韧自动弹出处决微引导
+[PASS] 离开序章后 GameState 拒绝序章微引导
+[PASS] 离开序章后 GameHud 不再显示序章微引导
+[PASS] 非序章房间同样无底部常驻键位栏
+--- 5. 手柄 A/B 删档二次确认与焦点回退 ---
+[PASS] X/Y 触发删除二次确认弹窗弹出
+[PASS] 删档弹窗打开焦点自动落到「取消/确认删除」按钮
+[PASS] 弹窗打开时父级槽位卡片输入被阻断（不可聚焦吞 A）
+[PASS] 确认框文案明确显示删除目标槽位（确认删除「存档 2 · 断墙竹廊与耳房」？
+（此举不可复原：A 确认删除 / B 取消））
+[PASS] 手柄 B 取消删档：弹窗关闭且存档 2 完整保留
+[PASS] 取消删档后焦点退回槽位列表（存档 2 卡片）
+[PASS] 方向右可切换焦点至「确认删除」
+[PASS] 手柄 A 确认删除真正调用 delete_save_slot(2)，槽位文件已删除
+[PASS] 删档后弹窗关闭且槽位卡片即时刷新为空灯
+[PASS] 删档后焦点退回槽位列表原槽位
+[PASS] 焦点在「确认删除」时按手柄 B 仍正确取消并保留存档 1
+[PASS] 手柄 Y 触发槽 1 删档二次确认
+[PASS] 弹窗默认焦点在「取消」，手柄 A 不会误删存档 1
+[PASS] 手柄 B 从 3 槽位页返回标题
+[PASS] SaveMenuPanel 删档按钮手柄 A 可正常删除并刷新
+--- 6. 存档规则：非战斗随时可存 / 战斗与 Boss 战禁存提示 ---
+[PASS] pro_02 敌怪未警觉（非战斗）时 is_in_active_combat=false 且 can_save_now=true
+[PASS] 非战斗暂停菜单存档按钮可用且无禁存提示
+[PASS] 暂停菜单存档按钮保存到当前槽位并刷新摘要/时间
+[PASS] pro_02 存在可测试敌怪
+[PASS] 敌怪进入警觉/追击态 → is_in_active_combat=true
+[PASS] 战斗中 can_save_now 返回「激战正酣，不可落灯」
+[PASS] 战斗中 save_game/save_to_slot 拒绝并记录原因
+[PASS] 战斗中拒绝存档不改写既有存档时间
+[PASS] 战斗暂停菜单存档按钮置灰并提示「激战正酣，不可落灯」
+[PASS] 脱战/敌怪回巡逻后恢复可存
+[PASS] pro_04 Boss 房门前存档灯与焚门守卫就绪
+[PASS] Boss 门前存档灯开战前可打开 3 槽位存档/休整菜单
+[PASS] 踏入 Boss 战区后进入 Boss 战状态
+[PASS] Boss 战 can_save_now 返回「劫战未歇，不可落灯」
+[PASS] Boss 战中 save_game/save_to_slot 全部拒绝
+[PASS] Boss 战暂停菜单存档按钮置灰并提示「劫战未歇，不可落灯」
+[PASS] Boss 击败后解除劫战禁存并恢复存档
+--- 7. 传送解锁制 / 引魂灯发光视觉 / 像素工具与热替换 ---
+[PASS] 新档自 pro_01 开始，unlocked_teleport_ids 为空（不预列第一章一～四）
+[PASS] 新档未解锁 ch1_01
+[PASS] 新档未解锁 ch1_02
+[PASS] 新档未解锁 ch1_03
+[PASS] 新档未解锁 ch1_04
+[PASS] 新档传送页不列出 ch1_01..04，仅显示尚未点亮任何引魂灯提示
+[PASS] 未解锁传送 API 拒绝并提示「灯未点亮」
+[PASS] 实际到达并点亮荒灯亭引魂灯后解锁 camp_temple
+[PASS] 未到达的第一章节点仍保持未解锁
+[PASS] 引魂灯传送页仅显示已点亮节点（当前 ["camp_temple"]）
+[PASS] 点亮/解锁 ch1_02 后 is_teleport_unlocked=true
+[PASS] 重复解锁同一灯幂等返回 false
+[PASS] 已解锁节点 request_teleport 成功到达目标灯
+[PASS] 解锁集合写入当前槽位存档
+[PASS] 读档后 unlocked_teleport_ids 保持解锁集合且不出现未去地点
+[PASS] 旧档兼容：仅迁移已到达且有引魂灯/前哨灯台的房间（不出现未去地点）
+[PASS] 荒灯亭生成引魂灯节点
+[PASS] 引魂灯叠加可见暖琥珀 PointLight2D（energy=0.62）
+[PASS] 引魂灯上升余烬 CPUParticles2D 实际启用可见（amount=20）
+[PASS] 引魂灯贴图有效身高 56px 位于 52~58px（与 56px 主角同款像素密度）
+[PASS] 引魂灯走 v2 热替换路径或暖琥珀兜底贴图（当前 shrine-lamp-v2.png）
+[PASS] 引魂灯贴图提亮暖琥珀高对比（modulate=(1.0, 0.96, 0.88, 1.0)）
+[PASS] PointLight2D 呼吸能量随时间变化（0.625 → 0.621）
+[PASS] Boss 前哨灯台同样叠加 PointLight2D + 余烬粒子
+[PASS] 前哨灯台引魂灯身高 56px 位于 52~58px
+[PASS] normalize_pixel_art.py --check 204 项 ALL PASS（含 V8.1 引魂灯 + V9.2 双态传送石碑配置）
+[PASS] tools/import_v81_ui_assets.py 提供云盘素材检测、--source-dir 与 --project-root 热替换导入
+[PASS] 临时模拟源图热替换导入成功：九宫格 manifest 生成 + 引魂灯 2× 像素化 56×112（内容高 107px，2× 满高 104~110）
+[PASS] 热替换脚本输出导入完成日志（真实云盘缺失时保持 fallback 激活）
+--- 8. 保留约束：boss_audio.json / 零 ch2 实质内容 / 13 动作 ---
+[PASS] boss_audio.json 3 Boss × 8 槽位 + 墨蛟 intro_roar = 25 槽位表完整
+[PASS] 全部 25 个 Boss 槽位均有真实录音路径（无空槽 TODO）
+[PASS] 25 个非空槽位全部指向真实存在的音频文件
+[PASS] 墨蛟 intro_roar 真实录音 + BGM duck -8.0dB 外置配置
+[PASS] AudioManager 零合成波实现
+[PASS] rooms.json 为 18 图（序章 4 + 第一章 14）且零 ch2 地图（仅保留 ch1_04 封印门占位）
+[PASS] 13 动作与移除重击约束保持
+[PASS] 新增 verify_v8_1_polish.gd 后测试套 >=16 套（实际 38）
+TOTAL CHECKS: 209
+FAILURES: 0
+=== VERIFY_V8_1_POLISH ALL CHECKS PASSED ===

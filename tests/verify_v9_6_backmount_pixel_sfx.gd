@@ -1215,7 +1215,7 @@ func _test_5_screenshots_status_redlines() -> void:
 				verify_count += 1
 			fn = da.get_next()
 		da.list_dir_end()
-	_check(verify_count == 36, "全套回归测试文件数 = 36 套（根目录；含子目录共 39 套）（旧 29 套 + 新增 3 套第一章扩展验收 + T-043 Batch1/2/3 验收 + Batch4 最终门禁验收；实测 %d）" % verify_count)
+	_check(verify_count == 38, "全套回归测试文件数 = 38 套（根目录；含子目录共 41 套）（旧 29 套 + 新增 3 套第一章扩展验收 + T-043 Batch1/2/3 验收 + Batch4 最终门禁验收 + T-044 门廊/穿戴验收；实测 %d）" % verify_count)
 
 	# headless --quit 0 ERROR
 	var exe: String = OS.get_executable_path()

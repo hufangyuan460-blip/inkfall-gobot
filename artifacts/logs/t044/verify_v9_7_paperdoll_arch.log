@@ -1,0 +1,99 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+--- 1. 2D 像素纸娃娃 7 层同网格/同步/换装/palette_swap/配置扩展 ---
+[PASS] PaperDoll 七层节点齐备：BackEquipLayer/CapeLayer/BaseBodyLayer/BootsLayer/ArmorLayer/HeadAccLayer/WeaponHandLayer
+[PASS] 层序严格：BackEquip(-4) < Cape(-3) < Base(0) < Boots(1) < Armor(2) < Head(3) < WeaponHand(4)
+[PASS] 纸娃娃全部 AnimatedSprite2D 层强制 TEXTURE_FILTER_NEAREST（零平滑缩放）
+[PASS] 主角母版 9 套动画/24 帧全为 256×256 同画布单帧
+[PASS] 七层装备后全部同画布 256×256 / 同 9 套动画 24 帧 / 同 offset 脚底基准（foot_y=-1.0）/ NEAREST
+[PASS] BaseBodyLayer 主驱动逐帧同步 8 套动画 20 帧 × 左右翻转：各层 animation/frame/flip/offset/position/scale 完全一致
+[PASS] 换护甲/靴子仅替换对应层纸娃娃贴图（其余层不变），不重载场景/Player/Room 实例不变
+[PASS] 换装后帧索引/脚底基准线误差 0px，头饰/披风层贴图同源映射正确
+[PASS] InventorySystem.get_paperdoll_visual_state 提供五槽统一可见层解析 + palette_swap.gdshader 存在
+[PASS] palette_swap：凡品/绝世品质驱动 palette_id 0→4 与微光递增，手持/背负两 Sprite 同步同色板
+[PASS] palette_swap 轻量 1D 色板重映射：不同 palette_id 的 shader uniform（palette_id/tint/glow）实际不同
+[PASS] 仅新增 items 配置 + 复用同网格贴图：临时新护甲 arm_v97_temp_test 零代码驱动 ArmorLayer 贴图切换
+--- 2. 5 类模板精确数值 + 命名全链路清理 + 旧档别名迁移 + 铁枪精修 ---
+[PASS] weapon_templates.json 仅注册 5 类：sword/spear/greatsword/hammer/ranged_dart，无独立 axe
+[PASS] hammer 种类显示名统一「锤子」；旧 weapon_type=axe / 模板查询兼容映射 hammer 不报错
+[PASS] 5 类模板 × 3 段精确对照 owner 数值（windup/active/recovery/swing_deg/lunge/hitbox/dmg/posture/hitstop；大剑全段 hyper_armor；暗器 3 发 -8/0/+8、墨耗 3/6/8、穿透、lunge -40）
+[PASS] items.json 26 把武器 + 5 类可见装备：全部携带 visual_layer/paperdoll_sheet/palette_id/weapon_type/grip_pivot_px，贴图真实存在
+[PASS] 统一命名清理（可见文本零旧斧/锤头命名）；护甲 6 / 靴子 4 / 头饰 4 / 披风 3 种可切换纸娃娃装备
+[PASS] 3 把原斧类装备全链路改名为锤类新 ID：wpn_v9_mountain_hammer/wpn_v9_breaker_hammer/wpn_v9_crimson_hammer，源图标 icon_hammer_* 与 _pixel.png 同步更名，旧物品 ID/旧文件零暴露
+[PASS] data/*.json（items/loot_tables/weapon_templates/sfx_config/passives/skins）零 axe / 斧 / 锤头 命名残留（legacy 映射集中代码与测试）
+[PASS] legacy alias 映射表集中可查（DataLoader/InventorySystem/GameState 同表）：旧物品 ID→新锤类 ID、旧 weapon_type=axe→hammer 规范解析
+[PASS] 5 把长枪 2× _pixel.png 精修复核：枪杆 5~8 行（2px 实体+两侧 #161b22 描边）、亮钢枪头紧界（巡山 22~26 / 破瘴 42~48 / 朱砂 27~31 / 芦苇 21~25 / 渡口 25~29 列；头宽 18~37）、亮脊 luma 高 ≥0.24、小枪缨色相保留
+[PASS] 5 把长枪标志色相与独立剪影保留：朱砂赤 hue<0.06 且与其余暗金/竹青差 ≥0.03，五把两两剪影 IoU<0.85
+[PASS] Player.gd / WeaponProjectile.gd 零 weapon_type 分支/零武器名字面量（动作/投射物/散射/穿透全数据驱动）
+[PASS] 旧存档物品 weapon_type=axe 装备后自动映射 hammer 模板（无报错）
+[PASS] 旧 ID 直接 add_item/装备：实例 item_id 规范为 wpn_v9_mountain_hammer 并按 hammer 模板生效
+[PASS] 旧存档（旧装备实例 ID + 旧 equipped/背包引用）load_game 无报错：自动迁移为 canonical 新锤类 ID 并走 hammer 3 段模板
+[PASS] 旧存档再次写回后只含 canonical 新 ID（零 _axe 残留）；旧堆叠键 wpn_v9_breaker_axe 迁移到 wpn_v9_breaker_hammer 等价可查
+--- 3. 收背 Tween 无 1.5s 滞留 + buffered/打断 + 全武器近竖直 12~20° 背挂/朝外 ---
+[PASS] Player.gd 已删除 1.5s 手持保留常量/计时逻辑（无 HAND_HOLD_MS/_touch_hand_hold）
+[PASS] 装备非出招立即 BackSocket 背负，无 1.5s 手中滞留（hold_timer=0）
+[PASS] 按下攻击瞬间切 HandSocket（握点误差 0.000px、Back 隐藏、未启动收背）
+[PASS] 平 A 尾段结束且无续招缓存：t=0 立即启动收背 Tween（duration=0.18s ∈ 0.16~0.24s，ease_out）
+[PASS] 收背过渡期间由同一 active 武器 sprite 平滑滑向背挂（无瞬间跳变/双显）
+[PASS] 收背 Tween 结束落回 BackSocket/BackEquipLayer（误差 0.000px / 0.000px，手背互斥，tween 结束）
+[PASS] 攻击中 buffered 续招输入：段间直接衔接不触发收背 Tween（始终 HandSocket）
+[PASS] 夹具：收背 Tween 进行中
+[PASS] 收背过渡期间再次按攻击：Tween 被瞬间 kill 并零延迟切回 HandSocket 出招
+[PASS] 收背过渡期间按弹反：Tween 瞬间打断并切回 HandSocket guard 姿态
+[PASS] 弹反/格挡结束（非战斗/非出招）自动回到 BackSocket 背负
+[PASS] 技能施放瞬间切 WeaponHandLayer/HandSocket（Back 隐藏零双显）
+[PASS] 技能结束非战斗自动收背回 BackSocket
+[PASS] 全部武器背挂相对垂直轴 35°~45° 斜背（实测 38.00°~45.00°）
+[PASS] 全部 18 把武器背挂锚点/握点误差 0.000px < 0.5px，背负贴图位于身体后、披风外
+[PASS] 全部 18 把武器左右翻转背负法线/柄端严格镜像对称
+[PASS] 全部 18 把武器左右手持：offset=-grip_pivot 像素对齐、握点 <0.5px、刃口/锤面/枪尖始终朝前外
+[PASS] WeaponHandLayer 按帧 z_index 动态调度：attack1 帧0 手后 z=-1 / 帧1 手前 z=4
+--- 4. 音频纯配置路由：28 槽/10 武器槽、hammer 专属 whoosh、execute clean whoosh、实测捕获零剑声 ---
+[PASS] sfx_config.json 清理旧重兵槽后共 28 槽 / 10 武器槽（5 类×swing+hit 独立命名槽位）
+[PASS] 保持 Master/BGM/SFX/UI/Ambience 五总线、±6% 音高抖动、±1.5dB 音量微调配置
+[PASS] 5 类模板各自绑定独立 sfx_swing_tag/sfx_hit_tag 槽（10 个互异槽名），全部回退路径为真实 OGG 且存在
+[PASS] hammer.swing 回退专属 hammer-whoosh-1..4（CC0 重型破风）/ hammer.hit 回退 hit-heavy-thud-*（钝击），零 sword/blade/slash/metal/clang
+[PASS] combat.execute 槽全部映射 execute-ink-whoosh-1..4（通用水墨破风「咻」clean whoosh，零金属剑鸣/刀锋）
+[PASS] 实测 hammer 普攻命中实际播放事件仅 hammer.swing(whoosh)+hammer.hit(thud)，列表零 sword/blade/slash/metal/clang/额外剑层
+[PASS] combat.execute 实际槽/InkExecutionOverlay 全部播放 execute-ink-whoosh-* 通用水墨 clean whoosh（零剑鸣/金属/刀锋事件）
+[PASS] AudioManager 运行时热替换读取 hammer-whoosh / execute-ink-whoosh 新槽，旧剑刃 execute-ink-1..4 已移除
+[PASS] CREDITS.md 登记 V9.7 hammer-whoosh / execute-ink-whoosh 真实 CC0 派生来源
+--- 5. 唯一时间缩放管理器/freeze 0.0/全路径复位 + 持久化/门禁/石碑 ---
+[PASS] 静态扫描：全仓 Engine.time_scale= / tree.paused= 写点收口在 GameState.gd 唯一管理器（ts=["res://scripts/core/GameState.gd"] paused=["res://scripts/core/GameState.gd"]）
+[PASS] 技能轮盘按住 RT/Q：SceneTree.paused=true、freeze 源 skill_wheel、Engine.time_scale=0.0（经唯一 TimeScale 管理器）
+[PASS] 时停轮盘期间按 LB/十字键上喝灯油葫芦生效（回血 +98、次数 -1、冻结保持 0.0+paused）
+[PASS] freeze 期间其它短时缩放请求不覆盖 time_scale=0.0
+[PASS] SceneTree.paused 期间 GameState(PROCESS_MODE_ALWAYS) 仍按真实时钟清理过期请求且保持 freeze=0.0
+[PASS] 退出轮盘强制复位：paused=false、time_scale=1.0、freeze/pause 源清空
+[PASS] 非 freeze 时间缩放请求不允许 0.0（钳制下限 0.04 ≥ 0.04）
+[PASS] 短时缩放请求真实时钟到期自动复位 time_scale=1.0
+[PASS] 顿帧触发 time_scale<0.2
+[PASS] 顿帧真实时钟硬超时后自动复位 time_scale=1.0
+[PASS] 慢动作触发 time_scale<0.3
+[PASS] 慢动作真实时钟硬超时自动复位 time_scale=1.0
+[PASS] 弹反 hitstop→slowmo 组合结束后自动复位 time_scale=1.0
+[PASS] 死亡/复活路径强制复位 time_scale=1.0、paused=false
+[PASS] 模态菜单关闭强制清理缩放请求并复位 1.0
+[PASS] 场景卸载（RoomSceneBase._exit_tree）强制复位 time_scale=1.0/paused=false
+[PASS] gourd 回血比例：story/normal 100%、hard 68%（65~70%）、nightmare 52%（50~55%）
+[PASS] 斩杀伤害基于实际面板攻击力计算（攻10→175 / 攻100→300，绝不出现平A能秒而斩杀不死）
+[PASS] 序章未杀焚门守卫：is_prologue_boss_defeated=false
+[PASS] 未杀焚门守卫：传送菜单去 camp_temple/ch1_* 一律门禁拒绝（山门未开，此途不通），房间不变
+[PASS] 未杀焚门守卫：任何配对石碑/出口 is_warp_passage_allowed 均硬拒跨序章/第一章
+[PASS] 序章未通关死亡复活仅回序章安全点（pro_04→pro_04），绝不跳 camp_temple/ch1
+[PASS] 正式击杀焚门守卫写入 boss_defeated_ids 真理源并放行序章门禁
+[PASS] 全地图 8 对配对传送石碑配置完整
+[PASS] 4 对石碑均成对实体 A 前/B 后、跨房且坐标齐备
+[PASS] 未激活 point_b 前石碑拒传并提示「需先激活后方石碑」
+[PASS] 先激活 point_b 后 point_a↔point_b 双向互传成功
+[PASS] 非战斗/非 Boss 期间手动存档可用，consumed_world_ids/unlocked_teleport_ids/unlocked_warp_pairs/boss_defeated_ids 四字段清晰持久化往返
+[PASS] Boss 战进行中手动存档禁存；战前/门前 auto_save_pre_boss 自动存档独立可用并记录复活点
+--- 6. 4 张放大截图 + status ≤20 行 + normalize 204 项 + 红线 + 28 套 ---
+[PASS] 4 张 V9.7 3×~4× 放大实机截图落盘（1440×810+，非黑非空）：idle-back / paperdoll-gear / iron-spear / hammer-bag
+[PASS] docs/inkfall_status.md ≤20 行（实际 16 行）含架构模块/根因/铁枪/音效槽/4 张截图路径与测试数
+[PASS] normalize_pixel_art.py --check 204 项 ALL PASS（含 26 把 2× weapons_pixel / 53 件 64×64 装备图标 / 纸娃娃同网格层 / 第一章统一像素化）
+[PASS] 红线：18 张地图 / 零 ch2 房间与物品
+[PASS] 红线：13 动作无重击/单键主动技；execute=V/Y、skill_wheel=Q/RT、parry=F/LT 保留
+[PASS] 全套回归测试 38 套（根目录；含子目录共 41 套）（旧 29 套 + 新增 3 套第一章扩展验收 + T-043 Batch1 2× 验收 + Batch2 场景/机关/掉落 2× 验收 + Batch3 装备 2× 五端同源验收 + Batch4 最终门禁验收 + T-044 门廊与随躯干贴合穿戴验收；实测 38）
+[PASS] 零 AudioStreamGenerator / 正弦合成波兜底（全部真实录音/CC0 派生）
+=== VERIFY_V9_7_PAPERDOLL_ARCH ALL CHECKS PASSED (90 checks) ===

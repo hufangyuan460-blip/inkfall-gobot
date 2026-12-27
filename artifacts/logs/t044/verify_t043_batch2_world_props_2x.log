@@ -1,0 +1,54 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== T-043 Batch 2 场景物件/机关/引魂灯/宝箱/tiles/占位道具/背景/掉落 2× 统一升级验收 ===
+--- 1. 71 项 Batch2 2× 资产：存在/尺寸/硬边/色数/描边/无灰白边 ---
+[PASS] 34 世界物件/机关/灯/箱/占位道具 + 12 tiles + 21 图标 = 67 项 2× 资产全部存在且尺寸精确达标
+[PASS] 67 项 2× 资产全部硬边 alpha{0,255}、≤32 色、#161b22 1px 外描边完整、无死黑/白边/品红边（违规 []）
+[PASS] 3 张第一章子区背景全部为 960×540 2× 像素网格且采样色阶 ≤32（scale=0.5 全屏 480×270）
+[PASS] 竹前景剪影升级 960×540 硬边 alpha / ≤32 色 / 中央战斗区透空（运行期 scale=0.5）
+--- 2. 源映射入仓 / build_world_2x --check / normalize --check 覆盖 ---
+[PASS] P0 补绘母版 (t043_gap + manifest) / G 2K props-steles+cinnabar-loot / archive tileset / bg 母版 / UI 高清源全部入仓不依赖 G 盘
+[PASS] tools/build_world_2x.py --check 71 项确定性重建字节一致（rc=0）
+[PASS] normalize_pixel_art.py --check 204 项 ALL PASS 且逐项包含全部 71 项 Batch2 2× 资产（rc=0）
+--- 3. 营地与探索场景实机：引魂灯 v2 / 检查点 / 火盆 / 告示 / 石碑 / 占位道具 scale=0.5 ---
+[PASS] 营地引魂灯改为 P0 补绘 shrine-lamp-v2.png 2×（56×112 × scale=0.5 → 逻辑有效高 56.0px，原 56px 不变）
+[PASS] 引魂灯保留暖光呼吸 PointLight2D + 上升余烬粒子逻辑
+[PASS] 营地告示牌 broken_notice.png 2× 84×88 × scale=0.5 → 逻辑 42×44（占位不变）
+[PASS] 传送石碑 2× 66×116 × scale=0.5 → 逻辑高 58px，锁闭态与双态元数据保持
+[PASS] pro_04 山门残迹 GateDoorPanels 改真实 P0 贴图 240×280 × scale=0.5（逻辑 120×140，贴地不阻塞）
+[PASS] 碎炭火盆 76×48 × scale=0.5 → 逻辑 38×24（暖光/火星保留）
+[PASS] 探索古旧石碑 66×116 × scale=0.5 → 逻辑 33×58（原位不变）
+[PASS] 探索残幡 58×104 × scale=0.5 → 逻辑 29×52（原位不变）
+[PASS] ch1_02 占位路牌 stop_sign 改用 P0 真实贴图 50×56 × scale=0.5 → 逻辑 25×28
+[PASS] ch1_02 弃剑 abandoned_sword 改用 P0 独立贴图 58×88 × scale=0.5（区别于石中剑）
+[PASS] ch1_04 断桥雾口改 P0 真实贴图 256×200 × scale=0.5（保留柔雾氛围不阻塞转场）
+[PASS] Boss 前哨检查点灯使用 2× 引魂灯（112px × scale=0.5 → 逻辑 56px）
+--- 4. 全地形 tiles 2× + scale=0.5：平台碰撞/落脚/跳跃高度与 1× 完全一致 ---
+[PASS] pro_01 全部 4 个平台碰撞体尺寸/位置与 rooms.json 1× 数值逐项一致（4/4）
+[PASS] 地面石台 64×80 × scale(0.5,0.4) 与石砖 64×64 × scale=0.5 → 逻辑 32×32 铺装与 1× 无缝对齐
+[PASS] pro_01 实机跳跃仍精确落在 2× 石台 y=194（跳跃高度/落脚点像素对齐不变）
+[PASS] 竹前景 960×540 以 scale=0.5 挂载于 4 层视差前景层（原 480×270 覆盖不变）
+[PASS] 3 张第一章子区背景实机以 960×540 2× 贴图加载并按 scale≈0.5 全屏覆盖（断钟残廊/枯井墨窟/沉船苇荡）
+--- 5. 5 机关实机可交互 + 四级宝箱闭/开态切换 ---
+[PASS] 三声叩钟机关：横梁 174×32 + 小/中/大钟 34×48 / 42×58 / 56×68 全部 2× × scale=0.5，可敲响并推进进度
+[PASS] 悬墨灯笼 32×48 × scale=0.5，可斩断灯绳进入坠落态
+[PASS] 机关易碎暗墙 144×128 × scale=0.5，重击扣血/破坏切换逻辑保持
+[PASS] 水闸绞盘 78×68 × scale=0.5，交互绞开退水并解除挡道碰撞
+[PASS] 断桥石柱 110×128 × scale=0.5，二阶段墨蛟撞柱崩塌/眩晕破韧逻辑保持
+[PASS] 真实宝箱开启后从对应等级闭态贴图切换为专属开态贴图（不再只有通用 chest_open + 压暗），碰撞/开箱/掉落逻辑保持
+[PASS] 四级宝箱（木/青/金玉/朱砂）均具备并接入各自专属开态 2× 贴图
+--- 6. 非装备图标 2× 五端同源：items.json 独立 icon_path / 地面掉落 / 开箱 / 背包 / HUD ---
+[PASS] items.json 18 件非装备物品 icon_path 全部独立无复用、存在且统一 64×64 2×、IconLibrary 同源（18 条）
+[PASS] 宝石/丹药/封条/图谱/钥匙/宝箱 18 件均指向各自独立 64×64 2× 图标（残墨玉片/渊墨玄丹/回墨丹/赤印钥碎片/3 图谱互不复用）
+[PASS] 地面掉落物 LootPickup 五档抽查：与背包同一 64×64 2× 贴图同源，按 scale=0.5（逻辑 32px）落地，位置/磁吸/拾取半径不变
+[PASS] ChestRewardPopup 开箱图标卡片与 items.json 64×64 2× 图标同源（空 icon_path 回退 IconLibrary 仍指向同一 2× 图标）
+[PASS] 背包网格/穿戴槽与 HUD 灯油葫芦均接入同一 2× 图标源（icon_gourd 64×64，布局未改）
+--- 7. 红线：零 ch2/ch3 / 零 axe / 音频无合成波 / 唯一 time_scale 写点 / 序章门禁 / 绝世池隔离 ---
+[PASS] 红线保留：18 图、零 ch2/ch3 房间与物品泄露、零 axe 地块/物品
+[PASS] 红线保留：sfx_config/weapon_templates 零 axe、零合成波配置
+[PASS] 红线保留：零合成波、零按武器名硬编码剑/锤音效误混
+[PASS] 红线保留：scripts/ scenes/ 仅 GameState.gd 一处 Engine.time_scale 写点（84 个 gd 检查，违规 []）
+[PASS] 红线保留：未击败序章焚门守卫前 SceneRouter 禁止直跳 ch1_01 / camp_temple（序章门禁不可跳过）
+[PASS] 红线保留：T4 朱砂宝箱必出本卷独一 + 10 件绝世朱砂池严格隔离
+[PASS] 四级宝箱钥匙/合成配方/掉落池数据保持未变（仅替换 2× 图标与开态贴图）
+=== T-043 BATCH 2 WORLD PROPS 2X：PASS=43 FAIL=0 ===

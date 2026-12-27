@@ -1,0 +1,79 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[PASS] V8 普攻 J 就绪且重击 L 已移除
+[PASS] 弹反 F / 处决 V / 交互 E 键位就绪
+[PASS] 背包 Tab / I / B 键位就绪
+[PASS] 五墨灵盘 K 键位就绪
+[PASS] V8 技能仅组合键触发：无 1/2/3/4 单键动作，skill_wheel = Q / RT
+[PASS] V8 组合键轮盘 Q / 弹反 F·LT / 处决 V·Y 就绪，无 1/2/3/4/R 单键冲突
+[PASS] 技能轮盘快捷键不与背包 I / 灵盘 K 冲突
+[PASS] skills.json 动作 light_1 含破韧与 40~72ms hitstop
+[PASS] skills.json 动作 light_2 含破韧与 40~72ms hitstop
+[PASS] skills.json 动作 light_3 含破韧与 40~72ms hitstop
+[PASS] skills.json 动作 light_4 含破韧与 40~72ms hitstop
+[PASS] skills.json 动作 air_1 含破韧与 40~72ms hitstop
+[PASS] skills.json 动作 air_2 含破韧与 40~72ms hitstop
+[PASS] skills.json 动作 plunge 含破韧与 40~72ms hitstop
+[PASS] skills.json 已移除玩家 heavy / heavy_charged 重击数据
+[PASS] 弹反金属鸣响 / 红光前摇 / 处决均复用既有 AudioManager 实录音效挂点
+[PASS] 战斗测试场景加载 Player 与 HUD
+[PASS] 实际按键驱动长剑模板 3 段地面普攻连段 ["light_1", "light_2", "light_3"]
+[PASS] 普攻 3 段全程不消耗体力（100.0）
+[PASS] 空中连击两段 air_1 -> air_2
+[PASS] V8 重击移除后非法 heavy 请求回落轻击连段（light_1）
+[PASS] V8 轻击回落不消耗体力（剩余 100.0）
+[PASS] Input Buffer 生效：攻击中预输入自动衔接（当前 light_2）
+[PASS] 跳跃输入缓冲在落地瞬间生效（vy=-261.3）
+[PASS] Coyote Time 允许离台瞬间起跳（vy=-261.3）
+[PASS] 闪避消耗体力并进入冲刺（剩余 80.0）
+[PASS] 体力恢复迅速（80.0 -> 96.5）
+[PASS] F 弹反消耗 12 体力并立刻进入架刀姿态（stamina 88.0, stance 0.34）
+[PASS] 架刀时身体微沉后倾（位移/倾角姿态生效）
+[PASS] 弹反窗口内受击被完全格挡（不扣血）
+[PASS] 完美弹反瞬间回满体力
+[PASS] 完美弹反猛涨 35 墨意（45.0）
+[PASS] 完美弹反高额破韧（100.0 -> 0.0）
+[PASS] 完美弹反触发 0.15s 慢动作（time_scale=0.04）
+[PASS] 完美弹反爆发十字金属火花 + 墨色涟漪 VFX
+[PASS] 非完美格挡消耗体力并产生短后摇（stamina 84.0, recover 0.20）
+[PASS] 普通格挡仍承受少量削血
+[PASS] 完美闪避：无敌帧穿越 + 回满体力 + 慢动作
+[PASS] 110 经验触发升级 Lv.2，余 10 经验并赠 2 潜能点
+[PASS] 升级瞬间回满气血 / 墨意 / 体力
+[PASS] 升级水墨爆光触发 + leveled_up 信号
+[PASS] HUD 经验条随等级经验更新
+[PASS] 力量潜能点：攻击 +4 实际生效
+[PASS] 敏捷潜能点：暴击率 / 攻速实际生效
+[PASS] 体魄潜能点：气血上限 / 防御实际生效
+[PASS] 墨意潜能点：暴伤 / 墨意上限实际生效
+[PASS] 4 主动墨技装配槽位正确（墨波/飞白掠/镇岳印/引魂障）
+[PASS] 切换武器为「守阶竹刃」
+[PASS] 「墨波」任意武器可放，消耗 25 墨意
+[PASS] 「墨波」进入冷却
+[PASS] 「墨波」远程贯穿剑气命中并伤害目标
+[PASS] 「飞白掠」任意武器可放，消耗 25 墨意并造成多段穿身斩（cast=true ink=75.0 hp=201）
+[PASS] 「飞白掠」进入冷却
+[PASS] 冷却期间不可重复施放
+[PASS] 「镇岳印」任意武器可放，消耗 35 墨意并击碎正面盾防（cast=true ink=65.0 shield=false）
+[PASS] 「镇岳印」造成高额破韧（200.0 -> 80.0）
+[PASS] 「引魂障」任意武器可放，消耗 30 墨意生成瞬盾与反震破韧
+[PASS] 「引魂障」同时回复气血
+[PASS] 「引魂障」受击瞬间反震破韧
+[PASS] 0 墨意时主动墨技不可施放且不进冷却
+[PASS] 墨意不足时弹出微提示（墨意不足（需 25））
+[PASS] 装备「断桥·残锋」时仍可正常施放主动墨技（完全武器无关）
+[PASS] HUD 技能槽使用 4 枚新切图图标
+[PASS] HUD 技能槽显示冷却倒计时（1.6s）
+[PASS] 打空韧性后敌人亮起朱砂处决印（is_executable）
+[PASS] 「一笔绝墨」处决命中并标记 was_executed
+[PASS] 处决触发全屏宣纸黑墨定格 + 巨型书法横斩 + 朱砂印章演出
+[PASS] 处决给予双倍经验（30 -> 60，当前 xp=60）
+[PASS] 处决双倍掉落生效（墨能提升并弹出双倍掉落提示）
+[PASS] 怪物受击触发白色剪影闪光
+[PASS] 红光蓄力刀兵具备独立红光前摇原型
+[PASS] 水墨飞白刀光支持重击/暴击朱砂印记与飞白拖尾
+[PASS] 弹反/闪避专属 VFX节点（十字火花 + 墨涟漪）可独立实例化
+[PASS] 战斗进度写入 JSON 存档
+[PASS] 战斗进度 JSON 存档回读成功
+[PASS] 存读档保留等级 / 四维潜能 / 4 主动墨技装配
+=== VERIFY_V6_COMBAT ALL CHECKS PASSED ===

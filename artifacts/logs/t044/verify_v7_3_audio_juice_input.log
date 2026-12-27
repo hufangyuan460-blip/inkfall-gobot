@@ -1,0 +1,325 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[PASS] InputConfigSystem Autoload 就绪（rebind / get_action_glyph / vibrate）
+--- 1. 音频：6 新 CC0 池 / CREDITS & manifest / 分层错峰 / limiter ---
+[PASS] AudioManager 新池 parry_clang 已映射（4 变体）
+[PASS] parry_clang 4 变体文件齐全且为 48kHz OGG 真实录音（parry-clang-1..4.ogg）
+[PASS] 新池 parry_clang 可经 play_sfx 加载播放并写入调试日志
+[PASS] AudioManager 新池 hit_heavy_thud 已映射（4 变体）
+[PASS] hit_heavy_thud 4 变体文件齐全且为 48kHz OGG 真实录音（hit-heavy-thud-1..4.ogg）
+[PASS] 新池 hit_heavy_thud 可经 play_sfx 加载播放并写入调试日志
+[PASS] AudioManager 新池 guard_block 已映射（4 变体）
+[PASS] guard_block 4 变体文件齐全且为 48kHz OGG 真实录音（guard-block-1..4.ogg）
+[PASS] 新池 guard_block 可经 play_sfx 加载播放并写入调试日志
+[PASS] AudioManager 新池 gourd_drink 已映射（4 变体）
+[PASS] gourd_drink 4 变体文件齐全且为 48kHz OGG 真实录音（gourd-drink-1..4.ogg）
+[PASS] 新池 gourd_drink 可经 play_sfx 加载播放并写入调试日志
+[PASS] AudioManager 新池 level_up_gong 已映射（4 变体）
+[PASS] level_up_gong 4 变体文件齐全且为 48kHz OGG 真实录音（level-up-gong-1..4.ogg）
+[PASS] 新池 level_up_gong 可经 play_sfx 加载播放并写入调试日志
+[PASS] AudioManager 新池 red_glint_warn 已映射（4 变体）
+[PASS] red_glint_warn 4 变体文件齐全且为 48kHz OGG 真实录音（red-glint-warn-1..4.ogg）
+[PASS] 新池 red_glint_warn 可经 play_sfx 加载播放并写入调试日志
+[PASS] assets/audio/CREDITS.md 已登记 6 池来源包名/作者/真实 URL/CC0 1.0 协议/用途映射
+[PASS] artifacts/audio-v73/audio_v73_manifest.json 记录 6 池 × 4 = 24 变体母带清单
+[PASS] 24 个新音效 true-peak 全部 ≤ -1.0 dBTP（ffmpeg 实测）
+[PASS] 保留可复现构建脚本 artifacts/audio-v73/build_audio_v73.py（下载/截取/分层/混音/母带）
+[PASS] SFX 总线已挂 Godot 原生 AudioEffectLimiter
+[PASS] Limiter ceiling 合理（≈ -1 dB，实际 -1.00）
+[PASS] 再次 _ensure_buses 不重复叠加 Limiter（SFX 上共 1 个）
+[PASS] Master / BGM / SFX 总线体系保持
+[PASS] 旧 play_sfx(pool, pitch_jitter, volume_db) 签名向后兼容
+[PASS] play_layered_sfx 四层（金属瞬态+躯体闷响+尾音）全部记录为 layered
+[PASS] 分层 0~16ms 错峰延迟逐层生效 [0, 7, 10, 16]
+[PASS] 分层池映射正确（parry_clang/guard_block/hit_heavy_thud/hit_crit_metal）
+[PASS] 分层 pitch_scale / pitch_jitter 叠加生效（base=1.12, actual=1.124）
+[PASS] 空层 / 非法层 / 未知池静默忽略不报错
+[PASS] 18 次 × 5 层（90 路）高频叠层不越界：12 路池游标=0..11（当前 0）
+[PASS] 复用池 _acquire_sfx_player 26 次始终返回池内合法播放器（空闲优先/全忙轮转）
+[PASS] AudioManager 统计 layered 调用次数（20）
+[PASS] 普攻 1→2→3 段传入连击音高递增 0.94 / 1.00 / 1.07（实际 [0.94, 1.0, 1.07]）
+[PASS] 长剑模板挥砍逐段记录连击音高倍率 0.94 / 1.00 / 1.07（[0.94, 1.0, 1.07]）
+[PASS] 实际播放槽位 loaded + pitch = (槽位基准×连击倍率) ± jitter（±6% 内）
+--- 2. 音频：duck_bgm + 弹反/破韧/处决/葫芦/升级/红光事件挂点 ---
+[PASS] duck_bgm 调用计数递增
+[PASS] duck_bgm 默认压低 -5.5dB（current=-5.50 / target=-5.50）
+[PASS] BGM 总线实际电平即刻下降约 5.5dB（-15.54 → -21.04）
+[PASS] duck_bgm 不修改用户手动 BGM 音量设定（0.42）
+[PASS] recover_delay 保持期内仍压低（hold=0.090）
+[PASS] 约 0.18s 保持后平滑回弹至原电平（current=0.000 / bus=-15.54）
+[PASS] duck_bgm 支持自定义压低量/恢复延迟（-3.0dB）
+[PASS] 自定义 duck 恢复归零
+[PASS] 完美弹反触发（不扣血/进入 hold）
+[PASS] 完美弹反播放 parry_clang + guard_block + hit_heavy_thud 错峰叠层
+[PASS] 完美弹反触发 BGM duck ≈ -5.5dB（current=-5.50）
+[PASS] 完美弹反触发微推镜 1.04~1.07（1.060）
+[PASS] 完美弹反双马达震动（weak=0.55 strong=0.90 dur=0.22）
+[PASS] 破韧触发 hit_poise_break + hit_heavy_thud 分层错峰
+[PASS] 破韧触发 BGM duck
+[PASS] 破韧触发微推镜
+[PASS] 破韧触发强震（strong=0.90）
+[PASS] 破韧后敌人可处决且顿帧微振已启动
+[PASS] 一笔绝墨处决触发（处决演出启动）
+[PASS] 处决起手播放 execute_ink + hit_heavy_thud 分层
+[PASS] 处决瞬间 BGM 压低（duck）
+[PASS] 处决长重震（strong=1.00 dur=0.35s）
+[PASS] 处决演出正常结束不卡死
+[PASS] 饮用灯油葫芦播放 gourd_drink 分层音效（回血 +98）
+[PASS] 升级触发 level_up_gong 钟震分层音效
+[PASS] 升级联动微推镜
+[PASS] 敌人红光危险前摇触发 red_glint_warn 分层警示音
+[PASS] red_glint_warn 具备冷却（520ms 内重复前摇不刷屏，记录 cooldown_skip）
+--- 3. Juice：敌人受击 hit-jitter ±2.5px / 相机 trauma+FastNoiseLite / 微推镜 ---
+[PASS] 敌人受击启动 hit-jitter 且初始偏移非零（(-1.1675, 2.0475)）
+[PASS] hit-jitter 偏移严格在 ±2.5px 内（-1.17, 2.05）
+[PASS] 未被命中敌人不抖动、偏移为零（仅作用于受击目标）
+[PASS] hit-jitter 高频切换（5 帧内出现 4 种偏移），峰值 2.05px ≤ 2.5px
+[PASS] hitstop（time_scale≈0.04）期间 hit-jitter 仍按真实时间推进
+[PASS] hit-jitter 结束后严格归零并恢复原位（0,0）
+[PASS] 真实物理帧下 hit-jitter 激活且偏移 ±2.5 内（(1.0025, 1.75)）
+[PASS] 真实时间 ~0.25s 后 hit-jitter 结束归零
+[PASS] BossMojia 受击启动 hit-jitter（(-1.75, -1.9675)）
+[PASS] BossMojia hit-jitter 结束归零
+[PASS] BossGatekeeper 受击启动 hit-jitter（(-0.905, -1.75)）
+[PASS] BossGatekeeper hit-jitter 结束归零
+[PASS] RoomSceneBase 相机震屏使用 FastNoiseLite 噪声源
+[PASS] trigger_screen_shake 兼容接口累加 trauma（clamp 0..1，实际 0.79）
+[PASS] trauma 震屏偏移逐帧随噪声变化（8 帧内 3 种，峰值 2.24px）
+[PASS] Camera2D.offset 同步非缩放 trauma 偏移
+[PASS] 震屏偏移受 max_offset * trauma² 约束（≤ 8px 级别，实际 2.24px）
+[PASS] trigger_hitstop 冻结 time_scale≈0.04（0.040）
+[PASS] hitstop 期间 trauma 仍按真实时间衰减（1.00 → 0.72）
+[PASS] hitstop 期间震屏偏移仍逐帧推进（10/12 帧变化，time_scale=0.040）
+[PASS] trauma 衰减结束后震屏归零（camera.offset=0）
+[PASS] trigger_micro_zoom(1.055) 进入推入阶段（target=1.055）
+[PASS] 微推镜峰值落在 1.04×~1.07× 区间（峰值 1.0550）
+[PASS] 微推镜 ~0.18s 内回弹并严格归 1.0（current=1.0000 phase=0）
+[PASS] 相机 Camera2D.zoom 严格恢复 (1,1) 保持像素清晰
+[PASS] trigger_micro_zoom 默认量在 1.04~1.07（1.050）
+[PASS] hitstop 期间微推镜仍推进（zoom=1.0310）
+[PASS] trigger_micro_zoom(1.0) 立即复位 1.0
+--- 4. 分级顿帧 + 双马达震动（轻/重/暴击/格挡/受击/开关）---
+[PASS] 轻击分级顿帧 40~50ms（实际 42ms）
+[PASS] 轻击微震（弱马达 weak=0.30 strong=0.35 dur=0.07s）
+[PASS] 轻击命中走 hit_flesh 单层 + 连段音高（base=0.94）
+[PASS] V8 重击动作/数据已移除（省键位）
+[PASS] 第 4 段终结分级顿帧 60~70ms（实际 67ms）
+[PASS] 终结/暴击强震（strong=0.90）
+[PASS] 终结命中叠层 hit_heavy_thud 低频闷响
+[PASS] 终结触发微推镜 1.04~1.07（1.040）
+[PASS] 暴击分级顿帧 60~70ms（实际 62ms）
+[PASS] 暴击强震
+[PASS] 暴击分层：瞬态金属 hit_crit_metal + 低频 hit_heavy_thud 错峰叠加
+[PASS] 暴击触发微推镜
+[PASS] 第 4 段终结顿帧 60~70ms + 强震（67ms）
+[PASS] 第 4 段终结叠加 hit_heavy_thud 低频层
+[PASS] 普通格挡播放 guard_block 沉闷碰撞（非完美弹反）
+[PASS] 格挡触发短震
+[PASS] 玩家受击播放 player_hurt
+[PASS] 玩家受击短震（weak=0.25 strong=0.60 dur=0.14s）
+[PASS] 手柄震动关闭时 vibrate 不触发并记录 skipped=disabled
+[PASS] 开关关闭时实际战斗命中也不震动（调用计数不变）
+[PASS] 重新开启震动后立即恢复生效
+[PASS] 同通道震动冷却生效（200ms 内重复请求 skipped=cooldown）
+--- 5. 手柄零冲突默认映射 / 设备识别 / HUD 与世界提示动态 glyph ---
+[PASS] V8 核心操作共 13 动作（实际 13）
+[PASS] 13 动作键鼠默认主键全部保留（A/D/Space/Shift/J/F/Q/V/E/H/Tab/K/Esc）
+[PASS] 跳跃保留 W / ↑ 副键
+[PASS] 移动保留 ← / → 副键
+[PASS] 轻击保留鼠标左键 / 重击与右键绑定已移除
+[PASS] 弹反保留 C 副键 / 葫芦保留 5 副键
+[PASS] skill_wheel 默认 Q；1/2/3/4/R 单键动作全部移除
+[PASS] 行囊保留 I / B 副键
+[PASS] 手柄默认：A = 跳跃
+[PASS] 手柄默认：B = 闪避
+[PASS] 手柄默认：X = 轻击
+[PASS] 手柄默认：LT（轴4）= 格挡弹反
+[PASS] 手柄默认：RT（轴5）= 技能轮盘
+[PASS] 手柄默认：Y = 一笔绝墨处决（V8.3.1）
+[PASS] 手柄 Y/LB/L3/R3 旧重击与单键技能动作全部移除
+[PASS] 手柄默认：D-Pad Up = 交互
+[PASS] 手柄默认：D-Pad Down = 灯油葫芦
+[PASS] 手柄默认：Back/Select = 行囊
+[PASS] 手柄默认：Start = 暂停设置
+[PASS] 手柄默认：Share(MISC1) = 五墨灵盘（无冲突，可重绑）
+[PASS] 手柄默认：左摇杆 X- + D-Pad ← = 左移
+[PASS] 手柄默认：左摇杆 X+ + D-Pad → = 右移
+[PASS] 左摇杆 X 轴死区 0.22（move_left=0.22 / move_right=0.22）
+[PASS] 13 项手柄默认主绑定零冲突（无冲突）
+[PASS] 13 项键鼠默认主绑定零冲突（无冲突）
+[PASS] 初始/键盘输入后 last_input_device == kb_mouse
+[PASS] 模拟手柄按键 A → last_input_device == gamepad 且发出 input_device_changed 信号
+[PASS] 手柄摇杆微小抖动（0.12 < 阈值）不误切设备
+[PASS] 手柄轴 0.5 仍低于切换阈值不重复发信号
+[PASS] 键盘按键 → last_input_device 切回 kb_mouse 并发出信号
+[PASS] 键盘模式下摇杆微小抖动不误切 gamepad
+[PASS] 摇杆超过阈值（-0.62）→ 切回 gamepad
+[PASS] 鼠标按键 → 切回 kb_mouse
+[PASS] V8.1 键盘模式 HUD 已彻底移除底部常驻键位提示栏（无 DeviceKeysHint / A/D移 / Space跳 常驻文本）
+[PASS] 键盘模式世界交互提示：「[E] 对话 · 失名铸匠」
+[PASS] 键盘模式告示牌提示以 [E] 开头
+[PASS] 键盘模式引魂灯提示：「[E] 休整/启程」
+[PASS] 键盘模式主角微提示组合字形：「[J/左键] 挥剑劈木碎陶」
+[PASS] V9.2 紧凑技能角标显示 1/Y…（极简键帽，无 [1] 单键/长名）
+[PASS] 键盘模式葫芦方槽左上小键帽显示 H
+[PASS] 键盘模式 glyph：interact=[E] / jump=[Space]
+[PASS] 设备切换至 gamepad
+[PASS] V8.1 手柄模式同样不再常驻底部键位栏（摇杆移/A跳/RT+方向 等不铺底边）
+[PASS] 手柄提示文案 API 仍保持 V8 组合键精简不溢出（375.0px ≤ 460px），仅不再常驻 HUD 底边
+[PASS] 手柄模式 NPC 提示即时更新：「[D-Up] 对话 · 失名铸匠」
+[PASS] 手柄模式告示牌提示即时更新为 [D-Up]
+[PASS] 手柄模式引魂灯提示即时更新为 [D-Up] 休整/启程
+[PASS] 手柄模式主角微提示即时更新为 [X] 挥剑劈木碎陶
+[PASS] 手柄模式葫芦方槽显示大号余量数字 3 + 手柄键帽 D↓（D↓）
+[PASS] 手柄模式技能角标保持紧凑 1/Y 2/X 3/B 4/A 键帽（1/Y / 2/X / 3/B / 4/A）
+[PASS] 手柄 glyph 覆盖 A/B/X/LT/RT/RB/D-Up/D-Down/Back/Start/左摇杆 约定文本
+[PASS] 切回键鼠后仍无底部常驻键位栏，世界提示/主角微提示/角标/葫芦键帽全部恢复键盘字形
+[PASS] glyphize 模板（键盘）：红光预警！[F]弹反 / [Shift]闪避
+[PASS] glyphize 模板（手柄）：红光预警！[LT]弹反 / [B]闪避
+[PASS] glyphize 组合字形：破韧！按 [Y] 施展一笔绝墨处决！
+--- 6. 按键自定义：重绑/冲突互换/鼠标侧键/手柄扳机轴/取消/持久化/容错/恢复默认 ---
+[PASS] 核心操作共 13 项（13）
+[PASS] 初始默认：13×2 绑定全部为默认值
+[PASS] 13 动作 × 键鼠/手柄 双列 canonical 绑定完整无空键
+[PASS] 键鼠重绑 jump → U 成功并立即生效
+[PASS] 重绑后 InputMap 旧键（Space/W）全部移除、仅保留新键 U（不串键）
+[PASS] InputMap.event_is_action：U 触发 jump，Space 不再触发 jump
+[PASS] 重复绑定同一键为 unchanged 不产生互换
+[PASS] 把跳跃绑到闪避已占用的 Shift → 自动与「闪避」互换并提示「已与「闪避」互换按键」（已与「闪避」互换按键）
+[PASS] 互换后 jump=Shift / dash=Space，双方均非空绑定
+[PASS] 互换后 InputMap 同步更新且互不串键
+[PASS] event_is_action 逐项验证互换后互不串键
+[PASS] 绑到其它动作副键（B=行囊副键）→ 自动互换并提示（已与「行囊」互换按键）
+[PASS] 副键互换后只保留新互换绑定，双方均可触发且无旧键残留
+[PASS] 手柄列把闪避绑到跳跃的 A → 自动互换并提示（已与「跳跃」互换按键）
+[PASS] 手柄互换后 dash=A / jump=B
+[PASS] 手柄互换后 InputMap 同步且互不串键
+[PASS] 鼠标中键 / 侧键1(XBUTTON1) / 侧键2(XBUTTON2) / 右键 均可绑并即时写入 InputMap
+[PASS] 鼠标左键可绑（捕获 InputEventMouseButton 直接转换）
+[PASS] 绑到轻击副键（鼠标左键）自动互换：轻击改绑原 parry 主键，不再残留左键冲突（light={ "type": "mouse", "button": 2 }）
+[PASS] 手柄按键可绑：interact → RB（RB 已空置，不与 execute=Y 冲突）
+[PASS] 重绑后旧 D-Pad Up 从 interact 移除且 heavy_attack 不存在
+[PASS] 手柄扳机轴可绑：parry → RT 轴（与 skill_wheel 自动互换）
+[PASS] 扳机轴互换后 InputMap 轴事件同步（parry=RT / skill_wheel=LT）
+[PASS] 非法绑定（摇杆轴/空键码/非事件类型）被拒绝
+[PASS] 非法绑定不改动现有绑定
+[PASS] begin_listen 进入监听态
+[PASS] 监听态摇杆轴移动被忽略且仍保持监听（不误绑）
+[PASS] 监听态按手柄 RB 完成绑定
+[PASS] 监听态扳机轴（LT=0.8）阈值以上接受并绑定
+[PASS] 监听态 L3（左摇杆按下按钮）可绑定
+[PASS] 监听态鼠标左键直接捕获绑入键鼠列（InputEventMouseButton → 描述）
+[PASS] 监听态按 Esc 取消（不绑定、退出监听）
+[PASS] Esc 取消后原绑定未被修改（jump 仍为 Space，未被误绑到 Esc）
+[PASS] 监听态按手柄 B 取消（不绑定、退出监听）
+[PASS] B 取消后 jump 手柄绑定仍为 A（未被误绑到 B）
+[PASS] cancel_listen 可退出监听状态
+[PASS] 重绑后自动写入 user://inkfall_input_bindings.json
+[PASS] 绑定文件为版本化 schema {version:3, keyboard:13, gamepad:13, vibration_enabled}
+[PASS] load_bindings 从文件恢复保存的键鼠/手柄绑定（jump=Y / interact=RB）
+[PASS] 重新加载后 InputMap 立即按存档绑定生效（无需重启）
+[PASS] 损坏 JSON → 回退 defaults（last_load_status=corrupt_fallback 不崩）
+[PASS] 损坏 JSON 回退：13×2 绑定全部为默认值
+[PASS] 损坏 JSON 回退后 InputMap 恢复默认可玩（jump=Space/A, dash=Shift/B）
+[PASS] 含非法条目的 JSON 可容错解析（不崩）
+[PASS] 非法/未知/类型错误条目逐项回退对应动作默认（jump=Space / dash=Shift / parry=F）
+[PASS] 手柄非法轴/越界按钮回退默认（parry=LT / jump=A），未知 action 被忽略
+[PASS] 非法 vibration_enabled 回退默认 true
+[PASS] 非法条目回退后 InputMap 保持可玩（默认键位）
+[PASS] 文件缺失 → 回退 defaults（last_load_status=missing_fallback）
+[PASS] 缺失文件回退：13×2 绑定全部为默认值
+[PASS] reset_defaults() 重置 13×2 绑定
+[PASS] 恢复默认后内存绑定：13×2 绑定全部为默认值
+[PASS] 恢复默认后立即保存到绑定文件
+[PASS] 恢复默认后 InputMap 全部回到默认（jump=Space, dash=B, parry=F）
+[PASS] 手柄震动开关关闭写入文件并可读回（vibration_enabled=false）
+[PASS] 读回关闭状态后震动仍不生效
+[PASS] 手柄震动开关重新开启持久化读回（vibration_enabled=true）
+--- 7. UI：标题/暂停「按键设置」页签 · 双列 17 项 · 监听态 · 焦点/LB-RB ---
+[PASS] 标题设置打开默认为「基础设置」页签
+[PASS] 标题设置有「基础设置 | 按键设置」页签按钮且可聚焦
+[PASS] 标题设置可切换到「按键设置」页签
+[PASS] 标题设置按键面板实例化且渲染 13 项操作行（13）
+[PASS] 按键设置双列 13 项数据渲染正确（中文动作名 + 键鼠当前绑定 + 手柄当前绑定）
+[PASS] 13 项 × 键鼠/手柄双列按钮全部可见（480×270 基准不裁切）
+[PASS] 13×2 绑定按钮均 focus_mode=FOCUS_ALL（可手柄/键盘焦点导航）
+[PASS] 底部「恢复默认按键」与「手柄震动」开关按钮可见可聚焦
+[PASS] 标题按键设置面板位于 480×270 视口内不溢出（rect=[P: (17.0, 57.0), S: (446.0, 188.0)]）
+[PASS] 标题设置外框在 480×270 视口内不溢出（rect=[P: (7.0, 10.0), S: (466.0, 250.0)]）
+[PASS] 进入按键设置页签后自动 grab_focus 到首个绑定控件（Kb_move_left）
+[PASS] 点击/确认栏位进入监听态（jump · 键鼠）
+[PASS] 监听态提示「请按新键…（Esc/B 取消）」（实际：请按新键…（Esc/B 取消）  —  跳跃 · 键鼠）
+[PASS] 监听中的栏位高亮显示「请按新键…」
+[PASS] 监听态按键 U 完成重绑并立即生效
+[PASS] UI 绑定栏即时刷新为 U，提示恢复默认说明
+[PASS] 重绑完成后显示状态提示（已绑定「跳跃」→ U）
+[PASS] UI 层冲突重绑弹出短提示「已与「闪避」互换按键」（已与「闪避」互换按键）
+[PASS] 互换后两行 UI 同步刷新（jump=Shift / dash=U）
+[PASS] 点击「恢复默认按键」重置 13×2 为默认并立即应用
+[PASS] 「手柄震动」开关按钮切换并持久化（手柄震动：关）
+[PASS] 再次点击恢复手柄震动开启
+[PASS] 手柄列栏位点击进入监听态
+[PASS] 监听态按 B 取消不改绑定且 UI 恢复显示 D-Up
+[PASS] cycle_settings_tab 回调：按键设置 → 基础设置
+[PASS] cycle_settings_tab 回调：基础设置 → 按键设置
+[PASS] 标题设置收到手柄 LB 事件切换到基础设置
+[PASS] 手柄 B（ui_cancel）关闭标题设置面板
+[PASS] 基础设置页签下 4 档难度按钮仍全部可见（旧流程保持）
+[PASS] 暂停设置面板打开并暂停
+[PASS] 暂停面板打开自动 grab_focus（PauseTab_basic）
+[PASS] 暂停面板含「按键设置」页签按钮且可聚焦
+[PASS] 暂停设置可切换到「按键设置」页签
+[PASS] 暂停设置复用同一 KeybindSettingsPanel（13 项）
+[PASS] 暂停按键面板 13 项双列可见（含 skill_wheel/末项暂停）
+[PASS] 暂停按键面板位于 480×270 视口内不溢出（rect=[P: (20.0, 53.0), S: (432.0, 204.0)]）
+[PASS] 暂停按键设置页签自动聚焦到首个绑定控件（Kb_move_left）
+[PASS] 按键设置页签激活时基础设置控件隐藏（难度按钮不可见）
+[PASS] 暂停面板 LB 切回基础设置，难度按钮恢复可见
+[PASS] 暂停面板 RB 切到按键设置
+[PASS] 手柄 B / ui_cancel 关闭暂停面板并恢复游戏树
+[PASS] 关闭面板后释放焦点（避免 A 键误触隐藏按钮）
+[PASS] Start / Esc（pause action）打开暂停设置
+[PASS] 暂停按键面板进入监听态
+[PASS] 监听态下 B 不会被模态桥接误当成关闭面板（仍监听）
+[PASS] InputConfigSystem 捕获 B 取消监听且暂停面板保持打开
+[PASS] 再次 pause 关闭暂停
+--- 8. 全 UI 手柄焦点导航：行囊/五墨灵盘/引魂灯/铸匠/盲女/残卷/GM · LB/RB · B 关闭 ---
+[PASS] 行囊面板打开并暂停
+[PASS] 行囊打开自动 grab_focus 到首个可交互控件（InvTab_equipment）
+[PASS] 行囊 6×5 共 30 个格子全部可聚焦（focus_mode=FOCUS_ALL）
+[PASS] 行囊 cycle_tab(1) 切换页签（equipment → chest_key）
+[PASS] 切页签后焦点仍在行囊面板内
+[PASS] 手柄 RB 经 RoomSceneBase 切行囊页签（chest_key → material）
+[PASS] 手柄 B 关闭行囊面板、恢复游戏树并释放焦点
+[PASS] 五墨灵盘打开并暂停
+[PASS] 五墨灵盘打开自动聚焦星盘画布（可方向键/摇杆选节点）
+[PASS] 星盘方向导航切换选中节点（xm_t1_iron_body → xm_t2_trinket_slot）
+[PASS] LB/RB 在五墨灵盘切换 3:1 墨能兑换分支（xuanmo → feibai）
+[PASS] 手柄 B 关闭五墨灵盘
+[PASS] 引魂灯菜单打开并暂停
+[PASS] 引魂灯菜单打开自动聚焦页签按钮（ShrineTab_rest）
+[PASS] 引魂灯初始页签 rest
+[PASS] 引魂灯菜单内按手柄 D-Up（interact/ui_up 复用）不误关面板（优先焦点导航）
+[PASS] 引魂灯 cycle_tab(1) → teleport
+[PASS] 引魂灯 cycle_tab 支持反向循环（rest → forge）
+[PASS] RB 经 RoomSceneBase 循环引魂灯页签（forge → rest）
+[PASS] 手柄 B 关闭引魂灯菜单
+[PASS] 失名铸匠菜单打开并暂停
+[PASS] 铸匠菜单打开自动聚焦（SmithCloseButton）
+[PASS] 铸匠菜单 LB/RB 循环焦点可用
+[PASS] 手柄 B 关闭铸匠菜单
+[PASS] 断琴盲女对话打开并暂停
+[PASS] 盲女对话打开自动聚焦（BtnNextFragment）
+[PASS] 盲女对话 LB/RB 可切换往事片段（不报错）
+[PASS] 手柄 B 关闭盲女对话
+[PASS] 残卷面板打开并暂停
+[PASS] 残卷面板打开自动聚焦关闭按钮
+[PASS] 手柄 B 关闭残卷面板
+[PASS] GM 面板打开并暂停
+[PASS] GM 面板打开自动 grab_focus（@Button@3965）
+[PASS] GM 面板 LB/RB 循环焦点可用
+[PASS] 手柄 B 关闭 GM 面板
+[PASS] 手柄设备模式下打开行囊仍自动聚焦
+[PASS] 全部模态面板关闭后游戏树未卡在暂停态
+
+=== VERIFY_V7_3_AUDIO_JUICE_INPUT ALL CHECKS PASSED (313 checks) ===

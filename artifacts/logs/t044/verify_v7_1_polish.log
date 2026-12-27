@@ -1,0 +1,227 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+--- 1. 序章死亡仍留序章 ---
+[PASS] 新旅程起点仍是 camp_temple（ch1）
+[PASS] DataLoader 提供序章规范房间列表 pro_01..pro_04
+[PASS] 序章无检查点死亡 → 回 pro_01 起点（room=pro_01 chapter=ch0_prologue）
+[PASS] 序章无检查点死亡绝不跳 camp_temple
+[PASS] 序章死亡触发水墨「灯灭」短提示（toast=["灯灭 · 序章残灯重燃于「序章一」 · 战利品与精通尽数保留"]）
+[PASS] 进入 pro_01 即更新序章检查点
+[PASS] pro_01 死亡原地回最近检查点且仍为序章（room=pro_01 chapter=ch0_prologue）
+[PASS] pro_01 死亡绝不进入 camp_temple
+[PASS] pro_01 死亡保留战利品/墨能/精通
+[PASS] pro_01 死亡满血并补满灯油葫芦
+[PASS] pro_01 死亡清空普通小怪击败集合（刷新普通小怪）
+[PASS] pro_01 死亡触发「灯灭」提示
+[PASS] 进入 pro_02 即更新序章检查点
+[PASS] pro_02 死亡原地回最近检查点且仍为序章（room=pro_02 chapter=ch0_prologue）
+[PASS] pro_02 死亡绝不进入 camp_temple
+[PASS] pro_02 死亡保留战利品/墨能/精通
+[PASS] pro_02 死亡满血并补满灯油葫芦
+[PASS] pro_02 死亡清空普通小怪击败集合（刷新普通小怪）
+[PASS] pro_02 死亡触发「灯灭」提示
+[PASS] 进入 pro_03 即更新序章检查点
+[PASS] pro_03 死亡原地回最近检查点且仍为序章（room=pro_03 chapter=ch0_prologue）
+[PASS] pro_03 死亡绝不进入 camp_temple
+[PASS] pro_03 死亡保留战利品/墨能/精通
+[PASS] pro_03 死亡满血并补满灯油葫芦
+[PASS] pro_03 死亡清空普通小怪击败集合（刷新普通小怪）
+[PASS] pro_03 死亡触发「灯灭」提示
+[PASS] 进入 pro_04 即更新序章检查点
+[PASS] pro_04 死亡原地回最近检查点且仍为序章（room=pro_04 chapter=ch0_prologue）
+[PASS] pro_04 死亡绝不进入 camp_temple
+[PASS] pro_04 死亡保留战利品/墨能/精通
+[PASS] pro_04 死亡满血并补满灯油葫芦
+[PASS] pro_04 死亡清空普通小怪击败集合（刷新普通小怪）
+[PASS] pro_04 死亡触发「灯灭」提示
+[PASS] 序章 pro_03 检查点可写入存档
+[PASS] 序章存档可回读
+[PASS] 读档恢复序章房间与检查点
+[PASS] 读档后序章死亡仍留在 pro_03
+[PASS] 旧序章存档（缺 prologue_checkpoint_room_id）可兼容读取不崩
+[PASS] 旧档读取后当前房间仍在序章 pro_02
+[PASS] 旧档序章死亡仍留在序章（room=pro_02）
+[PASS] 第一章普通死亡回 camp_temple 引魂灯
+[PASS] 第一章死亡保留「重伤归返引魂灯」文案
+[PASS] 第一章自定义检查点死亡回 ch1_02 不回退
+[PASS] SceneRouter 实机进入 pro_03 并生成 Player
+[PASS] 真实 Player._die()+SceneRouter 路径在 pro_03 死亡后重载回 pro_03 场景
+[PASS] 真实死亡路径仍留在序章且绝不进 camp_temple
+[PASS] 真实序章死亡路径弹出「灯灭」提示
+--- 2. 像素统一硬标尺与缩放 ---
+[PASS] 主角 Idle 四帧 2× 精绘像素高度均为 112±1（[112, 112, 112, 112]）
+[PASS] 失名铸匠（2× 坐姿 NPC 88px → 逻辑 44px） 高度 88 px 符合 88~88
+[PASS] 失名铸匠（2× 坐姿 NPC 88px → 逻辑 44px） 色阶量化 ≤32 色（实际 28 色）
+[PASS] 断琴盲女（2× 坐姿 NPC 88px → 逻辑 44px） 高度 88 px 符合 88~88
+[PASS] 断琴盲女（2× 坐姿 NPC 88px → 逻辑 44px） 色阶量化 ≤32 色（实际 28 色）
+[PASS] 扫阶杂役（2× 小怪 110px → 逻辑 55px） 高度 110 px 符合 110~110
+[PASS] 扫阶杂役（2× 小怪 110px → 逻辑 55px） 色阶量化 ≤32 色（实际 28 色）
+[PASS] 红光刀兵（2× 小怪 110px → 逻辑 55px） 高度 110 px 符合 110~110
+[PASS] 红光刀兵（2× 小怪 110px → 逻辑 55px） 色阶量化 ≤32 色（实际 28 色）
+[PASS] 符弓手（2× 小怪 110px → 逻辑 55px） 高度 110 px 符合 110~110
+[PASS] 符弓手（2× 小怪 110px → 逻辑 55px） 色阶量化 ≤32 色（实际 28 色）
+[PASS] 飞檐墨影（2× 小怪 110px → 逻辑 55px） 高度 110 px 符合 110~110
+[PASS] 飞檐墨影（2× 小怪 110px → 逻辑 55px） 色阶量化 ≤32 色（实际 28 色）
+[PASS] 瘴灯游魂（2× 小怪 110px → 逻辑 55px） 高度 110 px 符合 110~110
+[PASS] 瘴灯游魂（2× 小怪 110px → 逻辑 55px） 色阶量化 ≤32 色（实际 28 色）
+[PASS] 持碑盾卫/重甲墨卫（2× 重甲 136px → 逻辑 68px） 高度 136 px 符合 136~136
+[PASS] 持碑盾卫/重甲墨卫（2× 重甲 136px → 逻辑 68px） 色阶量化 ≤32 色（实际 28 色）
+[PASS] 焚门守卫 Boss（2× 200px → 逻辑 100px） 高度 200 px 符合 200~200
+[PASS] 焚门守卫 Boss（2× 200px → 逻辑 100px） 色阶量化 ≤32 色（实际 28 色）
+[PASS] 断碑执事大精英（2× 192px → 逻辑 96px） 高度 192 px 符合 192~192
+[PASS] 断碑执事大精英（2× 192px → 逻辑 96px） 色阶量化 ≤32 色（实际 25 色）
+[PASS] 青釉陶罐（T-043 2× 40 → 逻辑 20） 高度 40 px 符合 38~42
+[PASS] 青釉陶罐（T-043 2× 40 → 逻辑 20） 色阶量化 ≤32 色（实际 26 色）
+[PASS] 破木栅（T-043 2× 72 → 逻辑 36） 高度 72 px 符合 70~74
+[PASS] 破木栅（T-043 2× 72 → 逻辑 36） 色阶量化 ≤32 色（实际 28 色）
+[PASS] 石中残剑（T-043 2× 88 → 逻辑 44） 高度 88 px 符合 86~90
+[PASS] 石中残剑（T-043 2× 88 → 逻辑 44） 色阶量化 ≤32 色（实际 27 色）
+[PASS] 碎炭火盆（T-043 2× 48 → 逻辑 24） 高度 48 px 符合 46~50
+[PASS] 碎炭火盆（T-043 2× 48 → 逻辑 24） 色阶量化 ≤32 色（实际 28 色）
+[PASS] 古旧石碑（T-043 2× 116 → 逻辑 58） 高度 116 px 符合 114~118
+[PASS] 古旧石碑（T-043 2× 116 → 逻辑 58） 色阶量化 ≤32 色（实际 28 色）
+[PASS] 残破告示牌（T-043 2× 88 → 逻辑 44） 高度 88 px 符合 86~90
+[PASS] 残破告示牌（T-043 2× 88 → 逻辑 44） 色阶量化 ≤32 色（实际 28 色）
+[PASS] 裂纹砖墙（T-043 2× 136 → 逻辑 68） 高度 136 px 符合 134~138
+[PASS] 裂纹砖墙（T-043 2× 136 → 逻辑 68） 色阶量化 ≤32 色（实际 28 色）
+[PASS] 捷径铁门（T-043 2× 120 → 逻辑 60） 高度 120 px 符合 118~122
+[PASS] 捷径铁门（T-043 2× 120 → 逻辑 60） 色阶量化 ≤32 色（实际 28 色）
+[PASS] 残幡（T-043 2× 104 → 逻辑 52） 高度 104 px 符合 102~106
+[PASS] 残幡（T-043 2× 104 → 逻辑 52） 色阶量化 ≤32 色（实际 27 色）
+[PASS] 断琴盲女白衣经 2× 冷墨色板压白后无刺眼亮块（最高亮度 0.683 ≤ 0.69；原 0.68 阈值仅留 1% 2× 量化余量）
+[PASS] 失名铸匠对比度强化后暖琥珀高光/暗部仍在冷墨可控范围（最高亮度 0.65 ≤ 0.81）
+[PASS] 墨蛟 2× 像素 sheet 4 帧横向排列 1536×320（每帧 384×320）
+[PASS] 墨蛟 2× 4 帧每帧 alpha 高度 200（198~202：[200, 200, 200, 200]）
+[PASS] 墨蛟像素 sheet 全表色阶 ≤32 色（27）
+[PASS] 原始 boss-mojia-sheet.png 未被修改覆盖
+[PASS] 只读源目录 assets/sprite_sources 保留原始高清切片/墨蛟源
+[PASS] 10 个 NPC/小怪/精英/Boss skin 的 sprite_scale 全部为 0.5（2× 贴图），脚底偏移 = -2×高度/2
+[PASS] 墨蛟皮肤改为 0.5 缩放（384×320 单帧）并引用 2× 像素化 4 帧 sheet
+[PASS] 主角运行期 2× 精绘 scale=0.5、脚底基准 -96（站立显示高度=56 世界单位 / 112 精细像素）
+[PASS] 失名铸匠 / 断琴盲女运行期 scale=0.5、2× 贴图高 88px（逻辑 44px，明显矮于 56px 主角）
+[PASS] NPC 运行期视觉高度均为 44px
+[PASS] 480×270 逻辑视口 + canvas_items + fractional 零黑边清晰呈现 2× 主角与锐利像素
+[PASS] TestMob 普通小怪逻辑 55px / 重甲盾卫逻辑 68px（2× 贴图 scale=0.5，屏幕高度与 1× 一致）
+[PASS] 石中残剑运行期 2× 88px × scale=0.5 → 逻辑 44px
+[PASS] 陶罐 40px / 木栅 72px 全部 2× 贴图 scale=0.5 → 逻辑 20/36px
+[PASS] 裂纹砖墙运行期 2× 136px × scale=0.5 → 逻辑 68px（仍可劈碎）
+--- 3. 世界→HUD 提示框屏幕 Clamp ---
+[PASS] 营地存在失名铸匠 NPC
+[PASS] 失名铸匠提示文本为「[E] 对话 · 失名铸匠」
+[PASS] 左边缘 NPC 失名铸匠 提示框 Clamp 在 480×270 视口内（rect=[P: (4.0, 137.0), S: (130.0, 17.0)]）
+[PASS] 右边缘 NPC 失名铸匠 提示框 Clamp 在 480×270 视口内（rect=[P: (346.0, 137.0), S: (130.0, 17.0)]）
+[PASS] 左边缘告示牌 提示框 Clamp 在 480×270 视口内（rect=[P: (4.0, 129.0), S: (88.0, 25.0)]）
+[PASS] 左边缘引魂灯 提示框 Clamp 在 480×270 视口内（rect=[P: (6.0, 137.0), S: (88.0, 17.0)]）
+[PASS] 左边缘主角微提示 提示框 Clamp 在 480×270 视口内（rect=[P: (15.87317, 136.9982), S: (138.0, 17.0)]）
+--- 4. 难度仅从设置/暂停面板切换 ---
+[PASS] 标题页设置面板内整合 4 档难度按钮
+[PASS] 标题主菜单无平铺难度按钮/难度行（设置面板关闭时不可见）
+[PASS] 标题页根节点不再挂载旧平铺 DifficultySelector
+[PASS] 标题页「设置」可打开设置面板
+[PASS] 设置面板打开后 4 档难度按钮全部可见
+[PASS] 标题设置面板可切换难度 → hard
+[PASS] 标题设置面板可切换难度 → nightmare
+[PASS] 设置面板难度说明同步刷新（无间 · 朱砂行者 · 敌血 2.2x · 敌攻 1.9x · 出招 1.18x · 掉率 1.6x）
+[PASS] 标题设置面板可关闭
+[PASS] 引魂灯一级面板移除平铺 4 档难度按钮
+[PASS] 引魂灯一级面板保留单一「设置」入口按钮
+[PASS] 引魂灯一级面板不再平铺当前难度信息
+[PASS] 引魂灯「设置」入口关闭灯菜单并打开统一暂停设置面板（paused）
+[PASS] 游戏内暂停设置面板包含 4 档难度按钮且可见
+[PASS] 游戏内暂停设置面板保留总音量/音乐/音效滑块
+[PASS] 非战斗暂停设置可切换难度 → story（已切换难度：游刃）
+[PASS] 战斗中暂停设置切换难度被 GameState.set_difficulty 拒绝
+[PASS] 战斗中切换难度给出提示（战斗中不可切换难度）
+[PASS] HUD 仅保留极简难度角标（当前『游刃』，无『难度：』前缀与拥挤长称号）
+[PASS] HUD 极简角标随难度切换 → 寻常
+[PASS] Esc 关闭暂停设置面板并恢复游戏树
+[PASS] 关闭暂停后输入恢复不卡死
+[PASS] 标题页难度按钮挂载于 SettingsBackdrop 设置 VBox
+[PASS] 引魂灯菜单源码不再生成 LampDiff_* 平铺按钮
+--- 5. 格挡/弹反三段状态机与完美弹反演出 ---
+[PASS] Player.gd 无 draw_line / Line2D 占位几何线
+[PASS] ParryDeflectVfx.gd 无 draw_line / Line2D 占位几何线
+[PASS] InkExecutionOverlay.gd 无 draw_line / Line2D 占位几何线
+[PASS] F 起手立刻进入 parry_phase=raise 且架刀格挡态
+[PASS] raise 阶段计时器 = 0.08s（实际 0.080）
+[PASS] hold 阶段预设 PARRY_STANCE_TIME = 0.34s（实际 0.340）
+[PASS] recover 阶段常量 PARRY_RECOVER_TIME = 0.20s
+[PASS] raise 阶段身体微沉/后倾姿态生效（sprite pos=(-0.458333, 0.3125) rot=-0.018）
+[PASS] 举刀起手生成真实主角帧半透明残影（parry_ghosts）
+[PASS] 脚底微尘滑动粒子已生成（CPUParticles2D）
+[PASS] 刀身斜横反光 Sprite 可见（纹理高光，非几何线）
+[PASS] 举刀/架势使用主角真实像素帧（parry frame=0）
+[PASS] F 触发后严格依次进入 raise → hold → recover → none（实际 ["raise", "hold", "recover", "none"]）
+[PASS] raise 持续约 0.08s（3 物理帧 ≈ 0.050s）
+[PASS] hold 持续约 0.34s（21 物理帧 ≈ 0.350s）
+[PASS] recover 持续约 0.20s（13 物理帧 ≈ 0.217s）
+[PASS] 进入 hold 时姿态计时器约 0.34s（0.340）
+[PASS] 进入 recover 时后摇计时器约 0.20s（0.200）
+[PASS] recover 结束收刀回稳（sprite 姿态/缩放复位）
+[PASS] 弹反窗口内受击完全格挡（不扣血）
+[PASS] 完美弹反瞬间回满体力
+[PASS] 完美弹反猛涨墨意（+35）
+[PASS] 完美弹反高额破韧（140 → 0）
+[PASS] 完美弹反触发 0.12s 顿帧（_parry_hitstop_ms=120 / GameState.last_hitstop_duration_ms=120）
+[PASS] 完美弹反顿帧瞬间 time_scale 进入≈0.04 冻结（0.040）
+[PASS] 完美弹反后续 0.15s 慢动作 token 已排队（不被顿帧吞掉）
+[PASS] 极短冷白闪屏已触发（CanvasLayer 全屏 ColorRect）
+[PASS] 闪屏为冷白（非刺眼纯白久留）：color=(0.80,0.92,1.00,0.36)
+[PASS] 完美弹反切入反弹振臂状态（parry_phase=hold, bounce>0）
+[PASS] 完美弹反生成专属 ParryDeflectVfx 节点
+[PASS] 刀刃交击十字金属火花：程序纹理十字星芒 Sprite + 火花粒子 CPUParticles2D
+[PASS] 墨色冲击波环：程序纹理枯笔墨环 Sprite + 墨滴飞溅粒子
+[PASS] 冷白闪屏约 0.06s 内快速消退（不久留刺眼）
+[PASS] 完美弹反顿帧瞬间保持冻结（time_scale=0.04）
+[PASS] 0.12s 顿帧结束后进入 0.15s 慢动作（time_scale=0.24）
+[PASS] 慢动作结束后恢复 time_scale=1.0（实际 1.00）
+--- 6. 一笔绝墨三拍演出与延迟血墨/战利品喷泉 ---
+[PASS] 试靶打空韧性可处决
+[PASS] Beat3 巨型斜向书法飞白横斩程序化纹理就绪（480x270）
+[PASS] 「一笔绝墨」命中并立即判定敌人死亡（不站桩）
+[PASS] 处决开启演出锁（GameState.execution_active）
+[PASS] Beat1 瞬步突进开始：execution_active=true, execution_beat=1
+[PASS] InkExecutionOverlay 三拍画布启动且处于 Beat1（旧 _exec_canvas.active 兼容）
+[PASS] 处决节拍常量：DASH=0.14s / IAIDO_HOLD=0.18s / BURST_DELAY=0.20s
+[PASS] 三段黑墨残影数量常量 = 3
+[PASS] 处决双倍经验立即入账（xp/level 增量≥80，实际 80）
+[PASS] 处决双倍掉落生效（墨能提升 + 弹出双倍掉落提示）
+[PASS] 双倍战利品 LootPickup 已创建但视觉/拾取延迟（隐藏 1/1）
+[PASS] 延迟 0.2s 前战利品喷泉尚未爆发（count=0）
+[PASS] Beat1 瞬步突进持续约 0.14s（10 物理帧 ≈ 0.167s）
+[PASS] Beat1 玩家实际突进贴近敌人身前（位移 30.0px，停于目标前 30.0px，不穿模不越过）
+[PASS] 瞬步留下 3 帧黑墨残影（spawned=3，当前存活 3）
+[PASS] Overlay 同步进入 Beat2 居合定格
+[PASS] Beat2 反手居合定格使用主角真实 attack2 帧 + 压低重心挤压（scale.y=0.43）
+[PASS] Beat2 蓄势居合定格约 0.18s（11 物理帧 ≈ 0.183s）
+[PASS] Beat3 横斩收势使用主角真实 attack1 帧且 Overlay 节拍=3
+[PASS] Beat3 朱砂落款印章「一笔绝墨」出现
+[PASS] 朱砂印章带重重盖下压印冲击（首次出现 scale=1.96 ≥ 1.2）
+[PASS] 印章为 PALETTE 朱砂红底 + 宣纸白字（bg=(0.8, 0.19, 0.14, 0.95)）
+[PASS] Beat3 横斩/印章后 0.2s 延迟窗口内血墨与喷泉尚未爆发
+[PASS] 延迟约 0.2s 后触发血墨炸裂（10 物理帧 ≈ 0.167s）
+[PASS] RoomSceneBase.on_execution_burst 触发双倍战利品喷泉
+[PASS] 血墨炸裂粒子节点已生成（黑墨+朱砂+暗红墨雾）
+[PASS] 双倍战利品喷泉节点已生成（光柱+物品图标弹跳）
+[PASS] 血墨炸裂包含血墨/朱砂/墨雾三层粒子
+[PASS] 延迟到点后战利品 LootPickup 显形可拾取（1 个）
+[PASS] 处决演出约 0.6s 内结束并释放演出锁
+[PASS] 延迟炸裂余波后约 0.08s 恢复操作（4 物理帧）
+[PASS] 处决结束玩家存活且控制恢复
+[PASS] 处决后立即可接普通攻击（无输入卡死）
+--- 7. 三场 Boss/精英处决三拍不卡死回归 ---
+[PASS] ch1_02 生成精英断碑执事
+[PASS] 断碑执事运行期 2× 贴图 scale=0.5，逻辑显示 96px
+[PASS] 断碑执事处决触发三拍 Beat1（瞬步突进）
+[PASS] 断碑执事处决三拍走完不卡死
+[PASS] ch1_04 生成守桥人·墨蛟 Boss
+[PASS] 墨蛟运行期 2× 像素 sheet（1536×320）scale≈0.5，逻辑高度 100px
+[PASS] 墨蛟处决触发三拍 Beat1
+[PASS] 墨蛟处决三拍走完、不卡死且章末封印门逻辑正常
+[PASS] pro_04 生成序章 Boss 焚门守卫
+[PASS] 焚门守卫运行期 2× 贴图 scale≈0.5（逻辑 100px）
+[PASS] 焚门守卫残血破韧可处决
+[PASS] 焚门守卫处决触发三拍 Beat1 并立即判定击败
+[PASS] 处决焚门守卫后标记序章通关
+[PASS] 焚门守卫处决三拍走完不卡死
+=== VERIFY_V7_1_POLISH ALL CHECKS PASSED ===
