@@ -163,6 +163,10 @@ func _load_room(room_id: String, fresh_journey: bool = true) -> Node:
 
 func _unlocked_hint_text(portal: Node) -> String:
 	var glyph: String = str(root.get_node("InputConfigSystem").call("get_action_glyph", "interact"))
+	match portal.get("exit_id"):
+		"ch1_08_back_to_ch1_02": return glyph + " 返回止步坡"
+		"ch1_10_back_to_ch1_03": return glyph + " 返回雾溪古渡"
+		"ch1_13_back_to_ch1_12": return glyph + " 返回断桥前哨"
 	var direction: String = str(portal.get("direction"))
 	var verb: String = "下行" if direction == "down" else ("踏入" if direction == "secret" else "前往")
 	return "%s %s · %s" % [glyph, verb, str(portal.get("label"))]

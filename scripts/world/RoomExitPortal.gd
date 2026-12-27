@@ -230,7 +230,9 @@ func _refresh_hint_text() -> void:
 	if is_unlocked():
 		var glyph: String = InputConfigSystem.get_action_glyph("interact")
 		var verb: String = "下行" if direction == "down" else ("踏入" if direction == "secret" else "前往")
-		_hint_label.text = "%s %s · %s" % [glyph, verb, label]
+		# A return route already includes its verb in the map label.
+		var action := label if label.begins_with("返回") else "%s · %s" % [verb, label]
+		_hint_label.text = "%s %s" % [glyph, action]
 		_hint_label.add_theme_color_override("font_color", Color(0.98, 0.90, 0.72, 1.0))
 	else:
 		_hint_label.text = locked_hint
