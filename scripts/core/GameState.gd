@@ -188,6 +188,7 @@ var last_player_pos: Vector2 = Vector2(92.0, 230.0)
 var current_chapter_id: String = "ch1"
 var current_room_id: String = "camp_temple"
 var shrine_checkpoint_room_id: String = "camp_temple"
+var shrine_checkpoint_lit := false
 var prologue_checkpoint_room_id: String = ""
 var pending_spawn_key: String = "default"
 var execution_active: bool = false
@@ -353,6 +354,7 @@ func start_new_journey(start_room_id: String = "") -> void:
 		current_room_id = DataLoader.get_default_hub_id()
 		current_chapter_id = DataLoader.get_room_chapter_id(current_room_id)
 	shrine_checkpoint_room_id = current_room_id
+	shrine_checkpoint_lit = false
 	prologue_checkpoint_room_id = current_room_id if DataLoader.is_prologue_room(current_room_id) else ""
 	pending_spawn_key = "default"
 	execution_active = false
@@ -546,6 +548,7 @@ func save_game(path: String = "", ignore_combat_guard: bool = false, pos_overrid
 		"current_chapter_id": current_chapter_id,
 		"current_room_id": current_room_id,
 		"shrine_checkpoint_room_id": shrine_checkpoint_room_id,
+		"shrine_checkpoint_lit": shrine_checkpoint_lit,
 		"prologue_checkpoint_room_id": prologue_checkpoint_room_id,
 		"boss_checkpoint_room_id": boss_checkpoint_room_id,
 		"boss_checkpoint_pos_x": boss_checkpoint_pos.x,
@@ -741,6 +744,14 @@ func load_game(path: String = "") -> bool:
 			boss_defeated_ids[str(bid2)] = true
 	if prologue_cleared and not boss_defeated_ids.has("pro_boss_gatekeeper"):
 		boss_defeated_ids["pro_boss_gatekeeper"] = true
+	shrine_checkpoint_lit = (bool(data.get("shrine_checkpoint_lit", data.has("shrine_checkpoint_room_id")))
+			and not DataLoader.get_room(str(data.get("shrine_checkpoint_room_id", ""))).is_empty()
+			and _room_has_teleport_lamp(shrine_checkpoint_room_id))
+	if is_prologue_boss_defeated():
+		ensure_chapter_lamp()
+		# 兼容焚门守卫刚倒下、尚未播放完转场时写入的旧存档。
+		if DataLoader.is_prologue_room(current_room_id):
+			_prepare_lamp_respawn()
 	seen_micro_hints = (data.get("seen_micro_hints", {}) as Dictionary).duplicate()
 	var saved_diff: String = str(data.get("difficulty_id", DataLoader.get_default_difficulty()))
 	if DataLoader.get_difficulty(saved_diff).is_empty() or str(DataLoader.get_difficulty(saved_diff).get("id", "")) != saved_diff:
@@ -2516,9 +2527,44 @@ func get_total_item_count() -> int:
 	return total
 
 
+func ensure_chapter_lamp() -> void:
+	if not is_prologue_boss_defeated():
+		return
+	if DataLoader.is_prologue_room(shrine_checkpoint_room_id) or not _room_has_teleport_lamp(shrine_checkpoint_room_id):
+		shrine_checkpoint_room_id = DataLoader.get_default_hub_id()
+		shrine_checkpoint_lit = false
+
+
+func light_current_lamp(persist: bool = true) -> void:
+	if not _room_has_teleport_lamp(current_room_id):
+		return
+	if is_prologue_boss_defeated() and DataLoader.is_prologue_room(current_room_id):
+		return
+	shrine_checkpoint_room_id = current_room_id
+	shrine_checkpoint_lit = true
+	if persist and bool(can_save_now().get("ok", false)):
+		save_game()
+
+
+func _prepare_lamp_respawn() -> void:
+	ensure_chapter_lamp()
+	current_room_id = shrine_checkpoint_room_id
+	current_chapter_id = DataLoader.get_room_chapter_id(current_room_id)
+	pending_spawn_key = "default"
+	has_pending_warp_landing = false
+	var room := DataLoader.get_room(current_room_id)
+	var ground := float(room.get("ground_y", 230))
+	var spawn := float(room.get("spawns", {}).get("default", 188))
+	pending_restore_pos = Vector2(spawn, ground)
+	if shrine_checkpoint_lit:
+		var lamp: Dictionary = room.get("boss_checkpoint", {})
+		pending_restore_pos = Vector2(float(lamp.get("x", room.get("shrine_lamp_x", spawn))), float(lamp.get("y", ground)))
+	has_pending_restore_pos = true
+
+
 func rest_at_shrine(checkpoint_stay: bool = false) -> void:
 	if not checkpoint_stay:
-		shrine_checkpoint_room_id = current_room_id
+		light_current_lamp(false)
 	_unlock_teleport_for_room(current_room_id)
 	current_hp = max_hp
 	defeated_enemies.clear()
@@ -2590,6 +2636,14 @@ func handle_player_death() -> void:
 	defeated_enemies.clear()
 	refill_gourd()
 	execution_active = false
+	# 战前自动存档仅用于读档。通关后，死亡重燃只认亲手点过的灯。
+	if is_prologue_boss_defeated():
+		_prepare_lamp_respawn()
+		_exec_guard_active = false
+		save_game("", true, pending_restore_pos)
+		hp_changed.emit(current_hp, max_hp)
+		toast_requested.emit("重伤归返引魂灯 · 战利品与精通尽数保留")
+		return
 	var in_prologue: bool = DataLoader.is_prologue_room(current_room_id) or current_chapter_id == "ch0_prologue"
 	if in_prologue:
 		# 序章铁律：绝不可跳到第一章营地 camp_temple；Boss 房阵亡优先于门前最近安全点重燃

@@ -158,6 +158,7 @@ func try_interact() -> bool:
 		return false
 	_last_state = "interacted"
 	GameState.unlock_teleport(GameState.current_room_id)
+	GameState.light_current_lamp()
 	AudioManager.play_sfx("ui_click", 0.04)
 	lamp_interacted.emit()
 	return true

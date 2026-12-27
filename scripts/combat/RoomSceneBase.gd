@@ -1155,6 +1155,7 @@ func _on_boss_defeated(_boss_id: String, drop_pos: Vector2) -> void:
 	var title_target: String = str(_boss_cfg.get("cinematic_title_into", ""))
 	if not title_target.is_empty():
 		GameState.prologue_cleared = true
+		GameState.ensure_chapter_lamp()
 		GameState.save_game()
 		var door_panel: Node = find_child("GateDoorPanels", true, false)
 		if door_panel is CanvasItem:
@@ -1673,6 +1674,7 @@ func handle_modal_input(event: InputEvent) -> void:
 				return
 		if shrine_lamp != null and shrine_lamp.is_player_near() and shrine_menu != null:
 			GameState.unlock_teleport(GameState.current_room_id)
+			GameState.light_current_lamp()
 			shrine_menu.open_menu("rest")
 			get_viewport().set_input_as_handled()
 			return
