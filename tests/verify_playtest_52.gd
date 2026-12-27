@@ -73,7 +73,19 @@ func _run() -> void:
 	check(door != null and door.get("_bell_passage") != null and door.is_unlocked()
 			and door.target_room == "ch1_05_broken_bell_corridor", "残廊门渲染与目的地")
 	var hud: Node = room.get("hud")
-	check(is_equal_approx(hud.get("_room_label").scale.x, 0.8), "房名缩小，字号仍用原字形")
+	var left: Rect2 = hud.get_status_dock_rect()
+	var mini: Rect2 = hud.get_minimap().get_minimap_rect()
+	var strip: Rect2 = hud.get_resource_strip_rect()
+	check(left == Rect2(4, 4, 102, 36.75), "左上状态面板缩小四分之一")
+	check(mini == Rect2(398, 4, 78, 40.5) and strip == Rect2(398, 46.5, 78, 25.5), "右上地图和资源栏等宽，间隔 2px")
+	for field in ["_level_label", "_room_label", "_hp_label", "_lore_label", "_loot_label", "_mute_label", "_difficulty_label"]:
+		var label: Label = hud.get(field)
+		var bounds := left if field in ["_level_label", "_room_label", "_hp_label"] else strip
+		check(is_equal_approx(label.get_global_transform().get_scale().x, 0.54) and bounds.encloses(label.get_global_rect()), "缩小后仍在边框内 " + field)
+	check(hud.get("_room_label").label_settings.font_size == 12, "保留原有中文字形")
+	gs.set_ink_corruption_level(3, false)
+	var badge: Label = hud.get_corruption_badge()
+	check(badge.visible and is_equal_approx(badge.scale.x, 0.54) and badge.global_position.y == left.end.y + 2, "蚀度角标随面板同步收紧")
 	var inv := root.get_node("InventorySystem")
 	var player: Node = room.get("player")
 	var uid: String = inv.add_item("wpn_v9_breaker_hammer", 1, true)[0]

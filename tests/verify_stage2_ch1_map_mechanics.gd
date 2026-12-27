@@ -475,8 +475,8 @@ func _test_5_minimap_14_rooms() -> void:
 	if mm == null:
 		return
 	var rect: Rect2 = mm.call("get_minimap_rect") as Rect2
-	_check(rect.position == Vector2(372.0, 4.0) and rect.size == Vector2(104.0, 54.0),
-		"小地图精确定位 480×270 右上安全区 (372, 4) 104×54")
+	_check(rect.position == Vector2(398.0, 4.0) and rect.size == Vector2(78.0, 40.5),
+		"小地图精确定位 480×270 右上安全区 (398, 4) 78×40.5")
 	var nodes: Array = mm.call("get_room_nodes") as Array
 	var edges: Array = mm.call("get_room_edges") as Array
 	var sz_counts: Dictionary = mm.call("get_subzone_counts") as Dictionary
@@ -484,12 +484,12 @@ func _test_5_minimap_14_rooms() -> void:
 		"小地图完整呈现 14 个第一章房间与 %d 条正交连通边" % edges.size())
 	_check(sz_counts.size() == 5, "小地图包含荒灯亭 + 4 大子区（共 %d 分组）" % sz_counts.size())
 	var inside_ok: bool = true
-	var local_bounds: Rect2 = Rect2(Vector2.ZERO, rect.size)
+	var map_transform := (mm as Control).get_global_transform()
 	for nv in nodes:
 		var nr: Rect2 = (nv as Dictionary)["rect"] as Rect2
-		if not local_bounds.encloses(nr):
+		if not rect.encloses(map_transform * nr):
 			inside_ok = false
-	_check(inside_ok, "全部 14 个小地图房间格严格落在 104×54 面板内，零溢出")
+	_check(inside_ok, "全部 14 个小地图房间格严格落在 78×40.5 面板内，零溢出")
 	# 打开全屏行囊自动隐藏，关闭恢复
 	var inv_p: Node = camp.get("inventory_panel") as Node
 	inv_p.call("open_panel")

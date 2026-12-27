@@ -6,7 +6,7 @@ class_name MiniMapWidget
 ##   序章等单行章节自动沿用经典单行简图；
 ## - 打开任意全屏/模态 UI、技能轮盘、处决/标题演出时自动隐藏；标题使用 9px 原生点阵字。
 
-const PANEL_POS: Vector2 = Vector2(372.0, 4.0)
+const HEADER_SCALE := 0.80
 const PANEL_SIZE: Vector2 = Vector2(104.0, 54.0)
 const HEADER_FONT_PX := 9
 const HEADER_H: float = 15.0
@@ -460,7 +460,7 @@ const HEADER_ROWS := {
 func _header_text(c: Control, font: Font, x: int, title: String, color: Color) -> void:
 	# Keep the hand-hinted glyph grid intact. Scale only its draw transform.
 	var anchor := Vector2(7 if x == 7 else PANEL_SIZE.x - 7, 8)
-	c.draw_set_transform(anchor * 0.16, 0.0, Vector2.ONE * 0.84)
+	c.draw_set_transform(anchor * (1.0 - HEADER_SCALE), 0.0, Vector2.ONE * HEADER_SCALE)
 	for glyph in title:
 		if HEADER_ROWS.has(glyph):
 			var rows: Array = HEADER_ROWS[glyph]
@@ -697,8 +697,7 @@ static func compact_room_name(nm: String) -> String:
 
 
 func get_minimap_rect() -> Rect2:
-	var p: Vector2 = global_position if is_inside_tree() else position
-	return Rect2(p, PANEL_SIZE)
+	return get_global_rect() if is_inside_tree() else Rect2(position, PANEL_SIZE * scale)
 
 
 func get_room_nodes() -> Array[Dictionary]:

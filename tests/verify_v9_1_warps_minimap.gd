@@ -4,7 +4,7 @@ extends SceneTree
 ## 2) 未开启 point_b 前：point_a 暗淡锁闭（锁闭贴图/暖光关闭/实体可见），靠近仅提示「需先激活后方石碑」，按 E 拒传且不改房间；
 ## 3) 到达后侧 point_b 按 E 开启：pair_id 永久写入 unlocked_warp_pairs + consumed_world_ids，存档落盘/旧档兼容/双源互齐/非法条目剔除；
 ## 4) 解锁后 A↔B 双向互传：真实交互键 E + SceneRouter 水墨淡入淡出，落点 = 另一端坐标 + landing_offset_x，安全落点 + ~0.45s 短无敌；
-## 5) 小地图：104×54 半透明暗墨铜框位于右上安全区，不与顶行 HUD/血条/技能槽/开箱 Toast 重叠；
+## 5) 小地图：78×40.5 半透明暗墨铜框位于右上安全区，不与顶行 HUD/血条/技能槽/开箱 Toast 重叠；
 ##    房间节点/连线、当前房高亮 + 玩家相对位置、引魂灯与配对传送点亮/暗/锁闭图标、已连通配对虚线；
 ## 6) 打开任意全屏/模态 UI（行囊/暂停/灵盘/引魂灯/铸匠/盲女/对话/存档/GM/技能轮盘/处决/标题演出）自动隐藏小地图；
 ## 7) 切房与读档后双向传送点实体与小地图图标状态保持一致；
@@ -105,7 +105,7 @@ func _ctrl_rect(c: Control) -> Rect2:
 	var sz: Vector2 = c.size
 	if sz.x <= 1.0 or sz.y <= 1.0:
 		sz = c.get_combined_minimum_size()
-	return Rect2(c.global_position, sz)
+	return c.get_global_transform() * Rect2(Vector2.ZERO, sz)
 
 
 func _cancel_stop() -> void:
@@ -571,9 +571,9 @@ func _test_5_minimap_states() -> void:
 		"小地图底框采用 ui-indie-kit 暗墨细铜框 inset 九宫格风格（ink_ui_skin=%s）" % str(bg.get_meta("ink_ui_skin", "")))
 	_check(bg != null and bg.modulate.a < 1.0, "小地图为半透明水墨底（底框 alpha=%.2f）" % (bg.modulate.a if bg != null else 1.0))
 	var mm_rect: Rect2 = mm.call("get_minimap_rect") as Rect2
-	_check(mm_rect.size.is_equal_approx(Vector2(104.0, 54.0)), "小地图尺寸紧凑克制 104×54 逻辑像素（%s）" % str(mm_rect.size))
-	_check(VIEW_RECT.encloses(mm_rect) and mm_rect.position.is_equal_approx(Vector2(372.0, 4.0)) and mm_rect.end.x <= 476.0 and mm_rect.position.y <= 4.0,
-		"V9.2 小地图贴右上边缘（x=372,y=4，右边距 4px）（%s）" % str(mm_rect.position))
+	_check(mm_rect.size.is_equal_approx(Vector2(78.0, 40.5)), "小地图实际尺寸 78×40.5 逻辑像素（%s）" % str(mm_rect.size))
+	_check(VIEW_RECT.encloses(mm_rect) and mm_rect.position.is_equal_approx(Vector2(398.0, 4.0)) and mm_rect.end.x <= 476.0 and mm_rect.position.y <= 4.0,
+		"小地图贴右上边缘（x=398,y=4，右边距 4px）（%s）" % str(mm_rect.position))
 
 	# 与顶行 HUD / 血条 / 景名 / 葫芦 / 技能槽 / 提示条均不重叠
 	var overlap_names: Array[String] = []

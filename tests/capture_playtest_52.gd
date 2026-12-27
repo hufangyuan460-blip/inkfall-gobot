@@ -19,6 +19,24 @@ func _run() -> void:
 	await _open_room("pro_02")
 	await _place_hero(420)
 	await snap("hud")
+	if OS.get_environment("HUD_ONLY") == "1":
+		await _open_room("ch1_01")
+		await _place_hero(926)
+		await snap("near")
+		for rid in dl.get_chapter_room_ids("ch1"):
+			gs.visited_rooms[rid] = true
+		for entry in dl.get_lore_entries():
+			gs.collected_lore_ids[entry.id] = true
+		gs.lore_collected.emit("")
+		gs.set_ink_corruption_level(3, false)
+		root.get_node("StoryToast").call("dismiss_all")
+		await _place_hero(710)
+		await _frames(20)
+		await snap("explored")
+		room.queue_free()
+		await _frames(8)
+		quit()
+		return
 	_equip_item("wpn_v9_breaker_hammer", "weapon")
 	_equip_item("arm_ch1_grey_shirt", "armor")
 	_equip_item("boot_ch1_cloth_wraps", "boots")

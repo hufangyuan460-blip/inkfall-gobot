@@ -10,7 +10,10 @@ class_name GameHud
 const HUD_VIEW_SIZE: Vector2 = Vector2(480.0, 270.0)
 const STATUS_DOCK_POS: Vector2 = Vector2(4.0, 4.0)
 const STATUS_DOCK_SIZE: Vector2 = Vector2(136.0, 49.0)
-const RESOURCE_STRIP_POS: Vector2 = Vector2(372.0, 60.0)
+# 顶角使用同一倍率，保留原始绘制网格。四周边距和面板间隔不参与缩放。
+const CORNER_SCALE := 0.75
+const CORNER_TEXT_SCALE := 0.72
+const TOP_GAP := 2.0
 const RESOURCE_STRIP_SIZE: Vector2 = Vector2(104.0, 34.0)
 const GOURD_SLOT_POS: Vector2 = Vector2(4.0, 236.0)
 const GOURD_SLOT_SIZE: Vector2 = Vector2(30.0, 30.0)
@@ -448,6 +451,7 @@ func _build_hud() -> void:
 	_status_dock = Panel.new()
 	_status_dock.name = "StatusDock"
 	_status_dock.position = STATUS_DOCK_POS
+	_status_dock.scale = Vector2.ONE * CORNER_SCALE
 	_status_dock.size = STATUS_DOCK_SIZE
 	_status_dock.custom_minimum_size = STATUS_DOCK_SIZE
 	_status_dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -589,7 +593,8 @@ func _build_hud() -> void:
 	# 劫墨蚀度紧凑角标（位于左上状态坞正下方，12px 像素中文，0 档隐藏，与五区零重叠）
 	_corruption_badge = Label.new()
 	_corruption_badge.name = "CorruptionBadge"
-	_corruption_badge.position = Vector2(4.0, 55.0)
+	_corruption_badge.position = STATUS_DOCK_POS + Vector2.DOWN * (STATUS_DOCK_SIZE.y * CORNER_SCALE + TOP_GAP)
+	_corruption_badge.scale = Vector2.ONE * CORNER_SCALE * CORNER_TEXT_SCALE
 	_corruption_badge.size = Vector2(54.0, 14.0)
 	_corruption_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_corruption_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -604,13 +609,15 @@ func _build_hud() -> void:
 	# ==================== 2. 右上贴边小地图 + 正下方紧凑资源小条 ====================
 	_minimap = MiniMapWidget.new()
 	_minimap.name = "MiniMapWidget"
-	_minimap.position = MiniMapWidget.PANEL_POS
+	_minimap.scale = Vector2.ONE * CORNER_SCALE
+	_minimap.position = Vector2(HUD_VIEW_SIZE.x - STATUS_DOCK_POS.x - MiniMapWidget.PANEL_SIZE.x * CORNER_SCALE, STATUS_DOCK_POS.y)
 	_minimap.set_blocked_checker(_minimap_blocker_provider)
 	root.add_child(_minimap)
 
 	_resource_strip = Panel.new()
 	_resource_strip.name = "ResourceStrip"
-	_resource_strip.position = RESOURCE_STRIP_POS
+	_resource_strip.scale = _minimap.scale
+	_resource_strip.position = _minimap.position + Vector2.DOWN * (MiniMapWidget.PANEL_SIZE.y * CORNER_SCALE + TOP_GAP)
 	_resource_strip.size = RESOURCE_STRIP_SIZE
 	_resource_strip.custom_minimum_size = RESOURCE_STRIP_SIZE
 	_resource_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -867,7 +874,9 @@ func _build_hud() -> void:
 
 
 	# 以原字形绘制，按对齐边缘缩小，保留中文笔画及原控件的布局范围。
-	for item: Label in [_level_label, _hp_label, _room_label, _lore_label, _loot_label, _mute_label, _difficulty_label, _gourd_label, _gourd_keycap_label]:
+	for item: Label in [_level_label, _hp_label, _room_label, _lore_label, _loot_label, _mute_label, _difficulty_label]:
+		_compact_readout(item, CORNER_TEXT_SCALE)
+	for item: Label in [_gourd_label, _gourd_keycap_label]:
 		_compact_readout(item, 0.80)
 	for key_label in _skill_labels:
 		_compact_readout(key_label, 0.72)
@@ -1452,13 +1461,13 @@ static func compact_count(count: int) -> String:
 func get_status_dock_rect() -> Rect2:
 	if _status_dock == null:
 		return Rect2()
-	return Rect2(_status_dock.global_position, _status_dock.size)
+	return _status_dock.get_global_rect()
 
 
 func get_resource_strip_rect() -> Rect2:
 	if _resource_strip == null:
 		return Rect2()
-	return Rect2(_resource_strip.global_position, _resource_strip.size)
+	return _resource_strip.get_global_rect()
 
 
 func get_gourd_slot_rect() -> Rect2:

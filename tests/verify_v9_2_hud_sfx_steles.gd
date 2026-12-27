@@ -181,7 +181,7 @@ func _ctrl_rect(c: Control) -> Rect2:
 	var sz: Vector2 = c.size
 	if sz.x <= 1.0 or sz.y <= 1.0:
 		sz = c.get_combined_minimum_size()
-	return Rect2(c.global_position, sz)
+	return c.get_global_transform() * Rect2(Vector2.ZERO, sz)
 
 
 func _viewport_screen_of(node: Node2D, room_node: Node) -> Vector2:
@@ -403,9 +403,9 @@ func _test_1_hud_compact_five_zones() -> void:
 	# ---- 右上贴边小地图 + 资源小条 ----
 	var mm: Node = hud.call("get_minimap") as Node
 	var mm_rect: Rect2 = mm.call("get_minimap_rect") as Rect2
-	_check(mm != null and mm_rect.position.is_equal_approx(Vector2(372.0, 4.0)) and mm_rect.size.is_equal_approx(Vector2(104.0, 54.0))
+	_check(mm != null and mm_rect.position.is_equal_approx(Vector2(398.0, 4.0)) and mm_rect.size.is_equal_approx(Vector2(78.0, 40.5))
 		and mm_rect.end.x <= 476.0 and mm_rect.position.y <= 4.0 and VIEW_RECT.encloses(mm_rect),
-		"小地图紧贴右上边缘 (372,4) 104×54，不再悬于右中部 y=96（%s）" % str(mm_rect))
+		"小地图紧贴右上边缘 (398,4) 78×40.5（%s）" % str(mm_rect))
 	var mm_bg: Panel = mm.get("_bg") as Panel
 	_check(mm_bg != null and mm_bg.get_theme_stylebox("panel") is StyleBoxTexture and str(mm_bg.get_meta("ink_ui_variant", "")) == "inset" and mm_bg.modulate.a < 1.0,
 		"小地图半透明暗墨细铜框（alpha=%.2f）" % (mm_bg.modulate.a if mm_bg != null else 1.0))

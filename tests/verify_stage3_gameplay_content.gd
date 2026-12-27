@@ -530,7 +530,7 @@ func _test_5_loop2_ink_corruption() -> void:
 	var r_gourd: Rect2 = hud.call("get_gourd_slot_rect") as Rect2
 	var r_skill: Rect2 = hud.call("get_skill_row_rect") as Rect2
 	var mm: Node = hud.call("get_minimap") as Node
-	var r_mm: Rect2 = Rect2((mm as Control).global_position, (mm as Control).size) if mm != null else Rect2()
+	var r_mm: Rect2 = (mm as Control).get_global_rect() if mm != null else Rect2()
 	var hud_rects: Array[Rect2] = [r_dock, r_res, r_gourd, r_skill, r_mm]
 	var no_hud_overlap: bool = true
 	for i in range(hud_rects.size()):
