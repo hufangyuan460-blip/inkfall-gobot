@@ -23,6 +23,7 @@ var _glow: SoftGlowFlicker = null
 var _hint: PanelContainer = null
 var _hint_label: Label = null
 var _arch_draw: Node2D = null
+var _bell_passage: Node2D
 
 
 func configure(cfg: Dictionary) -> void:
@@ -76,6 +77,11 @@ func _build_visuals() -> void:
 	_glow.configure_glow(0.30, VfxTextures.get_radial_glow(), Vector2(0.76, 1.10), Color(0.78, 0.72, 0.56, 1.0), 2.1, 0.14)
 	add_child(_glow)
 
+	if exit_id == "ch1_01_to_bell_corridor":
+		_bell_passage = preload("res://scripts/world/BellPassage.gd").new()
+		_bell_passage.scale = Vector2.ONE * 0.5
+		add_child(_bell_passage)
+
 	_arch_draw = Node2D.new()
 	_arch_draw.name = "PortalArchVisual"
 	_arch_draw.draw.connect(_draw_arch)
@@ -102,6 +108,19 @@ func _draw_arch() -> void:
 		return
 	var open_now: bool = is_unlocked()
 	var pulse: float = 0.5 + 0.5 * sin(_time * 2.4)
+	if _bell_passage != null and open_now:
+		for i in 7:
+			var phase := fposmod(_time * 0.24 + i * 0.37, 1.0)
+			var x := roundf(9.0 * sin(i * 3.6 + phase))
+			var y := roundf(-6 - 31 * phase)
+			_arch_draw.draw_rect(Rect2(x, y, 0.75, 0.75), Color(1, 0.79, 0.44, sin(phase * PI)))
+		var rise := -47.0 - roundf(1.0 * pulse)
+		for i in 7:
+			var point := Vector2(i - 3, rise + abs(i - 3))
+			_arch_draw.draw_rect(Rect2(point - Vector2.ONE, Vector2(3, 3)), Color("233237"))
+		for i in 7:
+			_arch_draw.draw_rect(Rect2(i - 3, rise + abs(i - 3), 1, 1.5), Color("ffe3a3"))
+		return
 	# 暗墨拱门外廓
 	var arch_pts: PackedVector2Array = PackedVector2Array([
 		Vector2(-18.0, 0.0),
@@ -175,6 +194,9 @@ func _clamp_hint() -> void:
 		return
 	var sz: Vector2 = WorldHintClamp.measure(_hint)
 	WorldHintClamp.apply(_hint, self, Vector2(-sz.x * 0.5, -72.0 + sin(_time * 3.0) * 1.2))
+	if _bell_passage != null:
+		_hint.position += sz * _hint.scale * Vector2(0.1, 0.2)
+		_hint.scale *= 0.8
 
 
 func try_enter() -> bool:

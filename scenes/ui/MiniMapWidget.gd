@@ -458,6 +458,9 @@ const HEADER_ROWS := {
 
 
 func _header_text(c: Control, font: Font, x: int, title: String, color: Color) -> void:
+	# Keep the hand-hinted glyph grid intact. Scale only its draw transform.
+	var anchor := Vector2(7 if x == 7 else PANEL_SIZE.x - 7, 8)
+	c.draw_set_transform(anchor * 0.16, 0.0, Vector2.ONE * 0.84)
 	for glyph in title:
 		if HEADER_ROWS.has(glyph):
 			var rows: Array = HEADER_ROWS[glyph]
@@ -468,6 +471,7 @@ func _header_text(c: Control, font: Font, x: int, title: String, color: Color) -
 		else:
 			c.draw_string(font, Vector2(x, 12), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, HEADER_FONT_PX, color)
 		x += HEADER_FONT_PX + 1
+	c.draw_set_transform(Vector2.ZERO)
 
 
 func _draw_map() -> void:

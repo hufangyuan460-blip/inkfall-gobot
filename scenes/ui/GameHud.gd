@@ -866,6 +866,21 @@ func _build_hud() -> void:
 	root.add_child(_prologue_guide_panel)
 
 
+	# 以原字形绘制，按对齐边缘缩小，保留中文笔画及原控件的布局范围。
+	for item: Label in [_level_label, _hp_label, _room_label, _lore_label, _loot_label, _mute_label, _difficulty_label, _gourd_label, _gourd_keycap_label]:
+		_compact_readout(item, 0.80)
+	for key_label in _skill_labels:
+		_compact_readout(key_label, 0.72)
+
+
+func _compact_readout(item: Label, ratio: float) -> void:
+	var anchor := 0.5 if item.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER else 0.0
+	if item.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+		anchor = 1.0
+	item.pivot_offset = item.size * Vector2(anchor, 0.5)
+	item.scale = Vector2.ONE * ratio
+
+
 func _make_slot_glow_style(state: String) -> StyleBoxFlat:
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)

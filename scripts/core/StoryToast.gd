@@ -63,11 +63,11 @@ func _build_ui() -> void:
 	_epitaph_panel.name = "EpitaphBanner"
 	_epitaph_panel.visible = false
 	_epitaph_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_epitaph_panel.position = Vector2(64, 102)
-	_epitaph_panel.custom_minimum_size = Vector2(352, 38)
+	_epitaph_panel.scale = Vector2.ONE * 0.80
+	_epitaph_panel.position = Vector2(144, 54)
 	var epi_sb: StyleBoxFlat = StyleBoxFlat.new()
 	epi_sb.bg_color = Color(0.075, 0.062, 0.072, 0.92)
-	epi_sb.border_color = Color(0.84, 0.31, 0.24, 0.92)
+	epi_sb.border_color = Color(0.65, 0.48, 0.28, 0.92)
 	epi_sb.set_border_width_all(1)
 	epi_sb.set_corner_radius_all(2)
 	epi_sb.content_margin_left = 10.0
@@ -77,14 +77,14 @@ func _build_ui() -> void:
 	_epitaph_panel.add_theme_stylebox_override("panel", epi_sb)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
-	vbox.custom_minimum_size.x = 332
+	vbox.custom_minimum_size.x = 210
 	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_theme_constant_override("separation", 2)
 	_epitaph_panel.add_child(vbox)
 
 	_epitaph_title = Label.new()
 	_epitaph_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_epitaph_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_epitaph_title.add_theme_font_size_override("font_size", 12)
 	_epitaph_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_epitaph_title.add_theme_color_override("font_color", Color(0.92, 0.68, 0.42, 1.0))
 	vbox.add_child(_epitaph_title)
@@ -92,7 +92,7 @@ func _build_ui() -> void:
 	_epitaph_body = Label.new()
 	_epitaph_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_epitaph_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_epitaph_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_epitaph_body.add_theme_font_size_override("font_size", 12)
 	_epitaph_body.add_theme_color_override("font_color", Color(0.95, 0.92, 0.86, 1.0))
 	vbox.add_child(_epitaph_body)
 
@@ -142,13 +142,32 @@ func show_notice(text: String, tint: Color = Color(0.86, 0.90, 0.88, 1.0)) -> vo
 	_show_top_banner(text, tint, 2.4, "notice")
 
 
+# Explicit wrapping avoids the transient one-glyph-wide minimum height on first show.
+func _epitaph_lines(value: String, columns: int = 21) -> String:
+	var lines := PackedStringArray()
+	for part in value.split("\n"):
+		while part.length() > columns:
+			var cut := columns
+			for i in range(columns - 1, columns / 2, -1):
+				if part[i] in "，。？！、· ":
+					cut = i + 1
+					break
+			lines.append(part.left(cut).strip_edges())
+			part = part.substr(cut)
+		lines.append(part.strip_edges())
+	return "\n".join(lines)
+
+
 func show_epitaph(item_name: String, epitaph: String, passive_name: String) -> void:
 	if _epitaph_panel == null:
 		return
-	_epitaph_title.text = "【已精通 · %s】永久解锁被动「%s」" % [item_name, passive_name]
-	_epitaph_body.text = epitaph if not epitaph.is_empty() else "器魂归心，招意永存。"
-	_last_shown_text = "%s %s" % [_epitaph_title.text, _epitaph_body.text]
-	_epitaph_panel.reset_size.call_deferred()
+	var title := "%s已精通  ·  解锁「%s」" % [item_name, passive_name]
+	var line := epitaph if not epitaph.is_empty() else "器魂归心，招意永存。"
+	_epitaph_title.text = _epitaph_lines(title)
+	_epitaph_body.text = _epitaph_lines(line)
+	_last_shown_text = "%s %s" % [title, line]
+	_epitaph_panel.reset_size()
+	_epitaph_panel.position.x = roundf(240.0 - _epitaph_panel.size.x * _epitaph_panel.scale.x * 0.5)
 	_epitaph_panel.visible = true
 	_epitaph_panel.modulate.a = 0.0
 	if _epitaph_tween != null and _epitaph_tween.is_valid():
