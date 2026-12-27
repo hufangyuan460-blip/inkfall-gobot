@@ -44,15 +44,17 @@ TORSO_FIT_SPECS = {
         'body_dilate': 0, 'skin_margin': 1, 'shade': 1.0, 'approved': True,
     },
     'arm_ch1_night_vest': {
-        'source': 'p0_master', 'width': 40, 'height': 46, 'top': -4, 'waist_row': 27,
-        'below_slope': 1.0, 'neck_dx': 0.5, 'drift': 0.0,
-        'profile_rows': [0, 45], 'profile_half': [20, 20],
+        # Keep the crossed lapels and sash between the moving sleeves.
+        'source': 'p0_master', 'width': 40, 'height': 46, 'top': -8, 'waist_row': 31,
+        'below_slope': 1.3, 'neck_dx': 1.5, 'drift': 0.15,
+        'profile_rows': [0, 7, 14, 24, 31, 41, 45], 'profile_half': [5, 12, 11, 9, 8, 10, 7],
         'body_dilate': 0, 'skin_margin': 1, 'shade': 1.0, 'approved': False,
     },
     'arm_ch1_old_guard_armor': {
-        'source': 'p0_master', 'width': 48, 'height': 44, 'top': -4, 'waist_row': 27,
-        'below_slope': 1.0, 'neck_dx': 0.5, 'drift': 0.0,
-        'profile_rows': [0, 43], 'profile_half': [24, 24],
+        # Leave room for the shoulder caps, taper before the upper arms swing forward.
+        'source': 'p0_master', 'width': 48, 'height': 44, 'top': -7, 'waist_row': 34,
+        'below_slope': 1.2, 'neck_dx': 1.0, 'drift': 0.1,
+        'profile_rows': [0, 6, 10, 16, 25, 34, 39, 43], 'profile_half': [7, 19, 18, 13, 12, 10, 12, 9],
         'body_dilate': 0, 'skin_margin': 1, 'shade': 1.0, 'approved': False,
     },
     'arm_ch1_stop_raincoat': {

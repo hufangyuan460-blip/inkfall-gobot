@@ -227,6 +227,13 @@ def main() -> int:
                 out_hits += int((core & ~allow).sum())
                 check(not (m & skin & np.ones_like(m)).any(), f"{iid} {anim}[{fi}] does not cover face/hands")
                 check(not (core & ~allow).any(), f"{iid} {anim}[{fi}] hugs body within dilation {spec['body_dilate']} (+1 outline)")
+                # A full-width inventory plate can pass the skin test and still cover
+                # the sleeves. Check the actual rendered sash, including its outline.
+                if spec["source"] == "p0_master" and anim != "death":
+                    radius = {"arm_ch1_night_vest": 9, "arm_ch1_old_guard_armor": 11}[iid]
+                    belt = np.flatnonzero(m[round(wy)])
+                    check(len(belt) >= 8 and np.max(np.abs(belt - round(wx))) <= radius,
+                          f"{iid} {anim}[{fi}] stays inside the fitted waist")
                 ys, xs = np.where(m)
                 if len(xs):
                     centroids.append((float(xs.mean()), float(ys.mean()), idx))

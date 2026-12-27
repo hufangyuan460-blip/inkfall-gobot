@@ -1,9 +1,9 @@
 id,slot,type,source,icon,closest_id,mask_iou
-arm_ch1_cinnabar_wraps,armor,armor,res://assets/sprites/paperdoll/arm_ch1_cinnabar_wraps.png,res://assets/sprites/ui/icons/gear_2x/arm_ch1_cinnabar_wraps.png,arm_ch1_old_guard_armor,0.6569
-arm_ch1_grey_shirt,armor,armor,res://assets/sprites/paperdoll/arm_ch1_grey_shirt.png,res://assets/sprites/ui/icons/gear_2x/arm_ch1_grey_shirt.png,arm_ch1_old_guard_armor,0.6221
-arm_ch1_ink_heavy_armor,armor,armor,res://assets/sprites/paperdoll/arm_ch1_ink_heavy_armor.png,res://assets/sprites/ui/icons/gear_2x/arm_ch1_ink_heavy_armor.png,arm_ch1_night_vest,0.5726
-arm_ch1_night_vest,armor,armor,res://assets/sprites/paperdoll/arm_ch1_night_vest.png,res://assets/sprites/ui/icons/gear_2x/arm_ch1_night_vest.png,arm_ch1_old_guard_armor,0.8406
-arm_ch1_old_guard_armor,armor,armor,res://assets/sprites/paperdoll/arm_ch1_old_guard_armor.png,res://assets/sprites/ui/icons/gear_2x/arm_ch1_old_guard_armor.png,arm_ch1_night_vest,0.8406
+arm_ch1_cinnabar_wraps,armor,armor,res://assets/sprites/paperdoll/arm_ch1_cinnabar_wraps.png,res://assets/sprites/ui/icons/gear_2x/arm_ch1_cinnabar_wraps.png,arm_ch1_old_guard_armor,0.6731
+arm_ch1_grey_shirt,armor,armor,res://assets/sprites/paperdoll/arm_ch1_grey_shirt.png,res://assets/sprites/ui/icons/gear_2x/arm_ch1_grey_shirt.png,arm_ch1_night_vest,0.6986
+arm_ch1_ink_heavy_armor,armor,armor,res://assets/sprites/paperdoll/arm_ch1_ink_heavy_armor.png,res://assets/sprites/ui/icons/gear_2x/arm_ch1_ink_heavy_armor.png,arm_ch1_night_vest,0.5517
+arm_ch1_night_vest,armor,armor,res://assets/sprites/paperdoll/arm_ch1_night_vest.png,res://assets/sprites/ui/icons/gear_2x/arm_ch1_night_vest.png,arm_ch1_old_guard_armor,0.7839
+arm_ch1_old_guard_armor,armor,armor,res://assets/sprites/paperdoll/arm_ch1_old_guard_armor.png,res://assets/sprites/ui/icons/gear_2x/arm_ch1_old_guard_armor.png,arm_ch1_night_vest,0.7839
 arm_ch1_stop_raincoat,armor,armor,res://assets/sprites/paperdoll/arm_ch1_stop_raincoat.png,res://assets/sprites/ui/icons/gear_2x/arm_ch1_stop_raincoat.png,arm_ch1_cinnabar_wraps,0.4559
 boot_ch1_cinnabar_greaves,boots,boots,res://assets/sprites/paperdoll/boot_ch1_cinnabar_greaves.png,res://assets/sprites/ui/icons/gear_2x/boot_ch1_cinnabar_greaves.png,boot_ch1_cloth_wraps,0.5239
 boot_ch1_cloth_wraps,boots,boots,res://assets/sprites/paperdoll/boot_ch1_cloth_wraps.png,res://assets/sprites/ui/icons/gear_2x/boot_ch1_cloth_wraps.png,boot_ch1_iron_greaves,0.5807
