@@ -885,7 +885,39 @@ def _p0_idle0_layer(item_id: str) -> Image.Image:
     return out
 
 
+def _fit_grey_robe(body: Image.Image, lm: dict) -> Image.Image:
+    """Project the original lapels, belt and split skirt onto each pose, keeping live arms."""
+    from build_refined_hero_2x import box_downsample_premul
+    rgb, alpha = _load_p0_master('arm_ch1_grey_shirt')
+    master = np.asarray(box_downsample_premul(rgb, alpha, 39, 64))
+    base = np.asarray(body)
+    nx, ny = lm['neck']
+    wx, wy = lm['waist']
+    # The neck landmark is inside the chest. Join the collar below the chin
+    # and put the sash on the actual belt instead of one chest-length lower.
+    y, x = np.indices(base.shape[:2])
+    top = ny - 11
+    h = max(20, wy - top)
+    t = np.clip((y - top) / h, 0, 1)
+    center = (nx + 2) * (1 - t) + wx * t - np.maximum(0, y - wy) * .13
+    sy = np.rint(np.where(y < wy, t * 35, 35 + (y - wy) * .9)).astype(int)
+    sx = np.rint(x - center + 19).astype(int)
+    # The detached inventory sleeve silhouettes would duplicate the hero's arms.
+    # Retain only the fitted bodice, taper to the sash and flare below it.
+    half = np.interp(sy, [0, 8, 18, 31, 36, 46, 63], [5, 13, 10, 8, 9, 10, 13])
+    keep = (y >= top) & (sy < 64) & (np.abs(sx - 19) <= half)
+    keep &= (base[..., 3] >= 128) & ~_dilate_bool(_skin_mask(base), 1)
+    out = np.zeros_like(base)
+    out[keep] = master[sy[keep], sx[keep]]
+    # Keep the underlying folds and shadows of the moving figure.
+    shade = np.clip(base[..., :3].mean(axis=2) / 55, .63, 1.08)
+    out[..., :3] = np.clip(out[..., :3] * shade[..., None], 0, 255).astype(np.uint8)
+    return Image.fromarray(out)
+
+
 def _p0_armor_layer(item_id: str, body: Image.Image, lm: dict, anim: str, fi: int) -> Image.Image:
+    if item_id == 'arm_ch1_grey_shirt' and not (anim == 'death' and fi == 1):
+        return _fit_grey_robe(body, lm)
     src = _p0_idle0_layer(item_id)
     if anim == 'idle' and fi == 0:
         return src.copy()

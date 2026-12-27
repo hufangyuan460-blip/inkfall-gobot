@@ -3128,6 +3128,10 @@ func _refresh_weapon_mount_sprite() -> void:
 		item_palette = _weapon_rarity
 	PaletteUtil.apply_to_canvas_item(weapon_sprite, item_palette)
 	PaletteUtil.apply_to_canvas_item(back_weapon_sprite, item_palette)
+	# One material and one physical size across both sockets. Only pose and grip change.
+	if back_weapon_sprite != null:
+		weapon_sprite.material = back_weapon_sprite.material
+		weapon_sprite.scale = back_weapon_sprite.scale
 	_refresh_weapon_quality_fx(_mount_native_length_px)
 	mount_refresh_count += 1
 	# V9.7 换装/读档若非出招/弹反/技能/处决瞬间，立即背挂（无手中滞留）
@@ -3388,7 +3392,7 @@ func _start_stow_tween() -> void:
 	if weapon_mount != null:
 		weapon_mount.visible = true
 	if weapon_quality_fx != null:
-		weapon_quality_fx.visible = true
+		weapon_quality_fx.visible = false
 	if _stow_tween != null and _stow_tween.is_valid():
 		_stow_tween.kill()
 	_stow_tween = create_tween()
@@ -3678,7 +3682,7 @@ func _refresh_weapon_socket_visibility(hand_active: bool) -> void:
 		if back_weapon_sprite != null:
 			back_weapon_sprite.visible = false
 		if weapon_quality_fx != null:
-			weapon_quality_fx.visible = has_tex and not _is_dead
+			weapon_quality_fx.visible = false
 		_back_sprite_visible = false
 		return
 	var hand_vis: bool = hand_active and not hidden_all and has_tex
@@ -3695,7 +3699,8 @@ func _refresh_weapon_socket_visibility(hand_active: bool) -> void:
 	if back_weapon_sprite != null:
 		back_weapon_sprite.visible = back_vis
 	if weapon_quality_fx != null:
-		weapon_quality_fx.visible = hand_vis
+		# Quality sparks are for inspection only. The swing already has its own trail.
+		weapon_quality_fx.visible = hand_vis and not _is_attacking
 	_back_sprite_visible = back_vis
 
 

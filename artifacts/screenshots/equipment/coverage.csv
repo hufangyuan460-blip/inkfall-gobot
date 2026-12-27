@@ -1,6 +1,6 @@
 id,slot,type,source,icon,closest_id,mask_iou
 arm_ch1_cinnabar_wraps,armor,armor,res://assets/sprites/paperdoll/arm_ch1_cinnabar_wraps.png,res://assets/sprites/ui/icons/gear_2x/arm_ch1_cinnabar_wraps.png,arm_ch1_old_guard_armor,0.6820
-arm_ch1_grey_shirt,armor,armor,res://assets/sprites/paperdoll/arm_ch1_grey_shirt.png,res://assets/sprites/ui/icons/gear_2x/arm_ch1_grey_shirt.png,arm_ch1_night_vest,0.7010
+arm_ch1_grey_shirt,armor,armor,res://assets/sprites/paperdoll/arm_ch1_grey_shirt.png,res://assets/sprites/ui/icons/gear_2x/arm_ch1_grey_shirt.png,arm_ch1_old_guard_armor,0.6642
 arm_ch1_ink_heavy_armor,armor,armor,res://assets/sprites/paperdoll/arm_ch1_ink_heavy_armor.png,res://assets/sprites/ui/icons/gear_2x/arm_ch1_ink_heavy_armor.png,arm_ch1_night_vest,0.5695
 arm_ch1_night_vest,armor,armor,res://assets/sprites/paperdoll/arm_ch1_night_vest.png,res://assets/sprites/ui/icons/gear_2x/arm_ch1_night_vest.png,arm_ch1_old_guard_armor,0.8148
 arm_ch1_old_guard_armor,armor,armor,res://assets/sprites/paperdoll/arm_ch1_old_guard_armor.png,res://assets/sprites/ui/icons/gear_2x/arm_ch1_old_guard_armor.png,arm_ch1_night_vest,0.8148
