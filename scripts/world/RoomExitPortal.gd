@@ -24,6 +24,7 @@ var _hint: PanelContainer = null
 var _hint_label: Label = null
 var _arch_draw: Node2D = null
 var _bell_passage: Node2D
+var _arch_variant: Node2D = null
 
 
 func configure(cfg: Dictionary) -> void:
@@ -81,6 +82,12 @@ func _build_visuals() -> void:
 		_bell_passage = preload("res://scripts/world/BellPassage.gd").new()
 		_bell_passage.scale = Vector2.ONE * 0.5
 		add_child(_bell_passage)
+	else:
+		_arch_variant = preload("res://scripts/world/PortalArch.gd").new()
+		_arch_variant.name = "PortalArch3D"
+		_arch_variant.scale = Vector2.ONE * 0.5
+		_arch_variant.configure(direction, is_unlocked(), _seal_style())
+		add_child(_arch_variant)
 
 	_arch_draw = Node2D.new()
 	_arch_draw.name = "PortalArchVisual"
@@ -121,6 +128,9 @@ func _draw_arch() -> void:
 		for i in 7:
 			_arch_draw.draw_rect(Rect2(i - 3, rise + abs(i - 3), 1, 1.5), Color("ffe3a3"))
 		return
+	if _arch_variant != null:
+		_draw_arch_variant_dynamic(open_now, pulse)
+		return
 	# 暗墨拱门外廓
 	var arch_pts: PackedVector2Array = PackedVector2Array([
 		Vector2(-18.0, 0.0),
@@ -154,12 +164,63 @@ func _draw_arch() -> void:
 		_arch_draw.draw_line(Vector2(7.0, ay - 6.0), Vector2(-7.0, ay + 6.0), seal_col, 1.4)
 
 
+func _seal_style() -> String:
+	# Derived from the existing read-only requirement semantics; rooms.json stays untouched.
+	if requires_consumed_id.contains("sluice") or requires_consumed_id.contains("water"):
+		return "water"
+	if requires_consumed_id.contains("wall") or requires_consumed_id.contains("break"):
+		return "wall"
+	return "rune"
+
+
+func _draw_arch_variant_dynamic(open_now: bool, pulse: float) -> void:
+	if _arch_draw == null:
+		return
+	var ay: float = -31.0 + sin(_time * 2.8) * 1.4
+	if not open_now:
+		# Sealed: cool crossed bindings over the slab, no embers, no direction cue.
+		var seal_col: Color = Color(0.62, 0.72, 0.77, 0.72 + 0.12 * pulse)
+		var bar_col: Color = Color(0.42, 0.52, 0.58, 0.42)
+		_arch_draw.draw_line(Vector2(-7.0, ay - 7.0), Vector2(7.0, ay + 7.0), seal_col, 1.8)
+		_arch_draw.draw_line(Vector2(7.0, ay - 7.0), Vector2(-7.0, ay + 7.0), seal_col, 1.8)
+		_arch_draw.draw_rect(Rect2(-9.0, ay - 0.5, 18.0, 1.0), bar_col)
+		_arch_draw.draw_rect(Rect2(-0.5, ay - 11.0, 1.0, 22.0), bar_col)
+		return
+	# Warm embers lifting off the lanterns and stone joints (same rhythm as the approved sample).
+	for i in 7:
+		var phase := fposmod(_time * 0.24 + i * 0.37, 1.0)
+		var x := roundf(9.0 * sin(i * 3.6 + phase))
+		var y := roundf(-6.0 - 31.0 * phase)
+		_arch_draw.draw_rect(Rect2(x, y, 0.75, 0.75), Color(1.0, 0.79, 0.44, sin(phase * PI)))
+	# Flicker on both lantern cores and the keystone.
+	var flicker: float = 0.55 + 0.35 * sin(_time * 5.1)
+	for side in [-1, 1]:
+		_arch_draw.draw_rect(Rect2(side * 25.0 - 1.0, -20.0, 2.0, 2.0), Color(1.0, 0.86, 0.54, flicker * 0.55))
+	_arch_draw.draw_rect(Rect2(-0.5, -61.0, 1.0, 1.0), Color(1.0, 0.88, 0.58, flicker * 0.7))
+	var arrow_col: Color = Color(0.98, 0.84, 0.52, 0.78 + 0.18 * pulse)
+	match direction:
+		"down":
+			_arch_draw.draw_polyline(PackedVector2Array([Vector2(-6.0, ay - 3.0), Vector2(0.0, ay + 4.0), Vector2(6.0, ay - 3.0)]), arrow_col, 1.8)
+		"left":
+			_arch_draw.draw_polyline(PackedVector2Array([Vector2(3.0, ay - 5.0), Vector2(-4.0, ay), Vector2(3.0, ay + 5.0)]), arrow_col, 1.8)
+		"right":
+			_arch_draw.draw_polyline(PackedVector2Array([Vector2(-3.0, ay - 5.0), Vector2(4.0, ay), Vector2(-3.0, ay + 5.0)]), arrow_col, 1.8)
+		"secret":
+			# Hidden vault path points up into the rock, with a small sealed-rune diamond below.
+			_arch_draw.draw_polyline(PackedVector2Array([Vector2(-6.0, ay + 3.0), Vector2(0.0, ay - 4.0), Vector2(6.0, ay + 3.0)]), arrow_col, 1.8)
+			_arch_draw.draw_rect(Rect2(-1.0, ay + 5.0, 2.0, 2.0), Color(0.58, 0.78, 0.72, 0.7 + 0.2 * pulse))
+		_:
+			_arch_draw.draw_polyline(PackedVector2Array([Vector2(-6.0, ay + 3.0), Vector2(0.0, ay - 4.0), Vector2(6.0, ay + 3.0)]), arrow_col, 1.8)
+
+
 func _sync_state() -> void:
 	var open_now: bool = is_unlocked()
 	if _glow != null:
 		_glow.visible = open_now
 	if _arch_draw != null:
 		_arch_draw.queue_redraw()
+	if _arch_variant != null:
+		_arch_variant.set_open(open_now)
 	_refresh_hint_text()
 
 
@@ -194,9 +255,21 @@ func _clamp_hint() -> void:
 		return
 	var sz: Vector2 = WorldHintClamp.measure(_hint)
 	WorldHintClamp.apply(_hint, self, Vector2(-sz.x * 0.5, -72.0 + sin(_time * 3.0) * 1.2))
-	if _bell_passage != null:
+	if _bell_passage != null or _arch_variant != null:
 		_hint.position += sz * _hint.scale * Vector2(0.1, 0.2)
 		_hint.scale *= 0.8
+
+
+func get_portal_arch() -> Node2D:
+	return _arch_variant if _arch_variant != null else _bell_passage
+
+
+func get_arch_kind() -> String:
+	if _bell_passage != null:
+		return "bell_passage"
+	if _arch_variant != null:
+		return "portal_arch"
+	return "legacy"
 
 
 func try_enter() -> bool:
