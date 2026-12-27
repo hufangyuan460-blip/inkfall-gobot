@@ -1,0 +1,32 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[PASS] 守卫存活时保留序章检查点
+[PASS] 通关转场中途读档回荒灯亭
+[PASS] 尚未点灯走营地默认入口
+[PASS] 荒灯亭点灯后按灯座定位
+[PASS] 跨存读保留前哨灯台
+[PASS] 战前记录不替换亲手点过的灯
+[PASS] 复活写入灯位，读档不使用死亡坐标
+[PASS] 新灯覆盖旧灯
+[PASS] 新档不继承通关或已点灯状态
+[PASS] 精通横幅居中、受限且不截字 [P: (148.0, 54.0), S: (184.0, 30.4)]
+[PASS] 保留完整遗言
+[PASS] 精通横幅居中、受限且不截字 [P: (146.0, 54.0), S: (188.8, 56.0)]
+[PASS] 保留完整遗言
+[PASS] 精通横幅居中、受限且不截字 [P: (148.0, 54.0), S: (184.0, 30.4)]
+[PASS] 保留完整遗言
+[PASS] 残廊门渲染与目的地
+[PASS] 左上状态面板缩小四分之一
+[PASS] 右上地图和资源栏等宽，间隔 2px
+[PASS] 缩小后仍在边框内 _level_label
+[PASS] 缩小后仍在边框内 _room_label
+[PASS] 缩小后仍在边框内 _hp_label
+[PASS] 缩小后仍在边框内 _lore_label
+[PASS] 缩小后仍在边框内 _loot_label
+[PASS] 缩小后仍在边框内 _mute_label
+[PASS] 缩小后仍在边框内 _difficulty_label
+[PASS] 保留原有中文字形
+[PASS] 蚀度角标随面板同步收紧
+[PASS] 正确背负破阵战锤
+[PASS] 挥击与背负使用相同材质、纹理、尺寸，攻击无额外提亮
+PASS total 29 failures 0

@@ -1,0 +1,153 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+--- 1. 房间/出口语义冻结 + HUD/BellPassage/挂背修复/红线 ---
+[PASS] 基线文件未改动 scripts/world/BellPassage.gd（md5=b42dfb0205f0599f6a5b0cd4331dddb4）
+[PASS] 基线文件未改动 scenes/ui/GameHud.gd（md5=500cf66c20a98af311964efe904c02ad）
+[PASS] 基线文件未改动 scenes/ui/MiniMapWidget.gd（md5=61a6aac7487dd22812593680a33aef80）
+[PASS] 基线文件未改动 scripts/core/StoryToast.gd（md5=8bf8f43ba59a3f89a01dd60a251e0f7c）
+[PASS] 基线文件未改动 scenes/player/Player.gd（md5=0618e7cc21f353111b93f09585448828）
+[PASS] 基线文件未改动 scripts/visual/PaperDollRig.gd（md5=c0f701ca45d1a7bcb3f70ff642490338）
+[PASS] 基线文件未改动 scenes/stages/PairedWarpPoint.gd（md5=cfd5e5cd6204d019969c17efc93fbcb4）
+[PASS] 基线文件未改动 scenes/stages/ShortcutGate.gd（md5=84a83420bdcf64e94bb87de88ad28b14）
+[PASS] 基线文件未改动 scenes/stages/ChapterGate.gd（md5=374f5b271593d27683103edce7711e4c）
+[PASS] 基线文件未改动 data/rooms.json（md5=11dc07f3e9e1131b204af6ac1d191db2）
+[PASS] 基线文件未改动 data/items.json（md5=bb4ef63d6ea9f9b09e4d0ba4ddc31b59）
+[PASS] 基线文件未改动 data/weapon_templates.json（md5=c20f908850ec9a816a7a71fdce25830d）
+[PASS] 基线文件未改动 data/sfx_config.json（md5=ca9edf6ab714258178038ae0916ff773）
+[PASS] 基线文件未改动 data/skins.json（md5=292edc80a97b7b10111b47a25d9e5549）
+[PASS] 基线文件未改动 tests/verify_playtest_52.gd（md5=5045026440767a069a60b611184f0f99）
+[PASS] 18 个房间（实测 18）
+[PASS] 9 房 11 出口 id/坐标/目标房/落点/方向/中文/门禁条件/md5(rooms.json) 与基线逐字段一致
+[PASS] 零 ch2/ch3 房间
+[PASS] 零 ch2/ch3 物品
+[PASS] 8 对传送石碑全部 point_b_first 且双端完整（未改成石门拱）
+[PASS] 红线：5 类武器模板/物品/音效零 axe
+[PASS] 红线：hammer/combat.execute 槽位零混剑音/金属/合成波，槽数 10 与文件名保持
+[PASS] 红线：Engine.time_scale 唯一写点仍在 GameState.gd
+[PASS] 红线：零 AudioStreamGenerator / sine_wave 合成波
+[PASS] PortalArch 数据驱动(方向/开合/封印样式/镜像)且零逐门硬编码
+[PASS] RoomExitPortal 接入通用 3D 拱门 + 方向/封印动态提示
+--- 2. PortalArch 全方向/镜像/开合合成断言（含无实图 right） ---
+[PASS] 合成开态 PortalArch(up) 结构与方向提示正确
+[PASS] 合成封阻态 PortalArch(up) 切换为石封+无暖灯
+[PASS] 合成开态 PortalArch(down) 结构与方向提示正确
+[PASS] 合成封阻态 PortalArch(down) 切换为石封+无暖灯
+[PASS] 合成开态 PortalArch(left) 结构与方向提示正确
+[PASS] 合成封阻态 PortalArch(left) 切换为石封+无暖灯
+[PASS] 合成开态 PortalArch(right) 结构与方向提示正确
+[PASS] 合成封阻态 PortalArch(right) 切换为石封+无暖灯
+[PASS] 合成开态 PortalArch(secret) 结构与方向提示正确
+[PASS] 合成封阻态 PortalArch(secret) 切换为石封+无暖灯
+[PASS] 左右方向镜像：left mirrored=true / right mirrored=false
+[PASS] 左右箭头精确镜像（left=(-1.0, 0.0) right=(1.0, 0.0)）
+[PASS] 上下箭头朝向相反且与门内台阶方向一致（up=(0.0, -1.0) down=(0.0, 1.0)）
+[PASS] 左右侧廊与 secret 窄拱/上旋台阶差异参数化（零逐门分支）
+[PASS] 非法方向安全回退 up，封印样式数据化
+--- 3. 全 18 房间实机加载 + 11 RoomExitPortal 方向/门禁前后/交互/落点 ---
+[PASS] 准备逐房加载 18 个房间
+[PASS] ch1_01 / ch1_01_to_bell_corridor 运行时字段/坐标/落点与配置一致
+[PASS] BellPassage 样板 ch1_01→断钟残廊 保留原样板节点/0.5 缩放（未改外观与行为）
+[PASS] BellPassage 样板不叠加通用拱门
+[PASS] BellPassage 样板靠近提示文案「[E] 前往 · 断钟残廊」与层级保持
+[PASS] BellPassage 样板交互仍进断钟残廊与落点 from_ch1_01
+[PASS] BellPassage 样板远离提示隐藏
+[PASS] ch1_01 出口节点全覆盖（1/1）
+[PASS] ch1_05_broken_bell_corridor / ch1_05_back_to_ch1_01 运行时字段/坐标/落点与配置一致
+[PASS] ch1_05_broken_bell_corridor / ch1_05_back_to_ch1_01 PortalArch 方向=down 镜像=false 开合=true 封印=rune 景深/灯火/层级数据驱动
+[PASS] ch1_05_broken_bell_corridor / ch1_05_back_to_ch1_01 暖色辉光随门禁开合同步
+[PASS] ch1_05_broken_bell_corridor / ch1_05_back_to_ch1_01 靠近显示提示且层级高于场景
+[PASS] ch1_05_broken_bell_corridor / ch1_05_back_to_ch1_01 开态提示沿用中文目的地「[E] 下行 · 下山驿道」
+[PASS] ch1_05_broken_bell_corridor / ch1_05_back_to_ch1_01 交互放行→目标房 ch1_01 落点 from_ch1_05（emit=[["ch1_05_back_to_ch1_01", "ch1_01"]]）
+[PASS] ch1_05_broken_bell_corridor / ch1_05_back_to_ch1_01 远离后提示隐藏
+[PASS] ch1_05_broken_bell_corridor 出口节点全覆盖（1/1）
+[PASS] ch1_02 / ch1_02_to_sword_grave 运行时字段/坐标/落点与配置一致
+[PASS] ch1_02 / ch1_02_to_sword_grave PortalArch 方向=up 镜像=false 开合=true 封印=rune 景深/灯火/层级数据驱动
+[PASS] ch1_02 / ch1_02_to_sword_grave 暖色辉光随门禁开合同步
+[PASS] ch1_02 / ch1_02_to_sword_grave 靠近显示提示且层级高于场景
+[PASS] ch1_02 / ch1_02_to_sword_grave 开态提示沿用中文目的地「[E] 前往 · 弃剑冢」
+[PASS] ch1_02 / ch1_02_to_sword_grave 交互放行→目标房 ch1_07_sword_grave 落点 from_ch1_02（emit=[["ch1_02_to_sword_grave", "ch1_07_sword_grave"]]）
+[PASS] ch1_02 / ch1_02_to_sword_grave 远离后提示隐藏
+[PASS] ch1_02 / ch1_02_to_dry_well 运行时字段/坐标/落点与配置一致
+[PASS] ch1_02 / ch1_02_to_dry_well PortalArch 方向=down 镜像=false 开合=true 封印=rune 景深/灯火/层级数据驱动
+[PASS] ch1_02 / ch1_02_to_dry_well 暖色辉光随门禁开合同步
+[PASS] ch1_02 / ch1_02_to_dry_well 靠近显示提示且层级高于场景
+[PASS] ch1_02 / ch1_02_to_dry_well 开态提示沿用中文目的地「[E] 下行 · 枯井墨窟」
+[PASS] ch1_02 / ch1_02_to_dry_well 交互放行→目标房 ch1_08_dry_well_cavern 落点 from_ch1_02（emit=[["ch1_02_to_dry_well", "ch1_08_dry_well_cavern"]]）
+[PASS] ch1_02 / ch1_02_to_dry_well 远离后提示隐藏
+[PASS] ch1_02 出口节点全覆盖（2/2）
+[PASS] ch1_07_sword_grave / ch1_07_back_to_ch1_02 运行时字段/坐标/落点与配置一致
+[PASS] ch1_07_sword_grave / ch1_07_back_to_ch1_02 PortalArch 方向=down 镜像=false 开合=true 封印=rune 景深/灯火/层级数据驱动
+[PASS] ch1_07_sword_grave / ch1_07_back_to_ch1_02 暖色辉光随门禁开合同步
+[PASS] ch1_07_sword_grave / ch1_07_back_to_ch1_02 靠近显示提示且层级高于场景
+[PASS] ch1_07_sword_grave / ch1_07_back_to_ch1_02 开态提示沿用中文目的地「[E] 下行 · 止步坡」
+[PASS] ch1_07_sword_grave / ch1_07_back_to_ch1_02 交互放行→目标房 ch1_02 落点 from_ch1_07（emit=[["ch1_07_back_to_ch1_02", "ch1_02"]]）
+[PASS] ch1_07_sword_grave / ch1_07_back_to_ch1_02 远离后提示隐藏
+[PASS] ch1_07_sword_grave 出口节点全覆盖（1/1）
+[PASS] ch1_08_dry_well_cavern / ch1_08_back_to_ch1_02 运行时字段/坐标/落点与配置一致
+[PASS] ch1_08_dry_well_cavern / ch1_08_back_to_ch1_02 PortalArch 方向=up 镜像=false 开合=true 封印=rune 景深/灯火/层级数据驱动
+[PASS] ch1_08_dry_well_cavern / ch1_08_back_to_ch1_02 暖色辉光随门禁开合同步
+[PASS] ch1_08_dry_well_cavern / ch1_08_back_to_ch1_02 靠近显示提示且层级高于场景
+[PASS] ch1_08_dry_well_cavern / ch1_08_back_to_ch1_02 开态提示沿用中文目的地「[E] 返回止步坡」
+[PASS] ch1_08_dry_well_cavern / ch1_08_back_to_ch1_02 交互放行→目标房 ch1_02 落点 from_ch1_08（emit=[["ch1_08_back_to_ch1_02", "ch1_02"]]）
+[PASS] ch1_08_dry_well_cavern / ch1_08_back_to_ch1_02 远离后提示隐藏
+[PASS] ch1_08_dry_well_cavern / ch1_08_to_sluice_chamber 运行时字段/坐标/落点与配置一致
+[PASS] ch1_08_dry_well_cavern / ch1_08_to_sluice_chamber PortalArch 方向=left 镜像=true 开合=false 封印=water 景深/灯火/层级数据驱动
+[PASS] ch1_08_dry_well_cavern / ch1_08_to_sluice_chamber 暖色辉光随门禁开合同步
+[PASS] ch1_08_dry_well_cavern / ch1_08_to_sluice_chamber 靠近显示提示且层级高于场景
+[PASS] ch1_08_dry_well_cavern / ch1_08_to_sluice_chamber 门禁未破：显示「墨水没道 · 需先绞开水闸退水」、拒交互/拒传且保持当前房
+[PASS] ch1_08_dry_well_cavern / ch1_08_to_sluice_chamber 门禁破除后实时解锁：暖灯石拱开放、提示「[E] 前往 · 井底水闸室」、辉光亮起
+[PASS] ch1_08_dry_well_cavern / ch1_08_to_sluice_chamber 交互放行→目标房 ch1_09_well_sluice_chamber 落点 from_right（emit=[["ch1_08_to_sluice_chamber", "ch1_09_well_sluice_chamber"]]）
+[PASS] ch1_08_dry_well_cavern / ch1_08_to_sluice_chamber 远离后提示隐藏
+[PASS] ch1_08_dry_well_cavern 出口节点全覆盖（2/2）
+[PASS] ch1_03 / ch1_03_to_reed_marsh 运行时字段/坐标/落点与配置一致
+[PASS] ch1_03 / ch1_03_to_reed_marsh PortalArch 方向=down 镜像=false 开合=true 封印=rune 景深/灯火/层级数据驱动
+[PASS] ch1_03 / ch1_03_to_reed_marsh 暖色辉光随门禁开合同步
+[PASS] ch1_03 / ch1_03_to_reed_marsh 靠近显示提示且层级高于场景
+[PASS] ch1_03 / ch1_03_to_reed_marsh 开态提示沿用中文目的地「[E] 下行 · 沉船苇荡」
+[PASS] ch1_03 / ch1_03_to_reed_marsh 交互放行→目标房 ch1_10_sunken_reed_marsh 落点 from_ch1_03（emit=[["ch1_03_to_reed_marsh", "ch1_10_sunken_reed_marsh"]]）
+[PASS] ch1_03 / ch1_03_to_reed_marsh 远离后提示隐藏
+[PASS] ch1_03 出口节点全覆盖（1/1）
+[PASS] ch1_10_sunken_reed_marsh / ch1_10_back_to_ch1_03 运行时字段/坐标/落点与配置一致
+[PASS] ch1_10_sunken_reed_marsh / ch1_10_back_to_ch1_03 PortalArch 方向=up 镜像=false 开合=true 封印=rune 景深/灯火/层级数据驱动
+[PASS] ch1_10_sunken_reed_marsh / ch1_10_back_to_ch1_03 暖色辉光随门禁开合同步
+[PASS] ch1_10_sunken_reed_marsh / ch1_10_back_to_ch1_03 靠近显示提示且层级高于场景
+[PASS] ch1_10_sunken_reed_marsh / ch1_10_back_to_ch1_03 开态提示沿用中文目的地「[E] 返回雾溪古渡」
+[PASS] ch1_10_sunken_reed_marsh / ch1_10_back_to_ch1_03 交互放行→目标房 ch1_03 落点 from_ch1_10（emit=[["ch1_10_back_to_ch1_03", "ch1_03"]]）
+[PASS] ch1_10_sunken_reed_marsh / ch1_10_back_to_ch1_03 远离后提示隐藏
+[PASS] ch1_10_sunken_reed_marsh 出口节点全覆盖（1/1）
+[PASS] ch1_12_bridge_outpost / ch1_12_to_ink_vault 运行时字段/坐标/落点与配置一致
+[PASS] ch1_12_bridge_outpost / ch1_12_to_ink_vault PortalArch 方向=secret 镜像=false 开合=false 封印=wall 景深/灯火/层级数据驱动
+[PASS] ch1_12_bridge_outpost / ch1_12_to_ink_vault 暖色辉光随门禁开合同步
+[PASS] ch1_12_bridge_outpost / ch1_12_to_ink_vault 靠近显示提示且层级高于场景
+[PASS] ch1_12_bridge_outpost / ch1_12_to_ink_vault 门禁未破：显示「裂墙封秘 · 需击碎前哨暗墙」、拒交互/拒传且保持当前房
+[PASS] ch1_12_bridge_outpost / ch1_12_to_ink_vault 门禁破除后实时解锁：暖灯石拱开放、提示「[E] 踏入 · 墨窟秘境」、辉光亮起
+[PASS] ch1_12_bridge_outpost / ch1_12_to_ink_vault 交互放行→目标房 ch1_13_ink_vault_sanctum 落点 from_ch1_12（emit=[["ch1_12_to_ink_vault", "ch1_13_ink_vault_sanctum"]]）
+[PASS] ch1_12_bridge_outpost / ch1_12_to_ink_vault 远离后提示隐藏
+[PASS] ch1_12_bridge_outpost 出口节点全覆盖（1/1）
+[PASS] ch1_13_ink_vault_sanctum / ch1_13_back_to_ch1_12 运行时字段/坐标/落点与配置一致
+[PASS] ch1_13_ink_vault_sanctum / ch1_13_back_to_ch1_12 PortalArch 方向=down 镜像=false 开合=true 封印=rune 景深/灯火/层级数据驱动
+[PASS] ch1_13_ink_vault_sanctum / ch1_13_back_to_ch1_12 暖色辉光随门禁开合同步
+[PASS] ch1_13_ink_vault_sanctum / ch1_13_back_to_ch1_12 靠近显示提示且层级高于场景
+[PASS] ch1_13_ink_vault_sanctum / ch1_13_back_to_ch1_12 开态提示沿用中文目的地「[E] 返回断桥前哨」
+[PASS] ch1_13_ink_vault_sanctum / ch1_13_back_to_ch1_12 交互放行→目标房 ch1_12_bridge_outpost 落点 from_ch1_13（emit=[["ch1_13_back_to_ch1_12", "ch1_12_bridge_outpost"]]）
+[PASS] ch1_13_ink_vault_sanctum / ch1_13_back_to_ch1_12 远离后提示隐藏
+[PASS] ch1_13_ink_vault_sanctum 出口节点全覆盖（1/1）
+[PASS] 18 房间全部实机加载成功（room_data/player/hud 均存在，无空节点/无解析错误）
+[PASS] 配对传送石碑保持 PairedWarpPoint 实体，未被误套石门拱/PortalArch
+--- 4. 17 衣装实机换装 + 行囊槽/网格图标同源 + 2× 人物预览/实机层一致 ---
+[PASS] 17 件衣装进入实机换装遍历（实测 17）
+[PASS] 17 衣装逐件：右网格/左槽 64×64 图标+中文名、2× 预览与实机层同源、只换本槽、9 动画帧与翻转同步（失败 []）
+[PASS] 实机覆盖 6 甲 / 4 靴 / 4 头 / 3 披风（实测 { "armor": 6, "boots": 4, "head": 4, "cloak": 3 }）
+[PASS] 实机轻击动作期间护甲层与主角同帧/同向/可见同步
+[PASS] HUD 左右上角尺寸/位置保持 T-043 定稿（left=[P: (4.0, 4.0), S: (102.0, 36.75)] mini=[P: (398.0, 4.0), S: (78.0, 40.5)]）
+--- 5. 资产工具链全量 --check / T-044 衣物遮罩与样板冻结 ---
+[PASS] verify_t044_assets.py 全 PASS（6 甲随躯干贴合 + 11 靴/头/披风 + 旧观灰衫冻结/图标同源）
+[PASS] build_equipment.py 53/53 + 288 接缝 ALL PASS，接缝阈值未放松（8 行/288 项）
+[PASS] build_equipment_2x.py --check 85 项 ALL PASS（6 P0 纸娃娃层 + 53 图标 + 26 武器 + 数据同步）
+[PASS] normalize_pixel_art.py --check 204 项 ALL PASS
+[PASS] 9 rooms carry RoomExitPortal exits（实测 9）
+[PASS] 全地图 11 个 RoomExitPortal 全部逐项覆盖（实测 11）
+[PASS] 入口类型 1 个 BellPassage 样板 + 10 个数据驱动 PortalArch（实测 { "bell_passage": 1, "portal_arch": 10 }）
+[PASS] 方向覆盖 up/down/left/secret 与数据一致（实测 { "up": 4, "down": 5, "left": 1, "secret": 1 }）
+[PASS] 两道门禁均验证锁闭拒入/解锁放行；11 个出口全部验证 [E] 交互进目标房与落点（lock=2 entry=11）
+=== T-044 PORTAL+WEARABLES：PASS=145 FAIL=0 ===

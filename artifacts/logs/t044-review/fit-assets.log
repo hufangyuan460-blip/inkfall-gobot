@@ -1,0 +1,3 @@
+SUMMARY: 829 checks, ALL PASS
+[PASS] T-044 wearables: 6 torso-fitted armors (approved grey robe frozen) + 11 boots/heads/cloaks frame-safe
+[PASS] worst armor IoU 0.784 (arm_ch1_night_vest/arm_ch1_old_guard_armor), worst icon IoU 0.789

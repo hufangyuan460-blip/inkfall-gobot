@@ -1,8 +1,8 @@
 # T-044 门廊立体石拱与随躯干贴合穿戴推广 — 覆盖清单与验证证据
 
-- 工作区：`C:/Users/xyz/orca/workspaces/inkfall-godot/T-044-portal-wearables-expansion`
-- 分支：`feat/T-044-portal-wearables-expansion`；基线 `64c5399`（`hufangyuan460-blip/T043-playtest-fixes`，只读未改）
-- 本地提交：`36e70d9`（入口推广）→ `885c5f5`（穿戴推广）→ 本收尾提交（测试/截图/文档/日志）。未 push、未合 main、未触碰真实存档。
+- 工作区：`C:/Users/xyz/orca/workspaces/inkfall-godot/T044-fit-review`
+- 分支：`hufangyuan460-blip/T044-fit-review`；基线 `64c5399`（`hufangyuan460-blip/T043-playtest-fixes`，只读未改）
+- 本地提交：`36e70d9`（入口推广）→ `885c5f5`（穿戴推广）→ `15095e0`（首轮验收）→ 本次穿戴和回程提示复核。未 push、未合 main、未触碰真实存档。
 - 保留基线：HUD `64c5399`（左右上角 102×36.75 / 78×40.5 / 78×25.5，e449 已确认）、`BellPassage` 样板、旧观灰衫纸娃娃层与图标、精通/灯点复活/攻背武器一致修复。
 
 ## 1. RoomExitPortal 全图覆盖（9 房 11 出口 + 合成镜像/石碑对照）
@@ -35,12 +35,12 @@
 
 | 行囊格位 | id | 名称 | 槽 | 随躯干贴合 | 本分支变更 | 最近剪影 IoU | 图标（gear_2x） |
 |---|---|---|---|---|---|---|---|
-| 1×1 | arm_ch1_grey_shirt | 旧观灰衫 | armor | 基准（`_fit_grey_robe` 原样） | 纸娃娃层/图标与 64c5399 **字节不变**（md5 135aa5…/0b8ab5…） | 0.6221 | 同源不变 |
-| 1×2 | arm_ch1_night_vest | 巡夜短褐 | armor | **推广**（P0 母版行投影） | 纸娃娃层更新；图标不变（母版 1432c0…） | 0.8406 | 同源不变 |
-| 1×3 | arm_ch1_old_guard_armor | 守山旧铠 | armor | **推广**（P0 母版行投影，保留肩甲） | 纸娃娃层更新；图标不变（37c6d0…） | 0.8406 | 同源不变 |
+| 1×1 | arm_ch1_grey_shirt | 旧观灰衫 | armor | 基准（`_fit_grey_robe` 原样） | 纸娃娃层/图标与 64c5399 **字节不变**（md5 135aa5…/0b8ab5…） | 0.6986 | 同源不变 |
+| 1×2 | arm_ch1_night_vest | 巡夜短褐 | armor | **推广**（P0 母版行投影） | 纸娃娃层更新；图标不变（母版 1432c0…） | 0.7839 | 同源不变 |
+| 1×3 | arm_ch1_old_guard_armor | 守山旧铠 | armor | **推广**（P0 母版行投影，保留肩甲） | 纸娃娃层更新；图标不变（37c6d0…） | 0.7839 | 同源不变 |
 | 2×1 | arm_ch1_stop_raincoat | 止步蓑衣 | armor | **推广**（拆层母版行投影，idle0 1:1） | 纸娃娃层更新；图标不变（cfc857…） | 0.4559 | 同源不变 |
-| 2×2 | arm_ch1_ink_heavy_armor | 玄墨重铠 | armor | **推广**（拆层母版行投影，death1 沿用 affine） | 纸娃娃层更新；图标不变（ffb79f…） | 0.5726 | 同源不变 |
-| 2×3 | arm_ch1_cinnabar_wraps | 朱砂束腕衣 | armor | **推广**（拆层母版行投影，长摆随腰） | 纸娃娃层更新；图标不变（133567…） | 0.6569 | 同源不变 |
+| 2×2 | arm_ch1_ink_heavy_armor | 玄墨重铠 | armor | **推广**（拆层母版行投影，death1 沿用 affine） | 纸娃娃层更新；图标不变（ffb79f…） | 0.5517 | 同源不变 |
+| 2×3 | arm_ch1_cinnabar_wraps | 朱砂束腕衣 | armor | **推广**（拆层母版行投影，长摆随腰） | 纸娃娃层更新；图标不变（133567…） | 0.6731 | 同源不变 |
 | 3×1 | boot_ch1_cloth_wraps | 巡山布靴 | boots | 不适用躯干投影（沿小腿骨/脚底） | 未改（f61aff…） | 0.5807 | 同源不变 |
 | 3×2 | boot_ch1_ink_treads | 踏墨云靴 | boots | 不适用（P0 静态 idle + 腿骨动态） | 未改（52e6a9…） | 0.3336 | 同源不变 |
 | 3×3 | boot_ch1_iron_greaves | 铁鳞护胫 | boots | 不适用（沿腿骨） | 未改（62a5d6…） | 0.5807 | 同源不变 |
@@ -55,7 +55,7 @@
 | 6×3 | （旧观灰衫实机样板参照，行囊+破阵战锤） | — | — | — | 保留 64c5399 核准样板外观 | — | — |
 
 - `tools/gear_patterns.py`：新增 `TORSO_FIT_SPECS`（6 甲逐件参数：source/width/height/top/waist_row/below_slope/neck_dx/drift/profile/body_dilate/skin_margin/shade）与通用 `_fit_torso_garment()`；旧观灰衫 `TORSO_FIT_SPECS['arm_ch1_grey_shirt']['approved']=True` 且仍走原 `_fit_grey_robe` 字节不变。其余 5 甲按颈部→腰部行投影贴躯干、沿身体轮廓/指定膨胀裁剪、排除肤色手脸、按体表明暗着色；拆层 3 甲使用参考姿态逆映射使 idle0 与拆层母版逐像素一致，death[1] 沿用原 affine 防空帧。
-- 6 甲逐帧（24 帧）：肤色/手脸重叠 0、越出允许体表轮廓（描边容差 +1px）0、24 帧掩码互不重复（帧同步）、idle→run 质心随躯干中轴位移；6 甲两两剪影 IoU<0.85（最差 0.8406 night_vest/old_guard）。11 件靴/头/披风 24 帧非空、逐帧骨架锚定（靴近双腿骨/头冠近头骨/披风近颈后）、头部不遮脸（原容差 ≤12px 仅描边/帽檐）。
+- 6 甲逐帧（24 帧）：肤色/手脸重叠 0、越出允许体表轮廓（描边容差 +1px）0、24 帧掩码互不重复（帧同步）、idle→run 质心随躯干中轴位移；6 甲两两剪影 IoU<0.85（最差 0.7839 night_vest/old_guard）。11 件靴/头/披风 24 帧非空、逐帧骨架锚定（靴近双腿骨/头冠近头骨/披风近颈后）、头部不遮脸（原容差 ≤12px 仅描边/帽檐）。
 - 图标同源：6 甲图标 64×64 硬边/≤32 色/#161b22 描边且哈希与 64c5399 全同；P0 三甲图标源自 `t043_gap` 母版，拆层三甲图标源 = 其 idle0 纸娃娃层逐字节一致。17 衣装图标哈希唯一、两两 IoU<0.85（最差 0.789）。
 
 ### 动作/朝向实机矩阵（`t044-wearables-motion.png`，4×3，2× 特写）
@@ -66,13 +66,20 @@
 | 2 | 玄墨重铠 静立右 | 朱砂束腕衣 静立右 | 旧观灰衫 静立左（翻转） | 止步蓑衣 跑（run） |
 | 3 | 守山旧铠 跳/落（滞空） | 玄墨重铠 攻击1（active） | 朱砂束腕衣 攻击2（active） | 旧观灰衫 弹反（parry hold） |
 
+### 试玩复核
+
+- 每件衣装按自己的肩、胸、腰和下摆宽度裁剪。巡夜短褐和守山旧铠原来的躯干裁剪宽度固定为 40 和 48 像素，前冲时会盖住衣袖。两件现在按灰衫样板收腰，保留原护肩和襟带。新增 44 项检查，覆盖两件各 22 个非倒地帧，含描边的腰带半宽分别限制在 9 和 11 像素。
+- `t044-fit-1.png` 从上到下为旧观灰衫、巡夜短褐、守山旧铠。`t044-fit-2.png` 为止步蓑衣、玄墨重铠、朱砂束腕衣。每行同机位从左到右为静立、跑动、挥击、弹反。每次换装前重新进房，截图逐格核对动画名。
+- 止步坡、雾溪古渡、断桥前哨三个回程入口直接显示「返回」和目的地，去掉重复动词。门禁、传送目标和出生点未改。
+- 首轮日志保留在 `artifacts/logs/t044/`，下方原始路径与首次验收对应。补修版结论见 `artifacts/logs/t044-review/`。
+
 ## 3. 验证命令、日志与统计
 
 - 隔离环境：`APPDATA=C:/Users/xyz/AppData/Local/Temp/inkfall-review-t044-*`（所有 Godot 进程隔离；`PYTHONPATH=C:/Users/xyz/AppData/Roaming/Python/Python311/site-packages` 仅用于隔离 APPDATA 下仍可导入 numpy/Pillow；未触碰 `%APPDATA%/Godot/app_userdata` 真实存档；夹具即隔离 user:// 空档 + `start_new_journey()`）。
 - Godot：`C:/Users/xyz/AppData/Local/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe/Godot_v4.8-stable_win64_console.exe`（4.8.stable）。
 - 导入/空启：`--headless --path . --import` 与 `--headless --path . --quit` 均 rc=0、0 ERROR（日志 `artifacts/logs/t044/import.log` / `quit.log`）。
 - 全量回归：`tests/**/verify_*.gd` 共 **41 套**（根 38 + 子目录 equipment/director/text 3；子目录带 `--fixed-fps 60`，headless）。最终结果：**41 套全部 rc=0，0 FAIL，0 SCRIPT ERROR；`[PASS]` 合计 4781 行（含 T-044 新套件 145 项）**。日志：`artifacts/logs/t044/verify_*.log`（41 份）+ `artifacts/logs/t044/verify_summary.tsv`。旧断言仅 4 处“根目录测试套数”由 36 等效更新为 38（`verify_v9_7_paperdoll_arch.gd`、`verify_ch1_expansion.gd`、`verify_v9_6_backmount_pixel_sfx.gd`、`verify_v9_8_startup_loading.gd`），因新增 T-044 套件使根目录文件数 37→38；未削弱/删除任何机制断言。
-- 资产工具：`python tools/build_equipment.py`（53/53 + 288 接缝，min `boot_ch1_ink_treads 92/441`、`head_ch1_cloth_band 53/441`）、`python tools/build_equipment_2x.py --check`（85 项 ALL PASS）、`python tools/normalize_pixel_art.py --check`（204 项 ALL PASS）、`python tools/verify_t044_assets.py`（785 项 ALL PASS）。日志：`artifacts/logs/t044/build_equipment.log` / `build_equipment_2x_check.log` / `normalize_check.log` / `verify_t044_assets.log`。
+- 资产工具：`python tools/build_equipment.py`（53/53 + 288 接缝，min `boot_ch1_ink_treads 92/441`、`head_ch1_cloth_band 53/441`）、`python tools/build_equipment_2x.py --check`（85 项 ALL PASS）、`python tools/normalize_pixel_art.py --check`（204 项 ALL PASS）、`python tools/verify_t044_assets.py`（829 项 ALL PASS）。日志：`artifacts/logs/t044/build_equipment.log` / `build_equipment_2x_check.log` / `normalize_check.log` / `verify_t044_assets.log`。
 - 截图（1440×810 原生窗口，`--fixed-fps 60 --resolution 1440x810`，隔离 APPDATA，逐张目视复核）：
   - `artifacts/screenshots/t044-portals-coverage.png`（5760×3240，4×4：11 实际出口 + 2 解锁态 + 2 合成 right + 1 传送石碑对照）
   - `artifacts/screenshots/t044-wearables-coverage.png`（4320×4860，3×6：17 衣装行囊左槽图标+名称/右网格同源图标/2× 人物预览 + 旧观灰衫样板实机）

@@ -53,6 +53,7 @@ var panel: Node
 var toast: Node
 var items: Dictionary = {}
 var motion_cam: Camera2D = null
+var last_capture_pose: String = ""
 
 
 func _initialize() -> void:
@@ -77,6 +78,8 @@ func _grab() -> Image:
 	if motion_cam != null and hero != null and is_instance_valid(hero):
 		motion_cam.global_position = hero.global_position + Vector2(-6.0, -28.0)
 	await RenderingServer.frame_post_draw
+	if motion_cam != null:
+		last_capture_pose = str(hero.get("sprite").get("animation"))
 	var im: Image = root.get_texture().get_image()
 	im.convert(Image.FORMAT_RGBA8)
 	return im
@@ -393,7 +396,7 @@ func _live_parry(armor_id: String) -> Image:
 	return img
 
 
-func _capture_wearables_motion() -> void:
+func _start_motion_camera() -> void:
 	await _open_room("ch1_02", "", true)
 	motion_cam = Camera2D.new()
 	motion_cam.name = "T044MotionCam"
@@ -401,6 +404,10 @@ func _capture_wearables_motion() -> void:
 	room.add_child(motion_cam)
 	motion_cam.global_position = (hero as Node2D).global_position + Vector2(-6.0, -28.0)
 	motion_cam.make_current()
+
+
+func _capture_wearables_motion() -> void:
+	await _start_motion_camera()
 	var cells: Array = []
 	# Row 1: all four front armors standing idle right (last two rows continue the 6 armors).
 	cells.append(await _live_idle(ARMORS[0], 1))
@@ -419,6 +426,31 @@ func _capture_wearables_motion() -> void:
 	cells.append(await _live_parry(ARMORS[0]))
 	_make_grid(cells, 4, 3, "t044-wearables-motion.png")
 	motion_cam = null
+
+
+# Keep the four poses on the same camera for each outfit. Start from a
+# fresh room so the previous row's parry can't turn the next idle into a guard.
+func _capture_fit_checks() -> void:
+	var sheet := Image.create(4 * 480, 3 * 460, false, Image.FORMAT_RGBA8)
+	for i in ARMORS.size():
+		await _start_motion_camera()
+		var id := ARMORS[i]
+		for col in 4:
+			var shot: Image
+			var expected: String = ["idle", "run", "attack1", "parry"][col]
+			match col:
+				0: shot = await _live_idle(id, 1)
+				1: shot = await _live_run(id, 1)
+				2: shot = await _live_attack(id, "attack1")
+				3: shot = await _live_parry(id)
+			if last_capture_pose != expected:
+				push_error("%s expected %s, captured %s" % [id, expected, last_capture_pose])
+				quit(6)
+				return
+			sheet.blit_rect(shot, Rect2i(520, 175, 480, 460), Vector2i(col * 480, (i % 3) * 460))
+		motion_cam = null
+		if i % 3 == 2:
+			_save_png(sheet, "t044-fit-%d.png" % (1 + i / 3))
 
 
 func _run() -> void:
@@ -445,6 +477,7 @@ func _run() -> void:
 	await _capture_portals_coverage()
 	await _capture_wearables_coverage()
 	await _capture_wearables_motion()
+	await _capture_fit_checks()
 	if room != null and is_instance_valid(room):
 		room.queue_free()
 		await _frames(6)
