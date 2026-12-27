@@ -866,7 +866,14 @@ func _test_4_combo_diversity() -> void:
 		if not (player.get("last_projectile_volley") as Array).is_empty() and str(player.get("_attack_id")) == "dart_3":
 			pierce_fired = true
 			break
-	await _physics(35)
+	# 顿帧由真实时钟截止。--fixed-fps 会在几毫秒内跑完 35 帧，需在这段
+	# 飞行中同步两个时钟。仍只给 35 个物理帧，不取消命中顿帧，不改变靶距。
+	for flight_frame in 35:
+		var start_us := Time.get_ticks_usec()
+		await physics_frame
+		var remain_us := 1000000 / Engine.physics_ticks_per_second - (Time.get_ticks_usec() - start_us)
+		if remain_us > 0:
+			OS.delay_usec(remain_us)
 	var vol3: Array = player.get("last_projectile_volley") as Array
 	var p3_hit: int = 99999 - int(d1.get("current_hp"))
 	var p3_hit2: int = 99999 - int(d2.get("current_hp"))
