@@ -32,6 +32,49 @@ P0_GARMENT_SPECS = {
     'clk_ch1_tattered_cloak': ('cape_tattered_cloak.png', (40, 56), 'cloak', 4),
 }
 
+# T-044: Grey-robe torso-fitted projection promoted to all remaining armors.
+# Each fitted armor keeps its own silhouette/profile and source art; grey_shirt stays the approved reference
+# (routed through _fit_grey_robe untouched). All coordinates are in the 256x256 hero grid / canonical torso strip.
+TORSO_FIT_SPECS = {
+    # Approved sample (T-043 / 64c5399): kept bit-identical via _fit_grey_robe.
+    'arm_ch1_grey_shirt': {
+        'source': 'approved_master', 'width': 39, 'height': 64, 'top': -11, 'waist_row': 35,
+        'below_slope': 0.9, 'neck_dx': 2.0, 'drift': 0.13,
+        'profile_rows': [0, 8, 18, 31, 36, 46, 63], 'profile_half': [5, 13, 10, 8, 9, 10, 13],
+        'body_dilate': 0, 'skin_margin': 1, 'shade': 1.0, 'approved': True,
+    },
+    'arm_ch1_night_vest': {
+        'source': 'p0_master', 'width': 40, 'height': 46, 'top': -4, 'waist_row': 27,
+        'below_slope': 1.0, 'neck_dx': 0.5, 'drift': 0.0,
+        'profile_rows': [0, 45], 'profile_half': [20, 20],
+        'body_dilate': 0, 'skin_margin': 1, 'shade': 1.0, 'approved': False,
+    },
+    'arm_ch1_old_guard_armor': {
+        'source': 'p0_master', 'width': 48, 'height': 44, 'top': -4, 'waist_row': 27,
+        'below_slope': 1.0, 'neck_dx': 0.5, 'drift': 0.0,
+        'profile_rows': [0, 43], 'profile_half': [24, 24],
+        'body_dilate': 0, 'skin_margin': 1, 'shade': 1.0, 'approved': False,
+    },
+    'arm_ch1_stop_raincoat': {
+        'source': 'extracted', 'width': 44, 'height': 30, 'top': -4, 'waist_row': 27,
+        'below_slope': 1.0, 'neck_dx': 0.0, 'drift': 0.0,
+        'profile_rows': [0, 29], 'profile_half': [24, 24],
+        'body_dilate': 5, 'skin_margin': 1, 'shade': 0.0, 'approved': False,
+    },
+    'arm_ch1_ink_heavy_armor': {
+        'source': 'extracted', 'width': 42, 'height': 42, 'top': -6, 'waist_row': 29,
+        'below_slope': 1.0, 'neck_dx': 0.0, 'drift': 0.0,
+        'profile_rows': [0, 41], 'profile_half': [23, 23],
+        'body_dilate': 2, 'skin_margin': 1, 'shade': 0.0, 'approved': False,
+    },
+    'arm_ch1_cinnabar_wraps': {
+        'source': 'extracted', 'width': 40, 'height': 75, 'top': -6, 'waist_row': 29,
+        'below_slope': 1.0, 'neck_dx': 0.0, 'drift': 0.0,
+        'profile_rows': [0, 74], 'profile_half': [22, 22],
+        'body_dilate': 2, 'skin_margin': 1, 'shade': 0.0, 'approved': False,
+    },
+}
+
 INK, DARK, BLUE, IRON, STEEL, SILVER = '#0d1014', '#202630', '#404b51', '#637381', '#91a3ad', '#bdcdd4'
 OUTLINE_2X = '#161b22'
 OUTLINE_2X_RGB = (22, 27, 34)
@@ -813,6 +856,7 @@ def _draw_slim_armor_2x(name: str, body: Image.Image, lm: dict, anim: str, fi: i
 _P0_MASTER_CACHE: dict[str, tuple[np.ndarray, np.ndarray]] = {}
 _P0_IDLE0_CACHE: dict[str, Image.Image] = {}
 _P0_IDLE0_BODY: Image.Image | None = None
+_TORSO_FIT_SOURCE_CACHE: dict[str, np.ndarray] = {}
 
 
 def _load_p0_master(item_id: str) -> tuple[np.ndarray, np.ndarray]:
@@ -883,6 +927,96 @@ def _p0_idle0_layer(item_id: str) -> Image.Image:
     out = Image.fromarray(arr, mode='RGBA')
     _P0_IDLE0_CACHE[item_id] = out
     return out
+
+
+def _load_torso_fit_source(item_id: str) -> np.ndarray:
+    """Load the canonical art strip source for a torso-fitted armor (cached RGBA uint8)."""
+    if item_id not in _TORSO_FIT_SOURCE_CACHE:
+        spec = TORSO_FIT_SPECS[item_id]
+        if spec['source'] == 'p0_master':
+            from build_refined_hero_2x import box_downsample_premul
+            rgb, alpha = _load_p0_master(item_id)
+            tw, th = P0_GARMENT_SPECS[item_id][1]
+            if (tw, th) != (spec['width'], spec['height']):
+                raise ValueError(f'torso fit spec size mismatch for {item_id}')
+            arr = np.asarray(box_downsample_premul(rgb, alpha, tw, th))
+        elif spec['source'] == 'extracted':
+            arr = np.asarray(_get_extracted(item_id))
+        else:
+            raise ValueError(f'unsupported torso fit source {spec["source"]}')
+        _TORSO_FIT_SOURCE_CACHE[item_id] = arr.copy()
+    return _TORSO_FIT_SOURCE_CACHE[item_id]
+
+
+def _fit_torso_garment(item_id: str, body: Image.Image, lm: dict, anim: str = 'idle', fi: int = 0) -> Image.Image:
+    """T-044: Generalised grey-robe torso fitting (row projection along neck→waist, body-hugging clip,
+    skin/hand protection and body-shading) driven by per-item TORSO_FIT_SPECS.
+    Master armors are sampled in canonical torso rows; extracted overlay armors use the exact inverse
+    reference mapping so their artwork follows every pose while keeping unique silhouette/colours.
+    Like the approved grey robe's death[1] exception, sideways death frames of extracted overlays use
+    the existing landmark affine warp so no cell is ever left empty."""
+    if item_id == 'arm_ch1_grey_shirt':
+        return _fit_grey_robe(body, lm)
+    spec = TORSO_FIT_SPECS[item_id]
+    if spec['source'] == 'extracted' and anim == 'death' and fi == 1:
+        ref0 = _load_poses_2x()[0][2]
+        mid0 = ((ref0['neck'][0] + ref0['waist'][0]) * 0.5, (ref0['neck'][1] + ref0['waist'][1]) * 0.5)
+        mid1 = ((lm['neck'][0] + lm['waist'][0]) * 0.5, (lm['neck'][1] + lm['waist'][1]) * 0.5)
+        warped = _affine_warp_nearest(_get_extracted(item_id), mid0, mid1, angle_rad=math.radians(-82), sx=0.92, sy=0.90)
+        arr = np.array(warped)
+        base_death = np.array(body)
+        allow = _dilate_bool(base_death[..., 3] >= 128, spec['body_dilate']) & ~_dilate_bool(_skin_mask(base_death), spec['skin_margin'])
+        arr[~allow] = 0
+        return Image.fromarray(arr, mode='RGBA')
+    src = _load_torso_fit_source(item_id)
+    ref = _load_poses_2x()[0][2]
+    nx0, ny0 = ref['neck']
+    wx0, wy0 = ref['waist']
+    nx, ny = lm['neck']
+    wx, wy = lm['waist']
+    base = np.asarray(body)
+    H, W = base.shape[:2]
+    y, x = np.indices((H, W))
+    top = ny + spec['top']
+    h = max(20.0, wy - top)
+    t = np.clip((y - top) / h, 0.0, 1.0)
+    sy = np.where(y < wy, t * spec['waist_row'], spec['waist_row'] + (y - wy) * spec['below_slope'])
+    center = (nx + spec['neck_dx']) * (1.0 - t) + wx * t - np.maximum(0.0, y - wy) * spec['drift']
+    half_center = spec['width'] // 2
+    sx = x - center + half_center
+    profile = np.interp(sy, spec['profile_rows'], spec['profile_half'])
+    keep = (y >= top) & (sy >= 0.0) & (sy < float(spec['height'])) & (np.abs(sx - half_center) <= profile)
+    body_fg = base[..., 3] >= 128
+    allow = body_fg if spec['body_dilate'] <= 0 else _dilate_bool(body_fg, spec['body_dilate'])
+    keep &= allow & ~_dilate_bool(_skin_mask(base), spec['skin_margin'])
+    out = np.zeros_like(base)
+    if spec['source'] == 'p0_master':
+        iy = np.rint(sy).astype(np.int32)
+        ix = np.rint(sx).astype(np.int32)
+        ok = keep & (iy >= 0) & (iy < src.shape[0]) & (ix >= 0) & (ix < src.shape[1])
+        out[ok] = src[iy[ok], ix[ok]]
+    else:
+        # Inverse of the canonical reference mapping so idle[0] reproduces the extracted layer 1:1.
+        top0 = ny0 + spec['top']
+        ref_t = np.clip(sy / max(1.0, float(spec['waist_row'])), 0.0, 1.0)
+        y_above = top0 + ref_t * max(1.0, wy0 - top0)
+        y_below = wy0 + (sy - spec['waist_row']) / max(1e-6, spec['below_slope'])
+        y0 = np.where(sy <= float(spec['waist_row']), y_above, y_below)
+        center0 = (nx0 + spec['neck_dx']) * (1.0 - ref_t) + wx0 * ref_t - np.maximum(0.0, y0 - wy0) * spec['drift']
+        x0 = center0 + (sx - half_center)
+        iy = np.rint(y0).astype(np.int32)
+        ix = np.rint(x0).astype(np.int32)
+        ok = keep & (iy >= 0) & (iy < src.shape[0]) & (ix >= 0) & (ix < src.shape[1]) & (src[..., 3] >= 128)
+        out[ok] = src[iy[ok], ix[ok]]
+    if spec['shade'] > 0.0:
+        opaque = out[..., 3] >= 128
+        shade = np.clip(base[..., :3].mean(axis=2) / 55.0, 0.63, 1.08)
+        sh = 1.0 + (shade[..., None] - 1.0) * spec['shade']
+        out[..., :3] = np.where(opaque[..., None], np.clip(out[..., :3].astype(np.float32) * sh, 0, 255).astype(np.uint8), out[..., :3])
+    if not np.any(out[..., 3] >= 128):
+        # Safety net: never export an empty animation cell.
+        return _affine_warp_nearest(_get_extracted(item_id), (nx0, ny0), (nx, ny), angle_rad=0.0) if spec['source'] == 'extracted' else Image.fromarray(base, mode='RGBA')
+    return Image.fromarray(out, mode='RGBA')
 
 
 def _fit_grey_robe(body: Image.Image, lm: dict) -> Image.Image:
@@ -1057,6 +1191,12 @@ def garment(item_id: str, body: Image.Image, frame: int) -> Image.Image:
         return _draw_boots_2x(name, body, lm, anim, fi)
 
     # ---- ARMOR ----
+    if item_id in TORSO_FIT_SPECS:
+        if item_id == 'arm_ch1_grey_shirt':
+            if not (anim == 'death' and fi == 1):
+                return _fit_grey_robe(body, lm)
+        else:
+            return _fit_torso_garment(item_id, body, lm, anim, fi)
     if item_id in P0_GARMENT_SPECS:
         return _p0_armor_layer(item_id, body, lm, anim, fi)
     if item_id in EXTRACTED_LAYERS_MAP:
